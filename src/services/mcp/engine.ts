@@ -111,6 +111,30 @@ export function authorize(
   return { ok: true, needsApproval: false } // reads are never held for approval (§5.4)
 }
 
+/**
+ * The COLLECTION variant (list/search/count READ tools): checks 1, 2 and the
+ * read approval rule — per-target scope (check 3) is intentionally skipped
+ * because the tool's QUERY enforces it (reads.ts filters every row through the
+ * grant's project list; an empty selected list simply yields zero rows).
+ * Single-object tools use authorize() with the target's projectId.
+ * Read-only by design: write/delete/status actions are rejected here — they
+ * always name a target and must go through authorize().
+ */
+export function authorizeCollection(
+  grant: McpGrant,
+  enabled: boolean,
+  userActive: boolean,
+  action: McpAction,
+  now: Date = new Date(),
+): AuthorizeResult {
+  if (action.kind !== 'read') return { ok: false, code: 'FORBIDDEN_AREA' }
+  if (!enabled) return { ok: false, code: 'MCP_DISABLED' }
+  if (!userActive) return { ok: false, code: 'UNAUTHENTICATED' }
+  if (!grantAlive(grant, now)) return { ok: false, code: 'UNAUTHENTICATED' }
+  if (levelOf(grant, action.area) === 'none') return { ok: false, code: 'FORBIDDEN_AREA' }
+  return { ok: true, needsApproval: false }
+}
+
 /** The tools/list filter (spec §6.1): a tool appears only when its area + kind are
  *  allowed. Write tools additionally require write level; the delete tool requires
  *  the delete flag; set_project_status requires the status flag; get_change_status

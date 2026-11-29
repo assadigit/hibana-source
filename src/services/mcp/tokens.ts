@@ -16,6 +16,7 @@ import type { Db } from '../../db/types'
 import type { McpAuth, McpTokenRow } from './types'
 import { TOKEN_PREFIX } from './types'
 import { loadGrant, mcpEnabled } from './grants'
+import { grantAlive } from './engine'
 
 /** Mint a fresh secret: `hib_` + 43 base64url chars (32 bytes CSPRNG). */
 export function mintTokenSecret(): string {
@@ -92,6 +93,9 @@ export async function authenticate(db: Db, secret: string): Promise<McpAuth | nu
   const token = tokens[0]
   const grant = await loadGrant(db, token.user_id, token.grant_id)
   if (!grant || grant.revokedAt !== null) return null
+  // Spec §9 check 1: the GRANT's own expiry (the token row has none — S2 puts
+  // expiry on the grant) — an expired grant fails the whole request closed.
+  if (!grantAlive(grant, new Date())) return null
   const enabled = await mcpEnabled(db, token.user_id)
   const users = await db.query<{ banned_until: string | null }>(
     'SELECT banned_until FROM users WHERE id = ?',

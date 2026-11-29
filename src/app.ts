@@ -29,6 +29,8 @@ import { registerTelegram } from './routes/integrations/telegram'
 import { registerImport } from './routes/integrations/import'
 import { registerHealth } from './routes/health'
 import { registerNavChrome } from './routes/nav-chrome' // S72: nav partial via /api/nav (edge-cache-proof; see its header)
+import { registerMcp } from './routes/mcp' // MCP Phase 2: the /mcp endpoint (Bearer tokens, no session)
+import { mcpSettingsRoutes } from './routes/mcp/admin' // MCP Phase 2: the Settings admin API (session auth)
 import { aiRoutes } from './routes/ai'
 import { railRoutes } from './routes/rail'
 import { requireAuth } from './auth/middleware'
@@ -169,9 +171,18 @@ export function createApp(cfg: Config) {
   // Now at least one header must be present and trusted — a request with neither is
   // rejected with 403. The Telegram webhook is exempted (rule 11 governs via secret-token).
   // Server-side automation callers that need access should send an explicit Origin header.
+  //
+  // MCP (Phase 2, RECON §4.8): the Bearer-token MCP endpoint + the non-cookie OAuth
+  // token endpoints are exempted the same way — they carry no session cookie, so CSRF
+  // does not apply, and non-browser MCP clients (Claude Code, Cursor, Codex, the local
+  // bridge) send neither Origin nor Referer. /oauth/authorize (GET+POST) STAYS behind
+  // this gate — it is a browser + session flow.
+  const mcpOpen = (path: string) =>
+    path === '/mcp' || path === '/mcp/token' || path === '/oauth/token' || path === '/oauth/register' || path === '/oauth/revoke' || path.startsWith('/.well-known/')
   app.use('*', async (c, next) => {
     if (!['POST', 'PUT', 'PATCH', 'DELETE'].includes(c.req.method)) return next()
     if (c.req.path === '/api/telegram/webhook') return next() // rule 11 governs it
+    if (mcpOpen(c.req.path)) return next() // Bearer-token surface — no cookie, no CSRF
     const self = new URL(c.req.url).origin
     const mirrors = cfg.mirrorOrigins ?? []
     const trusted = (o: string) => o === self || mirrors.includes(o)
@@ -239,6 +250,9 @@ export function createApp(cfg: Config) {
   // S72: public root-level (before coreRoutes' auth wildcard) — the topbar chrome is
   // static markup, same exposure as the old static /partials/nav.html path.
   registerNavChrome(app, cfg)
+  // MCP (Phase 2): the remote endpoint — Bearer-token auth (no session), so it must
+  // sit before coreRoutes' requireAuth wildcard exactly like the webhook above.
+  registerMcp(app, cfg)
 
   app.route('/api/auth', authRoutes(cfg))
   app.route('/api/auth', registrationRoutes(cfg))
@@ -415,6 +429,9 @@ export function createApp(cfg: Config) {
   // S88: the navigation rail's secondary panel — one compact JSON of every section's
   // items (projects/sparks/folders/notes/todos), auth-gated + no-store.
   app.route('/api/rail', railRoutes(cfg))
+  // MCP Phase 2: the Settings -> AI Access admin API (session-cookie auth + the
+  // app's own CSRF gate — never reachable with an MCP token, spec §10.2).
+  app.route('/api/mcp-settings', mcpSettingsRoutes(cfg))
 
   const assets = cfg.assets
   if (assets) {

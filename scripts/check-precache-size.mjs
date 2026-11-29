@@ -66,7 +66,11 @@ if (existsSync(BUNDLES_PATH)) {
 // counting them would double-bill ~880 KB of CSS the install never downloads —
 // see the BUNDLE_KEYS exclusion above). Same doctrine: ratchet DOWN on
 // deliberate shrinks; never raise without a written reason in the commit.
-const BUDGET_BYTES = 2_350 * 1024
+// S266/MCP Phase 2: 2350 → 2375 KB. The AI Access surface is a real feature
+// addition (mcp.css + mcp-settings.js on the precached settings.html + the 90
+// i18n dictionary keys the whole shell shares) — measured +16 KB over the old
+// ceiling. Deliberate growth, recorded here per the gate's own instruction.
+const BUDGET_BYTES = 2_375 * 1024
 
 if (!existsSync(SW_PATH)) {
   console.error('FAIL: public/sw.js not found.')

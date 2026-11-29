@@ -705,9 +705,9 @@ describe('S247 — §24-6 the same instant both ways (dueDayLabel)', () => {
 // s245/s246 pins re-pinned in place with citations).
 // ---------------------------------------------------------------------------
 describe('S247 — the public/ hygiene (the cache-bust ladder moved with the fix)', () => {
-  it('devboard.css is at v48 on all 19 carrier pages (the S256 FE-5 head swap moved board/sprint/projects/project onto the per-page bundles; S265 bumped the sheet for the §5.1 empty-group viewport pin) and sw.js is at hibana-v466 with the S265 carrier note', () => {
+  it('devboard.css is at v48 on all 19 carrier pages (the S256 FE-5 head swap moved board/sprint/projects/project onto the per-page bundles; S265 bumped the sheet for the §5.1 empty-group viewport pin) and sw.js is at hibana-v467 with the S265 carrier note', () => {
     const sw = readPublic('sw.js')
-    expect(sw.includes('const VERSION = "hibana-v466"')).toBe(true)
+    expect(sw.includes('const VERSION = "hibana-v467"')).toBe(true)
     expect(sw.includes('// v466 (S265)')).toBe(true)
     // the AA fix values are the shipped ones (the a11y e2e pins the rendered ratios)
     const css = readPublic('css/devboard.css')

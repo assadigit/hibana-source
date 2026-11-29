@@ -622,6 +622,7 @@
           account: 'settings-account',
           telegram: 'settings-telegram',
           data: 'settings-data',
+          mcp: 'settings-mcp', // MCP Phase 2: the AI Access section
         }
         document.querySelectorAll('[data-settings-tab]').forEach((btn) => {
           btn.addEventListener('click', () => {

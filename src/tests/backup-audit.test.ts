@@ -39,6 +39,12 @@ const TRANSIENT_STATE = new Set([
   'sadhana_reminder_logs', // transient reminder state
   'telegram_bot_sessions', // bot navigation/UI state (menu position, in-flight intents)
   'planb_backups', // bookkeeping OF the backup system itself
+  // MCP (0068): token HASHES are auth credentials (the sessions class — a restore
+  // re-issues tokens; the hashes restore nothing usable without the secrets) and
+  // the audit log is 90-day diagnostics (the email_log class). The grant CONFIG and
+  // the approval inbox ARE snapshotted — see SNAPSHOT_TABLES.
+  'mcp_tokens',
+  'mcp_audit_log',
 ])
 
 function isFtsShadow(name: string): boolean {

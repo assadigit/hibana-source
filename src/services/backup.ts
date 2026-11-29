@@ -127,6 +127,14 @@ export const SNAPSHOT_TABLES = [
   'dev_task_deps',
   'project_archives',
   'backlog_docs', 'backlog_doc_revisions',
+  // MCP (0068, HIBANA-MCP-SPEC §10): the permission CONFIG is user content — the
+  // grants Ali carefully shaped (areas/scope/flags/approval), their selected-project
+  // lists, the master switch, and the approval inbox's queued agent writes
+  // ("never lose your place"). FK-safe order: grants before grant_projects (which
+  // also FKs projects, already above) before pending_changes. mcp_tokens is
+  // deliberately NOT here — auth credentials are the sessions class (rule 8):
+  // a restore re-issues tokens; the audit log is 90-day diagnostics (email_log class).
+  'mcp_settings', 'mcp_grants', 'mcp_grant_projects', 'mcp_pending_changes',
   // S30 (2026-09-12): project_progress_log REMOVED — 0051 dropped the table with the
   // manual progress box (user request "remove the whole thing"). Old snapshots that
   // still carry a project_progress_log key restore harmlessly: restore.mjs only writes

@@ -22,10 +22,15 @@
  * classify correctly too. */
 export const BACKUP_CRONS = new Set(['17 3,9,15,21 * * *', '23 3,9,15,21 * * *'])
 
-/** S267 M2: the evergreen AI-catalog refresh trigger (daily 04:47 UTC — deliberately
- *  off the backup :17/:23 grid and the half-hourly reminder grid, so the catalog
- *  refresh never shares a tick's subrequest budget with the backup push). Configured
- *  in BOTH wrangler trigger sets (top-level dev + [env.prod.triggers]). */
+/** S267 M2: the evergreen AI-catalog refresh's INTENDED dedicated trigger (daily
+ *  04:47 UTC — off the backup :17/:23 grid and the half-hourly reminder grid).
+ *  NOT CONFIGURED in wrangler.toml: the account's Workers Free plan caps cron
+ *  triggers at 5 PER ACCOUNT and the account is at exactly 5 (hibana×2 +
+ *  hibana-prod×2 + telegram-reminder-bot×1 — the schedules API rejects a 6th
+ *  with error 10072, live-verified 2026-11-29). The LIVE refresh path rides the
+ *  existing half-hourly tick through refreshIfStale's >24h gate instead (same
+ *  daily cadence, zero new triggers); this expression stays recognized so a
+ *  future account upgrade adds the dedicated slot with one wrangler.toml line. */
 export const AI_CATALOG_CRON = '47 4 * * *'
 
 /** Legacy single-expression export (tests + any external pin) — the dev trigger. */

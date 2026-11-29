@@ -127,10 +127,17 @@ export default {
         await runSadhanaReminders(cfg)
         // Client reminders go to the owner's email (the account is single-owner by design).
         if (dailyTick && cfg.emailKey && cfg.ownerEmail) await runReminders(cfg, cfg.ownerEmail)
-        // S267 M2: the evergreen AI-catalog refresh rides its OWN trigger (04:47 UTC —
-        // off the backup grid). Best-effort like every job above: a failed refresh
-        // keeps the old row (refreshAiCatalog never throws).
+        // S267 M2 — the evergreen AI-catalog refresh. TWO paths: (1) the dedicated
+        // "47 4 * * *" slot — RECOGNIZED but NOT CONFIGURED (the account's Workers
+        // Free 5-trigger cap is exhausted: hibana×2 + hibana-prod×2 +
+        // telegram-reminder-bot×1; the schedules API rejects a 6th — error 10072,
+        // live-verified 2026-11-29), kept for a future account upgrade; (2) the LIVE
+        // path: every NON-backup tick (the half-hourly reminder cadence) runs
+        // refreshIfStale's >24h gate — the first tick after the daily expiry refreshes,
+        // still daily, still never sharing the backup tick's subrequest budget. Both
+        // are best-effort (a failed refresh keeps the old row; never throws).
         if (aiCatalogTick) await refreshAiCatalog(cfg)
+        if (!backupTick) await refreshIfStale(cfg)
       })(),
     )
   },

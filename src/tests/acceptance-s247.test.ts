@@ -705,10 +705,10 @@ describe('S247 — §24-6 the same instant both ways (dueDayLabel)', () => {
 // s245/s246 pins re-pinned in place with citations).
 // ---------------------------------------------------------------------------
 describe('S247 — the public/ hygiene (the cache-bust ladder moved with the fix)', () => {
-  it('devboard.css is at v47 on all 19 carrier pages (the S256 FE-5 head swap moved board/sprint/projects/project onto the per-page bundles; S258 bumped the sheet for the FE-9 strip + the FE-18 submenu) and sw.js is at hibana-v465 with the S260 carrier note', () => {
+  it('devboard.css is at v48 on all 19 carrier pages (the S256 FE-5 head swap moved board/sprint/projects/project onto the per-page bundles; S265 bumped the sheet for the §5.1 empty-group viewport pin) and sw.js is at hibana-v466 with the S265 carrier note', () => {
     const sw = readPublic('sw.js')
-    expect(sw.includes('const VERSION = "hibana-v465"')).toBe(true)
-    expect(sw.includes('// v465 (S260)')).toBe(true)
+    expect(sw.includes('const VERSION = "hibana-v466"')).toBe(true)
+    expect(sw.includes('// v466 (S265)')).toBe(true)
     // the AA fix values are the shipped ones (the a11y e2e pins the rendered ratios)
     const css = readPublic('css/devboard.css')
     expect(css).toContain('.db-due-row.st-comfortable { color: #4d6b4d; }')
@@ -716,12 +716,12 @@ describe('S247 — the public/ hygiene (the cache-bust ladder moved with the fix
     expect(css).toContain('.db-dep-badge.st-blocked { color: #8a6428;')
     expect(css).toContain('.db-dep-badge.st-ready { color: #4d6b4d;')
     // S256 (FE-5): the individual-sheet carriers are the pages OUTSIDE the Projects
-    // section's bundle set — 19 pages carry devboard.css?v=47 (23 before the swap; S258
-    // moved it v46→v47); the four bundle pages carry it INSIDE board-bundle/
+    // section's bundle set — 19 pages carry devboard.css?v=48 (23 before the swap; S265
+    // moved it v47→v48); the four bundle pages carry it INSIDE board-bundle/
     // projects-bundle (guarded by check-css-bundles).
     const dir = join(process.cwd(), 'public')
     const pages = readdirSync(dir).filter((f) => f.endsWith('.html') && !['board.html', 'sprint.html', 'projects.html', 'project.html'].includes(f))
-    const carriers = pages.filter((p) => readFileSync(join(dir, p), 'utf8').includes('/css/devboard.css?v=47'))
+    const carriers = pages.filter((p) => readFileSync(join(dir, p), 'utf8').includes('/css/devboard.css?v=48'))
     expect(carriers.length).toBe(19)
   })
 })

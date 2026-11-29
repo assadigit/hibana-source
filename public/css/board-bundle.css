@@ -17098,6 +17098,27 @@ main.board-shell .db-board .db-cols { flex: 1 1 auto; }
    the row hugs its content, so the group sat hard at the lane's top). */
 .db-cols > .pd-col > .pd-tasks:has(> .pd-empty) { align-content: center; }
 
+/* §5.1 THE EMPTY GROUP'S VIEWPORT STABILITY (S265, the owner's report): the
+   centered placement above rode the lane's STRETCHED height — .db-cols shares
+   one row height (align-items: stretch), so ONE long lane (a 10-card Done) grew
+   every sibling lane and dragged the centered group — "No plans yet" AND its
+   Add task — below the fold; the position moved with the board's item count.
+   The BOARD-SHELL lanes now PIN the group: absolutely positioned at a fixed
+   viewport-scaled offset under the lane head, identical on every lane and
+   identical whether the board holds nothing or a full Done lane. The :has
+   floor keeps an all-empty board's lane body tall enough to carry the pinned
+   group (an absolute box reserves no layout space of its own). The embedded
+   project-page board and the focus sheet keep the centered grammar above —
+   neither surface stretches its lanes against one tall sibling. */
+main.board-shell .db-cols > .pd-col > .pd-tasks:has(> .pd-empty) { min-block-size: 22rem; }
+main.board-shell .db-cols > .pd-col > .pd-tasks { position: relative; }
+main.board-shell .db-cols > .pd-col > .pd-tasks > .pd-empty {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: clamp(0.75rem, 8vh, 3rem);
+  margin: 0; /* the old auto-centering rode the stretched height — the drift source */
+}
+
 /* §7 THE HELPER HINT — the quiet-but-legible ink (see the block header above).
    Same treatment in the dark theme (the base round's #9AA3AF @ 0.72 also lands
    under the bar on the dark canvas). */

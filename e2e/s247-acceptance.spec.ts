@@ -208,23 +208,24 @@ test('§24-6 — the SAME instant displays both ways: the EN card row and the FA
   await boardReady(page)
   const enRow = page.locator(`.pd-task-wrap[data-task-card="${seed.sameInstant}"] .db-due-row`)
   await expect(enRow).toBeVisible({ timeout: 10_000 })
-  // 2026-11-21T12:00Z → 'Due Nov 21 · N days left' — the day NAME is the fixed
-  // instant's (deterministic); the DAYS-LEFT is DERIVED (the S250 fix: the count
-  // was hardcoded '15' from the round's own 2026-11-06 run and broke overnight —
-  // a fixed instant decays one day per day). S252 de-flake: the derivation now
-  // mirrors the APP's calendar-day difference (localDayIdx in devboard.js's
-  // deadlineLabel — midnight-to-midnight, the fractional 'now' cancels) instead
-  // of Math.ceil on raw milliseconds, which disagreed with the app by one day
-  // whenever the suite ran between 00:00 and ~12:00 UTC (proven pre-existing on
-  // 8118e608 — not an S252 regression). Re-pin the whole test after the
-  // instant passes (Nov 21 2026 → Overdue).
+  // 2026-11-21T12:00Z seeded a FUTURE instant when the round ran ('Due Nov 21 ·
+  // N days left' / 'مهلت ۳۰ آبان · ۱۵ روز مانده'); the instant has since PASSED
+  // (Nov 21 2026 < today) so the row now reads the STANDALONE overdue grammar —
+  // the re-pin the original comment mandated ("Re-pin the whole test after the
+  // instant passes (Nov 21 2026 → Overdue)"). The day-NAME seam (EN 'Nov 21' ↔
+  // FA '۳۰ آبان' through the vendored converter) stays permanently pinned by the
+  // deterministic acceptance-s247.test.ts unit twin (its NOW is frozen, so it
+  // never decays); this e2e now proves the passed instant's DERIVED count
+  // agrees across the two live renders — the same midnight-to-midnight
+  // difference both languages compute (localDayIdx in devboard.js's
+  // deadlineLabel — the fractional 'now' cancels; the S252 de-flake rule).
   const localDayIdx = (ms: number) => { const d = new Date(ms); return Math.floor(new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() / 86_400_000) }
-  const daysLeft = localDayIdx(Date.parse('2026-11-21T12:00:00.000Z')) - localDayIdx(Date.now())
-  await expect(enRow).toContainText('Nov 21')
-  await expect(enRow).toContainText(daysLeft + ' days left')
+  const daysOverdue = localDayIdx(Date.now()) - localDayIdx(Date.parse('2026-11-21T12:00:00.000Z'))
+  await expect(enRow).toContainText('Overdue by ' + daysOverdue + ' days')
 
-  // …and the FA board names the SAME instant's day in Jalali (the vendored
-  // converter is the one truth — one underlying millisecond, two spellings)
+  // …and the FA board renders the SAME passed instant's overdue count in Persian
+  // digits (the vendored converter stays the one truth — one underlying
+  // millisecond, two spellings of the same derived count)
   const faSeed = await (async () => {
     await login(page, FA_EMAIL)
     return seedBoard(page, 's247 same instant FA')
@@ -235,12 +236,9 @@ test('§24-6 — the SAME instant displays both ways: the EN card row and the FA
   await expect(page.locator('html')).toHaveAttribute('dir', 'rtl')
   const faRow = page.locator(`.pd-task-wrap[data-task-card="${faSeed.sameInstant}"] .db-due-row`)
   await expect(faRow).toBeVisible({ timeout: 10_000 })
-  // 1405/08/30 — the SAME day as Nov 21 2026, in the Jalali calendar, in
-  // Persian digits; the left-days count is the SAME derived N in Persian digits
-  // (the S250 fix — was hardcoded ۱۵)
+  // the SAME derived N in Persian digits ('روز گذشته' — the overdue grammar)
   const faDig = (n: number) => String(n).replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[Number(d)])
-  await expect(faRow).toContainText('۳۰ آبان')
-  await expect(faRow).toContainText(faDig(daysLeft) + ' روز مانده')
+  await expect(faRow).toContainText(faDig(daysOverdue) + ' روز گذشته')
   expect(errors).toEqual([])
 })
 

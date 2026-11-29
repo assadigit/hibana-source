@@ -13,6 +13,66 @@
 > `worklog-archive.md` (and verbatim in git history) — this file is the ACTIVE
 > tail only. Rotate with `node scripts/rotate/rotate.mjs --worklog`.
 
+## Session S265 — the empty-group viewport-stability round on v0.4.1.53 (2026-11-29)
+
+**The round:** the owner's board report (with screenshot): on a board where ONE
+lane holds many items (their example: a 10-card Implemented), the per-lane
+empty-state groups — "No plans yet" + their lane-accent Add task buttons —
+sank below the fold and the position moved with the item count ("it must have
+an absolute position and doesn't change when items are many"). Root cause:
+`.db-cols` shares ONE row height (`align-items: stretch`, the S210 drop-zone
+design), so the tallest lane stretches every sibling, and §5's empty-group
+placement centered the group in the STRETCHED lane body — the center drifts
+down as the board grows, out of the viewport entirely at the owner's card
+count (reproduced + measured: the group's top moved 540→below-fold with the
+tallest lane's height; the owner's own screenshot shows the buttons clipped
+at the window's bottom edge).
+
+**The fix (devboard.css §5.1, board-shell-scoped):** the board-shell lanes
+now PIN the group — `position: absolute` at a fixed viewport-scaled offset
+under the lane head (`clamp(0.75rem, 8vh, 3rem)`), identical on every lane and
+identical whether the board holds nothing or a full Done lane; a `:has(>
+.pd-empty)` min-block-size 22rem floor keeps an all-empty board's lane body
+tall enough to carry the pinned group; `.pd-tasks { position: relative }`
+owns the containing box. The embedded project-page board (`.pd-board-grid`,
+no shared-row stretch) and the focus sheet (body-level dialog) keep the
+centered grammar — neither surface has the drift. Verified in-browser on the
+desktop island harness (the S230 repro pattern: mock bridge + 10 done tasks
+@1900×1015 — every empty group pinned identically at top 267-540→stays, Add
+task buttons in view, all-empty board + RTL + dark legs green) and on the
+REAL app locally (seeded a 10-done project through the API; the board pins
+the groups at the same offsets; screenshot archived).
+
+**The ladder (all green):** verify (vitest 1003/1003 — 7 sw-version tripwire
+pins re-pinned v465→v466 with the round), cache-bust, css-bundles (fresh
+bundles), bundle-size (+0.4%, within budget), precache (+1 KB headroom),
+i18n 1711/1711, escape-lint, workers smoke, e2e **518/518 as-run**: the
+s247 §24-6 same-instant test hit its OWN documented re-pin deadline (the
+seeded 2026-11-21T12:00Z instant has passed → the row now reads the standalone
+overdue grammar; the original comment mandated "Re-pin the whole test after
+the instant passes" — done, the day-NAME seam stays pinned by the frozen-NOW
+unit twin; the re-pinned e2e passed isolated), and the sprint-doc modal
+flaked once in the full run (the known S196 ~7% load flake — 4/5 isolated
+passes on this tree + the CSS is scoped to `main.board-shell` which
+project.html's `<main class="shell">` cannot match; the stash-HEAD control
+run passed 1/1 — documented, not a regression).
+
+**The carriers:** devboard.css v48 (19 pages) + the regenerated
+board-bundle.css ?v=3 (board + sprint) + projects-bundle.css ?v=3 (projects +
+project) + sw.js hibana-v466 with the S265 carrier note + package.json
+0.4.1.53 + the acceptance-s247 public-hygiene pin re-pinned (v48/19 pages +
+v466). Changelogs row 265.
+
+**Desktop half (this session's next step, immediately after this push):** the
+island re-pin — PIN_REF/PIN_PACKAGE_VERSION + the desktop.yml
+WEB_REF/WEB_VERSION twins move to this round's ref; the sync-island
+board-bundle needle re-pinned (?v=2→v=3, devboard v48 inside); the 14 probes
+re-run on the real island bytes; the desktop push rides the autorelease. The
+desktop repo's own worklog carries the actual ritual record once run — if
+this session dies before that half, the next session picks it up exactly
+here (the web half above is what's DONE and verified).
+
+
 ## Session S261 — the light health-check round on v0.4.1.52 / desktop v0.1.55 (2026-11-09)
 
 **The round:** the owner's post-plan prompt — the audit remediation plan was

@@ -63,7 +63,7 @@ describe('S238 wiring — the DOM half (the island-style tripwires)', () => {
     // S256 (FE-5): the 19 individual sheet links collapsed into the ONE bundle link
     // (its parts carry devboard v46 + polish-batch v30 + quicknotes v51 — pinned fresh
     // by scripts/check-css-bundles.mjs + the committed bundle bytes).
-    expect(html.includes('href="/css/board-bundle.css?v=2"')).toBe(true)
+    expect(html.includes('href="/css/board-bundle.css?v=3"')).toBe(true)
     expect(html.includes('/css/devboard.css?v=')).toBe(false)
     expect(html.includes('/css/polish-batch.css?v=')).toBe(false)
     expect(html.includes('/css/quicknotes.css?v=')).toBe(false)
@@ -181,10 +181,10 @@ describe('S238 wiring — the DOM half (the island-style tripwires)', () => {
     expect(readPublic('js/i18n.js').includes('/js/i18n-fa.js?v=106')).toBe(true)
   })
 
-  it('sw.js is at hibana-v465 and the round notes the carrier bumps (S260 moved the ladder — the S259-finding micro-fix round; the pin intent is preserved)', () => {
+  it('sw.js is at hibana-v466 and the round notes the carrier bumps (S265 moved the ladder — the empty-group viewport-stability round; the pin intent is preserved)', () => {
     const sw = readPublic('sw.js')
-    expect(sw.includes('const VERSION = "hibana-v465"')).toBe(true)
-    expect(sw.includes('// v465 (S260)')).toBe(true)
+    expect(sw.includes('const VERSION = "hibana-v466"')).toBe(true)
+    expect(sw.includes('// v466 (S265)')).toBe(true)
     // the S238 note stays in the history block (the discipline: every prior entry
     // is recoverable; the history block carries the last rounds)
     expect(sw.includes('// v452 (S238)')).toBe(true)

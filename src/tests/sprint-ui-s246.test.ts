@@ -488,10 +488,10 @@ describe('S246 — the desktop seam tripwires + the ladder (the Phase 9 re-pin i
     expect((readPublic('js/board-page.js').match(/\bfetch\(/g) || []).length).toBe(3) // S258 (FE-11): the clear-done fan-out retired — the bulk api() call replaced it
   })
 
-  it('sw.js is at hibana-v465 with the S260 carrier note (the S259-finding micro-fix moved the ladder; the S246 carriers are noted in the v460 line)', () => {
+  it('sw.js is at hibana-v466 with the S265 carrier note (the empty-group viewport pin moved the ladder; the S246 carriers are noted in the v460 line)', () => {
     const sw = readPublic('sw.js')
-    expect(sw.includes('const VERSION = "hibana-v465"')).toBe(true)
-    expect(sw.includes('// v465 (S260)')).toBe(true)
+    expect(sw.includes('const VERSION = "hibana-v466"')).toBe(true)
+    expect(sw.includes('// v466 (S265)')).toBe(true)
     expect(sw).toMatch(/devboard\.js v37/)
     expect(sw).toMatch(/i18n-fa\.js\?v=105/)
   })

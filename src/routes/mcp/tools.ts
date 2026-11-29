@@ -37,6 +37,7 @@ import {
   searchScoped,
   whereLeftOff,
 } from './reads'
+import { listEvents, listIdeas, listNotes, readNote, scopedIdea, wordCount } from './areas'
 
 export const MCP_SERVER_VERSION = '0.4.1.54'
 
@@ -595,13 +596,156 @@ function guardWire(): Array<{
   ]
 }
 
+/** The Phase 5 write tools' wire metadata (notes + ideas). */
+function areaWire(): Array<{
+  name: string
+  description: string
+  inputSchema: z.ZodType<unknown>
+  annotations: { readOnlyHint?: boolean; destructiveHint?: boolean; idempotentHint?: boolean }
+  area: 'projects' | 'tasks' | 'todo' | 'notes' | 'ideas' | 'calendar' | null
+  kind: 'write' | 'delete' | 'status' | 'approvals'
+}> {
+  return [
+    {
+      name: 'create_note',
+      description: `Create a saved note in the knowledge base (title, content, space-separated tags). ${DATA_RULE}`,
+      inputSchema: z.object({ title: z.string().max(300), content: z.string().max(200_000), tags: z.string().max(500).optional(), idempotency_key: z.string().max(200).optional(), dry_run: z.boolean().optional() }),
+      annotations: { readOnlyHint: false },
+      area: 'notes',
+      kind: 'write',
+    },
+    {
+      name: 'update_note',
+      description: `Change a note's title, content or tags. mode "append" adds to the end (the usual progress pattern); "replace" overwrites. expected_updated_at from your last read is REQUIRED — a mismatch means someone else changed it. ${DATA_RULE}`,
+      inputSchema: z.object({ note_id: z.string().uuid(), title: z.string().max(300).optional(), content: z.string().max(200_000).optional(), tags: z.string().max(500).optional(), mode: z.enum(['replace', 'append']).optional(), expected_updated_at: z.string(), dry_run: z.boolean().optional() }),
+      annotations: { readOnlyHint: false },
+      area: 'notes',
+      kind: 'write',
+    },
+    {
+      name: 'create_idea',
+      description: `Capture a new idea (a spark: title, description, optional folder NAME — it files into an existing folder with that name, else the root). ${DATA_RULE}`,
+      inputSchema: z.object({ title: z.string().min(1).max(200), description: z.string().max(2000).optional(), folder: z.string().max(100).optional(), idempotency_key: z.string().max(200).optional(), dry_run: z.boolean().optional() }),
+      annotations: { readOnlyHint: false },
+      area: 'ideas',
+      kind: 'write',
+    },
+    {
+      name: 'update_idea',
+      description: `Change an idea's title or description. ${DATA_RULE}`,
+      inputSchema: z.object({ idea_id: z.string().uuid(), title: z.string().min(1).max(200).optional(), description: z.string().max(2000).optional(), expected_updated_at: z.string().optional(), dry_run: z.boolean().optional() }),
+      annotations: { readOnlyHint: false },
+      area: 'ideas',
+      kind: 'write',
+    },
+  ]
+}
+
 /** The write tools' wire metadata (§8.2): schemas, descriptions, annotations.
  *  The bodies live in dispatch.ts (ONE dispatcher); this is the /mcp face. */
 function writeToolWire() {
-  return [...projectWire(), ...taskWire(), ...todoWire(), ...guardWire()]
+  return [...projectWire(), ...taskWire(), ...todoWire(), ...guardWire(), ...areaWire()]
+}
+
+/** The Phase 5 note tools (vault). */
+function noteAreaTools(cfg: Config, auth: McpAuth): ToolDef[] {
+  const t = (def: Parameters<typeof tool>[2]) => tool(cfg, auth, def)
+  const u = auth.grant.userId
+  const db = cfg.db
+  return [
+    t({
+      name: 'list_notes',
+      description: `List saved notes (the knowledge base). Filter by text or starred. Returns id, title, a short excerpt, tags. ${DATA_RULE}`,
+      inputSchema: z.object({ text: z.string().max(200).optional(), starred: z.boolean().optional(), limit: z.number().int().min(1).max(100).optional() }),
+      annotations: { readOnlyHint: true },
+      area: 'notes',
+      kind: 'read',
+      body: async (args) => {
+        const a = parseArgs(z.object({ text: z.string().max(200).optional(), starred: z.boolean().optional(), limit: z.number().int().min(1).max(100).optional() }), args)
+        const rows = await listNotes(db, u, a)
+        return { result: { count: rows.length, notes: rows }, summary: `${rows.length} note(s).`, audit: { result: 'ok', summary: `listed ${rows.length} notes`, targetType: 'note' } }
+      },
+    }),
+    t({
+      name: 'read_note',
+      description: `Read one note's full content by id. Take updated_at from the answer for a later update_note. ${DATA_RULE}`,
+      inputSchema: z.object({ note_id: z.string().uuid() }),
+      annotations: { readOnlyHint: true, idempotentHint: true },
+      area: 'notes',
+      kind: 'read',
+      body: async (args) => {
+        const a = parseArgs(z.object({ note_id: z.string().uuid() }), args)
+        const n = await readNote(db, u, a.note_id)
+        if (!n) throw new McpToolError('NOT_FOUND', 'Not found.')
+        return { result: { ...n }, summary: `Note "${n.title || 'Untitled'}" (${wordCount(n.content)} words).`, audit: { result: 'ok', summary: `read note "${n.title.slice(0, 40)}"`, targetType: 'note', targetId: n.id, targetTitle: n.title.slice(0, 80) } }
+      },
+    }),
+  ]
+}
+
+/** The Phase 5 idea tools (sparks). */
+function ideaAreaTools(cfg: Config, auth: McpAuth): ToolDef[] {
+  const t = (def: Parameters<typeof tool>[2]) => tool(cfg, auth, def)
+  const u = auth.grant.userId
+  const db = cfg.db
+  return [
+    t({
+      name: 'list_ideas',
+      description: `List ideas (sparks) — the backlog of not-yet-started projects. Filter by text or folder name; folder: "" means no folder. ${DATA_RULE}`,
+      inputSchema: z.object({ text: z.string().max(200).optional(), folder: z.string().max(100).optional(), limit: z.number().int().min(1).max(100).optional() }),
+      annotations: { readOnlyHint: true },
+      area: 'ideas',
+      kind: 'read',
+      body: async (args) => {
+        const a = parseArgs(z.object({ text: z.string().max(200).optional(), folder: z.string().max(100).optional(), limit: z.number().int().min(1).max(100).optional() }), args)
+        const rows = await listIdeas(db, u, a)
+        return { result: { count: rows.length, ideas: rows }, summary: `${rows.length} idea(s).`, audit: { result: 'ok', summary: `listed ${rows.length} ideas`, targetType: 'idea' } }
+      },
+    }),
+    t({
+      name: 'get_idea',
+      description: `Read one idea by id (title, description, folder). ${DATA_RULE}`,
+      inputSchema: z.object({ idea_id: z.string().uuid() }),
+      annotations: { readOnlyHint: true, idempotentHint: true },
+      area: 'ideas',
+      kind: 'read',
+      body: async (args) => {
+        const a = parseArgs(z.object({ idea_id: z.string().uuid() }), args)
+        const idea = await scopedIdea(db, u, a.idea_id)
+        if (!idea) throw new McpToolError('NOT_FOUND', 'Not found.')
+        return { result: { ...idea }, summary: `Idea "${idea.title}".`, audit: { result: 'ok', summary: `read idea "${idea.title.slice(0, 40)}"`, targetType: 'idea', targetId: idea.id, targetTitle: idea.title.slice(0, 80) } }
+      },
+    }),
+  ]
+}
+
+/** The Phase 5 calendar tool (the derived due-date view). */
+function calendarAreaTool(cfg: Config, auth: McpAuth): ToolDef[] {
+  const t = (def: Parameters<typeof tool>[2]) => tool(cfg, auth, def)
+  const g = auth.grant
+  const u = g.userId
+  const db = cfg.db
+  return [
+    t({
+      name: 'list_events',
+      description: `List what is due in a date range (Gregorian YYYY-MM-DD, both ends required, max 400 days): project due dates, client-task due dates, to-do due dates and day notes. Hibana has no separate events — an "event" is a due date, so create them by setting due_date through the other tools.`,
+      inputSchema: z.object({ start: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), end: z.string().regex(/^\d{4}-\d{2}-\d{2}$/) }),
+      annotations: { readOnlyHint: true },
+      area: 'calendar',
+      kind: 'read',
+      body: async (args) => {
+        const a = parseArgs(z.object({ start: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), end: z.string().regex(/^\d{4}-\d{2}-\d{2}$/) }), args)
+        if (a.start > a.end) throw new McpToolError('VALIDATION', 'start must be before or equal to end.')
+        const span = (Date.parse(a.end) - Date.parse(a.start)) / 86_400_000
+        if (span > 400) throw new McpToolError('VALIDATION', 'The range is too wide — 400 days maximum.')
+        const rows = await listEvents(db, g, u, a.start, a.end)
+        return { result: { start: a.start, end: a.end, count: rows.length, events: rows }, summary: `${rows.length} item(s) between ${a.start} and ${a.end}.`, audit: { result: 'ok', summary: `listed ${rows.length} calendar items`, targetType: 'calendar' } }
+      },
+    }),
+  ]
 }
 
 /** Every tool the grant may see, assembled from the per-area builders. */
 function buildToolDefs(cfg: Config, auth: McpAuth): ToolDef[] {
-  return [...coreTools(cfg, auth), ...projectTools(cfg, auth), ...taskTools(cfg, auth), ...columnTools(cfg, auth)]
+  return [...coreTools(cfg, auth), ...projectTools(cfg, auth), ...taskTools(cfg, auth), ...columnTools(cfg, auth), ...noteAreaTools(cfg, auth), ...ideaAreaTools(cfg, auth), ...calendarAreaTool(cfg, auth)]
 }

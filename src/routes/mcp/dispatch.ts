@@ -35,6 +35,16 @@ import {
   updateTodoCore,
 } from './writes'
 import { scopedProject, scopedTask } from './reads'
+import {
+  checkVersionRequired,
+  createIdeaCore,
+  createNoteCore,
+  folderIdByName,
+  readNote,
+  scopedIdea,
+  updateIdeaCore,
+  updateNoteCore,
+} from './areas'
 import { updateDevTaskCore, type UpdateDevTaskBody } from '../devboard/tasks'
 
 export interface DispatchOut {
@@ -53,7 +63,7 @@ const PENDING_TTL_MS = 7 * 24 * 60 * 60 * 1000
 
 export interface WriteTool {
   name: string
-  area: 'projects' | 'tasks' | 'todo'
+  area: 'projects' | 'tasks' | 'todo' | 'notes' | 'ideas'
   kind: 'write' | 'delete' | 'status_change'
   /** The target's project id when the tool names one (scope check). */
   projectOf: (a: Record<string, unknown>) => string | null | undefined
@@ -482,7 +492,113 @@ async function scopedRawTask(cfg: Config, taskId: string, userId: string) {
   return rows[0]
 }
 
-const ALL_WRITE_TOOLS: WriteTool[] = [...noteTools(), ...hurdleTools(), ...projectFieldTools(), ...taskCreateTools(), ...updateTaskTool(), ...moveTaskTools(), ...todoCreateTools(), ...todoModifyTools(), deleteWriteTool(), changeStatusTool()]
+/** The Phase 5 note write tools (vault). */
+function noteAreaWriteTools(): WriteTool[] {
+  return [
+    {
+      name: 'create_note',
+      area: 'notes',
+      kind: 'write',
+      projectOf: () => null,
+      targetOf: (a) => ({ type: 'note', title: str(a.title) }),
+      summaryOf: (a) => `Create a note "${(str(a.title) ?? '').slice(0, 40)}"`,
+      run: async (cfg, auth, a) => {
+        const title = str(a.title)
+        if (title === undefined) throw new McpToolError('VALIDATION', 'title is required.')
+        const key = str(a.idempotency_key)
+        if (key) {
+          const memo = await recallIdempotent(cfg.db, auth.grant.userId, key)
+          if (memo) return { result: memo, summary: 'Returned the earlier result (same idempotency key).', audit: { result: 'ok', summary: 'idempotent replay of create_note' } }
+        }
+        if (bool(a.dry_run)) return { result: { dry_run: true, would: 'create the note' }, summary: 'Dry-run: the note would be created.', audit: { result: 'ok', summary: 'dry-run create note', targetType: 'note' } }
+        const id = await createNoteCore(cfg, auth.grant.userId, title, str(a.content) ?? '', str(a.tags) ?? '')
+        const out = { ok: true, id } as Record<string, unknown>
+        if (key) await rememberIdempotent(cfg.db, auth.grant.userId, key, out)
+        return { result: out, summary: `Note "${title.slice(0, 40)}" created.`, audit: { result: 'ok', summary: `created note "${title.slice(0, 40)}"`, targetType: 'note', targetId: id, targetTitle: title.slice(0, 80) } }
+      },
+    },
+    {
+      name: 'update_note',
+      area: 'notes',
+      kind: 'write',
+      projectOf: () => null,
+      targetOf: (a) => ({ type: 'note', id: str(a.note_id) }),
+      summaryOf: () => 'Update a note',
+      run: async (cfg, auth, a) => {
+        const noteId = str(a.note_id)
+        if (!noteId) throw new McpToolError('VALIDATION', 'note_id is required.')
+        const n = await readNote(cfg.db, auth.grant.userId, noteId)
+        if (!n) throw new McpToolError('NOT_FOUND', 'Not found.')
+        // §8.2: notes are the concurrent-edit hotspot — the version check is REQUIRED.
+        checkVersionRequired(str(a.expected_updated_at), n.updated_at, 'update_note')
+        const title = str(a.title)
+        const content = str(a.content)
+        const tags = str(a.tags)
+        if (title === undefined && content === undefined && tags === undefined) throw new McpToolError('VALIDATION', 'Nothing to update — title, content or tags required.')
+        if (bool(a.dry_run)) return { result: { dry_run: true, would: `update the note (${str(a.mode) === 'append' ? 'append' : 'replace'})`, fields: { title: title !== undefined, content: content !== undefined, tags: tags !== undefined } }, summary: 'Dry-run: the note would be updated.', audit: { result: 'ok', summary: 'dry-run note update', targetType: 'note', targetId: n.id } }
+        const updated = await updateNoteCore(cfg, auth.grant.userId, noteId, { title, content, tags, mode: str(a.mode) === 'append' ? 'append' : 'replace' })
+        return { result: { ok: true, note_id: noteId, updated_at: updated?.updated_at }, summary: `Note "${(title ?? n.title).slice(0, 40)}" updated.`, audit: { result: 'ok', summary: `updated note "${n.title.slice(0, 40)}"`, targetType: 'note', targetId: n.id, targetTitle: n.title.slice(0, 80) } }
+      },
+    },
+  ]
+}
+
+/** The Phase 5 idea write tools (sparks). */
+function ideaAreaWriteTools(): WriteTool[] {
+  return [
+    {
+      name: 'create_idea',
+      area: 'ideas',
+      kind: 'write',
+      projectOf: () => null,
+      targetOf: (a) => ({ type: 'idea', title: str(a.title) }),
+      summaryOf: (a) => `Capture an idea "${(str(a.title) ?? '').slice(0, 40)}"`,
+      run: async (cfg, auth, a) => {
+        const title = str(a.title)
+        if (!title?.trim()) throw new McpToolError('VALIDATION', 'title is required.')
+        const key = str(a.idempotency_key)
+        if (key) {
+          const memo = await recallIdempotent(cfg.db, auth.grant.userId, key)
+          if (memo) return { result: memo, summary: 'Returned the earlier result (same idempotency key).', audit: { result: 'ok', summary: 'idempotent replay of create_idea' } }
+        }
+        let folderId: string | null = null
+        const folderName = str(a.folder)
+        if (folderName?.trim()) folderId = await folderIdByName(cfg.db, auth.grant.userId, folderName) // unknown → root (the app's own grammar)
+        if (bool(a.dry_run)) return { result: { dry_run: true, would: 'capture the idea', folder: folderId ? folderName : null }, summary: 'Dry-run: the idea would be captured.', audit: { result: 'ok', summary: 'dry-run create idea', targetType: 'idea' } }
+        // The memo (above) is this tool's idempotency mechanism; the core's
+        // caller-chosen-id replay grammar stays available for future use.
+        const out = await createIdeaCore(cfg, auth.grant.userId, title, str(a.description) ?? '', folderId)
+        if (key) await rememberIdempotent(cfg.db, auth.grant.userId, key, { ok: true, id: out.id, duplicate: out.duplicate ?? false })
+        return { result: { ok: true, id: out.id }, summary: `Idea "${title.slice(0, 40)}" captured.`, audit: { result: 'ok', summary: `captured idea "${title.slice(0, 40)}"`, targetType: 'idea', targetId: out.id, targetTitle: title.slice(0, 80) } }
+      },
+    },
+    {
+      name: 'update_idea',
+      area: 'ideas',
+      kind: 'write',
+      projectOf: () => null,
+      targetOf: (a) => ({ type: 'idea', id: str(a.idea_id) }),
+      summaryOf: () => 'Update an idea',
+      run: async (cfg, auth, a) => {
+        const ideaId = str(a.idea_id)
+        if (!ideaId) throw new McpToolError('VALIDATION', 'idea_id is required.')
+        const idea = await scopedIdea(cfg.db, auth.grant.userId, ideaId)
+        if (!idea) throw new McpToolError('NOT_FOUND', 'Not found.')
+        const title = str(a.title)
+        const description = str(a.description)
+        if (title === undefined && description === undefined) throw new McpToolError('VALIDATION', 'Nothing to update — title or description required.')
+        const expected = str(a.expected_updated_at)
+        if (expected !== undefined && expected !== idea.updated_at) throw new McpToolError('CONFLICT', 'The idea changed since you last read it — read it again and retry.', { current_updated_at: idea.updated_at })
+        if (bool(a.dry_run)) return { result: { dry_run: true, would: 'update the idea', fields: { title: title !== undefined, description: description !== undefined } }, summary: 'Dry-run: the idea would be updated.', audit: { result: 'ok', summary: 'dry-run idea update', targetType: 'idea', targetId: idea.id } }
+        const ok = await updateIdeaCore(cfg, auth.grant.userId, ideaId, { title, description })
+        if (!ok) throw new McpToolError('NOT_FOUND', 'Not found.')
+        return { result: { ok: true, idea_id: ideaId }, summary: `Idea "${(title ?? idea.title).slice(0, 40)}" updated.`, audit: { result: 'ok', summary: `updated idea "${idea.title.slice(0, 40)}"`, targetType: 'idea', targetId: idea.id, targetTitle: idea.title.slice(0, 80) } }
+      },
+    },
+  ]
+}
+
+const ALL_WRITE_TOOLS: WriteTool[] = [...noteTools(), ...hurdleTools(), ...projectFieldTools(), ...taskCreateTools(), ...updateTaskTool(), ...moveTaskTools(), ...todoCreateTools(), ...todoModifyTools(), ...noteAreaWriteTools(), ...ideaAreaWriteTools(), deleteWriteTool(), changeStatusTool()]
 
 export function writeToolNames(): string[] {
   return ALL_WRITE_TOOLS.map((t) => t.name)

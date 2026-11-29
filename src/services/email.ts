@@ -94,7 +94,12 @@ export function verifyEmailHtml(code: string): string {
  *  The email is bilingual, branded, and carries the code prominently. S49-b6: the signup
  *  link derives from the caller's origin (request-scoped) — no hardcoded domain. */
 export function inviteEmailHtml(code: string, inviterName: string | undefined, origin: string): string {
-  const signupUrl = `${origin}/signup`
+  // S267 M1: the CTA link carries ?code= so the recipient lands on /signup with the
+  // invite field pre-filled (signup-page.js reads the param) — one click, zero typing
+  // (a hand-typed 12-char code is the invalid_invite bounce the funnel was losing).
+  // The visible label stays the bare host/signup; the code is still shown big in the
+  // body for copy-paste. encodeURIComponent for URL safety even though the code is hex.
+  const signupUrl = `${origin}/signup?code=${encodeURIComponent(code)}`
   const signupLabel = `${new URL(origin).host}/signup`
   const from = inviterName ? `${escapeHtml(inviterName)} ` : ''
   return `<h2 style="margin:0 0 10px;color:#3A3226">دعوت به Hibana — You're invited to Hibana</h2>

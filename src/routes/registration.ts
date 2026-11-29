@@ -5,6 +5,7 @@ import { hashPassword } from '../auth/password'
 import { log } from '../lib/log'
 import { createSession, sessionCookieHeader } from '../auth/sessions'
 import { isHtmx, jsonBody, requestOrigin } from '../lib/http'
+import { trFor } from '../lib/i18n'
 import { emailLinkOrigin } from '../lib/app-url'
 import { uuid } from '../lib/ids'
 import { registerSchema, resendVerifySchema, verifyEmailSchema } from '../validation/schemas'
@@ -282,9 +283,14 @@ export function registrationRoutes(cfg: Config) {
       ? await cfg.db.query<InviteRow>('SELECT * FROM invites ORDER BY created_at DESC')
       : await cfg.db.query<InviteRow>('SELECT * FROM invites WHERE created_by = ? ORDER BY created_at DESC', [user.id])
     if (isHtmx(c)) {
+      // S267 M1: every list row carries a copy button (same inline-onclick pattern as
+      // the generated-row button below — inv.code is server-generated hex, no escaping
+      // risk) and the label rides the server-side i18n (trFor — the fragment's locale
+      // comes from the authenticated user's language_pref, never hardcoded English).
+      const t = trFor(c)
       return c.html(
         rows
-          .map((inv) => `<li class="row spread"><code>${inv.code}</code><span class="muted small">${inv.used_at ? 'used' : 'available'} · ${inv.created_at}</span></li>`)
+          .map((inv) => `<li class="row spread"><code>${inv.code}</code><span class="muted small">${inv.used_at ? 'used' : 'available'} · ${inv.created_at}</span><button class="ghost" onclick="navigator.clipboard.writeText('${inv.code}')">${t('Copy code', 'کپی کد')}</button></li>`)
           .join('') || '<li class="muted">No invites yet — generate one below.</li>',
       )
     }
@@ -298,8 +304,11 @@ export function registrationRoutes(cfg: Config) {
       uuid(), code, user.id, new Date().toISOString(),
     ])
     if (isHtmx(c)) {
+      // S267 M1: the generated-row button label rides the i18n dictionary too (was a
+      // hardcoded English 'copy').
+      const t = trFor(c)
       return c.html(
-        `<li class="row spread"><code>${code}</code><button class="ghost" onclick="navigator.clipboard.writeText('${code}')">copy</button></li>`,
+        `<li class="row spread"><code>${code}</code><button class="ghost" onclick="navigator.clipboard.writeText('${code}')">${t('Copy code', 'کپی کد')}</button></li>`,
       )
     }
     return c.json({ ok: true, code }, 201)

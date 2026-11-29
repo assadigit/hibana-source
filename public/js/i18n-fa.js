@@ -225,6 +225,7 @@ window.__hibanaDictFA = {
       'settings.claudeDark': 'تیرهٔ کلود',
       'settings.tags': 'برچسب‌ها', 'settings.newTag': 'نام برچسب جدید', 'settings.create': 'ساخت',
       'settings.invites': 'دعوت‌ها', 'settings.generateInvite': 'تولید کد دعوت', 'settings.inviteCopied': 'کد دعوت کپی شد',
+      'settings.copyCode': 'کپی کد',
       'settings.inviteFailed': 'ساخت کد دعوت ممکن نشد',
       'settings.sendInvite': 'ارسال دعوت', 'settings.inviteSent': 'دعوت ارسال شد به',
       'settings.inviteEmailRequired': 'اول یک ایمیل وارد کن',

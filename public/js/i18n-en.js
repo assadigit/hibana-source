@@ -224,6 +224,7 @@ window.__hibanaDictEN = {
       'settings.claudeDark': 'Claude dark',
       'settings.tags': 'Tags', 'settings.newTag': 'New tag name', 'settings.create': 'Create',
       'settings.invites': 'Invites', 'settings.generateInvite': 'Generate invite code', 'settings.inviteCopied': 'Copied invite code',
+      'settings.copyCode': 'Copy code',
       'settings.inviteFailed': 'Invite creation failed',
       'settings.sendInvite': 'Send invite', 'settings.inviteSent': 'Invitation sent to',
       'settings.inviteEmailRequired': 'Enter an email first',

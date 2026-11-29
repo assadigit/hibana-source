@@ -42,7 +42,7 @@
        with "prefs is not defined" etc. (~80 expression errors) and ALL settings interactivity
        was dead on a hard load (silent since the inline-script extraction, 317724e). The
        alpine:init backup inside the file only worked in the old pre-extraction timing too. -->
-  <script src="/js/settings-page.js?v=19" defer></script>
+  <script src="/js/settings-page.js?v=20" defer></script>
   <script src="/js/mcp-settings.js?v=1" defer></script>
   <script src="/vendor/alpine.min.js" defer></script>
   <script src="/vendor/jalaali.min.js" defer></script>
@@ -56,8 +56,8 @@
   <script src="/js/micro-interactions.js?v=1" defer></script>
   <script src="/js/go-to.js?v=3" defer></script>
   <script src="/js/install-prompt.js?v=1" defer></script>
-  <script src="/js/i18n-en.js?v=113" defer></script>
-  <script src="/js/i18n.js?v=166" defer></script>
+  <script src="/js/i18n-en.js?v=114" defer></script>
+  <script src="/js/i18n.js?v=167" defer></script>
 </head>
 <body>
   <div data-nav></div>
@@ -300,7 +300,9 @@
       <button class="ghost" @click="generate()"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg> <span data-i18n="settings.generateInvite">Generate invite code</span></button>
       <ul id="invite-list" x-show="invites.length">
         <template x-for="inv in invites" :key="inv.id">
-          <li class="row spread"><code x-text="inv.code"></code><span class="muted small" x-text="(inv.used_at ? 'used' : 'available') + ' · ' + inv.created_at"></span></li>
+          <!-- S267 M1: the copy button rides every list row (a code older than one
+               page-load could previously only be re-typed from the screen). -->
+          <li class="row spread"><code x-text="inv.code"></code><span class="muted small" x-text="(inv.used_at ? 'used' : 'available') + ' · ' + inv.created_at"></span><button type="button" class="ghost" @click="copyInvite(inv.code)" data-i18n="settings.copyCode">Copy code</button></li>
         </template>
       </ul>
       <p class="muted small" x-show="!invites.length && loaded" data-i18n="settings.noInvites">No invites yet — generate one above.</p>

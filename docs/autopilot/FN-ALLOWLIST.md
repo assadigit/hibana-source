@@ -47,7 +47,7 @@
 | `src/routes/quicknotes-helpers.ts:notebookHtml` | 125 | [endpoint-flow] one template block (the notebook page); Phase 4 frontend module. |
 | `src/routes/quicknotes.ts:<anon>@L107` | 65 | [barely-over] quicknote reorder. |
 | `src/routes/rail.ts:<anon>@L72` | 101 | [endpoint-flow] the nav rail aggregate (projects + sparks + counts; AP-28 parked filter pinned here). |
-| `src/routes/registration.ts:<anon>@L60` | 134 | [endpoint-flow] register: captcha → invite burn → user create → verify email → rollback (7 pinned tests). |
+| `src/routes/registration.ts:<anon>@L61` | 134 | [endpoint-flow] register: captcha → invite burn → user create → verify email → rollback (7 pinned tests). Pin key re-anchored L60→L61 by the S267 M1 invites round (the trFor import). |
 | `src/routes/reports.ts:<anon>@L48` | 85 | [endpoint-flow] activity report (AP-24 bucket ranges pinned here). |
 | `src/routes/reset.ts:resetRoutes` | 94 | [endpoint-flow] factory with only 4 registrations — below the script's factory bar but same Phase 4 domain. |
 | `src/routes/search.ts:<anon>@L34` | 146 | [endpoint-flow] the 7-group exact-match search (escape + FTS + parked rules pinned). |

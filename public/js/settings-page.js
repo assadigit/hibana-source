@@ -71,6 +71,13 @@
           } catch { window.hibana?.toast(window.hibanaI18n?.t('settings.inviteFailed') || 'Invite failed', 'err') }
           finally { this.sending = false }
         },
+        // S267 M1: the list-row copy button (settings.html's invite template). Same
+        // clipboard + toast pattern as generate(); a denied clipboard still toasts —
+        // the code stays visible on the row either way.
+        async copyInvite(code) {
+          try { await navigator.clipboard?.writeText(code) } catch { /* clipboard denied — the code stays on screen */ }
+          window.hibana?.toast(`${window.hibanaI18n?.t('settings.inviteCopied') || 'Copied invite code'}: ${code}`)
+        },
         async generate() {
           const r = await fetch('/api/auth/invites', { method: 'POST' })
           if (!r.ok) return window.hibana?.toast(window.hibanaI18n?.t('settings.inviteFailed') || 'Invite creation failed', 'err')

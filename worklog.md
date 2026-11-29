@@ -13,72 +13,6 @@
 > `worklog-archive.md` (and verbatim in git history) — this file is the ACTIVE
 > tail only. Rotate with `node scripts/rotate/rotate.mjs --worklog`.
 
-## Session S263 — the S261/S262 follow-up: BOTH authed live legs RUN AND GREEN (2026-11-10)
-
-**The round:** the owner's follow-up with the credential gap finally closed —
-the block carried a genuine HIBANA-account CF token + the test account login.
-Objective verbatim from the prompt: run `scripts/live-s259-probe.mjs` against
-dev and prod expecting 58/58 each; dev seed → probe → purge with the 0-users /
-0-orphan-archives D1 verification; prod with the test account, language
-restored, probe project trashed. No code changes; failures would go to DEBT.md
-first. **Verdict: dev 58/58 + prod 58/58 — (B4) PASS both — drift NONE.**
-
-**1. The credential self-check (the prompt's own gate) — PASSED:** the CF
-token verifies ACTIVE and sees exactly ONE account, `Aliassadi@live.com's
-Account` (6ff25b58…), whose D1 list carries **pm-app-prod (d842fcb5-…) +
-pm-app-dev (80e02ce2-…)** — the exact UUIDs S262 recorded as the Hibana D1s
-(the Currena block's empty-list/7404 failure mode re-checked and ABSENT). D1
-REST read + write both proven live on pm-app-dev this session.
-
-**2. THE DEV LEG — seed → probe → purge → D1-verify, ALL GREEN:**
-`live-s259-devseed.mjs seed` (probe-s259-dev@hibana.local, the app's exact
-PBKDF2 shape) → **58/58 ALL GREEN incl. (B4) PASS** (the S260 tag-chip
-regression guard) — carriers (health ok / schema 66 / sw v465), the whole
-login → projects → detail → kanban → sprint journey, the Phase-3/4/5
-contracts, the {en,fa}×{light,dark} matrix + 390px legs, zero page/console
-errors → `purge` → D1 REST verified: **probe users 0 · orphan archives 0 ·
-users back to the 6 baseline** (projects 7, the pre-session count; the purge
-cascade removed the probe project whole).
-
-**3. THE PROD LEG — 58/58, with one honest ops incident (operator error,
-remediated + verified in-session):** the FIRST run was killed mid-journey at
-check 29 by the session's own `| head` output pipe (SIGPIPE) — the finally
-block never ran, leaving the account language flipped to `en` + one un-trashed
-probe project (b269a3c4…). Remediation, all through the app's REAL API (the
-probe's own mechanism — login → PATCH /api/settings → DELETE /api/projects/:id,
-no direct D1 writes): language restored to the account's ORIGINAL `fa` (the
-S256-supplement record: "the loop ends on 'fa' and prod is the owner's real
-account"), orphan project trashed — then the CLEAN re-run completed:
-**58/58 ALL GREEN incl. (B4) PASS**, the probe restoring the language to `fa`
-and trashing its own project in the finally block. Final state D1-verified:
-**lang_now fa · 0 alive probe projects · 0 orphan archives** (5 trashed
-S259-regression projects in total — 3 from earlier sessions + this session's
-two; trash is the designed flow, the 7-day cron purges).
-
-**4. Drift found: NONE.** No DEBT.md rows added (the 8 stand, incl. row 8);
-no code changes (runtime stays v0.4.1.52 @ ea549418; package untouched); the
-ladder not re-run (runtime bytes identical to S260's green ladder — the two
-live legs re-proved the behavior on the REAL deployed workers, which was
-exactly the slice S261/S262 could not reach). The counts stand CURRENT from
-S260: vitest 1003/1003 · i18n 1711/1711 · e2e 518/518 · sw hibana-v465 ·
-schema 66/0067.
-
-**5. Ritual notes:** DEBT row 8 (rotate.mjs §1-drop) stays QUEUED for a
-ladder-capable session per the prompt — this close rotated the §1 chain
-MANUALLY again (S259 dropped, S260 kept; the tool's same-version collision
-now LOAD-BEARING: all four chain blocks share v0.4.1.52 after this close, so
-the NEXT docs-only close without the fix would hit the bug). Healthcheck ping
-(via the REAL management-API per-check URL, the S253/S256 doctrine — the
-block's `…/hibana` slug path stays unused) + Telegram notify (owner chat)
-DELIVERED this time. No zip (docs-only round, no version bump). Mirrored to
-the sandbox worklog per Agents.md.
-
-**Next:** the queue is EMPTY — dogfood v0.4.1.52 + desktop v0.1.55. The one
-named follow-up is DEBT row 8's micro-fix session (the rotate.mjs one-liner +
-the fixture-chain verify + the ladder); a candidate hardening noted in chat:
-the probe could guard its cleanup on abnormal termination (this session's
-pipe-kill incident is the case study).
-
 ## Session S262 — the S261 follow-up: the two authed live legs, re-blocked on the same credentials (2026-11-10)
 
 **The round:** the owner's follow-up prompt — finish S261's blocked halves (the
@@ -295,7 +229,7 @@ truncated-token finding is CLOSED by the re-paste).
 one session, M1 → M2 → M3 in order, each milestone fully verified before moving
 on; the dead-qwen3 DEBT row closes with M2.
 
-## Session S268 — the S267 implementation: invites polish (M1) + the evergreen AI catalog (M2) + desktop invites (M3) (2026-11-30, IN PROGRESS)
+## Session S268 — the S267 implementation: invites polish (M1) + the evergreen AI catalog (M2) + desktop invites (M3) (2026-11-30)
 
 **The round:** the owner pasted the S268 implementation prompt — one session,
 M1 → M2 → M3 in order, each milestone fully verified before moving on. Baseline
@@ -309,5 +243,113 @@ Phase 3 migration ritual was completed by that session; nothing half-done to
 pick up. Recomputed carriers: i18n parity baseline 1805/1805 (post-Phase-2),
 vitest baseline 1057/1057 (post-Phase-3).
 
-*(This entry is appended at session start per the repo's append-per-session
-convention; the full record lands at close.)*
+**M1 — the invite polish (d0e2b1d6, LIVE both workers):** the email CTA
+carries ?code= + signup-page.js v2 pre-fills the field (plain .value, trimmed
+to maxlength=100); the Settings invite list rows carry copy buttons
+(settings.html's Alpine template + settings-page.js v20 copyInvite) and BOTH
+htmx fragments in registration.ts gained the button with the label riding
+trFor (en 'Copy code' / fa «کپی کد» — the generated row was a hardcoded
+'copy'); settings.copyCode shipped EN+FA (parity gate). LIVE: the pre-fill
+verified on both workers via a real browser (livecheck123, zero page errors),
+the copy buttons render + clipboard round-trip, and a REAL invite email went
+to the owner's own address (201 + email_log; code f31c73874fa0 — left
+available in the owner's invite list).
+
+**M2 — the evergreen catalog (6688be6b + the trigger flip f990dc4e, LIVE both
+workers):** the FIRST-STEP SMOKE passed (a temp wrangler dev worker through
+the remote AI binding: models({task:'Text Generation',per_page:100}) returns
+25 entries, the catalog shape, paid flagged, the dead qwen3 ABSENT — D2
+holds, NO REST fallback). Migration 0070 (ai_models_cache, single-row,
+backup-EXCLUDED) applied to both D1s with the full ritual (fresh dumps to
+/home/z/hibana-backups/s268-pre0070-{dev,prod} + §9 bookmarks). The service:
+filterCatalog (text-gen + free + non-niche by the named NICHE_MODEL_RE — the
+regex tested against the live snapshot; the lora$ anchor required testing the
+name and description SEPARATELY, a real finding from the test run), scoreModel
+(fc +2, non-reasoning +3, recency ≤3 over 365d, ctx +1), pickDefault (Tier-A
+families collect across ALL families now — a whole dead family walks the
+ladder; live 8-token probes, max 3; all-fail → previous → static floor),
+getRegistry (seed + the static-straggler merge: llama-fast stays listed),
+refreshAiCatalog (never throws; keeps the old row byte-for-byte on failure).
+THE TRIGGER FLIP: the specced dedicated "47 4 * * *" cron is IMPOSSIBLE — the
+account is AT the Workers Free 5-trigger cap (hibana×2 + hibana-prod×2 +
+telegram-reminder-bot×1; the CD failed at Deploy-to-DEV with error 10072,
+live-verified via the schedules API) — the refresh rides the EXISTING
+half-hourly tick through refreshIfStale's >24h gate instead (same daily
+cadence, never on a backup tick, zero new triggers; the expression stays
+recognized in classifyTick for a future account upgrade). LIVE on BOTH
+workers: GET /api/ai/models → source 'binding', 15 filtered models, the
+dead/paid/niche all excluded, the live-probed mistral-small default (with the
+auto block), a REAL wand call on the default → 200 text, the DEAD qwen3 pick
+→ the union fallback → 200 (no more 5028), the admin refresh POST → 200 +
+probedDefault:true on dev (the seeded owner; on prod the test account is a
+member and the owner gate correctly 403s). The stale aiHint lie replaced
+EN+FA (landed with M2 per the spec's never-before rule). The dead-qwen3 DEBT
+row CLOSED & struck.
+
+**M3 — the desktop invite block (hibana-desktop b6ba8da → v0.1.57-desktop):**
+the Invites group in the settings sheet's Account section (email + Send
+invite; Generate + the <code> chip + Copy code) over hibanaFetch through the
+existing bridge — NO Go change. Every label rides the pin's own dict keys;
+the one missing key (settings.copyCode) is inserted into BOTH dict copies at
+generation time (the sync-island.mjs patch — version-controlled,
+drift-detectable, drops out at the next re-pin). THE ISLAND-NEUTRALITY PROOF:
+the OLD sync script run against the web HEAD (M1+M2 landed) produced output
+byte-identical to the committed pre-M3 checksums (NONE differing). ALL 14
+PROBES GREEN incl. the NEW 16-check invite leg (121 settings-probe checks
+total, EN + FA/RTL mirrors). go vet green on linux + GOOS=windows; go test
+./internal/... green. The release: v0.1.57-desktop published (installer +
+portable + checksums). Honest limit: this sandbox cannot boot the Windows
+Wails app (DT-2) — the flow is proven at the browser-level Wails boundary;
+the real endpoint was proven live on the web side.
+
+**The interleave (a parallel MCP Phase 4/5 session landed mid-flight):** the
+same-hour 0070 numbering race reconciled by them (ai_models_cache keeps 0070,
+theirs 0071; the ledger verified on both DBs); their CI caught a fn-shape
+miss my trigger flip introduced (index.ts scheduled 66 lines — fixed by them
+in f457985c); the v470 sw merge left a DUPLICATE const VERSION (a P1
+SyntaxError on main that would have broken every PWA install) — fixed by THIS
+session (3deaf30f, the v469 line converted to its history-comment form). The
+release v0.4.1.57 is shared (the tag carries both sessions' work); the MCP
+session's own Changelogs close is still owed (its Phases 2-5 have no rows).
+
+**The ladder (S268's own):** tsc · eslint 0 · vitest 1085/1085 at the M2
+commit (+25 M2 + 3 M1; the shared tree moved past it) · build · portability ·
+fn-shape (2 pins re-anchored) · boundaries · cache-bust · i18n 1812/1812 ·
+escape-lint · bundle-size +1.0% · precache · css-bundles · workers smoke ·
+e2e 525/525 as-run (8 sequential shards; board-filters' one full-run failure
+= the known load flake, green in isolation). Carriers: sw hibana-v469 (the
+shared tree's ladder moved to v470 after) + i18n-en v115/i18n.js v168/
+i18n-fa v109/settings-page v21/signup-page v2 + the 7 tripwires re-pinned.
+
+**Ritual:** the §1 rotation ran through the fixed rotate tool (the S264-fixed
+same-version collision shape — this round had the S267/S266 both-v0.4.1.54
+pair in the chain); row 268 prepended; this worklog entry completed; the zip
+hibana.0.4.1.57.zip cut per the ritual (covers the shared release); the
+healthcheck ping + the Telegram notify delivered with THIS session's block
+credentials.
+
+**THE CLOSE-OUT P0 — the leaked password, found + ROTATED (context-resume
+round):** the session-resume audit found that f990dc4e had accidentally
+committed the M2 live-probe script (live-m2-probe.mjs at the repo root) with
+the test account's REAL password inside — and hibana-source is PUBLIC
+(flipped S93-era, 041f656c), so the credential was publicly readable
+(raw.githubusercontent.com + the v0.4.1.57 release zip) from 21:31 UTC until
+the rotation. THE RESPONSE (the 041f656c precedent, upgraded for an account
+credential): (1) the password ROTATED through the app's own REAL API
+(PATCH /api/auth/password on hibana.ir — the S263 pattern; old login now 401,
+new login 200, every other session of the account signed out by the endpoint's
+own §5.8 kill); (2) dev verified NOT exposed (that account doesn't exist on
+dev — the M2 probe rode the seed→probe→purge pattern); (3) the email_log
+audited for the leak window — ZERO abuse (the only invite email is this
+session's own M1 live check); (4) a full-history credential sweep — the
+test-account password appears in exactly ONE commit (f990dc4e), and NO token
+value (ghp_/cfut_/Telegram/healthcheck) was ever committed; (5) the file
+DELETED at the tip (this commit) — the now-dead password stays visible in
+git history + the release zip but is worthless; a history rewrite was
+deliberately NOT done (it would break the shared v0.4.1.57 tag + the parallel
+session's clone — the owner can order one if they want the bytes gone);
+(6) the NEW password delivered to the owner through the PRIVATE Telegram
+channel only (message 159) — never committed anywhere. The rotation script
++ the new password lived in /home/z (outside the repo) and were shredded
+after use. The parallel MCP session's live probes, if they use the test
+account, need the new password from the owner.

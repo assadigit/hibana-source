@@ -5279,3 +5279,72 @@ spec §14 gains the S264 row.
 (NOT queued, S263's chat note): the probe could guard its cleanup on abnormal
 termination (the S263 pipe-kill is the case study) — say the word and it becomes a
 DEBT row.
+> **Rotation (HLTH-27):** sessions older than the newest 4 live in
+> `worklog-archive.md` (and verbatim in git history) — this file is the ACTIVE
+> tail only. Rotate with `node scripts/rotate/rotate.mjs --worklog`.
+
+## Session S263 — the S261/S262 follow-up: BOTH authed live legs RUN AND GREEN (2026-11-10)
+
+**The round:** the owner's follow-up with the credential gap finally closed —
+the block carried a genuine HIBANA-account CF token + the test account login.
+Objective verbatim from the prompt: run `scripts/live-s259-probe.mjs` against
+dev and prod expecting 58/58 each; dev seed → probe → purge with the 0-users /
+0-orphan-archives D1 verification; prod with the test account, language
+restored, probe project trashed. No code changes; failures would go to DEBT.md
+first. **Verdict: dev 58/58 + prod 58/58 — (B4) PASS both — drift NONE.**
+
+**1. The credential self-check (the prompt's own gate) — PASSED:** the CF
+token verifies ACTIVE and sees exactly ONE account, `Aliassadi@live.com's
+Account` (6ff25b58…), whose D1 list carries **pm-app-prod (d842fcb5-…) +
+pm-app-dev (80e02ce2-…)** — the exact UUIDs S262 recorded as the Hibana D1s
+(the Currena block's empty-list/7404 failure mode re-checked and ABSENT). D1
+REST read + write both proven live on pm-app-dev this session.
+
+**2. THE DEV LEG — seed → probe → purge → D1-verify, ALL GREEN:**
+`live-s259-devseed.mjs seed` (probe-s259-dev@hibana.local, the app's exact
+PBKDF2 shape) → **58/58 ALL GREEN incl. (B4) PASS** (the S260 tag-chip
+regression guard) — carriers (health ok / schema 66 / sw v465), the whole
+login → projects → detail → kanban → sprint journey, the Phase-3/4/5
+contracts, the {en,fa}×{light,dark} matrix + 390px legs, zero page/console
+errors → `purge` → D1 REST verified: **probe users 0 · orphan archives 0 ·
+users back to the 6 baseline** (projects 7, the pre-session count; the purge
+cascade removed the probe project whole).
+
+**3. THE PROD LEG — 58/58, with one honest ops incident (operator error,
+remediated + verified in-session):** the FIRST run was killed mid-journey at
+check 29 by the session's own `| head` output pipe (SIGPIPE) — the finally
+block never ran, leaving the account language flipped to `en` + one un-trashed
+probe project (b269a3c4…). Remediation, all through the app's REAL API (the
+probe's own mechanism — login → PATCH /api/settings → DELETE /api/projects/:id,
+no direct D1 writes): language restored to the account's ORIGINAL `fa` (the
+S256-supplement record: "the loop ends on 'fa' and prod is the owner's real
+account"), orphan project trashed — then the CLEAN re-run completed:
+**58/58 ALL GREEN incl. (B4) PASS**, the probe restoring the language to `fa`
+and trashing its own project in the finally block. Final state D1-verified:
+**lang_now fa · 0 alive probe projects · 0 orphan archives** (5 trashed
+S259-regression projects in total — 3 from earlier sessions + this session's
+two; trash is the designed flow, the 7-day cron purges).
+
+**4. Drift found: NONE.** No DEBT.md rows added (the 8 stand, incl. row 8);
+no code changes (runtime stays v0.4.1.52 @ ea549418; package untouched); the
+ladder not re-run (runtime bytes identical to S260's green ladder — the two
+live legs re-proved the behavior on the REAL deployed workers, which was
+exactly the slice S261/S262 could not reach). The counts stand CURRENT from
+S260: vitest 1003/1003 · i18n 1711/1711 · e2e 518/518 · sw hibana-v465 ·
+schema 66/0067.
+
+**5. Ritual notes:** DEBT row 8 (rotate.mjs §1-drop) stays QUEUED for a
+ladder-capable session per the prompt — this close rotated the §1 chain
+MANUALLY again (S259 dropped, S260 kept; the tool's same-version collision
+now LOAD-BEARING: all four chain blocks share v0.4.1.52 after this close, so
+the NEXT docs-only close without the fix would hit the bug). Healthcheck ping
+(via the REAL management-API per-check URL, the S253/S256 doctrine — the
+block's `…/hibana` slug path stays unused) + Telegram notify (owner chat)
+DELIVERED this time. No zip (docs-only round, no version bump). Mirrored to
+the sandbox worklog per Agents.md.
+
+**Next:** the queue is EMPTY — dogfood v0.4.1.52 + desktop v0.1.55. The one
+named follow-up is DEBT row 8's micro-fix session (the rotate.mjs one-liner +
+the fixture-chain verify + the ladder); a candidate hardening noted in chat:
+the probe could guard its cleanup on abnormal termination (this session's
+pipe-kill incident is the case study).

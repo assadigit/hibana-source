@@ -39,7 +39,7 @@ import {
 } from './reads'
 import { listEvents, listIdeas, listNotes, readNote, scopedIdea, wordCount } from './areas'
 
-export const MCP_SERVER_VERSION = '0.4.1.54'
+export const MCP_SERVER_VERSION = '0.4.1.57'
 
 /** A tool error with a machine-readable code (spec §8.1). */
 export class McpToolError extends Error {

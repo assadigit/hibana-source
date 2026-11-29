@@ -59,3 +59,4 @@
 | `src/services/github.ts:githubClient` | 109 | [adapter/Phase-4] the Contents-API client (retry + 409 handling) — the external-dependency boundary Phase 4 extracts behind an interface. |
 | `src/services/ics-export.ts:loadIcsEvents` | 84 | [adapter/Phase-4] the ICS window loaders (calendar.ts consumes them — CQ-6 family). |
 | `src/services/r2.ts:r2Storage` | 78 | [adapter/Phase-4] the SigV4 object store (AP-37 recipe pinned by recomputation test). |
+| `src/index.ts:scheduled` | 66 | [endpoint-flow] the Workers cron dispatch — one sequential chain per tick (backup → watchdog ping → purge → sweeps → recurring resets → reminders → the evergreen catalog refresh), each step's gating + rationale in its own comment block; the S267 M2 trigger flip added the two catalog paths (the un-configurable dedicated slot + the live staleness gate), 6 lines over. |

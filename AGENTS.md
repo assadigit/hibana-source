@@ -473,6 +473,9 @@ delivery status · `always-https.mjs --on` zone toggle · `zone.mjs` / `custom-d
   in `worklog-archive.md` + git history — rotate with `scripts/rotate/rotate.mjs --worklog`,
   HLTH-27).
 - `README.md` — minimal GitHub landing-page pointer.
+- `docs/mcp/` — the AI Access (MCP) feature: `README.md` (owner guide + permission matrix),
+  `CONNECT.md` (copy-paste client setup), `AGENT-RULES-SNIPPET.md` (the block agents get in their
+  rules file), `RECON.md` (the Phase-0 spec-to-code map). Built per `HIBANA-MCP-SPEC.md`.
 - `credentials.md` — live credentials (local-only, gitignored, never committed).
 - All other prior .md files are deleted; recover verbatim via `git show <sha>:<file>`.
 - Registration state is INVITE-ONLY today (OPEN_REGISTRATION is NOT set in wrangler.toml).

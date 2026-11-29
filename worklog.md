@@ -294,3 +294,20 @@ truncated-token finding is CLOSED by the re-paste).
 **Next:** the owner pastes the implementation prompt (in the session report) —
 one session, M1 → M2 → M3 in order, each milestone fully verified before moving
 on; the dead-qwen3 DEBT row closes with M2.
+
+## Session S268 — the S267 implementation: invites polish (M1) + the evergreen AI catalog (M2) + desktop invites (M3) (2026-11-30, IN PROGRESS)
+
+**The round:** the owner pasted the S268 implementation prompt — one session,
+M1 → M2 → M3 in order, each milestone fully verified before moving on. Baseline
+recalibration found at session start (the repo moved past the spec's S267
+baseline while the MCP Phase 2/3 sessions landed): migration 0069 is TAKEN
+(mcp_oauth) → the evergreen table rides **0070**; package.json is already
+0.4.1.56 → this session bumps **0.4.1.57**; sw.js is hibana-v467 → M1 bumps
+**v468**, M2 bumps **v469**. Live DBs verified at schema 68 (= migrations
+0001–0069 all applied; the health endpoint counts d1_migrations rows) — the
+Phase 3 migration ritual was completed by that session; nothing half-done to
+pick up. Recomputed carriers: i18n parity baseline 1805/1805 (post-Phase-2),
+vitest baseline 1057/1057 (post-Phase-3).
+
+*(This entry is appended at session start per the repo's append-per-session
+convention; the full record lands at close.)*

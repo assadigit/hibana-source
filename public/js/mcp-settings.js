@@ -61,6 +61,8 @@
       overview: null,
       grants: [],
       apps: [],
+      pending: [],
+      decided: {},
       projects: [],
       audit: [],
       auditLoaded: false,
@@ -75,13 +77,38 @@
       },
 
       async refresh() {
-        const [ov, gs] = await Promise.all([api('/overview'), api('/grants')])
+        const [ov, gs, pd] = await Promise.all([api('/overview'), api('/grants'), api('/pending')])
         if (ov.ok) {
           this.overview = ov.body
           this.apps = ov.body.apps || []
         }
         if (gs.ok) this.grants = gs.body.grants || []
+        if (pd.ok) this.pending = pd.body.pending || []
         this.loaded = true
+      },
+
+      grantNameOf(grantId) {
+        const g = this.grants.find((x) => x.id === grantId)
+        return g ? g.name : 'an agent'
+      },
+      pendingFromGrant(grantId) {
+        return this.pending.filter((p) => p.grantId === grantId)
+      },
+      async decidePending(id, approve) {
+        const res = await api('/pending/' + id + '/' + (approve ? 'approve' : 'reject'), { method: 'POST' })
+        if (res.ok) {
+          this.decided[id] = res.body.detail || (approve ? 'Applied.' : 'Rejected.')
+          if (res.body.state === 'conflict') window.hibana?.toast(t('mcp.conflictPending', 'This item changed since the agent proposed it — review, then approve again or reject.'), 'err')
+          else window.hibana?.toast(approve ? t('mcp.approved', 'Approved and applied') : t('mcp.rejected', 'Rejected'), 'ok')
+          await this.refresh()
+        }
+      },
+      async decideGrant(grantId, approve) {
+        const res = await api('/pending/grant/' + grantId + '/bulk', { method: 'POST', body: JSON.stringify({ approve }) })
+        if (res.ok) {
+          window.hibana?.toast(t('mcp.bulkDone', 'Done') + ' (' + (res.body.count ?? 0) + ')', 'ok')
+          await this.refresh()
+        }
       },
 
       async revokeApp(grantId) {

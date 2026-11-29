@@ -23,6 +23,7 @@ import { authorize, authorizeCollection, toolVisible } from '../../services/mcp/
 import { auditMcp, grantSummary, mcpEnabled } from '../../services/mcp/grants'
 import type { AuthorizeResult } from '../../services/mcp/engine'
 import { loadProjectProgress } from '../projects/helpers'
+import { dispatchTool, writeToolNames } from './dispatch'
 import {
   columnCounts,
   kanbanColumns,
@@ -77,7 +78,7 @@ function parseArgs<T>(schema: z.ZodType<T>, args: Record<string, unknown>): T {
   return res.data
 }
 
-const PLAIN_ERRORS: Record<McpErrorCode, string> = {
+export const PLAIN_ERRORS: Record<McpErrorCode, string> = {
   UNAUTHENTICATED: 'This token is no longer valid.',
   FORBIDDEN_AREA: 'This token has no access to that part of Hibana.',
   NOT_FOUND: 'Not found.',
@@ -91,7 +92,8 @@ const PLAIN_ERRORS: Record<McpErrorCode, string> = {
 }
 
 function shape(out: CallOut): { content: { type: 'text'; text: string }[]; structuredContent: Record<string, unknown>; isError?: boolean } {
-  if (out.audit && out.audit.result !== 'ok') {
+  // §8.1: APPROVAL_REQUIRED "is not an error" — only denials and errors flag isError.
+  if (out.audit && (out.audit.result === 'denied' || out.audit.result === 'error')) {
     return {
       content: [{ type: 'text', text: out.summary }],
       structuredContent: out.result,
@@ -105,7 +107,41 @@ function shape(out: CallOut): { content: { type: 'text'; text: string }[]; struc
 }
 
 /** Register every tool the grant may see on this per-request server instance. */
+/** Register the write tools (the dispatcher's /mcp face) on the server. */
+function registerWriteTools(server: McpServer, cfg: Config, auth: McpAuth): void {
+    // The write tools ride the dispatcher (gating + approvals in ONE place).
+  for (const wire of writeToolWire()) {
+    if (!writeToolNames().includes(wire.name)) continue
+    if (!toolVisible(auth.grant, { area: wire.area, kind: wire.kind })) continue
+    server.registerTool(
+      wire.name,
+      { description: wire.description, inputSchema: wire.inputSchema, annotations: wire.annotations },
+      async (args: unknown) => {
+        let out: CallOut
+        try {
+          out = (await dispatchTool(cfg, auth, wire.name, (args ?? {}) as Record<string, unknown>)) as CallOut
+        } catch (err) {
+          if (err instanceof McpToolError) {
+            out = { result: { code: err.code, message: err.message, ...(err.data ?? {}) }, summary: err.message, audit: { result: err.code === 'NOT_FOUND' ? 'denied' : 'error', summary: err.message } }
+          } else {
+            out = { result: { code: 'SERVER_ERROR', message: PLAIN_ERRORS.SERVER_ERROR }, summary: PLAIN_ERRORS.SERVER_ERROR, audit: { result: 'error', summary: 'unhandled tool error' } }
+          }
+        }
+        void auditMcp(cfg.db, {
+          userId: auth.grant.userId, grantId: auth.grant.id, grantName: auth.grant.name, tool: wire.name,
+          targetType: out.audit?.targetType ?? '', targetId: out.audit?.targetId ?? null, targetTitle: out.audit?.targetTitle ?? '',
+          projectId: out.audit?.projectId ?? null, result: out.audit?.result ?? 'ok',
+          summary: `${auth.grant.name}: ${out.audit?.summary ?? out.summary}`.slice(0, 500),
+        })
+        return shape(out)
+      },
+    )
+  }
+}
+
 export function registerTools(server: McpServer, cfg: Config, auth: McpAuth): void {
+  registerWriteTools(server, cfg, auth)
+
   const defs = buildToolDefs(cfg, auth)
   for (const def of defs) {
     if (!toolVisible(auth.grant, { area: def.area, kind: def.kind })) continue
@@ -383,6 +419,186 @@ function columnTools(cfg: Config, auth: McpAuth): ToolDef[] {
       }),
     }),
   ]
+}
+
+
+/** The projects-area write-tool metadata. */
+function projectWire(): Array<{
+  name: string
+  description: string
+  inputSchema: z.ZodType<unknown>
+  annotations: { readOnlyHint?: boolean; destructiveHint?: boolean; idempotentHint?: boolean }
+  area: 'projects' | 'tasks' | 'todo' | null
+  kind: 'write' | 'delete' | 'status' | 'approvals'
+}> {
+  return [
+    {
+      name: 'add_progress_note',
+      description: `Add a dated entry to the project\'s where-I-left-off log and pin it as the latest note. THE end-of-session tool: what was done, what is next, any problems. ${DATA_RULE}`,
+      inputSchema: z.object({ project_id: z.string().uuid(), note: z.string().min(1).max(5000), expected_updated_at: z.string().optional(), dry_run: z.boolean().optional() }),
+      annotations: { readOnlyHint: false, idempotentHint: false },
+      area: 'projects',
+      kind: 'write',
+    },
+    {
+      name: 'add_hurdle',
+      description: `Add one or more hurdles (open problems) to a project — one per line. ${DATA_RULE}`,
+      inputSchema: z.object({ project_id: z.string().uuid(), text: z.string().min(1).max(2000), dry_run: z.boolean().optional() }),
+      annotations: { readOnlyHint: false },
+      area: 'projects',
+      kind: 'write',
+    },
+    {
+      name: 'resolve_hurdle',
+      description: 'Mark a hurdle solved, or re-open it with status "open".',
+      inputSchema: z.object({ hurdle_id: z.string().uuid(), status: z.enum(['solved', 'open']), dry_run: z.boolean().optional() }),
+      annotations: { readOnlyHint: false },
+      area: 'projects',
+      kind: 'write',
+    },
+    {
+      name: 'update_project',
+      description: `Change a project's name or description. The status is NEVER changed here (that is a separate, owner-granted action). ${DATA_RULE}`,
+      inputSchema: z.object({ project_id: z.string().uuid(), title: z.string().min(1).max(200).optional(), description: z.string().max(2000).optional(), expected_updated_at: z.string().optional(), dry_run: z.boolean().optional() }),
+      annotations: { readOnlyHint: false },
+      area: 'projects',
+      kind: 'write',
+    },
+    {
+      name: 'set_project_status',
+      description: 'Change a project\'s stage (action "set"), revive an On Hold project (action "revive" — the target stage is required), or park/restore it (action "archive"/"unarchive"). Only available when the owner enabled status changes for this token.',
+      inputSchema: z.object({ project_id: z.string().uuid(), action: z.enum(['set', 'revive', 'archive', 'unarchive']), status: z.enum(['planning', 'queued', 'developing', 'awaiting_dev', 'operational']).optional(), dry_run: z.boolean().optional() }),
+      annotations: { readOnlyHint: false },
+      area: null,
+      kind: 'status',
+    },
+  ]
+}
+
+/** The tasks-area write-tool metadata. */
+function taskWire(): Array<{
+  name: string
+  description: string
+  inputSchema: z.ZodType<unknown>
+  annotations: { readOnlyHint?: boolean; destructiveHint?: boolean; idempotentHint?: boolean }
+  area: 'projects' | 'tasks' | 'todo' | null
+  kind: 'write' | 'delete' | 'status' | 'approvals'
+}> {
+  const cols = z.enum(['idea', 'bug', 'planned', 'in_progress', 'done'])
+  return [
+    {
+      name: 'create_task',
+      description: `Create a Kanban task in a project. Use list_columns for the real column ids; the default column is "idea". ${DATA_RULE}`,
+      inputSchema: z.object({ project_id: z.string().uuid(), title: z.string().min(1).max(100_000), column: cols.optional(), priority: z.enum(['low', 'medium', 'high', 'urgent']).optional(), idempotency_key: z.string().max(200).optional(), dry_run: z.boolean().optional() }),
+      annotations: { readOnlyHint: false },
+      area: 'tasks',
+      kind: 'write',
+    },
+    {
+      name: 'update_task',
+      description: `Change a task's title or priority. Provide expected_updated_at from your last read — a mismatch means someone else changed it. ${DATA_RULE}`,
+      inputSchema: z.object({ task_id: z.string().uuid(), title: z.string().min(1).max(100_000).optional(), priority: z.enum(['low', 'medium', 'high', 'urgent']).optional(), expected_updated_at: z.string().optional(), dry_run: z.boolean().optional() }),
+      annotations: { readOnlyHint: false },
+      area: 'tasks',
+      kind: 'write',
+    },
+    {
+      name: 'move_task',
+      description: 'Move a Kanban task to another column (use list_columns for the ids — never guess). This is exactly the same move the board UI makes, so ordering, timestamps and the project\'s activity all update the same way.',
+      inputSchema: z.object({ task_id: z.string().uuid(), to_column: cols, position: z.number().int().min(0).optional(), expected_updated_at: z.string().optional(), dry_run: z.boolean().optional() }),
+      annotations: { readOnlyHint: false },
+      area: 'tasks',
+      kind: 'write',
+    },
+    {
+      name: 'complete_task',
+      description: 'Move a task to the final "done" (Implemented) column. Only call it when the work is actually done and verified.',
+      inputSchema: z.object({ task_id: z.string().uuid(), expected_updated_at: z.string().optional(), dry_run: z.boolean().optional() }),
+      annotations: { readOnlyHint: false, idempotentHint: true },
+      area: 'tasks',
+      kind: 'write',
+    },
+  ]
+}
+
+/** The to-do-area write-tool metadata. */
+function todoWire(): Array<{
+  name: string
+  description: string
+  inputSchema: z.ZodType<unknown>
+  annotations: { readOnlyHint?: boolean; destructiveHint?: boolean; idempotentHint?: boolean }
+  area: 'projects' | 'tasks' | 'todo' | null
+  kind: 'write' | 'delete' | 'status' | 'approvals'
+}> {
+  return [
+    {
+      name: 'list_todos',
+      description: `List the to-dos on the global to-do board. ${DATA_RULE}`,
+      inputSchema: z.object({ done: z.boolean().optional(), limit: z.number().int().min(1).max(100).optional() }),
+      annotations: { readOnlyHint: true },
+      area: 'todo',
+      kind: 'write',
+    },
+    {
+      name: 'create_todo',
+      description: `Add a to-do to the global to-do board (quadrant 0-3). ${DATA_RULE}`,
+      inputSchema: z.object({ title: z.string().min(1).max(255), quadrant: z.number().int().min(1).max(4).optional(), due_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(), idempotency_key: z.string().max(200).optional(), dry_run: z.boolean().optional() }),
+      annotations: { readOnlyHint: false },
+      area: 'todo',
+      kind: 'write',
+    },
+    {
+      name: 'update_todo',
+      description: 'Change a to-do\'s title or due date.',
+      inputSchema: z.object({ todo_id: z.string().uuid(), title: z.string().min(1).max(500).optional(), due_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable().optional(), dry_run: z.boolean().optional() }),
+      annotations: { readOnlyHint: false },
+      area: 'todo',
+      kind: 'write',
+    },
+    {
+      name: 'complete_todo',
+      description: 'Mark a to-do done.',
+      inputSchema: z.object({ todo_id: z.string().uuid(), dry_run: z.boolean().optional() }),
+      annotations: { readOnlyHint: false, idempotentHint: true },
+      area: 'todo',
+      kind: 'write',
+    },
+  ]
+}
+
+/** The flag-gated + approval tools metadata. */
+function guardWire(): Array<{
+  name: string
+  description: string
+  inputSchema: z.ZodType<unknown>
+  annotations: { readOnlyHint?: boolean; destructiveHint?: boolean; idempotentHint?: boolean }
+  area: 'projects' | 'tasks' | 'todo' | null
+  kind: 'write' | 'delete' | 'status' | 'approvals'
+}> {
+  return [
+    {
+      name: 'delete_item',
+      description: 'Delete a project, task or to-do. Follows Hibana\'s safe rules: projects go to trash, tasks go to the archive (restorable), to-dos go to trash. Never a hard delete. Only available when the owner enabled deleting for this token.',
+      inputSchema: z.object({ type: z.enum(['project', 'task', 'todo']), id: z.string().uuid(), dry_run: z.boolean().optional() }),
+      annotations: { readOnlyHint: false, destructiveHint: true },
+      area: null,
+      kind: 'delete',
+    },
+    {
+      name: 'get_change_status',
+      description: 'Check whether a queued change (from a "pending_approval" answer) was approved, rejected or expired.',
+      inputSchema: z.object({ change_id: z.string().uuid() }),
+      annotations: { readOnlyHint: true, idempotentHint: true },
+      area: null,
+      kind: 'approvals',
+    },
+  ]
+}
+
+/** The write tools' wire metadata (§8.2): schemas, descriptions, annotations.
+ *  The bodies live in dispatch.ts (ONE dispatcher); this is the /mcp face. */
+function writeToolWire() {
+  return [...projectWire(), ...taskWire(), ...todoWire(), ...guardWire()]
 }
 
 /** Every tool the grant may see, assembled from the per-area builders. */

@@ -26,6 +26,14 @@ import type {
 import type { QuickNote } from '../quicknotes'
 import { projectProgress } from './helpers'
 
+// MCP §7.6: agent-written history entries carry the acting grant's name in the
+// actor column (0070) — the feed shows a small "Agent" chip so the owner can
+// tell his own entries from an agent's at a glance. Reuses the pd-tag chip
+// grammar (same shape as the tag chips above) with a fixed pastel dot.
+function agentChip(actor: string, lang: Locale): string {
+  return `<span dir="auto" class="pd-tag pd-agent-tag" title="${esc(trL(lang, 'Written by an AI agent through Hibana AI access', 'نوشتهٔ یک عامل هوش مصنوعی از طریق دسترسی هوش مصنوعی هبانا'))}"><i class="pd-tag-dot" style="background:#8b7bd8"></i>${esc(trL(lang, 'Agent', 'عامل'))}: ${esc(actor)}</span>`
+}
+
 
 // S244 (spec pack Phase 5 — the embedded board's deadline rows): the detail
 // pool's devTasks rows carry the SERVER-computed effective-deadline triple (the
@@ -54,7 +62,7 @@ export async function loadDetail(cfg: Config, p: ProjectRow) {
     // Batch (p) 2026-09-06: the file-upload «تغییرات» tab is REMOVED (user request) — the
     // changelogs table stays for legacy data/search, but the project page no longer
     // loads or renders it. The برنامه آتی tab's documents + history take its place.
-    cfg.db.query<{ id: string; note: string; created_at: string }>(
+    cfg.db.query<{ id: string; note: string; created_at: string; actor: string | null }>(
       'SELECT * FROM project_history_log WHERE project_id = ? ORDER BY created_at DESC LIMIT 20',
       [p.id],
     ),
@@ -135,7 +143,7 @@ export function detailHtml(p: ProjectRow, d: Awaited<ReturnType<typeof loadDetai
 
   const history =
     d.history
-      .map((h) => `<li><span class="muted small">${timeAgo(h.created_at, lang)}</span> — ${esc(h.note)}</li>`)
+      .map((h) => `<li><span class="muted small">${timeAgo(h.created_at, lang)}</span> — ${esc(h.note)}${h.actor ? agentChip(h.actor, lang) : ''}</li>`)
       .join('') || '<li class="muted">' + trL(lang, 'Nothing logged yet.', 'هنوز چیزی ثبت نشده.') + '</li>'
 
   // Related Quick Notebook notes (user request): notes attached from the dashboard show

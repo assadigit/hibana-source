@@ -5,7 +5,7 @@
 // origin): the server calls its own public /mcp exactly as an outside client
 // would — catching wrong-domain deploys, blocked routes and missing deploys
 // (check 3). Raw JSON-RPC over fetch: initialize → tools/list → a read probe →
-// an isolation probe. The write dry-run arrives with Phase 4's write tools.
+// a write dry-run probe (Phase 4) → an isolation probe.
 //
 // The secret problem: only a token's HASH is stored, so the wire checks ride a
 // THROWAWAY probe token minted for the SAME grant (identical permissions → the
@@ -128,6 +128,31 @@ async function isolationCheck(cfg: Config, auth: McpAuth, secret: string, mcpUrl
     : { id: 7, name: 'Isolation check', state: 'fail', detail: 'An unexpected id resolved — report this.' }
 }
 
+/** §7.7 check 6 — the write dry-run: permission + input validated over the
+ *  wire, NOTHING written (a dry-run never queues, approval mode included). */
+async function writeDryRunCheck(auth: McpAuth, secret: string, mcpUrl: string): Promise<ConnectivityCheck> {
+  const areas = auth.grant.areas as Record<string, string>
+  const writeArea = (['todo', 'projects'] as const).find((a) => areas[a] === 'write')
+  if (!writeArea) return { id: 6, name: 'Write check (dry-run)', state: 'skip', detail: 'This token cannot write projects or the to-do list.' }
+  let payload: { name: string; arguments: Record<string, unknown> } | null = null
+  if (writeArea === 'todo') {
+    payload = { name: 'create_todo', arguments: { title: 'Connectivity check (dry-run)', dry_run: true } }
+  } else {
+    // projects write implies projects read (§5.2) — discover one target.
+    const list = await rpc(mcpUrl, secret, { jsonrpc: '2.0', id: 4, method: 'tools/call', params: { name: 'list_projects', arguments: { limit: 1 } } })
+    const first = (list.body?.result as { structuredContent?: { projects?: { id: string }[] } } | undefined)?.structuredContent?.projects?.[0]
+    if (first) payload = { name: 'add_progress_note', arguments: { project_id: first.id, note: 'Connectivity check (dry-run)', dry_run: true } }
+  }
+  if (!payload) return { id: 6, name: 'Write check (dry-run)', state: 'skip', detail: 'No project to probe — create one first.' }
+  const probe = await rpc(mcpUrl, secret, { jsonrpc: '2.0', id: 5, method: 'tools/call', params: { name: payload.name, arguments: payload.arguments } })
+  const err = toolError(probe.body)
+  const structured = (probe.body?.result as { structuredContent?: Record<string, unknown> } | undefined)?.structuredContent
+  const wouldApprove = structured?.would_be_sent_to_approval === true
+  return probe.status === 200 && !err
+    ? { id: 6, name: 'Write check (dry-run)', state: 'pass', detail: `A ${payload.name} dry-run succeeded — nothing was written.${wouldApprove ? " A real change would wait for the owner's approval." : ''}`, ms: probe.ms }
+    : { id: 6, name: 'Write check (dry-run)', state: 'fail', detail: `${payload.name} dry-run failed: ${err?.code ?? `HTTP ${probe.status}`}.` }
+}
+
 /** Checks 4-8: the wire handshake + read + isolation probes, over the throwaway
  *  probe token (same grant → the same tools/list the real token sees). */
 async function wireChecks(cfg: Config, userId: string, grantId: string, mcpUrl: string): Promise<ConnectivityCheck[]> {
@@ -169,7 +194,12 @@ async function wireChecks(cfg: Config, userId: string, grantId: string, mcpUrl: 
       checks.push({ id: 5, name: 'Read check', state: 'skip', detail: 'This token cannot read projects.' })
     }
 
-    checks.push({ id: 6, name: 'Write check (dry-run)', state: 'skip', detail: 'Write tools arrive with the next MCP phase.' })
+    // §7.7 check 6 — the write dry-run (helper above).
+    if (auth) {
+      checks.push(await writeDryRunCheck(auth, secret, mcpUrl))
+    } else {
+      checks.push({ id: 6, name: 'Write check (dry-run)', state: 'skip', detail: 'The probe token could not be re-read — try again.' })
+    }
 
     if (auth) {
       checks.push(await isolationCheck(cfg, auth, secret, mcpUrl))

@@ -56,7 +56,8 @@ const TRANSIENT_STATE = new Set([
   // refresh (cron/boot/admin). Restoring a stale copy would actively LIE about the
   // live catalog; the refresh path rebuilds it in one call.
   'ai_models_cache',
-])
+  // MCP idempotency (0071, Phase 4): a 24h replay memo — transient state by design.
+  'mcp_idempotency',])
 
 function isFtsShadow(name: string): boolean {
   return name.includes('_fts') || name.startsWith('sqlite_')

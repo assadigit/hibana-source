@@ -248,13 +248,14 @@ export async function projectLinks(db: Db, projectId: string): Promise<LinkCard[
 }
 
 /** The where-left-off pack (spec §8.2 get_project): pinned latest note + the last
- *  N dated log entries from project_history_log. */
-export async function whereLeftOff(db: Db, projectId: string, entries = 10): Promise<{ note: string; at: string }[]> {
-  const rows = await db.query<{ note: string; created_at: string }>(
-    'SELECT note, created_at FROM project_history_log WHERE project_id = ? ORDER BY created_at DESC, rowid DESC LIMIT ?',
+ *  N dated log entries from project_history_log. The actor field (0070) marks
+ *  agent-written entries — the same "by Agent" attribution the UI badge shows. */
+export async function whereLeftOff(db: Db, projectId: string, entries = 10): Promise<{ note: string; at: string; actor: string | null }[]> {
+  const rows = await db.query<{ note: string; created_at: string; actor: string | null }>(
+    'SELECT note, created_at, actor FROM project_history_log WHERE project_id = ? ORDER BY created_at DESC, rowid DESC LIMIT ?',
     [projectId, Math.min(Math.max(entries, 1), 50)],
   )
-  return rows.map((r) => ({ note: r.note, at: r.created_at }))
+  return rows.map((r) => ({ note: r.note, at: r.created_at, actor: r.actor ?? null }))
 }
 
 export interface SearchHit {

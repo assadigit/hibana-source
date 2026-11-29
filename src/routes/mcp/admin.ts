@@ -30,6 +30,7 @@ import { MCP_SERVER_VERSION } from './tools'
 import { runConnectivityChecks } from './connectivity'
 import { sweepMcpLazy } from './sweep'
 import { listConnectedApps, revokeTokenValue } from '../../services/mcp/oauth'
+import { listPending, approvePending, rejectPending, decideAllFromGrant } from './approvals'
 
 const areaLevels = z.enum(['none', 'read', 'write'])
 
@@ -263,6 +264,41 @@ export function mcpSettingsRoutes(cfg: Config) {
       allowStatusChange: grant.allowStatusChange,
       name: grant.name,
     })
+  })
+
+  // ---- Approval inbox (§7.5) ------------------------------------------------------------
+  app.get('/pending', async (c) => {
+    const user = c.get('user')
+    const rows = await listPending(cfg.db, user.id)
+    return c.json({
+      pending: rows.map((r) => ({
+        id: r.id, grantId: r.grant_id, tool: r.tool, targetType: r.target_type, targetId: r.target_id,
+        targetTitle: r.target_title, projectId: r.project_id, summary: r.summary,
+        proposed: JSON.parse(r.proposed_json) as Record<string, unknown>,
+        beforeVersion: r.before_version, createdAt: r.created_at, expiresAt: r.expires_at,
+      })),
+    })
+  })
+
+  app.post('/pending/:id/approve', async (c) => {
+    const user = c.get('user')
+    const out = await approvePending(cfg, user.id, c.req.param('id'))
+    return c.json(out)
+  })
+
+  app.post('/pending/:id/reject', async (c) => {
+    const user = c.get('user')
+    const ok = await rejectPending(cfg, user.id, c.req.param('id'))
+    if (!ok) return errJson(c, ErrorCode.not_found)
+    return c.json({ ok: true })
+  })
+
+  app.post('/pending/grant/:grantId/bulk', async (c) => {
+    const user = c.get('user')
+    const body = await jsonBody<{ approve: boolean }>(c, z.object({ approve: z.boolean() }))
+    if (!body) return errJson(c, ErrorCode.invalid_input)
+    const out = await decideAllFromGrant(cfg, user.id, c.req.param('grantId'), body.approve)
+    return c.json(out)
   })
 
   // ---- Connected apps (§7.4) -----------------------------------------------------------

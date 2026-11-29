@@ -201,9 +201,10 @@ export async function auditMcp(db: Db, entry: AuditInput): Promise<void> {
 /** The 90-day retention sweep (spec §7.6) — cheap idempotent DELETEs, run lazily
  *  from the cron tick. Also flips pending approvals whose own 7-day expires_at has
  *  passed (the 7 days are stamped into expires_at at proposal time — §7.5). */
-export async function mcpSweep(db: Db, now: Date = new Date()): Promise<{ auditDeleted: number; pendingExpired: number; pendingDeleted: number }> {
+export async function mcpSweep(db: Db, now: Date = new Date()): Promise<{ auditDeleted: number; idemDeleted: number; pendingExpired: number; pendingDeleted: number }> {
   const auditCutoff = new Date(now.getTime() - 90 * 24 * 60 * 60 * 1000).toISOString()
   const audit = await db.execute('DELETE FROM mcp_audit_log WHERE created_at < ?', [auditCutoff])
+  const idem = await db.execute('DELETE FROM mcp_idempotency WHERE created_at < ?', [auditCutoff])
   const nowIso = now.toISOString()
   const expired = await db.execute(
     "UPDATE mcp_pending_changes SET status = 'expired', decided_at = ? WHERE status = 'pending' AND expires_at <= ?",
@@ -214,7 +215,7 @@ export async function mcpSweep(db: Db, now: Date = new Date()): Promise<{ auditD
   const purged = await db.execute(
     "UPDATE mcp_pending_changes SET proposed_json = '{}' WHERE status IN ('approved','rejected','expired') AND proposed_json != '{}'",
   )
-  return { auditDeleted: audit.changes, pendingExpired: expired.changes, pendingDeleted: purged.changes }
+  return { auditDeleted: audit.changes, idemDeleted: idem.changes, pendingExpired: expired.changes, pendingDeleted: purged.changes }
 }
 
 /** Hash helper shared with the OAuth tables (Phase 3): SHA-256 hex. */

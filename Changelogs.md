@@ -686,3 +686,4 @@ must stay last). Restore is in-place and destructive: `npx wrangler d1 time-trav
 | 2026-11-08T02:44:53.856Z | pm-app-dev | 66 | 0000119b-00000008-0000511d-6da425a0c4dd7ed053b84f7505dff305 | S253: post-0067 orphan-archive cleanup — 2 rows swept (dev) |
 | 2026-11-09T13:35:24.315Z | pm-app-prod | 66 | 00002195-00000004-0000511e-87f2f293174c41cd2dfd9e0dbba2947f | S259 close-out: final pre-verification bookmark (prod) |
 | 2026-11-09T13:35:30.055Z | pm-app-dev | 66 | 0000120b-00000000-0000511e-cd231515e4fe3bdb71583ad33ae18b85 | S259 close-out: final pre-verification bookmark (dev) |
+| 2026-11-29T18:11:18.674Z | pm-app-prod | 66 | 00002beb-00000000-00005132-6482a016279f0fdbed7a2a9b27005563 | pre-0068 bookmark (MCP tables — six NEW tables, additive only) |

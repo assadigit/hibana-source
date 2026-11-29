@@ -515,7 +515,12 @@ export async function dispatchTool(cfg: Config, auth: McpAuth, name: string, arg
       : tool.area
   const verdict = area === null
     ? (enabled && auth.userActive
-        ? { ok: true as const, needsApproval: false }
+        ? (tool.name === 'get_change_status' && auth.grant.approval !== 'approval'
+            // §8.2: get_change_status exists ONLY for "Needs approval" tokens —
+            // a direct-mode grant has no queue to ask about, so it is refused
+            // even if it names the tool by hand (tools/list never shows it).
+            ? { ok: false as const, code: 'FORBIDDEN_AREA' as never }
+            : { ok: true as const, needsApproval: false })
         : { ok: false as const, code: (enabled ? 'UNAUTHENTICATED' : 'MCP_DISABLED') as never })
     : authorize(auth.grant, enabled, auth.userActive, { kind: actionKind, area }, { projectId: targetProject }, new Date())
   if (!verdict.ok) {

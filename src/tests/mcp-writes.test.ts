@@ -407,6 +407,21 @@ describe('MCP approvals (Phase 4, §5.4/§7.5)', () => {
     }
   })
 
+  it('get_change_status is approval-mode-only (§8.2): a direct-mode token is refused even naming the tool by hand', async () => {
+    const h = makeHarness()
+    try {
+      const t = await setupUser(h, { tasks: 'write' }) // direct mode
+      const denied = await call(h, t.secret, 'get_change_status', { change_id: crypto.randomUUID() })
+      // Refused either way: the SDK's registration gate answers unknown-tool
+      // (never listed for direct grants), and the dispatcher's own belt-and-braces
+      // check answers FORBIDDEN_AREA if it is ever reached.
+      expect(Boolean(denied.isError) || denied.raw.includes('"error"') || denied.structured.code === 'FORBIDDEN_AREA').toBeTruthy()
+      expect((await toolsOf(h, t.secret))).not.toContain('get_change_status')
+    } finally {
+      h.close()
+    }
+  })
+
   it('reject discards; a stale target conflicts instead of applying blind', async () => {
     const h = makeHarness()
     try {

@@ -55,6 +55,8 @@ export interface McpGrantRow {
   created_at: string
   updated_at: string
   revoked_at: string | null
+  kind?: 'pat' | 'oauth'      // 0069: oauth = a connected-app grant
+  client_name?: string | null // 0069: the app's display name (oauth grants)
 }
 
 /** The mcp_tokens row as stored (token_hash only — the secret never persists). */

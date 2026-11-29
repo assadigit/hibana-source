@@ -1372,4 +1372,8 @@ window.__hibanaDictFA = {
       'mcp.minAgo': 'دقیقه پیش',
       'mcp.hAgo': 'ساعت پیش',
       'mcp.dAgo': 'روز پیش',
+      'mcp.appsHeading': 'اپ‌های متصل',
+      'mcp.lastUsed': 'آخرین استفاده',
+      'mcp.revokeAppConfirm': 'این اپ جدا شود؟ همان لحظه از کار می‌افتد.',
+      'mcp.appDisconnected': 'اپ جدا شد',
 }

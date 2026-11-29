@@ -1382,4 +1382,8 @@ window.__hibanaDictEN = {
       'mcp.minAgo': 'min ago',
       'mcp.hAgo': 'h ago',
       'mcp.dAgo': 'd ago',
+      'mcp.appsHeading': 'Connected apps',
+      'mcp.lastUsed': 'Last used',
+      'mcp.revokeAppConfirm': 'Disconnect this app? It stops working immediately.',
+      'mcp.appDisconnected': 'App disconnected',
 }

@@ -60,6 +60,7 @@
       loaded: false,
       overview: null,
       grants: [],
+      apps: [],
       projects: [],
       audit: [],
       auditLoaded: false,
@@ -75,9 +76,23 @@
 
       async refresh() {
         const [ov, gs] = await Promise.all([api('/overview'), api('/grants')])
-        if (ov.ok) this.overview = ov.body
+        if (ov.ok) {
+          this.overview = ov.body
+          this.apps = ov.body.apps || []
+        }
         if (gs.ok) this.grants = gs.body.grants || []
         this.loaded = true
+      },
+
+      async revokeApp(grantId) {
+        if (!window.confirm(t('mcp.revokeAppConfirm', 'Disconnect this app? It stops working immediately.'))) return
+        this.working = true
+        const res = await api('/apps/' + grantId + '/revoke', { method: 'POST' })
+        this.working = false
+        if (res.ok) {
+          window.hibana?.toast(t('mcp.appDisconnected', 'App disconnected'), 'ok')
+          await this.refresh()
+        }
       },
 
       async toggleEnabled() {

@@ -468,6 +468,27 @@
         </template>
       </div>
 
+      <!-- the connected apps list (§7.4) -->
+      <div style="margin-block-start:1.4rem" x-show="loaded && apps.length" x-cloak>
+        <h4 data-i18n="mcp.appsHeading">Connected apps</h4>
+        <div class="mcp-list">
+          <template x-for="a in apps" :key="a.grantId">
+            <div class="mcp-item">
+              <div class="mcp-item-head">
+                <span class="mcp-item-name" x-text="esc(a.name)"></span>
+                <span class="mcp-badge" :class="a.revoked ? 'is-off' : 'is-on'" x-text="a.revoked ? $t('mcp.stRevoked','Revoked') : $t('mcp.stActive','Active')"></span>
+              </div>
+              <div class="mcp-item-meta">
+                <span x-text="$t('mcp.lastUsed','Last used') + ': ' + (a.lastUsed ? timeAgo(a.lastUsed) : $t('mcp.never','never'))"></span>
+              </div>
+              <div class="mcp-item-actions" x-show="!a.revoked">
+                <button type="button" class="btn ghost small danger" @click="revokeApp(a.grantId)" data-i18n="mcp.revoke">Revoke</button>
+              </div>
+            </div>
+          </template>
+        </div>
+      </div>
+
       <!-- the connectivity checklist (§7.7) -->
       <div class="mcp-checks" x-show="testing && !testing.running && testing.checks.length" x-cloak>
         <h4 style="margin-block:1rem 0 .25rem" x-text="testing ? $t('mcp.testFor','Test results') + ' — ' + esc(testing.name) : ''"></h4>

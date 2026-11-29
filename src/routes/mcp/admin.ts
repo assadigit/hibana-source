@@ -29,6 +29,7 @@ import { MCP_AREAS, PRESET_AREAS, DEFAULT_EXPIRY_DAYS, type McpAreaLevel, type M
 import { MCP_SERVER_VERSION } from './tools'
 import { runConnectivityChecks } from './connectivity'
 import { sweepMcpLazy } from './sweep'
+import { listConnectedApps, revokeTokenValue } from '../../services/mcp/oauth'
 
 const areaLevels = z.enum(['none', 'read', 'write'])
 
@@ -93,14 +94,16 @@ export function mcpSettingsRoutes(cfg: Config) {
       cfg.db.query<{ n: number }>("SELECT COUNT(*) AS n FROM mcp_pending_changes WHERE user_id = ? AND status = 'pending'", [user.id]),
     ])
     const activeTokens = grants.filter((g) => tokenStatus(g as unknown as McpGrant) === 'active').reduce((n, g) => n + g.active_tokens, 0)
+    const apps = await listConnectedApps(cfg.db, user.id)
     return c.json({
       enabled,
       url: new URL('/mcp', c.req.url).origin + '/mcp',
       serverVersion: MCP_SERVER_VERSION,
       activeTokens,
-      connectedApps: 0, // Phase 3 (OAuth)
+      connectedApps: apps.filter((a) => !a.revoked).length,
       pendingApprovals: pending[0]?.n ?? 0,
       grants: grants.length,
+      apps,
     })
   })
 
@@ -131,6 +134,7 @@ export function mcpSettingsRoutes(cfg: Config) {
       const parsed = await loadGrant(cfg.db, user.id, g.id)
       out.push({
         id: g.id,
+        kind: g.kind,
         name: g.name,
         summary: parsed ? grantSummary(parsed) : '',
         mode: g.approval_mode,
@@ -142,7 +146,7 @@ export function mcpSettingsRoutes(cfg: Config) {
         created_at: g.created_at,
       })
     }
-    return c.json({ grants: out })
+    return c.json({ grants: out.filter((g) => g.kind !== 'oauth') })
   })
 
   app.post('/grants', async (c) => {
@@ -259,6 +263,32 @@ export function mcpSettingsRoutes(cfg: Config) {
       allowStatusChange: grant.allowStatusChange,
       name: grant.name,
     })
+  })
+
+  // ---- Connected apps (§7.4) -----------------------------------------------------------
+  app.get('/apps', async (c) => {
+    const user = c.get('user')
+    return c.json({ apps: await listConnectedApps(cfg.db, user.id) })
+  })
+
+  app.post('/apps/:grantId/revoke', async (c) => {
+    const user = c.get('user')
+    const owned = await cfg.db.query<{ id: string }>(
+      "SELECT id FROM mcp_grants WHERE id = ? AND user_id = ? AND kind = 'oauth'",
+      [c.req.param('grantId'), user.id],
+    )
+    if (!owned.length) return errJson(c, ErrorCode.not_found)
+    // revoke the grant (kills access on the next request) + every token pair of it
+    await revokeGrant(cfg.db, user.id, c.req.param('grantId'))
+    const pairs = await cfg.db.query<{ access_hash: string | null; refresh_hash: string | null }>(
+      'SELECT access_hash, refresh_hash FROM mcp_oauth_tokens WHERE grant_id = ? AND user_id = ?',
+      [c.req.param('grantId'), user.id],
+    )
+    for (const p of pairs) {
+      if (p.access_hash) await revokeTokenValue(cfg.db, p.access_hash)
+      if (p.refresh_hash) await revokeTokenValue(cfg.db, p.refresh_hash)
+    }
+    return c.json({ ok: true })
   })
 
   // ---- Test connectivity (§7.7, D6) ---------------------------------------------------

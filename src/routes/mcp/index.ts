@@ -10,23 +10,27 @@
 //      app's own origin — non-browser clients (Claude Code, Cursor, Codex,
 //      claude.ai's connector fleet, the local bridge) send no Origin and pass;
 //      a hostile page's cross-origin fetch is refused before any DB work.
-//   2. Bearer auth: `Authorization: Bearer hib_…` ONLY (never URLs/query
-//      strings). Everything is loaded LIVE per request (token hash lookup →
-//      grant → master switch → user status) so edits/revocations are instant.
+//   2. Bearer auth: `Authorization: Bearer hib_…` (PAT) or `Bearer hat_…` (an
+//      OAuth access token from Phase 3's chat-app flow) — ONLY in the header,
+//      never URLs/query strings. Everything is loaded LIVE per request (token
+//      hash lookup → grant → master switch → user status) so edits/revocations
+//      are instant.
 //   3. Master switch off → 403 MCP_DISABLED (S1: blocks immediately, tokens kept).
 //   4. Rate limit per token (D1 fixed window — the free-tier-friendly limiter).
 //   5. The SDK handler: a fresh McpServer per request, tools registered by
 //      grant visibility (tools/list filtering, §6.1).
 //
-// 401s carry `WWW-Authenticate: Bearer` (no resource_metadata yet — OAuth
-// discovery arrives with Phase 3, which is also the /mcp/token contingency
-// decision of RECON §4.9: no OAuth advertised, no client can fall back to it).
+// 401s carry `WWW-Authenticate: Bearer resource_metadata="…"` (spec §10.1) —
+// the pointer claude.ai and friends follow to discover the OAuth flow. The
+// /mcp/token contingency (RECON §4.9) stays NOT shipped: Claude Code with a
+// configured Authorization header connects fine (verified with the real CLI).
 
 import type { Hono } from 'hono'
 import { createMcpHandler, McpServer } from '@modelcontextprotocol/server'
 import type { Config, UserRow } from '../../types'
 import { authenticate, stampUsed } from '../../services/mcp/tokens'
-import { auditMcp } from '../../services/mcp/grants'
+import { authenticateAccessToken, stampOAuthUsed, grantForOAuth } from '../../services/mcp/oauth'
+import { auditMcp, mcpEnabled } from '../../services/mcp/grants'
 import { hitRateLimit } from '../../services/ratelimit'
 import type { McpAuth } from '../../services/mcp/types'
 import { registerTools, MCP_SERVER_VERSION } from './tools'
@@ -50,6 +54,25 @@ function bearerOf(header: string | undefined): string | null {
   if (!header) return null
   const m = /^Bearer\s+(.+)$/i.exec(header.trim())
   return m ? m[1].trim() : null
+}
+
+/** The full auth path: PAT (hib_) first, then OAuth access token (hat_) — both end
+ *  in the same McpAuth (grant + switch + user state, live per request). */
+async function authenticateAny(db: import('../../db/types').Db, secret: string): Promise<McpAuth | null> {
+  if (secret.startsWith('hat_')) {
+    const hit = await authenticateAccessToken(db, secret)
+    if (!hit) return null
+    const grant = await grantForOAuth(db, hit.userId, hit.grantId)
+    if (!grant || grant.revokedAt !== null) return null
+    const enabled = await mcpEnabled(db, hit.userId)
+    const users = await db.query<{ banned_until: string | null }>('SELECT banned_until FROM users WHERE id = ?', [hit.userId])
+    const userActive = users.length > 0 && !(users[0].banned_until !== null && (users[0].banned_until === 'forever' || new Date(users[0].banned_until).getTime() > Date.now()))
+    return {
+      token: { id: hit.tokenId, grant_id: hit.grantId, user_id: hit.userId, token_hash: '', prefix: 'hat_', last4: '…', created_at: '', last_used_at: null, revoked_at: null },
+      grant, enabled, userActive,
+    }
+  }
+  return authenticate(db, secret)
 }
 
 /** Origin check for the MCP endpoint: absent Origin passes (non-browser
@@ -79,20 +102,21 @@ export function registerMcp(app: Hono<{ Variables: { user: UserRow; reqId?: stri
       return c.json({ error: 'forbidden_origin' }, 403)
     }
     const secret = bearerOf(c.req.header('authorization'))
+    const challenge = `Bearer resource_metadata="${new URL(c.req.url).origin}/.well-known/oauth-protected-resource"`
     if (!secret) {
-      c.header('WWW-Authenticate', 'Bearer')
+      c.header('WWW-Authenticate', challenge)
       return c.json({ error: 'unauthenticated' }, 401)
     }
     let auth: McpAuth | null = null
     try {
-      auth = await authenticate(cfg.db, secret)
+      auth = await authenticateAny(cfg.db, secret)
     } catch (err) {
       log.error('mcp_auth_error', { err: err instanceof Error ? { message: err.message } : String(err) })
-      c.header('WWW-Authenticate', 'Bearer')
+      c.header('WWW-Authenticate', challenge)
       return c.json({ error: 'unauthenticated' }, 401)
     }
     if (!auth) {
-      c.header('WWW-Authenticate', 'Bearer')
+      c.header('WWW-Authenticate', challenge)
       return c.json({ error: 'unauthenticated' }, 401)
     }
     if (!auth.enabled) {
@@ -100,7 +124,7 @@ export function registerMcp(app: Hono<{ Variables: { user: UserRow; reqId?: stri
       return c.json({ error: 'MCP_DISABLED', message: 'AI access is switched off in Hibana Settings.' }, 403)
     }
     if (!auth.userActive) {
-      c.header('WWW-Authenticate', 'Bearer')
+      c.header('WWW-Authenticate', challenge)
       return c.json({ error: 'unauthenticated' }, 401)
     }
     // Per-token rate limit (fail-open by design — the limiter's own contract).
@@ -111,8 +135,8 @@ export function registerMcp(app: Hono<{ Variables: { user: UserRow; reqId?: stri
       })
       return c.json({ error: 'RATE_LIMITED', message: 'Too many requests — retry in a minute.' }, 429)
     }
-    // Best-effort usage stamp (never fails the request).
-    void stampUsed(cfg.db, auth.token.id)
+    // Best-effort usage stamp (never fails the request) — PAT or OAuth pair.
+    void (secret.startsWith('hat_') ? stampOAuthUsed(cfg.db, auth.token.id) : stampUsed(cfg.db, auth.token.id))
     const authInfo: McpAuthInfo = {
       token: secret,
       clientId: auth.grant.id,

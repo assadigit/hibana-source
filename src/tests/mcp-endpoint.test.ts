@@ -246,7 +246,8 @@ describe('MCP /mcp endpoint (Phase 2)', () => {
     await revokeToken(h.db, t.userId, rows[0].id)
     const revoked = await post(t.secret)
     expect(revoked.status).toBe(401)
-    expect(revoked.headers.get('WWW-Authenticate')).toBe('Bearer')
+    // Phase 3: the challenge now points at the OAuth discovery document (§10.1).
+    expect(revoked.headers.get('WWW-Authenticate')).toBe(`Bearer resource_metadata="${ORIGIN}/.well-known/oauth-protected-resource"`)
     h.close()
   })
 

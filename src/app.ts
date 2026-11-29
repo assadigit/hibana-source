@@ -30,6 +30,7 @@ import { registerImport } from './routes/integrations/import'
 import { registerHealth } from './routes/health'
 import { registerNavChrome } from './routes/nav-chrome' // S72: nav partial via /api/nav (edge-cache-proof; see its header)
 import { registerMcp } from './routes/mcp' // MCP Phase 2: the /mcp endpoint (Bearer tokens, no session)
+import { registerMcpOauth } from './routes/mcp/oauth' // MCP Phase 3: the OAuth surface for chat apps
 import { mcpSettingsRoutes } from './routes/mcp/admin' // MCP Phase 2: the Settings admin API (session auth)
 import { aiRoutes } from './routes/ai'
 import { railRoutes } from './routes/rail'
@@ -253,6 +254,10 @@ export function createApp(cfg: Config) {
   // MCP (Phase 2): the remote endpoint — Bearer-token auth (no session), so it must
   // sit before coreRoutes' requireAuth wildcard exactly like the webhook above.
   registerMcp(app, cfg)
+  // MCP (Phase 3): the OAuth surface — discovery + register + token + revoke are
+  // credential endpoints (no cookies, carved out of the CSRF gate); /oauth/authorize
+  // is a browser+session flow that KEEPS the gate (requireAuth inside).
+  registerMcpOauth(app, cfg)
 
   app.route('/api/auth', authRoutes(cfg))
   app.route('/api/auth', registrationRoutes(cfg))

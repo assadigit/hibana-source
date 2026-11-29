@@ -45,6 +45,12 @@ const TRANSIENT_STATE = new Set([
   // the approval inbox ARE snapshotted — see SNAPSHOT_TABLES.
   'mcp_tokens',
   'mcp_audit_log',
+  // MCP OAuth (0069): authorization codes are 5-minute single-use auth state (the
+  // password_resets class) and the issued access/refresh hashes are credentials
+  // (the sessions class — a restore re-connects the app). The client REGISTRY is
+  // config and rides the snapshot below.
+  'mcp_oauth_codes',
+  'mcp_oauth_tokens',
 ])
 
 function isFtsShadow(name: string): boolean {

@@ -135,6 +135,10 @@ export const SNAPSHOT_TABLES = [
   // deliberately NOT here — auth credentials are the sessions class (rule 8):
   // a restore re-issues tokens; the audit log is 90-day diagnostics (email_log class).
   'mcp_settings', 'mcp_grants', 'mcp_grant_projects', 'mcp_pending_changes',
+  // MCP OAuth (0069): the client registry (names + registered redirects) is the
+  // config half of the connected-apps list; codes + issued tokens are transient
+  // auth state, EXCLUDED (the drift guard's documented classes).
+  'mcp_oauth_clients',
   // S30 (2026-09-12): project_progress_log REMOVED — 0051 dropped the table with the
   // manual progress box (user request "remove the whole thing"). Old snapshots that
   // still carry a project_progress_log key restore harmlessly: restore.mjs only writes

@@ -687,3 +687,5 @@ must stay last). Restore is in-place and destructive: `npx wrangler d1 time-trav
 | 2026-11-09T13:35:24.315Z | pm-app-prod | 66 | 00002195-00000004-0000511e-87f2f293174c41cd2dfd9e0dbba2947f | S259 close-out: final pre-verification bookmark (prod) |
 | 2026-11-09T13:35:30.055Z | pm-app-dev | 66 | 0000120b-00000000-0000511e-cd231515e4fe3bdb71583ad33ae18b85 | S259 close-out: final pre-verification bookmark (dev) |
 | 2026-11-29T18:11:18.674Z | pm-app-prod | 66 | 00002beb-00000000-00005132-6482a016279f0fdbed7a2a9b27005563 | pre-0068 bookmark (MCP tables — six NEW tables, additive only) |
+| 2026-11-29T20:44:58.184Z | pm-app-dev | 68 | 00001645-00000000-00005132-275ff6f0c47d29a62ff0cf7dc2640f79 | pre-0070 evergreen AI catalog (dev) — single NEW table, additive only |
+| 2026-11-29T20:45:00.882Z | pm-app-prod | 68 | 00002c0d-00000002-00005132-8529da22d612fd11702ee93003830d51 | pre-0070 evergreen AI catalog (prod) — single NEW table, additive only |

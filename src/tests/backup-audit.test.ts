@@ -51,6 +51,11 @@ const TRANSIENT_STATE = new Set([
   // config and rides the snapshot below.
   'mcp_oauth_codes',
   'mcp_oauth_tokens',
+  // Evergreen AI catalog (0070, S267 M2): ai_models_cache is a self-healing derived
+  // cache — empty at boot, seeded from the static registry, re-populated by the next
+  // refresh (cron/boot/admin). Restoring a stale copy would actively LIE about the
+  // live catalog; the refresh path rebuilds it in one call.
+  'ai_models_cache',
 ])
 
 function isFtsShadow(name: string): boolean {

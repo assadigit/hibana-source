@@ -67,8 +67,8 @@ describe('S238 wiring — the DOM half (the island-style tripwires)', () => {
     expect(html.includes('/css/devboard.css?v=')).toBe(false)
     expect(html.includes('/css/polish-batch.css?v=')).toBe(false)
     expect(html.includes('/css/quicknotes.css?v=')).toBe(false)
-    expect(html.includes('/js/i18n-en.js?v=114')).toBe(true)
-    expect(html.includes('/js/i18n.js?v=167')).toBe(true)
+    expect(html.includes('/js/i18n-en.js?v=115')).toBe(true)
+    expect(html.includes('/js/i18n.js?v=168')).toBe(true)
     // S244: the shared date control joins (after the jalaali vendor, before devboard.js)
     expect(html.indexOf('/vendor/jalaali.min.js')).toBeGreaterThan(-1)
     expect(html.indexOf('/vendor/jalaali.min.js')).toBeLessThan(html.indexOf('/js/due-control.js?v=3'))
@@ -176,15 +176,15 @@ describe('S238 wiring — the DOM half (the island-style tripwires)', () => {
     ]) {
       expect(bp.includes(pair[0]), 'board-page.js _t call missing fallback ' + pair[0]).toBe(true)
     }
-    // the lazy FA injector literal moved to v108 (S267/M1 — the invites polish round
-    // added the settings.copyCode key; S266 had moved it to v107 — the MCP AI Access round)
-    expect(readPublic('js/i18n.js').includes('/js/i18n-fa.js?v=108')).toBe(true)
+    // the lazy FA injector literal moved to v109 (S267/M2 — the evergreen AI catalog round
+    // added 7 settings.ai* keys + the aiHint rewrite; S267/M1 had moved it to v108 — the invites polish round)
+    expect(readPublic('js/i18n.js').includes('/js/i18n-fa.js?v=109')).toBe(true)
   })
 
-  it('sw.js is at hibana-v468 and the round notes the carrier bumps (S267/M1 moved the ladder — the invites polish round; the pin intent is preserved)', () => {
+  it('sw.js is at hibana-v469 and the round notes the carrier bumps (S267/M2 moved the ladder — the evergreen AI catalog round; the pin intent is preserved)', () => {
     const sw = readPublic('sw.js')
-    expect(sw.includes('const VERSION = "hibana-v468"')).toBe(true)
-    expect(sw.includes('// v467 (S266/MCP Phase 2)')).toBe(true)
+    expect(sw.includes('const VERSION = "hibana-v469"')).toBe(true)
+    expect(sw.includes('// v468 (S267/M1 — the invites polish round)')).toBe(true)
     // the S238 note stays in the history block (the discipline: every prior entry
     // is recoverable; the history block carries the last rounds)
     expect(sw.includes('// v452 (S238)')).toBe(true)

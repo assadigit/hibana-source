@@ -18,6 +18,7 @@ import { createResetToken } from '../services/reset'
 import { githubClient } from '../services/github'
 import { sendTelegramMessage } from '../services/telegram'
 import { clientIp, hitRateLimit, RATE_RULES } from '../services/ratelimit'
+import { refreshAiCatalog } from '../services/ai-catalog'
 import type { Config, UserRow } from '../types'
 import { errJson, ErrorCode } from '../lib/errors'
 
@@ -558,6 +559,24 @@ export function adminRoutes(cfg: Config) {
       daily.push({ day, count: dailyMap.get(day) ?? 0 })
     }
     return c.json({ features, top_users: topUsers, daily })
+  })
+
+  // S267 M2: the owner's on-demand AI-catalog refresh — the manual twin of the daily
+  // 04:47 cron + the boot-if-stale path. Calls refreshAiCatalog ONCE (catalog listing
+  // → filter → curated/scored pick with live probes → single-row upsert); on success
+  // returns the new registry + probedDefault (whether the pick passed a live probe);
+  // on failure 503 with the KEPT-ROW state (ops can see source: 'seed' vs 'binding'
+  // and the stale fetchedAt). Owner-only via requireOwner (like every console route)
+  // + rate-limited (2/60s — each call spends a few neurons on probes).
+  app.post('/ai-models/refresh', async (c) => {
+    if (await hitRateLimit(cfg.db, RATE_RULES.aiRefresh, clientIp(c))) {
+      return errJson(c, ErrorCode.rate_limited)
+    }
+    const { ok, probedDefault, registry } = await refreshAiCatalog(cfg)
+    if (!ok) {
+      return c.json({ error: ErrorCode.unavailable, detail: 'ai_catalog_refresh_failed', ...registry }, 503)
+    }
+    return c.json({ ok: true, probedDefault, ...registry })
   })
 
   // Manual trigger of the 7-day purge — owner-only via requireOwner (like every console

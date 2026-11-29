@@ -7,7 +7,7 @@ import { localeOf, trFor } from '../lib/i18n'
 import { calendarFor } from '../lib/jalali'
 import { uuid } from '../lib/ids'
 import { githubClient, type GitHubConfig } from '../services/github'
-import { FREE_TIER_MODELS, DEFAULT_AI_MODEL } from '../services/ai'
+import { getRegistry } from '../services/ai-catalog'
 import { TELEGRAM_BOT } from './integrations/telegram-helpers'
 import { purgeShotBytes } from '../services/shotstore'
 import { clientIp, hitRateLimit, RATE_RULES } from '../services/ratelimit'
@@ -175,8 +175,9 @@ export function settingsRoutes(cfg: Config) {
       },
       // Same shape as GET /api/auth/invites (JSON path).
       invites: inviteRows,
-      // Same shape as GET /api/ai/models.
-      ai: { models: FREE_TIER_MODELS, default: DEFAULT_AI_MODEL },
+      // Same shape as GET /api/ai/models (S267 M2: the evergreen registry — models +
+      // default keep their pre-M2 meaning; fetchedAt + source are additive).
+      ai: await getRegistry(cfg.db),
       // Same shape as GET /api/telegram/status.
       telegram: { ok: true, bot: TELEGRAM_BOT.handle, botUrl: TELEGRAM_BOT.url, linked: !!user.telegram_chat_id, chat_id: user.telegram_chat_id },
       // Same shape as GET /api/settings/trash.

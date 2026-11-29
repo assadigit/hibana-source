@@ -2,7 +2,8 @@
 //
 // Two endpoints:
 //   POST /api/ai/text  → { text, action, model? } → { text }
-//   GET  /api/ai/models → { models, default }  (for the Settings model selector)
+//   GET  /api/ai/models → { models, default, fetchedAt, source }  (the evergreen
+//                          registry, S267 M2 — models/default keep their pre-M2 shape)
 //
 // - Same auth + CSRF surface as every other write route (requireAuth + the global
 //   Origin/Referer gate in app.ts). No new schema, no cron, no KV, no secrets.
@@ -22,10 +23,9 @@ import { hitRateLimit, RATE_RULES, clientIp } from '../services/ratelimit'
 import { localeOf } from '../lib/i18n'
 import { ApiError, ErrorCode, apiError } from '../lib/errors'
 import type { Config } from '../types'
+import { getRegistry } from '../services/ai-catalog'
 import {
   AI_ACTIONS,
-  DEFAULT_AI_MODEL,
-  FREE_TIER_MODELS,
   type AiAction,
   type AiRunner,
   MAX_CUSTOM_PROMPT_CHARS,
@@ -55,12 +55,17 @@ const textBodySchema = z.object({
 export function aiRoutes(cfg: Config): Hono {
   const app = new Hono()
 
-  // GET /api/ai/models — the free-tier registry, for the Settings model selector. Same
-  // shape as the service's FREE_TIER_MODELS (model/label/note/fa/in/out) + the default.
-  // Auth-gated: the model list itself isn't secret, but keeping it behind requireAuth is
-  // consistent with every other /api/* route and avoids a public model-probing surface.
-  app.get('/models', requireAuth(cfg), (c) => {
-    return c.json({ models: FREE_TIER_MODELS, default: DEFAULT_AI_MODEL })
+  // GET /api/ai/models — the evergreen registry (S267 M2), for the Settings model
+  // selector. `models` + `default` keep their exact pre-M2 shape/meaning (the entries'
+  // superset: fa gains 'unknown', inPerM/outPerM may be null, an optional auto block
+  // rides catalog facts) + the additive `fetchedAt`/`source`. Served from the D1 cache
+  // row — NEVER the network (the route stays fast; the row is refreshed by the daily
+  // cron / boot-if-stale / the admin POST). Auth-gated: the model list itself isn't
+  // secret, but keeping it behind requireAuth is consistent with every other /api/*
+  // route and avoids a public model-probing surface.
+  app.get('/models', requireAuth(cfg), async (c) => {
+    const registry = await getRegistry(cfg.db)
+    return c.json({ models: registry.models, default: registry.default, fetchedAt: registry.fetchedAt, source: registry.source })
   })
 
   app.post('/text', requireAuth(cfg), async (c) => {
@@ -103,11 +108,14 @@ export function aiRoutes(cfg: Config): Hono {
     }
 
     // `model` is resolved inside runAiTransform (defense in depth): an unknown/paid-only
-    // id silently becomes the default, so a hand-crafted request can never reach a paid
-    // model. The free-tier whitelist (idea §2) is the single source of truth. `customPrompt`
-    // (from Settings) replaces the action's default persona — but COMMON_RULES (output
-    // discipline) is always appended so the format stays clean regardless.
-    const result = await runAiTransform(ai, body.action, body.text, body.model, body.customPrompt, body.target_lang)
+    // id silently becomes the registry default, so a hand-crafted request can never
+    // reach a paid model. The whitelist is the cached-registry ∪ static UNION (S267 M2,
+    // AUDIT D6) — the threaded registry both widens it and names the fallback default
+    // (a stale saved pick for the dead qwen3-30b lands on the auto-picked default).
+    // `customPrompt` (from Settings) replaces the action's default persona — but
+    // COMMON_RULES (output discipline) is always appended so the format stays clean.
+    const registry = await getRegistry(cfg.db)
+    const result = await runAiTransform(ai, body.action, body.text, body.model, body.customPrompt, body.target_lang, registry)
     if (!result.ok) {
       // Map the service’s coarse error to a visible, user-actionable toast. Never 500:
       // a model hiccup is not a server fault, and the free tier has no retry-safe path.

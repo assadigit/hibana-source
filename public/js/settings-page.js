@@ -166,18 +166,37 @@
         ovVisInit()
         setTimeout(ovVisInit, 800) // soft-nav into settings re-mounts the section after this script ran
 
-        // Magic Button (idea §1) — free-tier model selector. Pure client pref like page-width:
-        // localStorage 'hibana-ai-model', read fresh by magic-wand.js on every request. The
-        // option list is fetched from GET /api/ai/models (auth-gated) so it stays in sync
-        // with the server’s FREE_TIER_MODELS registry — never hard-coded in the client.
+        // Magic Button (idea §1) — model selector. Pure client pref like page-width:
+        // localStorage 'hibana-ai-model', read fresh by magic-wand.js on every request.
+        // S267 M2 — the EVERGREEN registry: the list is fetched from GET /api/ai/models
+        // (the D1 cache row, refreshed daily by the cron/boot/admin paths), so it always
+        // carries the CURRENT free Cloudflare models. The server-side resolveModel (the
+        // cached ∪ static union) is the enforcer; this UI explains what it serves.
         const AI_MODEL_KEY = 'hibana-ai-model'
+        // Short local date for "added {date}" / "auto-refreshed: {date}" — the browser
+        // locale picks the digits/script (FA users get the FA calendar rendering).
+        function aiShortDate(iso) {
+          var d = new Date(iso)
+          if (!iso || isNaN(d.getTime())) return ''
+          try { return d.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }) } catch { return iso.slice(0, 10) }
+        }
         function paintAiModelNote(model) {
           const note = document.getElementById('ai-model-note')
           if (!note || !model) return
+          const t = (k, fallback) => window.hibanaI18n?.t(k) || fallback
           const fa = model.fa === 'weak'
-            ? (window.hibanaI18n?.t('settings.aiFaWeak') || 'Persian: weak (EN recommended)')
-            : (window.hibanaI18n?.t('settings.aiFaStrong') || 'Persian: strong')
-          note.textContent = `${model.label} — ${fa} · ${model.inPerM}/${model.outPerM} neurons/M tok`
+            ? t('settings.aiFaWeak', 'Persian: weak (EN recommended)')
+            : model.fa === 'unknown'
+              ? t('settings.aiFaUnknown', 'Persian: unverified')
+              : t('settings.aiFaStrong', 'Persian: strong')
+          // S267 M2: auto-discovered entries carry no measured neurons (the catalog has
+          // no neuron pricing) — honest auto copy instead of fabricated numbers.
+          if (model.inPerM === null || model.inPerM === undefined) {
+            const added = model.auto?.createdAt ? ' · ' + (t('settings.aiAddedAt', 'added {date}') || '').replace('{date}', aiShortDate(model.auto.createdAt)) : ''
+            note.textContent = `${model.label} — ${fa} · ${t('settings.aiAutoNote', 'free tier · auto-discovered')}${added}`
+          } else {
+            note.textContent = `${model.label} — ${fa} · ${model.inPerM}/${model.outPerM} neurons/M tok`
+          }
         }
         async function loadAiModels() {
           const sel = document.getElementById('ai-model-sel')
@@ -187,13 +206,13 @@
           // hard load the same element is already populated → no-op guard. This kills
           // the duplicate /api/ai/models fetch that fired on EVERY settings visit.
           if (sel.dataset.hibanaLoaded === '1' && sel.options.length) return
-          let registry = null, def = null
+          let registry = null, def = null, fetchedAt = null, source = null
           try {
             const ov = await settingsOverview()
-            if (ov && ov.ai) { registry = ov.ai.models; def = ov.ai.default }
+            if (ov && ov.ai) { registry = ov.ai.models; def = ov.ai.default; fetchedAt = ov.ai.fetchedAt; source = ov.ai.source }
             else {
               const r = await fetch('/api/ai/models')
-              if (r.ok) { const b = await r.json(); registry = b.models; def = b.default }
+              if (r.ok) { const b = await r.json(); registry = b.models; def = b.default; fetchedAt = b.fetchedAt; source = b.source }
             }
           } catch { /* offline / Node path — leave the select empty, the wand still works (server default) */ }
           if (!registry || registry.length === 0) {
@@ -205,12 +224,41 @@
           __hibanaAiRegistry = registry
           let saved = null
           try { saved = localStorage.getItem(AI_MODEL_KEY) } catch { /* private mode */ }
-          const current = (saved && registry.some((m) => m.model === saved)) ? saved : def
+          // S267 M2 — the DEAD-PICK notice: a saved pick that left the registry (e.g.
+          // the deprecated qwen3-30b) selects the auto default in the UI and explains.
+          // localStorage is deliberately NOT rewritten here — the server-side
+          // resolveModel is the enforcer; this notice only explains what it serves.
+          const savedAlive = saved && registry.some((m) => m.model === saved)
+          const deadPick = document.getElementById('ai-dead-pick')
+          if (deadPick) {
+            if (saved && !savedAlive) {
+              deadPick.textContent = window.hibanaI18n?.t('settings.aiDeadPick') || 'Your saved model is no longer available — the auto-picked default is used.'
+              deadPick.hidden = false
+            } else {
+              deadPick.hidden = true
+            }
+          }
+          const current = savedAlive ? saved : def
           const escM = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])
+          // S267 M2 — the DEFAULT badge rides the default option's label (appended,
+          // escaped — the badge text is dictionary copy, the label is registry data).
+          const badge = ' — ' + (window.hibanaI18n?.t('settings.aiAutoBadge') || 'Default (auto-picked)')
           sel.innerHTML = registry.map((m) =>
-            `<option value="${escM(m.model)}"${m.model === current ? ' selected' : ''}>${escM(m.label)}</option>`
+            `<option value="${escM(m.model)}"${m.model === current ? ' selected' : ''}>${escM(m.label)}${m.model === def ? escM(badge) : ''}</option>`
           ).join('')
           paintAiModelNote(registry.find((m) => m.model === current) || registry[0])
+          // S267 M2 — the muted "auto-refreshed" line (only for a real fetch; a seed
+          // row has never fetched — epoch — and the line would lie).
+          const refreshed = document.getElementById('ai-refreshed-at')
+          if (refreshed) {
+            const iso = typeof fetchedAt === 'string' ? fetchedAt : ''
+            if (source === 'binding' && iso && !isNaN(new Date(iso).getTime()) && new Date(iso).getTime() > 0) {
+              refreshed.textContent = (window.hibanaI18n?.t('settings.aiRefreshed') || 'Model list auto-refreshed: {date}').replace('{date}', aiShortDate(iso))
+              refreshed.hidden = false
+            } else {
+              refreshed.hidden = true
+            }
+          }
         }
         // S75: the registry rides the overview cache — the change handler repaints
         // the model note from it instead of re-fetching /api/ai/models.

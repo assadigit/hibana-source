@@ -135,6 +135,38 @@ describe('ai service (idea §1)', () => {
     expect(resolveModel('')).toBe(DEFAULT_AI_MODEL)
   })
 
+  it('S267 M2: resolveModel on the UNION whitelist — registry ids AND static ids pass; a stale dead pick falls to the registry default', () => {
+    const registry = {
+      models: [
+        { model: '@cf/openai/gpt-oss-120b', label: 'Gpt Oss 120b', note: 'auto', fa: 'unknown' as const, inPerM: null, outPerM: null },
+        { model: '@cf/mistralai/mistral-small-3.1-24b-instruct', label: 'M', note: 'n', fa: 'strong' as const, inPerM: 1, outPerM: 2 },
+      ],
+      default: '@cf/openai/gpt-oss-120b',
+    }
+    // a cached-registry id passes
+    expect(resolveModel('@cf/openai/gpt-oss-120b', registry)).toBe('@cf/openai/gpt-oss-120b')
+    // a static-only id passes (the floor: llama-fast is out of the catalog but runs)
+    expect(resolveModel('@cf/meta/llama-3.1-8b-instruct-fp8-fast', registry)).toBe('@cf/meta/llama-3.1-8b-instruct-fp8-fast')
+    // the DEAD qwen3-30b (removed from the static registry, absent from the catalog)
+    // falls back to the REGISTRY's auto-picked default — the DEBT row's fix
+    expect(resolveModel('@cf/qwen/qwen3-30b-a3b-fp8', registry)).toBe('@cf/openai/gpt-oss-120b')
+    // unknown ids fall to the registry default too
+    expect(resolveModel('@cf/deepseek/deepseek-v4', registry)).toBe('@cf/openai/gpt-oss-120b')
+    // without a registry, the static list alone decides (pre-M2 behavior)
+    expect(resolveModel('@cf/openai/gpt-oss-120b')).toBe(DEFAULT_AI_MODEL)
+  })
+
+  it('S267 M2: runAiTransform threads the registry — a dead whitelisted pick lands on the auto default, not a 5028', async () => {
+    let seen = ''
+    const ai: AiRunner = { async run(model) { seen = model; return { result: { response: 'ok' } } } }
+    const registry = {
+      models: [{ model: '@cf/openai/gpt-oss-120b', label: 'Gpt Oss 120b', note: 'auto', fa: 'unknown' as const, inPerM: null, outPerM: null }],
+      default: '@cf/openai/gpt-oss-120b',
+    }
+    await runAiTransform(ai, 'polish', 'x', '@cf/qwen/qwen3-30b-a3b-fp8', undefined, undefined, registry)
+    expect(seen).toBe('@cf/openai/gpt-oss-120b')
+  })
+
   it('runAiTransform strips accidental ```fences``` and surrounding quotes', async () => {
     const ai: AiRunner = {
       async run() {
@@ -436,16 +468,49 @@ describe('POST /api/ai/text (Magic Button route)', () => {
     }
   })
 
-  it('GET /api/ai/models returns the free-tier registry + default (for Settings)', async () => {
+  it('GET /api/ai/models returns the evergreen registry (seed shape: models + default + the additive fetchedAt/source)', async () => {
     const { db, close } = makeTestDb()
     try {
       const user = await makeUser(db)
       const client = await makeClient(db, user, { async run() { return { result: { response: 'x' } } } })
       const res = await client.app.fetch(new Request('http://local/api/ai/models', { headers: client.auth }))
       expect(res.status).toBe(200)
-      const body = (await res.json()) as { models: { model: string }[]; default: string }
+      const body = (await res.json()) as { models: { model: string }[]; default: string; fetchedAt: string; source: string }
+      // the seed row (empty table) serves the STATIC registry — shape-compatible with
+      // the pre-M2 response + the additive keys
       expect(body.default).toBe(DEFAULT_AI_MODEL)
       expect(body.models.map((m) => m.model)).toEqual(FREE_TIER_MODELS.map((m) => m.model))
+      expect(body.source).toBe('seed')
+      expect(typeof body.fetchedAt).toBe('string')
+    } finally {
+      close()
+    }
+  })
+
+  it('S267 M2: GET /api/ai/models serves a REFRESHED row whole (source binding, the probed default, no dead qwen3)', async () => {
+    const { db, close } = makeTestDb()
+    try {
+      const user = await makeUser(db)
+      const catalog = [
+        { name: '@cf/mistralai/mistral-small-3.1-24b-instruct', description: 'Mistral Small 3.1', created_at: '2025-03-18 03:28:37.890', task: { name: 'Text Generation' }, properties: [{ property_id: 'function_calling', value: 'true' }] },
+        { name: '@cf/qwen/qwen3-30b-a3b-fp8', description: 'dead model', created_at: '2026-01-01 00:00:00.000', task: { name: 'Text Generation' }, properties: [{ property_id: 'reasoning', value: 'true' }] },
+      ]
+      const binding = {
+        async models() { return catalog },
+        async run(model: string) { return model.includes('mistral') ? { response: 'ok' } : { response: '' } },
+      }
+      const { refreshAiCatalog } = await import('../services/ai-catalog')
+      const refreshed = await refreshAiCatalog({ ...makeConfig(db, binding), db } as Parameters<typeof refreshAiCatalog>[0])
+      expect(refreshed.ok).toBe(true)
+      const client = await makeClient(db, user, binding)
+      const res = await client.app.fetch(new Request('http://local/api/ai/models', { headers: client.auth }))
+      const body = (await res.json()) as { models: { model: string }[]; default: string; source: string }
+      expect(body.source).toBe('binding')
+      expect(body.default).toBe('@cf/mistralai/mistral-small-3.1-24b-instruct')
+      // qwen3-30b was IN this fake catalog but REASONING — still listed (it is free
+      // text-gen non-niche); the REAL catalog no longer carries it (deprecated), so the
+      // live registry won't either — the union whitelist is what protects stale picks.
+      expect(body.models.map((m) => m.model)).toContain('@cf/mistralai/mistral-small-3.1-24b-instruct')
     } finally {
       close()
     }

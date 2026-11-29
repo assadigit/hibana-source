@@ -12,7 +12,10 @@ compatibility_date = "2026-01-01"
 # schedule exactly. Keep both crons. Dev (top-level) keeps :17; prod moved to :23
 # (see [env.prod.triggers] — S59 concurrent-commit race fix).
 [triggers]
-crons = ["17 3,9,15,21 * * *", "*/30 * * * *"]
+# S267 M2: "47 4 * * *" = the daily evergreen AI-catalog refresh (04:47 UTC — off the
+# backup :17/:23 grid and the */30 reminder grid, so it never shares a tick's
+# subrequest budget with the backup push; classified by trigger in src/lib/cron.ts).
+crons = ["17 3,9,15,21 * * *", "*/30 * * * *", "47 4 * * *"]
 
 # Static frontend served by the same Worker (single origin, decision Q1-A).
 # html_handling/not_found_handling mirror the live deployment's asset settings:
@@ -103,7 +106,9 @@ id = "7c6eb81bac1a42c09e2a2d4686d48199"
 # fail tick missing exactly prod's snapshot). Six minutes apart closes the window
 # entirely; src/lib/cron.ts recognizes BOTH expressions, and pushFile gained a single
 # 409/5xx retry as belt-and-suspenders. The 30-min reminder cadence is unchanged.
-crons = ["23 3,9,15,21 * * *", "*/30 * * * *"]
+crons = ["23 3,9,15,21 * * *", "*/30 * * * *", "47 4 * * *"]
+# (S267 M2: the third expression is the daily evergreen AI-catalog refresh — same
+# 04:47 UTC slot on BOTH workers; see the top-level [triggers] note.)
 
 [env.prod.vars]
 ENVIRONMENT = "prod"

@@ -22,6 +22,12 @@
  * classify correctly too. */
 export const BACKUP_CRONS = new Set(['17 3,9,15,21 * * *', '23 3,9,15,21 * * *'])
 
+/** S267 M2: the evergreen AI-catalog refresh trigger (daily 04:47 UTC — deliberately
+ *  off the backup :17/:23 grid and the half-hourly reminder grid, so the catalog
+ *  refresh never shares a tick's subrequest budget with the backup push). Configured
+ *  in BOTH wrangler trigger sets (top-level dev + [env.prod.triggers]). */
+export const AI_CATALOG_CRON = '47 4 * * *'
+
 /** Legacy single-expression export (tests + any external pin) — the dev trigger. */
 export const BACKUP_CRON = '17 3,9,15,21 * * *'
 
@@ -41,21 +47,23 @@ export function normalizeCron(raw: string | undefined): string {
  * Which jobs this invocation should run, derived from the trigger (not the clock).
  * `dailyTick` is true only for the 03:xx backup run — keyed on the trigger's SCHEDULED
  * hour (`scheduledTime`), so a late-firing 03:17/03:23 event still runs the daily jobs
- * and no other backup slot ever will.
+ * and no other backup slot ever will. `aiCatalogTick` (S267 M2) is true only for the
+ * 04:47 evergreen-catalog trigger.
  */
 export function classifyTick(
   controller: TickController,
   now = new Date(),
-): { backupTick: boolean; dailyTick: boolean } {
+): { backupTick: boolean; dailyTick: boolean; aiCatalogTick: boolean } {
   const cron = normalizeCron(controller.cron)
   if (cron) {
     const backupTick = BACKUP_CRONS.has(cron)
     const dailyTick = backupTick && new Date(controller.scheduledTime).getUTCHours() === 3
-    return { backupTick, dailyTick }
+    const aiCatalogTick = cron === AI_CATALOG_CRON
+    return { backupTick, dailyTick, aiCatalogTick }
   }
   // Fallback for harnesses that invoke scheduled() with no cron string: the legacy
   // wall-clock heuristic (kept for compatibility — jitter-blind by nature).
   const utcMin = now.getUTCHours() * 60 + now.getUTCMinutes()
   const backupTick = utcMin % 30 !== 0
-  return { backupTick, dailyTick: backupTick && now.getUTCHours() === 3 }
+  return { backupTick, dailyTick: backupTick && now.getUTCHours() === 3, aiCatalogTick: false }
 }

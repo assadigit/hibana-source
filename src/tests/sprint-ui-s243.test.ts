@@ -409,10 +409,10 @@ describe('S243 — the desktop seam tripwires (the Phase 9 re-pin inventory)', (
     expect((readPublic('js/board-page.js').match(/\bfetch\(/g) || []).length).toBe(3) // S258 (FE-11): the clear-done fan-out retired — the bulk api() call replaced it
   })
 
-  it('sw.js is at hibana-v468 with the S265 carrier note (the invites polish round moved the ladder; the pin intent is preserved, the carriers moved with it)', () => {
+  it('sw.js is at hibana-v469 with the S265 carrier note (the evergreen AI catalog round moved the ladder; the pin intent is preserved, the carriers moved with it)', () => {
     const sw = readPublic('sw.js')
-    expect(sw.includes('const VERSION = "hibana-v468"')).toBe(true)
-    expect(sw.includes('// v467 (S266/MCP Phase 2)')).toBe(true)
+    expect(sw.includes('const VERSION = "hibana-v469"')).toBe(true)
+    expect(sw.includes('// v468 (S267/M1 — the invites polish round)')).toBe(true)
     // the carrier bumps the note records (S246's round: devboard v36, board-page v33,
     // project-page v84, sprint-page v27, the i18n-fa v104 injector literal)
     expect(sw).toMatch(/devboard\.js v36/)

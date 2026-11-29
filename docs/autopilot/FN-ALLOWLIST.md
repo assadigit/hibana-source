@@ -23,7 +23,7 @@
 | `src/lib/html.ts:<anon>@L56` | 67 | [barely-over] single SVG icon table function (the 24-glyph switch). |
 | `src/lib/markdown.ts:renderMarkdown` | 65 | [barely-over] the block-level markdown pass — one state machine over line kinds. |
 | `src/lib/sadhana-task-controls.ts:sadhanaTaskControls` | 127 | [endpoint-flow] one HTML template block (the task card controls); Phase 4 frontend module work owns splitting it. |
-| `src/routes/ai.ts:<anon>@L66` | 74 | [endpoint-flow] /api/ai/text: validate → rate-limit → model call → error envelope. |
+| `src/routes/ai.ts:<anon>@L71` | 77 | [endpoint-flow] /api/ai/text: validate → rate-limit → registry read → model call → error envelope. Pin key re-anchored L66→L71 + 74→77 lines by the S267 M2 evergreen round (the getRegistry threading + the models route's async). |
 | `src/routes/auth.ts:<anon>@L67` | 104 | [endpoint-flow] POST /login: credential verify + dummy-work timing + ban notice + session create + cookie. Heavily test-pinned (auth suites); Phase 4 auth module. |
 | `src/routes/calendar.ts:<anon>@L41` | 72 | [endpoint-flow] month-range loader (projects + tasks + sadhana merged windows). |
 | `src/routes/core/media.ts:<anon>@L114` | 96 | [endpoint-flow] screenshot/doc upload — the sniff gate + rate limit + size pre-check + storage write + thumb best-effort + row + updated_at bump, one linear endpoint flow. Moved verbatim in the Phase 4 core split. Pin key re-anchored L113→L114 by the S257 devboard split (the touchProject import, BE-16). |

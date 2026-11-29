@@ -11,12 +11,13 @@
 // path leaves it undefined, so the route degrades to a friendly "Workers-only" notice
 // instead of a 500 (portability requirement — same Hono app, both runtimes).
 //
-// Free-tier discipline (idea §2): the three free-tier text-gen models below. Default
-// `@cf/qwen/qwen3-30b-a3b-fp8` (32k ctx, 119-language claim incl. FA), temperature 0.2,
-// non-streaming, response_format text. ~5–8 neurons/call → thousands/day inside the
-// 10,000/day free budget. The user picks their model in Settings (localStorage, sent
-// per-request) — no schema change, no KV, no cron. Paid-only models (glm-5.x, kimi-k2.6+,
-// deepseek-v4) are deliberately NOT in the registry.
+// Free-tier discipline (idea §2 + S267 M2): the STATIC registry's curated entries carry
+// measured neurons and stay free-tier eligible (no paid overage possible on Workers
+// Free); the evergreen catalog (services/ai-catalog.ts) filters paid models OUT before
+// any auto-discovered entry reaches a user. The user picks their model in Settings
+// (localStorage, sent per-request). Default
+// `@cf/mistralai/mistral-small-3.1-24b-instruct` — but the SERVED default is the
+// registry's auto-picked one (getRegistry), refreshed daily.
 
 /**
  * Default model. Mistral Small 3.1 24B Instruct — a pure INSTRUCT model (no reasoning
@@ -34,23 +35,42 @@
 export const DEFAULT_AI_MODEL = '@cf/mistralai/mistral-small-3.1-24b-instruct'
 
 /**
- * Free-tier text-generation models the user may pick in Settings (idea §2 table + additions).
- * Every entry is free-tier eligible (no paid overage possible on Workers Free). The `fa` flag
- * is the platform claim — Ali must review real FA output before trusting it (idea §6 resume
- * protocol). `note` is a short, honest one-liner for the settings UI. `reasoning` flags MoE
- * models that emit reasoning_content (need higher max_tokens, slower, costlier).
+ * The STATIC registry (S267 M2 rename — was FREE_TIER_MODELS): the curated floor.
+ * These entries are (1) the seed row ai_models_cache bootstraps from, (2) the union
+ * whitelist's static half (a catalog hiccup must never shrink the working whitelist,
+ * AUDIT D6), and (3) the curated knowledge merged into every catalog refresh (labels,
+ * measured neurons, FA ratings — auto-discovered models can't be FA-rated honestly).
+ *
+ * S267 M2: @cf/qwen/qwen3-30b-a3b-fp8 REMOVED — deprecated by Cloudflare 2026-11-20
+ * (live inference errors 5028 "Model has been deprecated"; absent from the catalog).
+ * Any user's stale localStorage pick now falls back to the auto-picked default through
+ * the union whitelist (the DEBT row this closes). llama-3.1-8b-instruct-fp8-fast
+ * stays: out of the catalog but still running (AUDIT 2.2) — the static half of the
+ * union keeps it working and getRegistry keeps it listed.
  */
 interface AiModelInfo {
   model: string
   label: string
   note: string
-  fa: 'strong' | 'weak'
-  /** In/out neurons per M tokens (idea §2) — shown in Settings so cost is visible. */
-  inPerM: number
-  outPerM: number
+  fa: 'strong' | 'weak' | 'unknown'
+  /** In/out neurons per M tokens (idea §2) — the CURATED models' measured numbers.
+ *  null for auto-discovered models (the catalog carries no neuron pricing — showing
+ *  fabricated numbers would be a lie; the Settings note paints honest auto copy). */
+  inPerM: number | null
+  outPerM: number | null
+  /** Present on auto-discovered entries (S267 M2): the catalog facts, so Settings
+ *  can show recency + capabilities honestly. Curated entries gain it on refresh. */
+  auto?: {
+    createdAt: string
+    ctx: number | null
+    fc: boolean
+    reasoning: boolean
+  }
 }
 
-export const FREE_TIER_MODELS: readonly AiModelInfo[] = [
+export type { AiModelInfo }
+
+export const STATIC_REGISTRY: readonly AiModelInfo[] = [
   {
     model: '@cf/mistralai/mistral-small-3.1-24b-instruct',
     label: 'Mistral Small 3.1 24B Instruct',
@@ -58,14 +78,6 @@ export const FREE_TIER_MODELS: readonly AiModelInfo[] = [
     fa: 'strong',
     inPerM: 5800,
     outPerM: 22000,
-  },
-  {
-    model: '@cf/qwen/qwen3-30b-a3b-fp8',
-    label: 'Qwen3 30B (A3B, reasoning)',
-    note: 'Reasoning model — slower/costlier (~10-32n). Better on complex rewrites.',
-    fa: 'strong',
-    inPerM: 4625,
-    outPerM: 30475,
   },
   {
     model: '@cf/meta/llama-3.1-8b-instruct-fp8-fast',
@@ -77,12 +89,35 @@ export const FREE_TIER_MODELS: readonly AiModelInfo[] = [
   },
 ] as const
 
-/** Whitelist of valid model IDs (for route-level validation). */
-const FREE_TIER_MODEL_IDS: readonly string[] = FREE_TIER_MODELS.map((m) => m.model)
+/** Back-compat alias (the pre-M2 name; routes/tests import it while the registry
+ *  readers move to getRegistry — the alias points at the same static floor). */
+export const FREE_TIER_MODELS: readonly AiModelInfo[] = STATIC_REGISTRY
 
-/** Resolve a client-sent model id to a valid one (or the default). Never throws. */
-export function resolveModel(model: string | undefined | null): string {
-  if (typeof model === 'string' && FREE_TIER_MODEL_IDS.includes(model)) return model
+/** Whitelist of the STATIC registry's ids (the union's floor half). */
+const STATIC_MODEL_IDS: readonly string[] = STATIC_REGISTRY.map((m) => m.model)
+
+/** Structural shape of a cached registry (the getRegistry return — kept here so the
+ *  resolver needs no import from ai-catalog.ts; structurally compatible both ways). */
+export interface RegistryLike {
+  models: AiModelInfo[]
+  default: string
+}
+
+/** Resolve a client-sent model id to a valid one (or the default). Never throws.
+ *  S267 M2: the whitelist is the UNION — the cached registry's ids (the live catalog)
+ *  ∪ the static registry's ids (the floor). A stale saved pick for a model that left
+ *  the catalog AND the static list (e.g. the dead qwen3-30b) falls back to the
+ *  registry's auto-picked default; a catalog hiccup can never shrink the working
+ *  whitelist (AUDIT D6). Without a registry (legacy callers, unit tests) the static
+ *  list alone decides — the pre-M2 behavior. */
+export function resolveModel(model: string | undefined | null, registry?: RegistryLike | null): string {
+  if (typeof model !== 'string') return registry?.default ?? DEFAULT_AI_MODEL
+  if (registry) {
+    if (registry.models.some((m) => m.model === model)) return model
+    if (STATIC_MODEL_IDS.includes(model)) return model
+    return registry.default
+  }
+  if (STATIC_MODEL_IDS.includes(model)) return model
   return DEFAULT_AI_MODEL
 }
 
@@ -404,12 +439,13 @@ export async function runAiTransform(
   model: string = DEFAULT_AI_MODEL,
   customPrompt?: string,
   targetLang?: TranslateTarget,
+  registry?: RegistryLike | null,
 ): Promise<{ ok: true; text: string } | { ok: false; error: string }> {
   // Defensive: even though the route guards this, the service is the last line.
   if (!withinCharBudget(text)) {
     return { ok: false, error: 'text_too_long' }
   }
-  const resolved = resolveModel(model)
+  const resolved = resolveModel(model, registry)
   try {
     const res = await ai.run(resolved, {
       messages: buildMessages(action, text, customPrompt, targetLang),

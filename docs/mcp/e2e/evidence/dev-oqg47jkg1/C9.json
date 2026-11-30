@@ -1,0 +1,52 @@
+{
+  "id": "C9",
+  "what": "idempotency_key: the same create twice → one record, second returns the first result",
+  "expected": "exactly one row; replay says so",
+  "actual": "rows=1; replay summary: Returned the earlier result (same idempotency key).",
+  "status": "PASS",
+  "reason": null,
+  "target": "dev",
+  "runId": "oqg47jkg1",
+  "captured": [
+    {
+      "at": "2026-11-30T20:21:31.062Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T1",
+        "name": "create_task",
+        "args": {
+          "project_id": "c8174657-0791-433a-bbd9-2921a03b6e8a",
+          "title": "C9 idempotent task",
+          "idempotency_key": "c9-oqg47jkg1"
+        },
+        "isError": false,
+        "structured": {
+          "ok": true,
+          "id": "18360d3d-4849-4663-81de-2d33f9a14882",
+          "project_id": "c8174657-0791-433a-bbd9-2921a03b6e8a"
+        },
+        "text": "Task \"C9 idempotent task\" created."
+      }
+    },
+    {
+      "at": "2026-11-30T20:21:32.955Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T1",
+        "name": "create_task",
+        "args": {
+          "project_id": "c8174657-0791-433a-bbd9-2921a03b6e8a",
+          "title": "C9 idempotent task",
+          "idempotency_key": "c9-oqg47jkg1"
+        },
+        "isError": false,
+        "structured": {
+          "ok": true,
+          "id": "18360d3d-4849-4663-81de-2d33f9a14882",
+          "project_id": "c8174657-0791-433a-bbd9-2921a03b6e8a"
+        },
+        "text": "Returned the earlier result (same idempotency key)."
+      }
+    }
+  ]
+}

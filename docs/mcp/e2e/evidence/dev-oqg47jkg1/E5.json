@@ -1,0 +1,241 @@
+{
+  "id": "E5",
+  "what": "Scoped delete: an out-of-scope item answers NOT_FOUND and is not deleted",
+  "expected": "NOT_FOUND; row intact",
+  "actual": "→ NOT_FOUND; Beta task still present=true",
+  "status": "PASS",
+  "reason": null,
+  "target": "dev",
+  "runId": "oqg47jkg1",
+  "captured": [
+    {
+      "at": "2026-11-30T20:24:43.550Z",
+      "direction": "http",
+      "detail": {
+        "method": "POST",
+        "path": "/api/mcp-settings/grants",
+        "status": 201,
+        "location": null,
+        "requestBody": {
+          "name": "E2E T3d scoped delete",
+          "areas": {
+            "projects": "write",
+            "tasks": "write"
+          },
+          "scope": "selected",
+          "projectIds": [
+            "c8174657-0791-433a-bbd9-2921a03b6e8a"
+          ],
+          "allowDelete": true,
+          "approval": "direct",
+          "expiryDays": 90
+        },
+        "response": {
+          "ok": true,
+          "id": "69da1fc7-351d-4fa6-a2bb-419f28d5a457"
+        }
+      }
+    },
+    {
+      "at": "2026-11-30T20:24:45.019Z",
+      "direction": "http",
+      "detail": {
+        "method": "POST",
+        "path": "/api/mcp-settings/grants/69da1fc7-351d-4fa6-a2bb-419f28d5a457/tokens",
+        "status": 201,
+        "location": null,
+        "requestBody": {},
+        "response": {
+          "ok": true,
+          "secret": "hib****fvpU",
+          "prefix": "hib_KJnQ",
+          "last4": "fvpU"
+        }
+      }
+    },
+    {
+      "at": "2026-11-30T20:24:46.562Z",
+      "direction": "http",
+      "detail": {
+        "method": "GET",
+        "path": "/api/projects/9557318a-c6e0-4080-8333-2bdc0d8553dd/devboard",
+        "status": 200,
+        "location": null,
+        "response": {
+          "project": {
+            "id": "9557318a-c6e0-4080-8333-2bdc0d8553dd",
+            "title": "E2E Beta",
+            "status": "operational",
+            "type": "personal"
+          },
+          "tasks": [
+            {
+              "id": "42403201-7887-48fe-a68c-884d4a1d81c0",
+              "project_id": "9557318a-c6e0-4080-8333-2bdc0d8553dd",
+              "title": "Beta task 1",
+              "status": "idea",
+              "priority": "medium",
+              "category_id": null,
+              "sprint_id": null,
+              "sort_order": 0,
+              "created_at": "2026-11-30T19:55:13.429Z",
+              "done_at": null,
+              "start_at": null,
+              "end_at": null,
+              "search_tags": "",
+              "updated_at": "2026-11-30T19:55:13.429Z",
+              "due_at": null,
+              "due_origin_at": null,
+              "tags": [],
+              "shot_count": 0,
+              "effective_due_at": null,
+              "effective_due_source": null,
+              "effective_due_origin_at": null
+            },
+            {
+              "id": "b038f861-9afa-49f8-8ed9-88d2c26f4df5",
+              "project_id": "9557318a-c6e0-4080-8333-2bdc0d8553dd",
+              "title": "Beta task 2",
+              "status": "planned",
+              "priority": "medium",
+              "category_id": null,
+              "sprint_id": null,
+              "sort_order": 0,
+              "created_at": "2026-11-30T19:55:15.728Z",
+              "done_at": null,
+              "start_at": null,
+              "end_at": null,
+              "search_tags": "",
+              "updated_at": "2026-11-30T19:55:15.728Z",
+              "due_at": null,
+              "due_origin_at": null,
+              "tags": [],
+              "shot_count": 0,
+              "effective_due_at": null,
+              "effective_due_source": null,
+              "effective_due_origin_at": null
+            },
+            {
+              "id": "5a00b2e2-862a-441b-b9df-38b707be187c",
+              "project_id": "9557318a-c6e0-4080-8333-2bdc0d8553dd",
+              "title": "Beta task 3",
+              "status": "idea",
+              "priority": "medium",
+              "category_id": null,
+              "sprint_id": null,
+              "sort_order": 0,
+              "created_at": "2026-11-30T19:55:18.050Z",
+              "done_at": null,
+              "start_at": null,
+              "end_at": null,
+              "search_tags": "",
+              "updated_at": "2026-11-30T19:55:18.050Z",
+              "due_at": null,
+              "due_origin_at": null,
+              "tags": [],
+              "shot_count": 0,
+              "effective_due_at": null,
+              "effective_due_source": null,
+              "effective_due_origin_at": null
+            },
+            {
+              "id": "e40e14b4-d93b-47b9-a578-a2e639d3d139",
+              "project_id": "9557318a-c6e0-4080-8333-2bdc0d8553dd",
+              "title": "Beta task 4",
+              "status": "planned",
+              "priority": "medium",
+              "category_id": null,
+              "sprint_id": null,
+              "sort_order": 0,
+              "created_at": "2026-11-30T19:55:20.316Z",
+              "done_at": null,
+              "start_at": null,
+              "end_at": null,
+              "search_tags": "",
+              "updated_at": "2026-11-30T19:55:20.316Z",
+              "due_at": null,
+              "due_origin_at": null,
+              "tags": [],
+              "shot_count": 0,
+              "effective_due_at": null,
+              "effective_due_source": null,
+              "effective_due_origin_at": null
+            },
+            {
+              "id": "e5107bc3-fbbf-41a3-9584-e92e2a4e2d4e",
+              "project_id": "9557318a-c6e0-4080-8333-2bdc0d8553dd",
+              "title": "Beta task 5",
+              "status": "idea",
+              "priority": "medium",
+              "category_id": null,
+              "sprint_id": null,
+              "sort_order": 0,
+              "created_at": "2026-11-30T19:55:22.671Z",
+              "done_at": null,
+              "start_at": null,
+              "end_at": null,
+              "search_tags": "",
+              "updated_at": "2026-11-30T19:55:22.671Z",
+              "due_at": null,
+              "due_origin_at": null,
+              "tags": [],
+              "shot_count": 0,
+              "effective_due_at": null,
+              "effective_due_source": null,
+              "effective_due_origin_at": null
+            }
+          ],
+          "categories": [],
+          "sprints": [],
+          "tags": [
+            {
+              "id": "0cc87878-5568-4432-b4c3-d974f61acc5f",
+              "user_id": "2db42efc-a4de-4199-9459-a1bd59b6378f",
+              "name": "e2e",
+              "color": "#8AB8F0",
+              "usage_count": 1,
+              "created_at": "2026-11-30T19:54:54.365Z"
+            },
+            {
+              "id": "08dd8837-1223-4945-ab2c-be4589537251",
+              "user_id": "2db42efc-a4de-4199-9459-a1bd59b6378f",
+              "name": "ui",
+              "color": "#E8B27D",
+              "usage_count": 1,
+              "created_at": "2026-11-30T19:54:54.365Z"
+            }
+          ],
+          "strategies": [],
+          "task_tags": [],
+          "task_deps": []
+        }
+      }
+    },
+    {
+      "at": "2026-11-30T20:24:49.040Z",
+      "direction": "mcp-connect",
+      "detail": {
+        "label": "T3d",
+        "url": "https://hibana.aliassadi.workers.dev/mcp"
+      }
+    },
+    {
+      "at": "2026-11-30T20:24:50.709Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T3d",
+        "name": "delete_item",
+        "args": {
+          "type": "task",
+          "id": "42403201-7887-48fe-a68c-884d4a1d81c0"
+        },
+        "isError": true,
+        "structured": {
+          "code": "NOT_FOUND",
+          "message": "Not found."
+        },
+        "text": "Not found."
+      }
+    }
+  ]
+}

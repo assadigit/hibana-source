@@ -154,26 +154,36 @@ export async function groupI(ctx, env) {
     const appsText = await page.textContent('#settings-mcp').catch(() => '')
     ctx.log('ui-apps-text', { hasConnectedApps: /connected|apps/i.test(appsText) })
 
-    // I9 — FA/RTL + dark + mobile. The dir attribute lands only after the lazy
-    // FA dictionary loads over the network — poll for it (a fixed 600ms read it
-    // as ltr on the dev worker while the fetch was still in flight).
+    // I9 — FA/RTL + dark + mobile. THE ORDER MATTERS: the change event fires an
+    // async save (PATCH /api/settings → me refresh → i18n.apply() → dir=rtl). A
+    // reload before that chain completes ABORTS the PATCH — the server keeps 'en'
+    // and no amount of post-reload polling can recover (the second dev run's
+    // catch: localhost finishes in ~2ms, the dev worker needs ~1-2s). So: poll
+    // for the LIVE apply first, THEN reload and poll for the persisted state.
+    const pollDir = async (timeout = 12_000) => {
+      const t0 = Date.now()
+      let v = ''
+      while (Date.now() - t0 < timeout) {
+        v = await page.evaluate(() => document.documentElement.getAttribute('dir') || document.body.getAttribute('dir') || getComputedStyle(document.documentElement).direction)
+        if (String(v).includes('rtl')) return v
+        await page.waitForTimeout(300)
+      }
+      return v
+    }
     await page.goto(`${ctx.baseUrl}/settings.html`)
-    await page.evaluate(() => {
-      const sel = document.querySelector('#settings-prefs select')
-      if (sel) { sel.value = 'fa'; sel.dispatchEvent(new Event('change')) }
-    })
+    await page.waitForSelector('#settings-prefs select', { timeout: 12_000 }).catch(() => {})
+    const liveDir = await (async () => {
+      await page.evaluate(() => {
+        const sel = document.querySelector('#settings-prefs select')
+        if (sel) { sel.value = 'fa'; sel.dispatchEvent(new Event('change')) }
+      })
+      return pollDir()
+    })()
     await page.waitForTimeout(400)
     await page.reload()
     await page.click('[data-settings-tab="mcp"]')
-    let faDir = ''
-    {
-      const t0 = Date.now()
-      while (Date.now() - t0 < 12_000) {
-        faDir = await page.evaluate(() => document.documentElement.getAttribute('dir') || document.body.getAttribute('dir') || getComputedStyle(document.documentElement).direction)
-        if (String(faDir).includes('rtl')) break
-        await page.waitForTimeout(400)
-      }
-    }
+    const faDir = await pollDir()
+    if (liveDir !== 'rtl' && !String(liveDir).includes('rtl')) problems.push(`FA live apply failed (${liveDir})`)
     await page.screenshot({ path: shot('I9-fa-rtl') })
     // dark mode
     await page.emulateMedia({ colorScheme: 'dark' })

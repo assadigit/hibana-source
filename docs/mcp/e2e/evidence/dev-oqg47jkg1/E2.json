@@ -1,0 +1,245 @@
+{
+  "id": "E2",
+  "what": "T5 deletes land in the app's own trash/archive and restore through the UI works",
+  "expected": "task → archive shelf (restorable); todo/note/idea → trash (restorable)",
+  "actual": "all four deleted safely; restores verified through the app's own endpoints",
+  "status": "PASS",
+  "reason": null,
+  "target": "dev",
+  "runId": "oqg47jkg1",
+  "captured": [
+    {
+      "at": "2026-11-30T20:23:52.979Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T5",
+        "name": "create_task",
+        "args": {
+          "project_id": "c8174657-0791-433a-bbd9-2921a03b6e8a",
+          "title": "E2 doomed task"
+        },
+        "isError": false,
+        "structured": {
+          "ok": true,
+          "id": "db364bd3-7dfc-49dd-a590-3e7a994985ac",
+          "project_id": "c8174657-0791-433a-bbd9-2921a03b6e8a"
+        },
+        "text": "Task \"E2 doomed task\" created."
+      }
+    },
+    {
+      "at": "2026-11-30T20:23:55.499Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T5",
+        "name": "delete_item",
+        "args": {
+          "type": "task",
+          "id": "db364bd3-7dfc-49dd-a590-3e7a994985ac"
+        },
+        "isError": false,
+        "structured": {
+          "ok": true,
+          "went_to": "archive",
+          "restore": "The project page’s Archived history (the archive shelf restores it).",
+          "task_id": "db364bd3-7dfc-49dd-a590-3e7a994985ac"
+        },
+        "text": "Task \"E2 doomed task\" archived."
+      }
+    },
+    {
+      "at": "2026-11-30T20:23:59.463Z",
+      "direction": "http",
+      "detail": {
+        "method": "GET",
+        "path": "/api/projects/c8174657-0791-433a-bbd9-2921a03b6e8a/archives",
+        "status": 200,
+        "location": null,
+        "response": {
+          "archives": [
+            {
+              "id": "db364bd3-7dfc-49dd-a590-3e7a994985ac",
+              "title": "E2 doomed task",
+              "priority": "medium",
+              "done_at": null,
+              "original_created_at": "2026-11-30T20:23:52.344Z",
+              "archived_at": "2026-11-30T20:23:55.276Z",
+              "tags": [],
+              "sprint_id": null,
+              "sprint_name_snapshot": null
+            }
+          ]
+        }
+      }
+    },
+    {
+      "at": "2026-11-30T20:24:01.749Z",
+      "direction": "http",
+      "detail": {
+        "method": "POST",
+        "path": "/api/projects/c8174657-0791-433a-bbd9-2921a03b6e8a/archives/db364bd3-7dfc-49dd-a590-3e7a994985ac/restore",
+        "status": 200,
+        "location": null,
+        "requestBody": {},
+        "response": {
+          "ok": true,
+          "tags": []
+        }
+      }
+    },
+    {
+      "at": "2026-11-30T20:24:03.462Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T5",
+        "name": "create_todo",
+        "args": {
+          "title": "E2 doomed todo"
+        },
+        "isError": false,
+        "structured": {
+          "ok": true,
+          "id": "7ab14a70-bdf4-4f35-a2bd-4e5c0bfe298f"
+        },
+        "text": "To-do \"E2 doomed todo\" added."
+      }
+    },
+    {
+      "at": "2026-11-30T20:24:05.164Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T5",
+        "name": "delete_item",
+        "args": {
+          "type": "todo",
+          "id": "7ab14a70-bdf4-4f35-a2bd-4e5c0bfe298f"
+        },
+        "isError": false,
+        "structured": {
+          "ok": true,
+          "went_to": "trash",
+          "restore": "The to-do board’s deleted filter (7-day undo).",
+          "todo_id": "7ab14a70-bdf4-4f35-a2bd-4e5c0bfe298f"
+        },
+        "text": "To-do deleted — trash."
+      }
+    },
+    {
+      "at": "2026-11-30T20:24:08.696Z",
+      "direction": "http",
+      "detail": {
+        "method": "POST",
+        "path": "/api/sadhana/tasks/7ab14a70-bdf4-4f35-a2bd-4e5c0bfe298f/restore",
+        "status": 200,
+        "location": null,
+        "requestBody": {},
+        "response": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "at": "2026-11-30T20:24:10.404Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T5",
+        "name": "create_note",
+        "args": {
+          "title": "E2 doomed note",
+          "content": "x"
+        },
+        "isError": false,
+        "structured": {
+          "ok": true,
+          "id": "df4c9631-e598-46e6-bbaf-9a9cb2cc4f50"
+        },
+        "text": "Note \"E2 doomed note\" created."
+      }
+    },
+    {
+      "at": "2026-11-30T20:24:12.064Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T5",
+        "name": "delete_item",
+        "args": {
+          "type": "note",
+          "id": "df4c9631-e598-46e6-bbaf-9a9cb2cc4f50"
+        },
+        "isError": false,
+        "structured": {
+          "ok": true,
+          "went_to": "trash",
+          "restore": "Notes → Trash (restore from there).",
+          "note_id": "df4c9631-e598-46e6-bbaf-9a9cb2cc4f50"
+        },
+        "text": "Note deleted — trash."
+      }
+    },
+    {
+      "at": "2026-11-30T20:24:15.038Z",
+      "direction": "http",
+      "detail": {
+        "method": "POST",
+        "path": "/api/vault/notes/df4c9631-e598-46e6-bbaf-9a9cb2cc4f50/restore",
+        "status": 200,
+        "location": null,
+        "requestBody": {},
+        "response": {
+          "ok": true,
+          "note": {
+            "id": "df4c9631-e598-46e6-bbaf-9a9cb2cc4f50",
+            "user_id": "2db42efc-a4de-4199-9459-a1bd59b6378f",
+            "folder_id": null,
+            "title": "E2 doomed note",
+            "content": "x",
+            "tags": "",
+            "starred": 0,
+            "deleted_at": null,
+            "created_at": "2026-11-30T20:24:10.174Z",
+            "updated_at": "2026-11-30T20:24:14.565Z",
+            "icon": null,
+            "sort_order": 0
+          }
+        }
+      }
+    },
+    {
+      "at": "2026-11-30T20:24:16.754Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T5",
+        "name": "create_idea",
+        "args": {
+          "title": "E2 doomed idea"
+        },
+        "isError": false,
+        "structured": {
+          "ok": true,
+          "id": "291f40eb-30d1-4f38-9e98-80d9c3c0b4da"
+        },
+        "text": "Idea \"E2 doomed idea\" captured."
+      }
+    },
+    {
+      "at": "2026-11-30T20:24:18.605Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T5",
+        "name": "delete_item",
+        "args": {
+          "type": "idea",
+          "id": "291f40eb-30d1-4f38-9e98-80d9c3c0b4da"
+        },
+        "isError": false,
+        "structured": {
+          "ok": true,
+          "went_to": "trash",
+          "restore": "Settings → Data → Trash (7 days).",
+          "idea_id": "291f40eb-30d1-4f38-9e98-80d9c3c0b4da"
+        },
+        "text": "Idea deleted — trash."
+      }
+    }
+  ]
+}

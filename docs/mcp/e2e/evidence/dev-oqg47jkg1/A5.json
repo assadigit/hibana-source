@@ -1,0 +1,43 @@
+{
+  "id": "A5",
+  "what": "The endpoint answers from the outside (health + the connectivity check 3)",
+  "expected": "green",
+  "actual": "health 200; connectivity check 3 verified in A3",
+  "status": "PASS",
+  "reason": null,
+  "target": "dev",
+  "runId": "oqg47jkg1",
+  "captured": [
+    {
+      "at": "2026-11-30T20:17:38.145Z",
+      "direction": "raw-rpc",
+      "detail": {
+        "url": "https://hibana.aliassadi.workers.dev/api/health",
+        "method": "GET",
+        "status": 200,
+        "headers": {
+          "alt-svc": "h3=\":443\"; ma=86400",
+          "cache-control": "no-store",
+          "cf-ray": "a62c89617e538579-HKG",
+          "connection": "keep-alive",
+          "content-encoding": "br",
+          "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://cloudflareinsights.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+          "content-type": "application/json",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "date": "Mon, 30 Nov 2026 20:17:38 GMT",
+          "nel": "{\"report_to\":\"cf-nel\",\"success_fraction\":0.0,\"max_age\":604800}",
+          "permissions-policy": "camera=(), geolocation=(), payment=(), usb=()",
+          "referrer-policy": "strict-origin-when-cross-origin",
+          "report-to": "{\"group\":\"cf-nel\",\"max_age\":604800,\"endpoints\":[{\"url\":\"https://a.nel.cloudflare.com/report/v4?s=Xu6a3zTQHa2Shc9vV%2Fd6s65s9yw%2BXz2NDJ9%2FVQKOKkaKug1lWW1kjBNO2AxpJQ1JxuD%2F2B1WDcECdIgrNaK3WLAIRz2DItZurMj1LjnBalfN4k0E4Z0g7TLX7%2F%2B1L5ldYdosiznsI3RShv16gPoj\"}]}",
+          "server": "cloudflare",
+          "strict-transport-security": "max-age=15552000; preload",
+          "transfer-encoding": "chunked",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "SAMEORIGIN"
+        },
+        "responseText": "{\"ok\":true,\"service\":\"hibana\",\"environment\":\"dev\",\"db\":\"up\",\"schema_version\":\"71\",\"storage\":\"kv\",\"time\":\"2026-11-30T20:17:38.139Z\"}"
+      }
+    }
+  ]
+}

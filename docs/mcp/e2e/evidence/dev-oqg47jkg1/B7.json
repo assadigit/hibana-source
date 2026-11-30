@@ -1,0 +1,56 @@
+{
+  "id": "B7",
+  "what": "Unicode round trip: Farsi, emoji, quotes come back byte-identical",
+  "expected": "created note reads back identical",
+  "actual": "byte-identical",
+  "status": "PASS",
+  "reason": null,
+  "target": "dev",
+  "runId": "oqg47jkg1",
+  "captured": [
+    {
+      "at": "2026-11-30T20:18:53.182Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T1",
+        "name": "create_note",
+        "args": {
+          "title": "E2E unicode oqg47jkg1",
+          "content": "یادداشت فارسی — با «گیومه» و متن طولانی \n✨🚀🐛 — test ✅\n\"double\" 'single' `tick` \\backslash",
+          "tags": "e2e unicode"
+        },
+        "isError": false,
+        "structured": {
+          "ok": true,
+          "id": "f0b61555-c0f9-4400-9c70-2afbf6c5e683"
+        },
+        "text": "Note \"E2E unicode oqg47jkg1\" created."
+      }
+    },
+    {
+      "at": "2026-11-30T20:18:54.940Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T1",
+        "name": "read_note",
+        "args": {
+          "note_id": "f0b61555-c0f9-4400-9c70-2afbf6c5e683"
+        },
+        "isError": false,
+        "structured": {
+          "id": "f0b61555-c0f9-4400-9c70-2afbf6c5e683",
+          "title": "E2E unicode oqg47jkg1",
+          "content": "یادداشت فارسی — با «گیومه» و متن طولانی \n✨🚀🐛 — test ✅\n\"double\" 'single' `tick` \\backslash",
+          "tags": [
+            "e2e",
+            "unicode"
+          ],
+          "starred": false,
+          "created_at": "2026-11-30T20:18:52.963Z",
+          "updated_at": "2026-11-30T20:18:52.963Z"
+        },
+        "text": "Note \"E2E unicode oqg47jkg1\" (16 words)."
+      }
+    }
+  ]
+}

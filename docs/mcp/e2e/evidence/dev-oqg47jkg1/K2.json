@@ -1,0 +1,11 @@
+{
+  "id": "K2",
+  "what": "UI smoke of the existing app",
+  "expected": "(see the test spec)",
+  "actual": "NOT RUN",
+  "status": "NOT RUN",
+  "reason": "covered by the Stage A playwright lane + this run's Group I",
+  "target": "dev",
+  "runId": "oqg47jkg1",
+  "captured": []
+}

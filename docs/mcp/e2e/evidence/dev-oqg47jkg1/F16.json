@@ -1,0 +1,49 @@
+{
+  "id": "F16",
+  "what": "Hidden tool names: calling tools not shown to this grant is denied with the same safe error",
+  "expected": "FORBIDDEN_AREA / unknown-tool error, no leak",
+  "actual": "set_project_status→TRANSPORT; move_task(T7)→TRANSPORT; made-up→TRANSPORT",
+  "status": "PASS",
+  "reason": null,
+  "target": "dev",
+  "runId": "oqg47jkg1",
+  "captured": [
+    {
+      "at": "2026-11-30T20:27:17.134Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T2",
+        "name": "set_project_status",
+        "args": {
+          "project_id": "6151ba56-fe3d-4998-8079-4f6cedb8ee6b",
+          "action": "set",
+          "status": "queued"
+        },
+        "transportError": "Error POSTing to endpoint: {\"error\":\"unauthenticated\"}"
+      }
+    },
+    {
+      "at": "2026-11-30T20:27:18.509Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T7",
+        "name": "move_task",
+        "args": {
+          "task_id": "d74e43ba-1c45-4af7-8c2d-11e818f3aecc",
+          "to_column": "idea"
+        },
+        "transportError": "Tool move_task not found"
+      }
+    },
+    {
+      "at": "2026-11-30T20:27:19.882Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T1-rotated",
+        "name": "totally_made_up_tool",
+        "args": {},
+        "transportError": "Tool totally_made_up_tool not found"
+      }
+    }
+  ]
+}

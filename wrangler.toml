@@ -102,6 +102,17 @@ database_id = "80e02ce2-ca0a-4ccc-beda-8b6cb9c3a984"
 binding = "HIBANA_SHOTS"
 id = "7c6eb81bac1a42c09e2a2d4686d48199"
 
+# Self service binding — a worker CANNOT network-fetch its own *.workers.dev URL
+# (Cloudflare's edge answers 404 — hit live by the MCP E2E Stage B run: the Settings
+# "Test connectivity" checklist's self-probe was red on dev for every token). The
+# checklist routes its probe through this binding on workers.dev origins instead
+# (src/routes/mcp/connectivity.ts makeTransport). Free tier, zero new services — it
+# points at THIS worker. Custom-domain origins (prod, hibana.ir) self-fetch fine and
+# keep the plain network fetch.
+[[services]]
+binding = "SELF"
+service = "hibana"
+
 # -----------------------------------------------------------------------------------
 # Production environment — only touched by `wrangler deploy --env prod`.
 # -----------------------------------------------------------------------------------
@@ -135,6 +146,15 @@ APP_URL = "https://hibana.ir"
 # v0.3.2 subdomain plan, kept inert while NXDOMAIN as a future option. Both entries are
 # inert until their hostnames actually resolve; the hibana.ir apex NS stay on Cloudflare.
 MIRROR_ORIGIN = "https://sadhana.ir https://fast.hibana.ir"
+
+# The prod worker's SELF binding must point at ITSELF ("hibana-prod" — wrangler
+# appends the env name to the service); inheriting the top-level "hibana" would
+# make a prod self-probe answer from the DEV worker (cross-environment leak).
+# NOTE: prod's origin (hibana.ir, a custom domain) self-fetches fine over the
+# network, so this binding is only belt-and-braces there.
+[env.prod.services]
+binding = "SELF"
+service = "hibana-prod"
 
 # Custom domain (hibana.ir): wrangler 4 no longer supports the `custom_domains`
 # toml key (it warns "Unexpected fields found ... custom_domains"). Attach it via the

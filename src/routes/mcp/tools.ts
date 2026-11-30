@@ -42,6 +42,19 @@ import { listEvents, listIdeas, listNotes, readNote, scopedIdea, wordCount } fro
 
 export const MCP_SERVER_VERSION = '0.4.1.57'
 
+/** Durable background write: on Workers a floating `void p` is cancelled once the
+ *  response returns (the E2E dev run proved it live — audit rows silently lost);
+ *  hand it to ctx.waitUntil there. On Node there is no ExecutionContext — await it
+ *  (Node always finishes its promises; awaiting also makes the ordering deterministic
+ *  for tests). */
+function durable(cfg: { waitUntil?: (p: Promise<unknown>) => void }, p: Promise<unknown>): Promise<void> {
+  if (cfg.waitUntil) {
+    cfg.waitUntil(p)
+    return Promise.resolve()
+  }
+  return p as Promise<void>
+}
+
 /** A tool error with a machine-readable code (spec §8.1). */
 export class McpToolError extends Error {
   constructor(
@@ -137,12 +150,14 @@ function registerWriteTools(server: McpServer, cfg: Config, auth: McpAuth): void
             out = { result: { code: 'SERVER_ERROR', message: PLAIN_ERRORS.SERVER_ERROR }, summary: PLAIN_ERRORS.SERVER_ERROR, audit: { result: 'error', summary: 'unhandled tool error' } }
           }
         }
-        void auditMcp(cfg.db, {
+        // The audit row: one per call, never secrets (spec §7.6) — DURABLE (see
+        // durable()): the dev-worker E2E run caught the floating-promise loss live.
+        await durable(cfg, auditMcp(cfg.db, {
           userId: auth.grant.userId, grantId: auth.grant.id, grantName: auth.grant.name, tool: wire.name,
           targetType: out.audit?.targetType ?? '', targetId: out.audit?.targetId ?? null, targetTitle: out.audit?.targetTitle ?? '',
           projectId: out.audit?.projectId ?? null, result: out.audit?.result ?? 'ok',
           summary: `${auth.grant.name}: ${out.audit?.summary ?? out.summary}`.slice(0, 500),
-        })
+        }))
         return shape(out)
       },
     )
@@ -169,8 +184,9 @@ export function registerTools(server: McpServer, cfg: Config, auth: McpAuth): vo
             out = { result: { code: 'SERVER_ERROR', message: PLAIN_ERRORS.SERVER_ERROR }, summary: PLAIN_ERRORS.SERVER_ERROR, audit: { result: 'error', summary: 'unhandled tool error' } }
           }
         }
-        // The audit row: one per call, never secrets (spec §7.6).
-        void auditMcp(cfg.db, {
+        // The audit row: one per call, never secrets (spec §7.6) — DURABLE (see
+        // durable()): the dev-worker E2E run caught the floating-promise loss live.
+        await durable(cfg, auditMcp(cfg.db, {
           userId: auth.grant.userId,
           grantId: auth.grant.id,
           grantName: auth.grant.name,
@@ -181,7 +197,7 @@ export function registerTools(server: McpServer, cfg: Config, auth: McpAuth): vo
           projectId: out.audit?.projectId ?? null,
           result: out.audit?.result ?? 'ok',
           summary: `${auth.grant.name}: ${out.audit?.summary ?? out.summary}`.slice(0, 500),
-        })
+        }))
         return shape(out)
       },
     )

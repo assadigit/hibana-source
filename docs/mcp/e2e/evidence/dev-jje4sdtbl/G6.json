@@ -1,0 +1,159 @@
+{
+  "id": "G6",
+  "what": "The OAuth access token behaves exactly like T4 (same tools, reads fine, writes queue)",
+  "expected": "identical permission engine behavior",
+  "actual": "whoami healthy (mode=needs_approval); 17 tools; write queued for approval",
+  "status": "PASS",
+  "reason": null,
+  "target": "dev",
+  "runId": "jje4sdtbl",
+  "captured": [
+    {
+      "at": "2026-11-30T18:01:32.818Z",
+      "direction": "mcp-connect",
+      "detail": {
+        "label": "oauth",
+        "url": "https://hibana.aliassadi.workers.dev/mcp"
+      }
+    },
+    {
+      "at": "2026-11-30T18:01:34.405Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "oauth",
+        "name": "whoami",
+        "args": {},
+        "isError": false,
+        "structured": {
+          "token": "E2E claude-connector jje4sdtbl (app)",
+          "access": "change projects, change Kanban · 1 selected project",
+          "areas": {
+            "projects": "write",
+            "tasks": "write"
+          },
+          "mode": "needs_approval",
+          "can_delete": false,
+          "can_change_project_status": false,
+          "project_scope": [
+            "f02f1dce-7007-4989-ac74-ccea251213cc"
+          ],
+          "expires_at": "2027-02-28T18:01:27.079Z",
+          "server_version": "0.4.1.57",
+          "server_time": "2026-11-30T18:01:34.385Z",
+          "healthy": true
+        },
+        "text": "Token \"E2E claude-connector jje4sdtbl (app)\" — change projects, change Kanban · 1 selected project."
+      }
+    },
+    {
+      "at": "2026-11-30T18:01:35.677Z",
+      "direction": "tools/list",
+      "detail": {
+        "label": "oauth",
+        "count": 17,
+        "tools": [
+          "add_hurdle",
+          "add_progress_note",
+          "complete_task",
+          "create_task",
+          "get_change_status",
+          "get_next_tasks",
+          "get_project",
+          "get_task",
+          "list_columns",
+          "list_projects",
+          "list_tasks",
+          "move_task",
+          "resolve_hurdle",
+          "search",
+          "update_project",
+          "update_task",
+          "whoami"
+        ]
+      }
+    },
+    {
+      "at": "2026-11-30T18:01:37.778Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "oauth",
+        "name": "move_task",
+        "args": {
+          "task_id": "96ad6cb8-df8d-4d10-abef-2b7e70da4065",
+          "to_column": "done"
+        },
+        "isError": false,
+        "structured": {
+          "status": "pending_approval",
+          "change_id": "d8455e68-2c01-46be-b84d-45dc947c5ae5",
+          "message": "This change waits for the owner's approval."
+        },
+        "text": "Queued for approval."
+      }
+    },
+    {
+      "at": "2026-11-30T18:01:39.157Z",
+      "direction": "http",
+      "detail": {
+        "method": "GET",
+        "path": "/api/mcp-settings/pending",
+        "status": 200,
+        "location": null,
+        "response": {
+          "pending": [
+            {
+              "id": "d8455e68-2c01-46be-b84d-45dc947c5ae5",
+              "grantId": "390a7955-37ea-4432-a037-f5e5a445332a",
+              "tool": "move_task",
+              "targetType": "task",
+              "targetId": "96ad6cb8-df8d-4d10-abef-2b7e70da4065",
+              "targetTitle": "Second in-progress task",
+              "projectId": "f02f1dce-7007-4989-ac74-ccea251213cc",
+              "summary": "Move a task to done",
+              "proposed": {
+                "task_id": "96ad6cb8-df8d-4d10-abef-2b7e70da4065",
+                "to_column": "done"
+              },
+              "beforeVersion": "2026-11-30T17:29:37.009Z",
+              "createdAt": "2026-11-30T18:01:37.348Z",
+              "expiresAt": "2026-12-07T18:01:37.348Z"
+            },
+            {
+              "id": "7ab34975-54c7-4858-8f2a-cee6aad6d8cf",
+              "grantId": "260761b3-03fb-4827-8792-f707efd8dbb8",
+              "tool": "add_progress_note",
+              "targetType": "project",
+              "targetId": "f02f1dce-7007-4989-ac74-ccea251213cc",
+              "targetTitle": "",
+              "projectId": "f02f1dce-7007-4989-ac74-ccea251213cc",
+              "summary": "Add a progress note",
+              "proposed": {
+                "project_id": "f02f1dce-7007-4989-ac74-ccea251213cc",
+                "note": "D6 expiring note"
+              },
+              "beforeVersion": "2026-11-30T17:56:49.521Z",
+              "createdAt": "2026-11-30T17:56:53.060Z",
+              "expiresAt": "2026-11-22T17:56:53.507Z"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "at": "2026-11-30T18:01:42.884Z",
+      "direction": "http",
+      "detail": {
+        "method": "POST",
+        "path": "/api/mcp-settings/pending/d8455e68-2c01-46be-b84d-45dc947c5ae5/approve",
+        "status": 200,
+        "location": null,
+        "requestBody": {},
+        "response": {
+          "ok": true,
+          "state": "applied",
+          "detail": "Task moved to done."
+        }
+      }
+    }
+  ]
+}

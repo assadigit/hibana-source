@@ -127,16 +127,10 @@ export function registerMcp(app: Hono<{ Variables: { user: UserRow; reqId?: stri
       c.header('WWW-Authenticate', challenge)
       return c.json({ error: 'unauthenticated' }, 401)
     }
-    // Per-token rate limit (fail-open by design — the limiter's own contract).
-    if (await hitRateLimit(cfg.db, MCP_RATE, `token:${auth.token.id.slice(0, 8)}`)) {
-      void auditMcp(cfg.db, {
-        userId: auth.grant.userId, grantId: auth.grant.id, grantName: auth.grant.name,
-        tool: '(rate-limited)', result: 'denied', summary: 'rate limit exceeded',
-      })
-      return c.json({ error: 'RATE_LIMITED', message: 'Too many requests — retry in a minute.' }, 429)
-    }
-    // Best-effort usage stamp (never fails the request) — PAT or OAuth pair.
-    void (secret.startsWith('hat_') ? stampOAuthUsed(cfg.db, auth.token.id) : stampUsed(cfg.db, auth.token.id))
+    // Per-token rate limit (fail-open by design) + the usage stamp — DURABLE
+    // (the E2E dev run's lesson): see rateGateAndStamp().
+    const limited = await rateGateAndStamp(cfg, auth, secret)
+    if (limited) return limited
     const authInfo: McpAuthInfo = {
       token: secret,
       clientId: auth.grant.id,
@@ -146,6 +140,30 @@ export function registerMcp(app: Hono<{ Variables: { user: UserRow; reqId?: stri
     }
     return handler.fetch(c.req.raw, { authInfo })
   })
+}
+
+/** The /mcp route's rate-limit gate + usage stamp. Returns the 429 response when
+ *  limited, null when the request may proceed. DURABLE WRITES: on Workers a
+ *  floating `void p` is cancelled once the response returns (the E2E dev run
+ *  proved it live — audit rows and stamps vanished), so every write here rides
+ *  cfg.waitUntil (Workers) or is awaited (Node). */
+async function rateGateAndStamp(cfg: Config, auth: McpAuth, secret: string): Promise<Response | null> {
+  // Per-token rate limit (fail-open by design — the limiter's own contract).
+  if (await hitRateLimit(cfg.db, MCP_RATE, `token:${auth.token.id.slice(0, 8)}`)) {
+    const denied = auditMcp(cfg.db, {
+      userId: auth.grant.userId, grantId: auth.grant.id, grantName: auth.grant.name,
+      tool: '(rate-limited)', result: 'denied', summary: 'rate limit exceeded',
+    })
+    if (cfg.waitUntil) cfg.waitUntil(denied)
+    else await denied
+    return Response.json({ error: 'RATE_LIMITED', message: 'Too many requests — retry in a minute.' }, { status: 429 })
+  }
+  // Best-effort usage stamp (never fails the request) — PAT or OAuth pair
+  // (the I4 "last used" check reads it back).
+  const stamp = secret.startsWith('hat_') ? stampOAuthUsed(cfg.db, auth.token.id) : stampUsed(cfg.db, auth.token.id)
+  if (cfg.waitUntil) cfg.waitUntil(stamp)
+  else await stamp
+  return null
 }
 
 /** Shared export for the admin API + tests: the rate rule + version. */

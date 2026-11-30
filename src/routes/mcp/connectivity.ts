@@ -33,10 +33,32 @@ interface RpcResult {
   ms: number
 }
 
-async function rpc(url: string, secret: string, payload: Record<string, unknown>): Promise<RpcResult> {
+/** The probe transport: a plain network fetch normally, but on *.workers.dev origins
+ *  a worker CANNOT fetch its own URL (Cloudflare's edge answers 404 — documented
+ *  limitation), so the probe rides the SELF service binding there (the request
+ *  re-enters this very worker through the real HTTP stack: routes, auth, limits).
+ *  Custom-domain and local origins keep the plain fetch — the true public path. */
+export interface ProbeTransport {
+  send(url: string, init: RequestInit): Promise<Response>
+}
+
+function makeTransport(cfg: Config, origin: string): ProbeTransport {
+  let workersDev = false
+  try {
+    workersDev = /(^|\.)workers\.dev$/.test(new URL(origin).hostname)
+  } catch { /* malformed origin — fall through to plain fetch */ }
+  if (workersDev && cfg.selfFetch) {
+    return {
+      send: (url, init) => cfg.selfFetch!(new Request(url, init)),
+    }
+  }
+  return { send: (url, init) => fetch(url, init) }
+}
+
+async function rpc(url: string, secret: string, payload: Record<string, unknown>, transport?: ProbeTransport): Promise<RpcResult> {
   const t0 = Date.now()
   try {
-    const res = await fetch(url, {
+    const res = await (transport ?? { send: (u: string, i: RequestInit) => fetch(u, i) }).send(url, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -77,7 +99,7 @@ function toolError(body: RpcResult['body']): { code?: string } | null {
 }
 
 /** Checks 1-3: the local + live state, and the credential-free endpoint probe. */
-async function localChecks(cfg: Config, userId: string, grantId: string, mcpUrl: string): Promise<{ checks: ConnectivityCheck[]; tokenOk: boolean; endpointMs: number }> {
+async function localChecks(cfg: Config, userId: string, grantId: string, mcpUrl: string, transport: ProbeTransport): Promise<{ checks: ConnectivityCheck[]; tokenOk: boolean; endpointMs: number }> {
   const checks: ConnectivityCheck[] = []
   const enabled = await mcpEnabled(cfg.db, userId)
   checks.push(
@@ -100,7 +122,7 @@ async function localChecks(cfg: Config, userId: string, grantId: string, mcpUrl:
       ? { id: 2, name: 'The token is valid', state: 'pass', detail: `“${grantRows[0]?.name ?? 'Token'}” — not expired, not revoked, account active.` }
       : { id: 2, name: 'The token is valid', state: 'fail', detail: expired ? 'This token has expired — rotate it for a fresh secret.' : grantRevoked ? 'Its access was revoked.' : banned ? 'The account is suspended.' : 'Not found.' },
   )
-  const probe = await rpc(mcpUrl, 'hib_' + '0'.repeat(43), { jsonrpc: '2.0', id: 1, method: 'tools/list' })
+  const probe = await rpc(mcpUrl, 'hib_' + '0'.repeat(43), { jsonrpc: '2.0', id: 1, method: 'tools/list' }, transport)
   const endpointReachable = probe.status === 401 || probe.status === 403 || probe.status === 429 || probe.status === 200
   checks.push(
     endpointReachable
@@ -111,10 +133,10 @@ async function localChecks(cfg: Config, userId: string, grantId: string, mcpUrl:
 }
 
 /** Check 7: the isolation probe — an id outside the grant must answer NOT_FOUND. */
-async function isolationCheck(cfg: Config, auth: McpAuth, secret: string, mcpUrl: string): Promise<ConnectivityCheck> {
+async function isolationCheck(cfg: Config, auth: McpAuth, secret: string, mcpUrl: string, transport: ProbeTransport): Promise<ConnectivityCheck> {
   const foreign = crypto.randomUUID()
   if (auth.grant.scope === 'selected') {
-    const res = await rpc(mcpUrl, secret, { jsonrpc: '2.0', id: 4, method: 'tools/call', params: { name: 'get_project', arguments: { project_id: foreign } } })
+    const res = await rpc(mcpUrl, secret, { jsonrpc: '2.0', id: 4, method: 'tools/call', params: { name: 'get_project', arguments: { project_id: foreign } } }, transport)
     const err = toolError(res.body)
     return err?.code === 'NOT_FOUND'
       ? { id: 7, name: 'Isolation check', state: 'pass', detail: 'An out-of-scope project id was correctly refused.' }
@@ -130,7 +152,7 @@ async function isolationCheck(cfg: Config, auth: McpAuth, secret: string, mcpUrl
 
 /** §7.7 check 6 — the write dry-run: permission + input validated over the
  *  wire, NOTHING written (a dry-run never queues, approval mode included). */
-async function writeDryRunCheck(auth: McpAuth, secret: string, mcpUrl: string): Promise<ConnectivityCheck> {
+async function writeDryRunCheck(auth: McpAuth, secret: string, mcpUrl: string, transport: ProbeTransport): Promise<ConnectivityCheck> {
   const areas = auth.grant.areas as Record<string, string>
   const writeArea = (['todo', 'projects'] as const).find((a) => areas[a] === 'write')
   if (!writeArea) return { id: 6, name: 'Write check (dry-run)', state: 'skip', detail: 'This token cannot write projects or the to-do list.' }
@@ -139,12 +161,12 @@ async function writeDryRunCheck(auth: McpAuth, secret: string, mcpUrl: string): 
     payload = { name: 'create_todo', arguments: { title: 'Connectivity check (dry-run)', dry_run: true } }
   } else {
     // projects write implies projects read (§5.2) — discover one target.
-    const list = await rpc(mcpUrl, secret, { jsonrpc: '2.0', id: 4, method: 'tools/call', params: { name: 'list_projects', arguments: { limit: 1 } } })
+    const list = await rpc(mcpUrl, secret, { jsonrpc: '2.0', id: 4, method: 'tools/call', params: { name: 'list_projects', arguments: { limit: 1 } } }, transport)
     const first = (list.body?.result as { structuredContent?: { projects?: { id: string }[] } } | undefined)?.structuredContent?.projects?.[0]
     if (first) payload = { name: 'add_progress_note', arguments: { project_id: first.id, note: 'Connectivity check (dry-run)', dry_run: true } }
   }
   if (!payload) return { id: 6, name: 'Write check (dry-run)', state: 'skip', detail: 'No project to probe — create one first.' }
-  const probe = await rpc(mcpUrl, secret, { jsonrpc: '2.0', id: 5, method: 'tools/call', params: { name: payload.name, arguments: payload.arguments } })
+  const probe = await rpc(mcpUrl, secret, { jsonrpc: '2.0', id: 5, method: 'tools/call', params: { name: payload.name, arguments: payload.arguments } }, transport)
   const err = toolError(probe.body)
   const structured = (probe.body?.result as { structuredContent?: Record<string, unknown> } | undefined)?.structuredContent
   const wouldApprove = structured?.would_be_sent_to_approval === true
@@ -155,7 +177,7 @@ async function writeDryRunCheck(auth: McpAuth, secret: string, mcpUrl: string): 
 
 /** Checks 4-8: the wire handshake + read + isolation probes, over the throwaway
  *  probe token (same grant → the same tools/list the real token sees). */
-async function wireChecks(cfg: Config, userId: string, grantId: string, mcpUrl: string): Promise<ConnectivityCheck[]> {
+async function wireChecks(cfg: Config, userId: string, grantId: string, mcpUrl: string, transport: ProbeTransport): Promise<ConnectivityCheck[]> {
   const checks: ConnectivityCheck[] = []
   const probeToken = await createToken(cfg.db, userId, grantId)
   if (!probeToken) {
@@ -167,11 +189,11 @@ async function wireChecks(cfg: Config, userId: string, grantId: string, mcpUrl: 
     const init = await rpc(mcpUrl, secret, {
       jsonrpc: '2.0', id: 1, method: 'initialize',
       params: { protocolVersion: '2025-11-25', capabilities: {}, clientInfo: { name: 'hibana-test', version: '1.0.0' } },
-    })
+    }, transport)
     let tools = init.status === 200 ? toolNames(init.body) : []
     if (init.status === 200 && tools.length === 0) {
       // Modern-era clients skip initialize — tools/list directly.
-      const direct = await rpc(mcpUrl, secret, { jsonrpc: '2.0', id: 2, method: 'tools/list' })
+      const direct = await rpc(mcpUrl, secret, { jsonrpc: '2.0', id: 2, method: 'tools/list' }, transport)
       tools = toolNames(direct.body)
     }
     checks.push(
@@ -183,7 +205,7 @@ async function wireChecks(cfg: Config, userId: string, grantId: string, mcpUrl: 
     const auth = await authenticate(cfg.db, secret)
     const canRead = auth ? authorize(auth.grant, true, true, { kind: 'read', area: 'projects' }, { projectId: null }, new Date()).ok : false
     if (canRead) {
-      const list = await rpc(mcpUrl, secret, { jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: 'list_projects', arguments: { limit: 1 } } })
+      const list = await rpc(mcpUrl, secret, { jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: 'list_projects', arguments: { limit: 1 } } }, transport)
       const err = toolError(list.body)
       checks.push(
         list.status === 200 && !err
@@ -196,13 +218,13 @@ async function wireChecks(cfg: Config, userId: string, grantId: string, mcpUrl: 
 
     // §7.7 check 6 — the write dry-run (helper above).
     if (auth) {
-      checks.push(await writeDryRunCheck(auth, secret, mcpUrl))
+      checks.push(await writeDryRunCheck(auth, secret, mcpUrl, transport))
     } else {
       checks.push({ id: 6, name: 'Write check (dry-run)', state: 'skip', detail: 'The probe token could not be re-read — try again.' })
     }
 
     if (auth) {
-      checks.push(await isolationCheck(cfg, auth, secret, mcpUrl))
+      checks.push(await isolationCheck(cfg, auth, secret, mcpUrl, transport))
     } else {
       checks.push({ id: 7, name: 'Isolation check', state: 'skip', detail: 'The probe token could not be re-read — try again.' })
     }
@@ -217,6 +239,7 @@ async function wireChecks(cfg: Config, userId: string, grantId: string, mcpUrl: 
 /** The §7.7 checklist for one stored token. */
 export async function runConnectivityChecks(cfg: Config, tokenId: string, origin: string): Promise<{ checks: ConnectivityCheck[]; allOk: boolean }> {
   const mcpUrl = `${origin.replace(/\/+$/, '')}/mcp`
+  const transport = makeTransport(cfg, origin)
   const tokenRows = await cfg.db.query<{ user_id: string; grant_id: string }>(
     'SELECT user_id, grant_id FROM mcp_tokens WHERE id = ? AND revoked_at IS NULL',
     [tokenId],
@@ -225,7 +248,7 @@ export async function runConnectivityChecks(cfg: Config, tokenId: string, origin
     return { checks: [{ id: 1, name: 'Token exists and is active', state: 'fail', detail: 'This token was revoked or deleted.' }], allOk: false }
   }
   const { user_id: userId, grant_id: grantId } = tokenRows[0]
-  const { checks, tokenOk, endpointMs } = await localChecks(cfg, userId, grantId, mcpUrl)
+  const { checks, tokenOk, endpointMs } = await localChecks(cfg, userId, grantId, mcpUrl, transport)
   if (!tokenOk || checks[0].state === 'fail') {
     for (const [id, name] of [[4, 'MCP handshake'], [5, 'Read check'], [6, 'Write check (dry-run)'], [7, 'Isolation check']] as const) {
       checks.push({ id, name, state: 'skip', detail: 'Fix the failed checks above first.' })
@@ -233,6 +256,6 @@ export async function runConnectivityChecks(cfg: Config, tokenId: string, origin
     checks.push({ id: 8, name: 'Response time', state: 'pass', detail: `${endpointMs} ms`, ms: endpointMs })
     return { checks, allOk: false }
   }
-  checks.push(...(await wireChecks(cfg, userId, grantId, mcpUrl)))
+  checks.push(...(await wireChecks(cfg, userId, grantId, mcpUrl, transport)))
   return { checks, allOk: checks.every((c) => c.state !== 'fail') }
 }

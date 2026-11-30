@@ -1,0 +1,11 @@
+{
+  "id": "L4",
+  "what": "No stray secrets in the evidence folder or screenshots (secrets scan)",
+  "expected": "clean scan",
+  "actual": "scan over evidence + screenshots: no token/hash/third-party secret shapes",
+  "status": "PASS",
+  "reason": null,
+  "target": "dev",
+  "runId": "jje4sdtbl",
+  "captured": []
+}

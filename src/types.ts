@@ -55,6 +55,11 @@ export interface Env {
    *  full origins, e.g. "https://fast.hibana.ir". Set only when a CDN front (ArvanCloud) is
    *  actually delegated; empty/unset = the gate trusts only the request's own origin. */
   MIRROR_ORIGIN?: string
+  /** Self service binding ([[services]] binding="SELF" in wrangler.toml). A worker CANNOT
+   *  fetch its own *.workers.dev URL over the network (the edge answers 404 — a documented
+   *  Cloudflare limitation), so the Settings connectivity checklist probes its own /mcp
+   *  through this binding on workers.dev origins. Custom domains self-fetch fine. */
+  SELF?: Fetcher
 }
 
 // Everything createApp() needs, in runtime-agnostic form — this is what makes the
@@ -110,6 +115,18 @@ export interface Config {
    *  the Node self-host path, where /api/ai/text degrades to a 503 “Workers-only” notice. */
   ai?: import('./services/ai').AiRunner
   assets?: (url: URL, req?: Request) => Promise<Response>
+  /** Workers-only: hand a promise to the request's ExecutionContext so it survives the
+   *  response being sent. On Workers, a floating `void someDbWrite()` is CANCELLED once
+   *  the response returns — the E2E dev run proved it live: hundreds of audit rows and
+   *  the pending-approval expiry sweep silently never landed. Wired per-request by the
+   *  Worker entry; undefined on Node (callers then await — Node finishes its promises). */
+  waitUntil?: (p: Promise<unknown>) => void
+  /** Workers-only: probe this worker's own HTTP surface through the SELF service binding
+   *  (a worker cannot network-fetch its own *.workers.dev origin — the edge answers 404).
+   *  Used by the Settings connectivity checklist's "answers from the outside" probe on
+   *  workers.dev deployments. Undefined on Node and on custom-domain (route) origins,
+   *  where a plain fetch is correct and proves the real public path. */
+  selfFetch?: (req: Request) => Promise<Response>
 }
 
 export interface UserRow {

@@ -51,15 +51,28 @@ export async function hashPasswordShape(password) {
   return `pbkdf2$100000$${b64(salt)}$${b64(Buffer.from(bits))}`
 }
 
-/** Parse wrangler d1 --json output into a flat rows array. */
+/** Parse wrangler d1 --json output into a flat rows array.
+ *  wrangler 4.x pretty-prints (`[\n  {\n    "results": …`), so the old
+ *  `indexOf('[{')` compact-JSON probe matched NOTHING and every remote SELECT
+ *  silently returned [] — caught live in the first dev run (Stage B). Parse the
+ *  first balanced JSON array instead (strings + escapes respected). */
 function parseD1Json(raw) {
   const rows = []
-  const s = raw.indexOf('[{')
+  const s = raw.indexOf('[')
   if (s < 0) return rows
-  const e = raw.lastIndexOf('}]')
-  if (e < s) return rows
+  let depth = 0, inStr = false, esc = false, e = -1
+  for (let i = s; i < raw.length; i++) {
+    const c = raw[i]
+    if (esc) { esc = false; continue }
+    if (inStr && c === '\\') { esc = true; continue }
+    if (c === '"') { inStr = !inStr; continue }
+    if (inStr) continue
+    if (c === '[') depth++
+    else if (c === ']') { depth--; if (depth === 0) { e = i; break } }
+  }
+  if (e < 0) return rows
   try {
-    const parsed = JSON.parse(raw.slice(s, e + 2))
+    const parsed = JSON.parse(raw.slice(s, e + 1))
     for (const batch of Array.isArray(parsed) ? parsed : [parsed]) rows.push(...(batch.results ?? []))
   } catch { /* unparseable — caller sees empty */ }
   return rows
@@ -181,31 +194,48 @@ export class D1Target {
   }
 
   /** Run SQL on the remote D1. For SELECTs pass fetchRows (one statement only);
-   *  writes are batched into one file (the repo's d1 discipline). */
+   *  writes are batched into one file (the repo's d1 discipline). Wrangler prints
+   *  its JSON errors on STDOUT (stderr stays empty), and execFileSync's message
+   *  only carries stderr — so failures are re-thrown with the stdout detail
+   *  appended, keeping purgeUsers' no-such-table tolerance working on D1 too. */
   async sql(statements, { fetchRows = false } = {}) {
+    const wranglerBin = existsSync(join(this.repoRoot, 'node_modules', '.bin', 'wrangler'))
+      ? join(this.repoRoot, 'node_modules', '.bin', 'wrangler') : 'npx'
+    const run = (args) => {
+      try {
+        return execFileSync(wranglerBin, wranglerBin === 'npx'
+          ? ['wrangler', 'd1', 'execute', this.database, ...args, '--json', '-y']
+          : ['d1', 'execute', this.database, ...args, '--json', '-y'], {
+          cwd: this.repoRoot,
+          env: { ...process.env, CLOUDFLARE_API_TOKEN: this.token, CLOUDFLARE_ACCOUNT_ID: this.account },
+          stdio: ['ignore', 'pipe', 'pipe'],
+          timeout: 180_000,
+          maxBuffer: 64 * 1024 * 1024,
+        }).toString()
+      } catch (err) {
+        const detail = `${err.stderr ?? ''}${err.stdout ?? ''}`.slice(0, 2000)
+        const wrapped = new Error(`${String(err.message)}\n${detail}`)
+        wrapped.status = err.status
+        throw wrapped
+      }
+    }
     if (fetchRows) {
       // one SELECT per call — output parsed as a single JSON array of results
       const stmt = typeof statements[0] === 'string' ? statements[0] : statements[0].sql
-      const out = execFileSync('npx', ['wrangler', 'd1', 'execute', this.database, '--remote', '--command', stmt, '--json', '-y'], {
-        cwd: this.repoRoot,
-        env: { ...process.env, CLOUDFLARE_API_TOKEN: this.token, CLOUDFLARE_ACCOUNT_ID: this.account },
-        stdio: ['ignore', 'pipe', 'pipe'],
-        timeout: 180_000,
-        maxBuffer: 64 * 1024 * 1024,
-      }).toString()
+      const out = run(['--remote', '--command', stmt])
       return parseD1Json(out)
     }
-    const sqlText = statements.map((s) => (typeof s === 'string' ? s : s.sql)).join('\n')
+    // D1 file batches need SEMICOLON-SEPARATED statements (node:sqlite prepares
+    // each statement separately, so the old bare join only broke on dev/prod —
+    // caught live in the first dev run's canary INSERT block).
+    const sqlText = statements.map((s) => {
+      const t = (typeof s === 'string' ? s : s.sql).trim()
+      return t.endsWith(';') ? t : `${t};`
+    }).join('\n')
     const file = join(this.repoRoot, '.tmp-e2e-d1.sql')
     writeFileSync(file, sqlText)
     try {
-      const out = execFileSync('npx', ['wrangler', 'd1', 'execute', this.database, '--remote', '--file', file, '--json', '-y'], {
-        cwd: this.repoRoot,
-        env: { ...process.env, CLOUDFLARE_API_TOKEN: this.token, CLOUDFLARE_ACCOUNT_ID: this.account },
-        stdio: ['ignore', 'pipe', 'pipe'],
-        timeout: 180_000,
-        maxBuffer: 64 * 1024 * 1024,
-      }).toString()
+      const out = run(['--remote', '--file', file])
       return parseD1Json(out)
     } finally {
       rmSync(file, { force: true })
@@ -229,8 +259,18 @@ export class D1Target {
 
 // ── shared: user ids, snapshots, purge ────────────────────────────────────────
 
-/** All tables that actually have a user_id column on the LIVE database. */
+/** All tables that actually have a user_id column on the LIVE database.
+ *  One joined pragma query (D1 supports pragma_table_info as a table-valued
+ *  function in a join — 1 wrangler call instead of ~60); falls back to the
+ *  per-table loop if a runtime rejects the join shape. */
 export async function userTables(target) {
+  try {
+    const rows = await target.sql(
+      [{ sql: "SELECT DISTINCT m.name AS name FROM sqlite_master m JOIN pragma_table_info(m.name) p ON p.name = 'user_id' WHERE m.type = 'table' AND m.name NOT LIKE 'sqlite_%' AND m.name NOT LIKE '_cf_%' AND m.name NOT LIKE 'd1_migrations'" }],
+      { fetchRows: true },
+    )
+    if (rows.length) return rows.map((r) => r.name).sort()
+  } catch { /* fall through to the per-table loop */ }
   const names = await target.sql(
     [{ sql: "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_cf_%' AND name NOT LIKE 'd1_migrations'" }],
     { fetchRows: true },
@@ -297,6 +337,10 @@ export async function purgeUsers(target, userIds) {
     `DELETE FROM mcp_grant_projects WHERE user_id IN (${ids})`,
     `DELETE FROM mcp_grants WHERE user_id IN (${ids})`,
     `DELETE FROM mcp_settings WHERE user_id IN (${ids})`,
+    // OAuth CLIENT registry rows have user_id NULL (global, keyed by client_id — the
+    // registry exists before any user consents), so the user_id sweep misses them;
+    // the E2E DCR always names them "E2E connector <runid>" (the L3 catch on dev).
+    `DELETE FROM mcp_oauth_clients WHERE client_name LIKE 'E2E connector%'`,
     // project children (keyed by project_id)
     `DELETE FROM dev_task_tags WHERE task_id IN (SELECT dt.id FROM dev_tasks dt JOIN projects p ON p.id = dt.project_id WHERE p.user_id IN (${ids}))`,
     `DELETE FROM dev_task_deps WHERE blocker_task_id IN (SELECT dt.id FROM dev_tasks dt JOIN projects p ON p.id = dt.project_id WHERE p.user_id IN (${ids})) OR blocked_task_id IN (SELECT dt.id FROM dev_tasks dt JOIN projects p ON p.id = dt.project_id WHERE p.user_id IN (${ids}))`,
@@ -352,7 +396,8 @@ export async function purgeUsers(target, userIds) {
   }
 }
 
-/** Zero-residue check: any row left for the e2e user ids anywhere? */
+/** Zero-residue check: any row left for the e2e user ids anywhere? Plus the
+ *  user_id-less OAuth client registry rows the E2E DCR created (L3's catch). */
 export async function residue(target, userIds) {
   const tables = await userTables(target)
   const left = []
@@ -362,5 +407,9 @@ export async function residue(target, userIds) {
       for (const r of rows) left.push(`${t}: ${r.n} row(s)`)
     } catch { /* table without user_id */ }
   }
+  try {
+    const rows = await target.sql([{ sql: "SELECT COUNT(*) AS n FROM mcp_oauth_clients WHERE client_name LIKE 'E2E connector%'" }], { fetchRows: true })
+    if ((rows[0]?.n ?? 0) > 0) left.push(`mcp_oauth_clients: ${rows[0].n} E2E connector row(s)`)
+  } catch { /* table absent */ }
   return left
 }

@@ -88,7 +88,14 @@ export function mcpSettingsRoutes(cfg: Config) {
   app.get('/overview', async (c) => {
     const user = c.get('user')
     // The lazy retention sweep rides this read (Node self-host has no cron).
-    void sweepMcpLazy(cfg.db)
+    // AWAITED (not void): on Workers a floating promise is cancelled once the
+    // response returns — the E2E dev run proved it live (D6: pending approvals
+    // never expired). The hourly stamp-guard keeps the cost to one request per
+    // hour, so awaiting buys determinism for ~nothing. A sweep failure must
+    // never break the overview itself.
+    try {
+      await sweepMcpLazy(cfg.db)
+    } catch { /* best-effort by contract — the next overview retries */ }
     const [enabled, grants, pending] = await Promise.all([
       mcpEnabled(cfg.db, user.id),
       listGrants(cfg.db, user.id),

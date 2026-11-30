@@ -12,7 +12,7 @@ import type { Config, Env } from './types'
 // Cloudflare Workers entry — a thin shell over createApp() plus the daily cron.
 // D1 + the static-assets binding are injected here; every other contract is CF-agnostic.
 
-function buildConfig(env: Env): Config {
+function buildConfig(env: Env, ctx?: ExecutionContext): Config {
   return {
     db: createD1Db(env.DB),
     // workers-types' Response type differs slightly from the DOM one — the cast keeps the
@@ -49,12 +49,21 @@ function buildConfig(env: Env): Config {
     // Workers AI binding (idea §1 — Magic Button): the route reads `cfg.ai`; on the Node
     // self-host path this is undefined and /api/ai/text degrades to a 503 notice.
     ai: env.AI,
+    // The E2E dev run (Stage B) proved live that a floating `void dbWrite()` is CANCELLED
+    // on Workers once the response returns: hundreds of audit rows + the pending-approval
+    // expiry sweep silently never landed. Every background DB write now rides this hook;
+    // on Node it is undefined and callers await instead (Node finishes its promises).
+    waitUntil: ctx ? (p) => ctx.waitUntil(p) : undefined,
+    // A worker cannot network-fetch its own *.workers.dev origin (the edge answers 404) —
+    // the Settings connectivity checklist probes its own /mcp through the SELF binding
+    // there. Custom-domain origins keep the plain (real public path) fetch.
+    selfFetch: env.SELF ? (req) => (env.SELF!.fetch as unknown as (r: Request) => Promise<Response>)(req) : undefined,
   }
 }
 
 export default {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
-    const cfg = buildConfig(env)
+    const cfg = buildConfig(env, ctx)
     // S267 M2: boot-if-stale — the evergreen catalog self-heals behind the request
     // (ctx.waitUntil: zero request latency; refreshIfStale only acts when the cached
     // row is >24h old or a seed, and never throws — a failed refresh keeps the row).

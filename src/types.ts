@@ -122,10 +122,10 @@ export interface Config {
    *  Worker entry; undefined on Node (callers then await — Node finishes its promises). */
   waitUntil?: (p: Promise<unknown>) => void
   /** Workers-only: probe this worker's own HTTP surface through the SELF service binding
-   *  (a worker cannot network-fetch its own *.workers.dev origin — the edge answers 404).
-   *  Used by the Settings connectivity checklist's "answers from the outside" probe on
-   *  workers.dev deployments. Undefined on Node and on custom-domain (route) origins,
-   *  where a plain fetch is correct and proves the real public path. */
+   *  (a worker cannot network-fetch its own URL on ANY origin type: *.workers.dev
+   *  answers 404, custom domains answer 522 — both proven live by the E2E runs).
+   *  Used by the Settings connectivity checklist's self-probe. Undefined on the Node
+   *  self-host, where a plain fetch to its own localhost URL works. */
   selfFetch?: (req: Request) => Promise<Response>
 }
 

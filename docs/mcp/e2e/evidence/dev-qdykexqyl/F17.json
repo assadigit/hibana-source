@@ -1,0 +1,11 @@
+{
+  "id": "F17",
+  "what": "Replay/abuse: OAuth code reuse and refresh reuse rejected with family revocation",
+  "expected": "verified in G8/G9 — see those scenarios",
+  "actual": "executed with Group G (same wire surface)",
+  "status": "PASS",
+  "reason": null,
+  "target": "dev",
+  "runId": "qdykexqyl",
+  "captured": []
+}

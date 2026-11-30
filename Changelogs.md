@@ -695,3 +695,4 @@ must stay last). Restore is in-place and destructive: `npx wrangler d1 time-trav
 | 2026-11-29T19:34:03.469Z | pm-app-prod | 67 | 00002bfe-00000000-00005132-d14c258049498608cfc50d844f891930 | pre-0069 bookmark (MCP OAuth tables — three NEW tables + two additive columns) |
 | 2026-11-29T21:29:13.912Z | pm-app-prod | 69 | 00002c19-00000000-00005132-cab2b8dfbd72a4a76bcdf1a0f1a06a4a | pre-0071 bookmark (MCP writes — one NEW table mcp_idempotency + one additive column project_history_log.actor) |
 | 2026-11-30T18:32:47.511Z | pm-app-prod | 70 | 00002caf-00000000-00005133-3a5248e01dcbf27ca23360dba8963b65 | e2e mcp stage C prep — pre 0072_mcp_refresh_replay (deployed code already expects it) |
+| 2026-11-30T21:25:53.163Z | pm-app-prod | 71 | 00002cbc-00000000-00005133-bc96ac7331feed30fd7d73e12b3a69de | e2e mcp stage C s146zocg6 |

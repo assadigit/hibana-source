@@ -144,7 +144,7 @@ describe('Workers durability (the dev-run catches, R12-R14)', () => {
     }
   })
 
-  it('R14 — the connectivity probe rides the SELF binding on *.workers.dev origins and the plain network fetch elsewhere', async () => {
+  it('R14 — the connectivity self-probe rides the SELF binding whenever the worker has one (a worker cannot network-fetch its own URL on ANY origin — workers.dev 404, custom domain 522), and the plain network fetch only when there is no binding (the Node self-host)', async () => {
     const real = makeTestDb()
     try {
       const { userId, tokenRowId } = await setupToken(real.db)
@@ -158,23 +158,27 @@ describe('Workers durability (the dev-run catches, R12-R14)', () => {
         return new Response(JSON.stringify({ jsonrpc: '2.0', id: 1, error: { code: -32001, message: 'unauthenticated' } }), { status: 401, headers: { 'Content-Type': 'application/json' } })
       }
 
-      // workers.dev origin → the SELF binding takes the probe
+      // a workers.dev origin → the SELF binding takes the probe
       const workersDev = await runConnectivityChecks(cfg, tokenRowId, 'https://hibana.aliassadi.workers.dev')
       expect(probed.length).toBeGreaterThanOrEqual(1)
       expect(probed[0]).toBe('https://hibana.aliassadi.workers.dev/mcp')
-      const check3 = workersDev.checks.find((c) => c.id === 3)
-      expect(check3?.state).toBe('pass')
+      expect(workersDev.checks.find((c) => c.id === 3)?.state).toBe('pass')
 
-      // a custom-domain origin keeps the real network fetch (the binding stays
-      // untouched). HERMETIC: .example never resolves — the plain fetch fails,
-      // which is exactly what we assert (the probe must NOT ride the binding).
+      // a custom-domain origin → the binding takes the probe TOO (the live prod
+      // catch: the plain self-fetch to hibana.ir answered HTTP 522)
       probed.length = 0
-      const custom = await runConnectivityChecks(cfg, tokenRowId, 'https://hibana.example')
+      const custom = await runConnectivityChecks(cfg, tokenRowId, 'https://hibana.ir')
+      expect(probed.length).toBeGreaterThanOrEqual(1)
+      expect(probed[0]).toBe('https://hibana.ir/mcp')
+      expect(custom.checks.find((c) => c.id === 3)?.state).toBe('pass')
+
+      // NO binding (the Node self-host) → the plain network fetch, which for a
+      // dead origin simply fails (hermetic — .example never resolves)
+      cfg.selfFetch = undefined
+      probed.length = 0
+      const node = await runConnectivityChecks(cfg, tokenRowId, 'https://hibana.example')
       expect(probed.length).toBe(0)
-      const prodCheck3 = custom.checks.find((c) => c.id === 3)
-      // hibana.example does not resolve — the plain fetch fails, which is fine: the
-      // point is the probe did NOT go through the binding
-      expect(prodCheck3?.state).toBe('fail')
+      expect(node.checks.find((c) => c.id === 3)?.state).toBe('fail')
 
       // revoke the probe leftovers
       await real.db.execute('DELETE FROM mcp_tokens WHERE user_id = ?', [userId])

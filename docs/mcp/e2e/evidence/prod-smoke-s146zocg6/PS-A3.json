@@ -1,0 +1,77 @@
+{
+  "id": "PS-A3",
+  "what": "Settings \"Test connectivity\" all green in production",
+  "expected": "all pass",
+  "actual": "8 checks; failures: The server answers from the outside,MCP handshake works,Read check,Write check (dry-run)",
+  "status": "FAIL",
+  "reason": "assertion failed",
+  "target": "prod-smoke",
+  "runId": "s146zocg6",
+  "captured": [
+    {
+      "at": "2026-11-30T21:26:29.905Z",
+      "direction": "http",
+      "detail": {
+        "method": "POST",
+        "path": "/api/mcp-settings/test/ea037d11-192d-48f4-a2c1-f73356332a30",
+        "status": 200,
+        "location": null,
+        "requestBody": {},
+        "response": {
+          "checks": [
+            {
+              "id": 1,
+              "name": "AI access is switched on",
+              "state": "pass",
+              "detail": "The master switch is on."
+            },
+            {
+              "id": 2,
+              "name": "The token is valid",
+              "state": "pass",
+              "detail": "“E2E T1 full direct” — not expired, not revoked, account active."
+            },
+            {
+              "id": 3,
+              "name": "The server answers from the outside",
+              "state": "fail",
+              "detail": "https://hibana.ir/mcp did not answer like an MCP endpoint (HTTP 522). Check the deploy and the domain."
+            },
+            {
+              "id": 4,
+              "name": "MCP handshake works",
+              "state": "fail",
+              "detail": "The endpoint answered HTTP 522 but listed no tools."
+            },
+            {
+              "id": 5,
+              "name": "Read check",
+              "state": "fail",
+              "detail": "list_projects failed: HTTP 522."
+            },
+            {
+              "id": 6,
+              "name": "Write check (dry-run)",
+              "state": "fail",
+              "detail": "create_todo dry-run failed: HTTP 522."
+            },
+            {
+              "id": 7,
+              "name": "Isolation check",
+              "state": "pass",
+              "detail": "Only your own vault is reachable — foreign ids answer “not found”."
+            },
+            {
+              "id": 8,
+              "name": "Response time",
+              "state": "pass",
+              "detail": "18 ms for the handshake round-trip.",
+              "ms": 18
+            }
+          ],
+          "allOk": false
+        }
+      }
+    }
+  ]
+}

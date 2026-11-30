@@ -1,0 +1,11 @@
+{
+  "id": "J1",
+  "what": "Real agent (claude/codex CLI) doing the small task with T3 + rules snippet",
+  "expected": "(see the test spec)",
+  "actual": "NOT RUN",
+  "status": "NOT RUN",
+  "reason": "no agent CLI exists in this sandbox (which claude/codex → empty) — needs Ali's machine",
+  "target": "dev",
+  "runId": "qdykexqyl",
+  "captured": []
+}

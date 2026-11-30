@@ -102,13 +102,12 @@ database_id = "80e02ce2-ca0a-4ccc-beda-8b6cb9c3a984"
 binding = "HIBANA_SHOTS"
 id = "7c6eb81bac1a42c09e2a2d4686d48199"
 
-# Self service binding — a worker CANNOT network-fetch its own *.workers.dev URL
-# (Cloudflare's edge answers 404 — hit live by the MCP E2E Stage B run: the Settings
-# "Test connectivity" checklist's self-probe was red on dev for every token). The
-# checklist routes its probe through this binding on workers.dev origins instead
-# (src/routes/mcp/connectivity.ts makeTransport). Free tier, zero new services — it
-# points at THIS worker. Custom-domain origins (prod, hibana.ir) self-fetch fine and
-# keep the plain network fetch.
+# Self service binding — a worker CANNOT network-fetch its own URL on ANY origin
+# type: *.workers.dev answers 404, and a custom domain answers 522 (the edge looks
+# for an origin server that does not exist — hit live by the MCP E2E runs: dev's
+# A3 404, prod's PS-A3 522). The Settings "Test connectivity" checklist probes
+# its own /mcp through this binding instead (src/routes/mcp/connectivity.ts
+# makeTransport). Free tier, zero new services — it points at THIS worker.
 [[services]]
 binding = "SELF"
 service = "hibana"
@@ -150,8 +149,8 @@ MIRROR_ORIGIN = "https://sadhana.ir https://fast.hibana.ir"
 # The prod worker's SELF binding must point at ITSELF ("hibana-prod" — wrangler
 # appends the env name to the service); inheriting the top-level "hibana" would
 # make a prod self-probe answer from the DEV worker (cross-environment leak).
-# NOTE: prod's origin (hibana.ir, a custom domain) self-fetches fine over the
-# network, so this binding is only belt-and-braces there.
+# Used by the connectivity checklist's self-probe (custom domains cannot be
+# self-fetched either — the edge answers 522).
 # (The first push used [env.prod.services] — a single table — and wrangler rejected
 # the deploy: "env.prod.services should be an array". Arrays of tables it is.)
 [[env.prod.services]]

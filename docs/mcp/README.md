@@ -65,7 +65,7 @@ you can always tell your own entries from an agent's.
 
 | Area | Read tools | Write tools (level "read and change") |
 |---|---|---|
-| Projects | `list_projects`, `get_project` | `add_progress_note`, `add_hurdle`, `resolve_hurdle`, `update_project` |
+| Projects | `list_projects`, `get_project` | `add_progress_note`, `add_hurdle`, `resolve_hurdle`, `update_project`, `create_project` |
 | Kanban (tasks) | `list_tasks`, `get_task`, `get_next_tasks`, `list_columns` | `create_task`, `update_task`, `move_task`, `complete_task` |
 | To-do list | `list_todos` | `create_todo`, `update_todo`, `complete_todo` |
 | Ideas | `list_ideas`, `get_idea` | `create_idea`, `update_idea` |

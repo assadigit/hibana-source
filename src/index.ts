@@ -54,9 +54,10 @@ function buildConfig(env: Env, ctx?: ExecutionContext): Config {
     // expiry sweep silently never landed. Every background DB write now rides this hook;
     // on Node it is undefined and callers await instead (Node finishes its promises).
     waitUntil: ctx ? (p) => ctx.waitUntil(p) : undefined,
-    // A worker cannot network-fetch its own *.workers.dev origin (the edge answers 404) —
-    // the Settings connectivity checklist probes its own /mcp through the SELF binding
-    // there. Custom-domain origins keep the plain (real public path) fetch.
+    // A worker cannot network-fetch its own URL on ANY origin type (*.workers.dev
+    // answers 404; a custom domain answers 522 — the edge hunts an origin server
+    // that does not exist; both proven live by the E2E runs) — the Settings
+    // connectivity checklist probes its own /mcp through the SELF binding.
     selfFetch: env.SELF ? (req) => (env.SELF!.fetch as unknown as (r: Request) => Promise<Response>)(req) : undefined,
   }
 }

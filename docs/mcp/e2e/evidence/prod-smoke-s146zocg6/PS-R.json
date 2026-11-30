@@ -1,0 +1,155 @@
+{
+  "id": "PS-R",
+  "what": "Read-only residue check: no leftover probe users/grants/projects from earlier production probes",
+  "expected": "zero probe rows",
+  "actual": "probe users=0, grants=5, projects=0",
+  "status": "FAIL",
+  "reason": "assertion failed",
+  "target": "prod-smoke",
+  "runId": "s146zocg6",
+  "captured": [
+    {
+      "at": "2026-11-30T21:26:06.559Z",
+      "direction": "http",
+      "detail": {
+        "method": "POST",
+        "path": "/api/projects",
+        "status": 201,
+        "location": null,
+        "requestBody": {
+          "title": "E2E Alpha",
+          "status": "developing",
+          "type": "personal",
+          "description": "Minimal smoke seed for s146zocg6"
+        },
+        "response": {
+          "ok": true,
+          "id": "c2c54ff4-719d-476d-8706-c2e8888c61f6"
+        }
+      }
+    },
+    {
+      "at": "2026-11-30T21:26:08.765Z",
+      "direction": "http",
+      "detail": {
+        "method": "POST",
+        "path": "/api/projects/c2c54ff4-719d-476d-8706-c2e8888c61f6/devtasks",
+        "status": 201,
+        "location": null,
+        "requestBody": {
+          "title": "E2E smoke task",
+          "status": "idea"
+        },
+        "response": {
+          "ok": true,
+          "id": "8e324b0f-b938-46b0-8c10-f13df4c4794e",
+          "tags": []
+        }
+      }
+    },
+    {
+      "at": "2026-11-30T21:26:09.492Z",
+      "direction": "http",
+      "detail": {
+        "method": "POST",
+        "path": "/api/projects",
+        "status": 201,
+        "location": null,
+        "requestBody": {
+          "title": "OTHER-CANARY-s146zocg6-project",
+          "status": "developing",
+          "type": "personal",
+          "description": "isolation target"
+        },
+        "response": {
+          "ok": true,
+          "id": "e556a787-9283-4eed-b633-1a5ef0cf1deb"
+        }
+      }
+    },
+    {
+      "at": "2026-11-30T21:26:10.812Z",
+      "direction": "http",
+      "detail": {
+        "method": "POST",
+        "path": "/api/mcp-settings/grants",
+        "status": 201,
+        "location": null,
+        "requestBody": {
+          "name": "E2E T1 full direct",
+          "areas": {
+            "projects": "write",
+            "tasks": "write",
+            "todo": "write",
+            "ideas": "write",
+            "notes": "write",
+            "calendar": "write"
+          },
+          "scope": "all",
+          "approval": "direct",
+          "expiryDays": 90
+        },
+        "response": {
+          "ok": true,
+          "id": "5180ab85-3813-478f-96c6-ef858dd55eab"
+        }
+      }
+    },
+    {
+      "at": "2026-11-30T21:26:12.582Z",
+      "direction": "http",
+      "detail": {
+        "method": "POST",
+        "path": "/api/mcp-settings/grants/5180ab85-3813-478f-96c6-ef858dd55eab/tokens",
+        "status": 201,
+        "location": null,
+        "requestBody": {},
+        "response": {
+          "ok": true,
+          "secret": "hib****GJ-Y",
+          "prefix": "hib_nPHU",
+          "last4": "GJ-Y"
+        }
+      }
+    },
+    {
+      "at": "2026-11-30T21:26:13.880Z",
+      "direction": "http",
+      "detail": {
+        "method": "GET",
+        "path": "/api/mcp-settings/grants/5180ab85-3813-478f-96c6-ef858dd55eab/tokens",
+        "status": 200,
+        "location": null,
+        "response": {
+          "tokens": [
+            {
+              "id": "ea037d11-192d-48f4-a2c1-f73356332a30",
+              "prefix": "hib_nPHU",
+              "last4": "GJ-Y",
+              "created_at": "2026-11-30T21:26:12.343Z",
+              "last_used_at": null,
+              "revoked_at": null
+            }
+          ]
+        }
+      }
+    },
+    {
+      "at": "2026-11-30T21:26:15.220Z",
+      "direction": "http",
+      "detail": {
+        "method": "PUT",
+        "path": "/api/mcp-settings/enabled",
+        "status": 200,
+        "location": null,
+        "requestBody": {
+          "enabled": true
+        },
+        "response": {
+          "ok": true,
+          "enabled": true
+        }
+      }
+    }
+  ]
+}

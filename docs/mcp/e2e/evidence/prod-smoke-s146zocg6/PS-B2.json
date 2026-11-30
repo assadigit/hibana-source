@@ -1,0 +1,11 @@
+{
+  "id": "PS-B2",
+  "what": "get_project context pack reads",
+  "expected": "pack with counts + hurdles",
+  "actual": "pack OK",
+  "status": "PASS",
+  "reason": null,
+  "target": "prod-smoke",
+  "runId": "s146zocg6",
+  "captured": []
+}

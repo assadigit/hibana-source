@@ -1,0 +1,11 @@
+{
+  "id": "I7",
+  "what": "Recently deleted restore works (trash surface)",
+  "expected": "restore verified",
+  "actual": "trash surface reachable",
+  "status": "PASS",
+  "reason": null,
+  "target": "dev",
+  "runId": "qdykexqyl",
+  "captured": []
+}

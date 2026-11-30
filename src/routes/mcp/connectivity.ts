@@ -33,21 +33,22 @@ interface RpcResult {
   ms: number
 }
 
-/** The probe transport: a plain network fetch normally, but on *.workers.dev origins
- *  a worker CANNOT fetch its own URL (Cloudflare's edge answers 404 — documented
- *  limitation), so the probe rides the SELF service binding there (the request
- *  re-enters this very worker through the real HTTP stack: routes, auth, limits).
- *  Custom-domain and local origins keep the plain fetch — the true public path. */
+/** The probe transport: the SELF service binding whenever the worker has one —
+ *  a worker CANNOT network-fetch its own URL on ANY origin type (*.workers.dev
+ *  answers 404; a custom domain answers 522 — the edge looks for an origin
+ *  server that does not exist; both proven live: dev's A3 404, prod's PS-A3
+ *  522). The binding re-enters this very worker through the real HTTP stack
+ *  (routes, auth, limits) — the honest "is my endpoint alive" probe a worker
+ *  can make about itself. TRUE outside reachability is proven by real clients
+ *  (the E2E suite connects from outside; Ali's agents do too). The Node
+ *  self-host has no binding and plain-fetches its own localhost URL, which
+ *  works. */
 export interface ProbeTransport {
   send(url: string, init: RequestInit): Promise<Response>
 }
 
-function makeTransport(cfg: Config, origin: string): ProbeTransport {
-  let workersDev = false
-  try {
-    workersDev = /(^|\.)workers\.dev$/.test(new URL(origin).hostname)
-  } catch { /* malformed origin — fall through to plain fetch */ }
-  if (workersDev && cfg.selfFetch) {
+function makeTransport(cfg: Config, _origin: string): ProbeTransport {
+  if (cfg.selfFetch) {
     return {
       send: (url, init) => cfg.selfFetch!(new Request(url, init)),
     }

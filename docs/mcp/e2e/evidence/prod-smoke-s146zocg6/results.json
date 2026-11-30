@@ -1,0 +1,167 @@
+{
+  "target": "prod-smoke",
+  "runId": "s146zocg6",
+  "startedAt": "2026-11-30T21:25:07.067Z",
+  "finishedAt": "2026-11-30T21:31:46.410Z",
+  "summary": {
+    "PASS": 14,
+    "FAIL": 3,
+    "NOT RUN": 0
+  },
+  "results": [
+    {
+      "id": "E2E-U1a",
+      "what": "The owner logs in through the real web session (POST /api/auth/login)",
+      "expected": "200 + session cookie",
+      "actual": "session established",
+      "status": "PASS",
+      "reason": null,
+      "evidence": "docs/mcp/e2e/evidence/prod-smoke-s146zocg6/E2E-U1a.json"
+    },
+    {
+      "id": "E2E-U1b",
+      "what": "The isolation user logs in",
+      "expected": "200 + session cookie",
+      "actual": "session established",
+      "status": "PASS",
+      "reason": null,
+      "evidence": "docs/mcp/e2e/evidence/prod-smoke-s146zocg6/E2E-U1b.json"
+    },
+    {
+      "id": "E2E-U2",
+      "what": "The owner starts with the master switch OFF and zero tokens",
+      "expected": "enabled=false, grants=0",
+      "actual": "enabled=false, grants=0",
+      "status": "PASS",
+      "reason": null,
+      "evidence": "docs/mcp/e2e/evidence/prod-smoke-s146zocg6/E2E-U2.json"
+    },
+    {
+      "id": "PS-R",
+      "what": "Read-only residue check: no leftover probe users/grants/projects from earlier production probes",
+      "expected": "zero probe rows",
+      "actual": "probe users=0, grants=5, projects=0",
+      "status": "FAIL",
+      "reason": "assertion failed",
+      "evidence": "docs/mcp/e2e/evidence/prod-smoke-s146zocg6/PS-R.json"
+    },
+    {
+      "id": "PS-A1",
+      "what": "initialize + tools/list with the throwaway grant matches the matrix",
+      "expected": "exact tool list",
+      "actual": "30 tools: add_hurdle, add_progress_note, complete_task, complete_todo, create_idea, create_note, create_project, create_task, create_todo, get_idea, get_next_tasks, get_project, get_task, list_columns, list_events, list_ideas, list_notes, list_projects, list_tasks, list_todos, move_task, read_note, resolve_hurdle, search, update_idea, update_note, update_project, update_task, update_todo, whoami",
+      "status": "FAIL",
+      "reason": "assertion failed",
+      "evidence": "docs/mcp/e2e/evidence/prod-smoke-s146zocg6/PS-A1.json"
+    },
+    {
+      "id": "PS-A2",
+      "what": "whoami healthy with correct identity",
+      "expected": "healthy: true",
+      "actual": "E2E T1 full direct · change projects, change Kanban, change to-do list, change ideas, change notes, change calendar · all projects",
+      "status": "PASS",
+      "reason": null,
+      "evidence": "docs/mcp/e2e/evidence/prod-smoke-s146zocg6/PS-A2.json"
+    },
+    {
+      "id": "PS-A3",
+      "what": "Settings \"Test connectivity\" all green in production",
+      "expected": "all pass",
+      "actual": "8 checks; failures: The server answers from the outside,MCP handshake works,Read check,Write check (dry-run)",
+      "status": "FAIL",
+      "reason": "assertion failed",
+      "evidence": "docs/mcp/e2e/evidence/prod-smoke-s146zocg6/PS-A3.json"
+    },
+    {
+      "id": "PS-B1",
+      "what": "list_projects returns the seeded project",
+      "expected": "the tiny seeded project",
+      "actual": "sees: E2E Alpha",
+      "status": "PASS",
+      "reason": null,
+      "evidence": "docs/mcp/e2e/evidence/prod-smoke-s146zocg6/PS-B1.json"
+    },
+    {
+      "id": "PS-B2",
+      "what": "get_project context pack reads",
+      "expected": "pack with counts + hurdles",
+      "actual": "pack OK",
+      "status": "PASS",
+      "reason": null,
+      "evidence": "docs/mcp/e2e/evidence/prod-smoke-s146zocg6/PS-B2.json"
+    },
+    {
+      "id": "PS-C1",
+      "what": "One Kanban move applies in production",
+      "expected": "status changes on the wire",
+      "actual": "moved → in_progress → back",
+      "status": "PASS",
+      "reason": null,
+      "evidence": "docs/mcp/e2e/evidence/prod-smoke-s146zocg6/PS-C1.json"
+    },
+    {
+      "id": "PS-D1",
+      "what": "An approval-mode write queues (nothing applied) in production",
+      "expected": "pending_approval; data unchanged",
+      "actual": "queued=pending_approval; project note untouched",
+      "status": "PASS",
+      "reason": null,
+      "evidence": "docs/mcp/e2e/evidence/prod-smoke-s146zocg6/PS-D1.json"
+    },
+    {
+      "id": "PS-F1",
+      "what": "Isolation: the token cannot read the other throwaway user's project",
+      "expected": "NOT_FOUND",
+      "actual": "→ NOT_FOUND",
+      "status": "PASS",
+      "reason": null,
+      "evidence": "docs/mcp/e2e/evidence/prod-smoke-s146zocg6/PS-F1.json"
+    },
+    {
+      "id": "PS-G1",
+      "what": "OAuth discovery answers in production (401 challenge + metadata)",
+      "expected": "RFC 9728 shapes",
+      "actual": "401 + challenge; metadata 200",
+      "status": "PASS",
+      "reason": null,
+      "evidence": "docs/mcp/e2e/evidence/prod-smoke-s146zocg6/PS-G1.json"
+    },
+    {
+      "id": "L1",
+      "what": "All test tokens and connected apps revoked; master switch restored to OFF",
+      "expected": "revoked + off",
+      "actual": "revoked 2 grants + 0 apps; switch off",
+      "status": "PASS",
+      "reason": null,
+      "evidence": "docs/mcp/e2e/evidence/prod-smoke-s146zocg6/L1.json"
+    },
+    {
+      "id": "L2",
+      "what": "Both e2e- users deleted with ZERO residue in every table (audit, pending, trash, OAuth included)",
+      "expected": "no rows left anywhere",
+      "actual": "zero rows for both user ids across every user-owned table",
+      "status": "PASS",
+      "reason": null,
+      "evidence": "docs/mcp/e2e/evidence/prod-smoke-s146zocg6/L2.json"
+    },
+    {
+      "id": "L3",
+      "what": "Non-test users identical before and after the run (per-user row counts)",
+      "expected": "zero diffs",
+      "actual": "all non-test users byte-identical",
+      "status": "PASS",
+      "reason": null,
+      "evidence": "docs/mcp/e2e/evidence/prod-smoke-s146zocg6/L3.json"
+    },
+    {
+      "id": "L4",
+      "what": "No stray secrets in the evidence folder or screenshots (secrets scan)",
+      "expected": "clean scan",
+      "actual": "scan over evidence + screenshots: no token/hash/third-party secret shapes",
+      "status": "PASS",
+      "reason": null,
+      "evidence": "docs/mcp/e2e/evidence/prod-smoke-s146zocg6/L4.json"
+    }
+  ],
+  "latency": null
+}

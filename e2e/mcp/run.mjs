@@ -322,7 +322,7 @@ async function prodSmoke(ctx, env) {
   // A1/A2 — connectivity + whoami (T1 only)
   {
     const { names } = await T1.listTools()
-    const expected = expectedTools(grants.T1.def)
+    const expected = expectedTools(grants.T1.def.areas, grants.T1.def)
     const match = names.length === expected.length && names.every((n) => expected.includes(n))
     ctx.check('PS-A1', 'initialize + tools/list with the throwaway grant matches the matrix',
       'exact tool list', match, `${names.length} tools: ${names.join(', ')}`)

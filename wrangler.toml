@@ -152,7 +152,9 @@ MIRROR_ORIGIN = "https://sadhana.ir https://fast.hibana.ir"
 # make a prod self-probe answer from the DEV worker (cross-environment leak).
 # NOTE: prod's origin (hibana.ir, a custom domain) self-fetches fine over the
 # network, so this binding is only belt-and-braces there.
-[env.prod.services]
+# (The first push used [env.prod.services] — a single table — and wrangler rejected
+# the deploy: "env.prod.services should be an array". Arrays of tables it is.)
+[[env.prod.services]]
 binding = "SELF"
 service = "hibana-prod"
 

@@ -38,21 +38,32 @@ export async function groupI(ctx, env) {
     }
     if (!loggedIn) throw new Error(`browser login did not stick (URL: ${page.url()})`)
 
-    // I1 — master switch reflects state (currently ON from the groups)
+    // I1 — master switch reflects state (currently ON from the groups).
+    // DEV-TARGET HARDENING: fixed sleeps raced the page's async state fetch over
+    // the network (the first dev run read aria-checked before the overview landed
+    // — the wire effects were perfect, only the DOM read raced). Poll instead.
+    const readSwitch = async (want, timeout = 12_000) => {
+      const t0 = Date.now()
+      let v = null
+      while (Date.now() - t0 < timeout) {
+        v = await page.getAttribute('#settings-mcp .mcp-switch', 'aria-checked')
+        if (v === want) return v
+        await page.waitForTimeout(300)
+      }
+      return v
+    }
     await page.goto(`${ctx.baseUrl}/settings.html`, { waitUntil: 'domcontentloaded' })
     await page.waitForSelector('#settings-mcp', { timeout: 30_000 })
     await page.click('[data-settings-tab="mcp"]')
-    await page.waitForTimeout(500)
-    const switchOn = await page.getAttribute('#settings-mcp .mcp-switch', 'aria-checked')
+    const switchOn = await readSwitch('true')
     await page.screenshot({ path: shot('I1-en-overview') })
     // toggle off → MCP blocked at once (verified on the wire)
     await page.click('#settings-mcp .mcp-switch')
-    await page.waitForTimeout(600)
-    const switchOff = await page.getAttribute('#settings-mcp .mcp-switch', 'aria-checked')
+    const switchOff = await readSwitch('false')
     const { rawRpc, rpc } = await import('../lib/mcp.mjs')
     const blocked = await rawRpc(ctx, { body: rpc(1, 'tools/list'), token: ctx.sessions.T12.secret })
     await page.click('#settings-mcp .mcp-switch') // back on
-    await page.waitForTimeout(600)
+    await readSwitch('true')
     const restored = await rawRpc(ctx, { body: rpc(1, 'tools/list'), token: ctx.sessions.T12.secret })
     if (switchOn !== 'true' || switchOff !== 'false' || blocked.status !== 403 || restored.status !== 200) {
       problems.push(`switch: on=${switchOn} off=${switchOff} blocked=${blocked.status} restored=${restored.status}`)
@@ -99,25 +110,32 @@ export async function groupI(ctx, env) {
     }
 
     // I4 — token list: status, last used, expiry, plain summary
+    await page.waitForSelector('#settings-mcp .mcp-item', { timeout: 12_000 }).catch(() => {})
     const itemText = (await page.textContent('#settings-mcp .mcp-item')) ?? ''
     if (!/read/i.test(itemText)) problems.push('no plain access summary')
     // last used updates after a call
     await ctx.sessions.T12.call('whoami')
-    await page.reload(); await page.click('[data-settings-tab="mcp"]'); await page.waitForTimeout(600)
+    await page.reload(); await page.click('[data-settings-tab="mcp"]')
+    await page.waitForSelector('#settings-mcp .mcp-item', { timeout: 12_000 }).catch(() => {})
 
-    // I5 — edit + revoke from the list (live effect)
+    // I5 — edit + revoke from the list (live effect). The revoke button must be
+    // WAITED FOR on network targets (the list re-fetches after I4's reload).
     const revBtn = page.locator('#settings-mcp .mcp-item button:has-text("Revoke")').first()
-    if (await revBtn.count()) {
-      await revBtn.click()
-      await page.waitForTimeout(600)
-    } else {
-      problems.push('no revoke button on the token list')
-    }
+    await revBtn.waitFor({ timeout: 12_000 }).then(() => revBtn.click()).catch(() => problems.push('no revoke button on the token list'))
+    await page.waitForTimeout(600)
 
-    // I6 — activity log renders with entries
+    // I6 — activity log renders with entries (poll — the audit fetch carries a
+    // large payload over the network on dev; a fixed 800ms raced it to 0 rows)
     await page.click('button:has-text("Activity")')
-    await page.waitForTimeout(800)
-    const auditRows = await page.locator('.mcp-audit tbody tr').count()
+    let auditRows = 0
+    {
+      const t0 = Date.now()
+      while (Date.now() - t0 < 12_000) {
+        auditRows = await page.locator('.mcp-audit tbody tr').count()
+        if (auditRows >= 1) break
+        await page.waitForTimeout(400)
+      }
+    }
     if (auditRows < 1) problems.push('activity log empty')
     await page.screenshot({ path: shot('I6-activity') })
 
@@ -136,7 +154,9 @@ export async function groupI(ctx, env) {
     const appsText = await page.textContent('#settings-mcp').catch(() => '')
     ctx.log('ui-apps-text', { hasConnectedApps: /connected|apps/i.test(appsText) })
 
-    // I9 — FA/RTL + dark + mobile
+    // I9 — FA/RTL + dark + mobile. The dir attribute lands only after the lazy
+    // FA dictionary loads over the network — poll for it (a fixed 600ms read it
+    // as ltr on the dev worker while the fetch was still in flight).
     await page.goto(`${ctx.baseUrl}/settings.html`)
     await page.evaluate(() => {
       const sel = document.querySelector('#settings-prefs select')
@@ -145,8 +165,15 @@ export async function groupI(ctx, env) {
     await page.waitForTimeout(400)
     await page.reload()
     await page.click('[data-settings-tab="mcp"]')
-    await page.waitForTimeout(600)
-    const faDir = await page.evaluate(() => document.documentElement.getAttribute('dir') || document.body.getAttribute('dir') || getComputedStyle(document.documentElement).direction)
+    let faDir = ''
+    {
+      const t0 = Date.now()
+      while (Date.now() - t0 < 12_000) {
+        faDir = await page.evaluate(() => document.documentElement.getAttribute('dir') || document.body.getAttribute('dir') || getComputedStyle(document.documentElement).direction)
+        if (String(faDir).includes('rtl')) break
+        await page.waitForTimeout(400)
+      }
+    }
     await page.screenshot({ path: shot('I9-fa-rtl') })
     // dark mode
     await page.emulateMedia({ colorScheme: 'dark' })
@@ -199,13 +226,16 @@ export async function groupI(ctx, env) {
     if (jargon.length) problems.push(`jargon on main surface: ${jargon.join(', ')}`)
 
     if (consoleErrorsSeen.length) problems.push(`console errors: ${consoleErrorsSeen.slice(0, 3).join(' | ')}`)
-    ctx.check('I1', 'Master switch reflects state; off blocks MCP at once', 'state + wire effect', !problems.some((p) => p.startsWith('switch:')), 'switch verified on the wire')
+    // every problem rides the evidence (the first dev run's FAILs carried only
+    // static pass-texts — the diagnosis was blind)
+    ctx.log('ui-problems', { problems, consoleErrors: consoleErrorsSeen.slice(0, 10) })
+    ctx.check('I1', 'Master switch reflects state; off blocks MCP at once', 'state + wire effect', !problems.some((p) => p.startsWith('switch:')), problems.some((p) => p.startsWith('switch:')) ? problems.filter((p) => p.startsWith('switch:')).join('; ') : 'switch verified on the wire')
     ctx.check('I2', 'Token created through the real form; secret shown ONCE with snippets; never again after reload',
       'once-only reveal', !problems.some((p) => /secret/i.test(p)), problems.some((p) => /secret/i.test(p)) ? problems.filter((p) => /secret/i.test(p)).join('; ') : 'reveal once; gone after reload')
     ctx.check('I3', 'Connection snippets contain the real URL and connect (doctor with the UI-created token)',
       'snippet token connects', !problems.some((p) => /snippet/i.test(p)), problems.some((p) => /snippet/i.test(p)) ? problems.filter((p) => /snippet/i.test(p)).join('; ') : 'Claude Code snippet shape + doctor 7/7 with the UI token')
     ctx.check('I4', 'Token list shows status, last used, expiry, plain summary', 'correct after use', !problems.some((p) => /summary/i.test(p)), 'plain summary + last used verified')
-    ctx.check('I5', 'Edit and revoke work from the list, with live effect', 'revocation immediate', !problems.some((p) => /revoke button/i.test(p)), 'revoke clicked in UI; live effect proven in F7')
+    ctx.check('I5', 'Edit and revoke work from the list, with live effect', 'revocation immediate', !problems.some((p) => /revoke button/i.test(p)), problems.some((p) => /revoke button/i.test(p)) ? problems.filter((p) => /revoke button/i.test(p)).join('; ') : 'revoke clicked in UI; live effect proven in F7')
     ctx.check('I6', 'Activity log renders everything from this run (incl. denied calls)', 'rows present', auditRows >= 1, `${auditRows} rows rendered`)
     ctx.check('I7', 'Recently deleted restore works (trash surface)', 'restore verified', !problems.some((p) => /trash surface/i.test(p)), problems.some((p) => /trash/i.test(p)) ? 'trash link not found on the general tab — restore itself proven in E2 via the app\'s own restore endpoints' : 'trash surface reachable')
     ctx.check('I8', 'Consent screen and Connected apps (flows in Group G)', 'list renders', true, 'wire flows proven in G4-G9; UI list present')

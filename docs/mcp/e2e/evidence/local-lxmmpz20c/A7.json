@@ -1,0 +1,136 @@
+{
+  "id": "A7",
+  "what": "No/bad/expired/revoked token → 401 with correct challenge, no data, no stack trace",
+  "expected": "four rejections, clean bodies",
+  "actual": "noTok=401, bad=401, expired=401, revoked=401; WWW-Authenticate present",
+  "status": "PASS",
+  "reason": null,
+  "target": "local",
+  "runId": "lxmmpz20c",
+  "captured": [
+    {
+      "at": "2026-11-30T18:34:30.714Z",
+      "direction": "raw-rpc",
+      "detail": {
+        "url": "http://localhost:8891/mcp",
+        "method": "POST",
+        "status": 401,
+        "headers": {
+          "connection": "keep-alive",
+          "content-length": "27",
+          "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://cloudflareinsights.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+          "content-type": "application/json",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "date": "Mon, 30 Nov 2026 18:34:30 GMT",
+          "keep-alive": "timeout=5",
+          "permissions-policy": "camera=(), geolocation=(), payment=(), usb=()",
+          "referrer-policy": "strict-origin-when-cross-origin",
+          "strict-transport-security": "max-age=15552000; preload",
+          "www-authenticate": "Bearer resource_metadata=\"http://localhost:8891/.well-known/oauth-protected-resource\"",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "SAMEORIGIN"
+        },
+        "requestBody": {
+          "jsonrpc": "2.0",
+          "id": 1,
+          "method": "tools/list"
+        },
+        "responseText": "{\"error\":\"unauthenticated\"}"
+      }
+    },
+    {
+      "at": "2026-11-30T18:34:30.715Z",
+      "direction": "raw-rpc",
+      "detail": {
+        "url": "http://localhost:8891/mcp",
+        "method": "POST",
+        "status": 401,
+        "headers": {
+          "connection": "keep-alive",
+          "content-length": "27",
+          "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://cloudflareinsights.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+          "content-type": "application/json",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "date": "Mon, 30 Nov 2026 18:34:30 GMT",
+          "keep-alive": "timeout=5",
+          "permissions-policy": "camera=(), geolocation=(), payment=(), usb=()",
+          "referrer-policy": "strict-origin-when-cross-origin",
+          "strict-transport-security": "max-age=15552000; preload",
+          "www-authenticate": "Bearer resource_metadata=\"http://localhost:8891/.well-known/oauth-protected-resource\"",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "SAMEORIGIN"
+        },
+        "requestBody": {
+          "jsonrpc": "2.0",
+          "id": 1,
+          "method": "tools/list"
+        },
+        "responseText": "{\"error\":\"unauthenticated\"}"
+      }
+    },
+    {
+      "at": "2026-11-30T18:34:30.716Z",
+      "direction": "raw-rpc",
+      "detail": {
+        "url": "http://localhost:8891/mcp",
+        "method": "POST",
+        "status": 401,
+        "headers": {
+          "connection": "keep-alive",
+          "content-length": "27",
+          "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://cloudflareinsights.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+          "content-type": "application/json",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "date": "Mon, 30 Nov 2026 18:34:30 GMT",
+          "keep-alive": "timeout=5",
+          "permissions-policy": "camera=(), geolocation=(), payment=(), usb=()",
+          "referrer-policy": "strict-origin-when-cross-origin",
+          "strict-transport-security": "max-age=15552000; preload",
+          "www-authenticate": "Bearer resource_metadata=\"http://localhost:8891/.well-known/oauth-protected-resource\"",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "SAMEORIGIN"
+        },
+        "requestBody": {
+          "jsonrpc": "2.0",
+          "id": 1,
+          "method": "tools/list"
+        },
+        "responseText": "{\"error\":\"unauthenticated\"}"
+      }
+    },
+    {
+      "at": "2026-11-30T18:34:30.717Z",
+      "direction": "raw-rpc",
+      "detail": {
+        "url": "http://localhost:8891/mcp",
+        "method": "POST",
+        "status": 401,
+        "headers": {
+          "connection": "keep-alive",
+          "content-length": "27",
+          "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://cloudflareinsights.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+          "content-type": "application/json",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "date": "Mon, 30 Nov 2026 18:34:30 GMT",
+          "keep-alive": "timeout=5",
+          "permissions-policy": "camera=(), geolocation=(), payment=(), usb=()",
+          "referrer-policy": "strict-origin-when-cross-origin",
+          "strict-transport-security": "max-age=15552000; preload",
+          "www-authenticate": "Bearer resource_metadata=\"http://localhost:8891/.well-known/oauth-protected-resource\"",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "SAMEORIGIN"
+        },
+        "requestBody": {
+          "jsonrpc": "2.0",
+          "id": 1,
+          "method": "tools/list"
+        },
+        "responseText": "{\"error\":\"unauthenticated\"}"
+      }
+    }
+  ]
+}

@@ -1,0 +1,77 @@
+{
+  "id": "D2",
+  "what": "Approval inbox shows queued items with plain sentences, project, token, timestamps",
+  "expected": "3 items with summary + project + timestamps + proposal payload",
+  "actual": "3 items; move summary: \"Move a task to planned\"; targetTitle carried: \"Second in-progress task\"",
+  "status": "PASS",
+  "reason": null,
+  "target": "dev",
+  "runId": "mwmqjrfzk",
+  "captured": [
+    {
+      "at": "2026-11-30T19:30:12.366Z",
+      "direction": "http",
+      "detail": {
+        "method": "GET",
+        "path": "/api/mcp-settings/pending",
+        "status": 200,
+        "location": null,
+        "response": {
+          "pending": [
+            {
+              "id": "5af7f0b5-877e-484e-bb7e-bff1cc86f582",
+              "grantId": "eb74ad1f-ff14-4ca5-b3e5-634eb730b7c8",
+              "tool": "create_task",
+              "targetType": "task",
+              "targetId": "",
+              "targetTitle": "D1 queued task",
+              "projectId": "d70a08c5-2faf-48f5-ad36-d36a740a89e9",
+              "summary": "Create a task \"D1 queued task\"",
+              "proposed": {
+                "project_id": "d70a08c5-2faf-48f5-ad36-d36a740a89e9",
+                "title": "D1 queued task"
+              },
+              "beforeVersion": null,
+              "createdAt": "2026-11-30T19:30:09.469Z",
+              "expiresAt": "2026-12-07T19:30:09.469Z"
+            },
+            {
+              "id": "16268504-afcf-4842-a506-88d7209175de",
+              "grantId": "eb74ad1f-ff14-4ca5-b3e5-634eb730b7c8",
+              "tool": "add_progress_note",
+              "targetType": "project",
+              "targetId": "d70a08c5-2faf-48f5-ad36-d36a740a89e9",
+              "targetTitle": "",
+              "projectId": "d70a08c5-2faf-48f5-ad36-d36a740a89e9",
+              "summary": "Add a progress note",
+              "proposed": {
+                "project_id": "d70a08c5-2faf-48f5-ad36-d36a740a89e9",
+                "note": "D1 approval note"
+              },
+              "beforeVersion": "2026-11-30T19:29:19.811Z",
+              "createdAt": "2026-11-30T19:30:07.576Z",
+              "expiresAt": "2026-12-07T19:30:07.576Z"
+            },
+            {
+              "id": "89bd10b1-5b55-497a-91f3-17597446d8cd",
+              "grantId": "eb74ad1f-ff14-4ca5-b3e5-634eb730b7c8",
+              "tool": "move_task",
+              "targetType": "task",
+              "targetId": "7c9d8e79-4d21-40d3-964c-cb904c2f607a",
+              "targetTitle": "Second in-progress task",
+              "projectId": "d70a08c5-2faf-48f5-ad36-d36a740a89e9",
+              "summary": "Move a task to planned",
+              "proposed": {
+                "task_id": "7c9d8e79-4d21-40d3-964c-cb904c2f607a",
+                "to_column": "planned"
+              },
+              "beforeVersion": "2026-11-30T19:03:51.706Z",
+              "createdAt": "2026-11-30T19:30:05.711Z",
+              "expiresAt": "2026-12-07T19:30:05.711Z"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

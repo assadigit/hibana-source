@@ -1,0 +1,297 @@
+{
+  "id": "A2",
+  "what": "whoami returns name, access summary, mode, flags, expiry, version, time, healthy",
+  "expected": "all fields correct for every active grant",
+  "actual": "10 grants healthy; T1 mode=direct, scope=all_projects",
+  "status": "PASS",
+  "reason": null,
+  "target": "dev",
+  "runId": "mwmqjrfzk",
+  "captured": [
+    {
+      "at": "2026-11-30T19:24:17.224Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T1",
+        "name": "whoami",
+        "args": {},
+        "isError": false,
+        "structured": {
+          "token": "E2E T1 full direct",
+          "access": "change projects, change Kanban, change to-do list, change ideas, change notes, change calendar · all projects",
+          "areas": {
+            "projects": "write",
+            "tasks": "write",
+            "todo": "write",
+            "ideas": "write",
+            "notes": "write",
+            "calendar": "write"
+          },
+          "mode": "direct",
+          "can_delete": false,
+          "can_change_project_status": false,
+          "project_scope": "all_projects",
+          "expires_at": "2027-02-28T19:22:41.179Z",
+          "server_version": "0.4.1.57",
+          "server_time": "2026-11-30T19:24:17.212Z",
+          "healthy": true
+        },
+        "text": "Token \"E2E T1 full direct\" — change projects, change Kanban, change to-do list, change ideas, change notes, change calendar · all projects."
+      }
+    },
+    {
+      "at": "2026-11-30T19:24:18.698Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T2",
+        "name": "whoami",
+        "args": {},
+        "isError": false,
+        "structured": {
+          "token": "E2E T2 read only",
+          "access": "read projects, read Kanban, read to-do list, read ideas, read notes, read calendar · all projects",
+          "areas": {
+            "projects": "read",
+            "tasks": "read",
+            "todo": "read",
+            "ideas": "read",
+            "notes": "read",
+            "calendar": "read"
+          },
+          "mode": "direct",
+          "can_delete": false,
+          "can_change_project_status": false,
+          "project_scope": "all_projects",
+          "expires_at": "2027-02-28T19:22:45.241Z",
+          "server_version": "0.4.1.57",
+          "server_time": "2026-11-30T19:24:18.686Z",
+          "healthy": true
+        },
+        "text": "Token \"E2E T2 read only\" — read projects, read Kanban, read to-do list, read ideas, read notes, read calendar · all projects."
+      }
+    },
+    {
+      "at": "2026-11-30T19:24:20.249Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T3",
+        "name": "whoami",
+        "args": {},
+        "isError": false,
+        "structured": {
+          "token": "E2E T3 kanban Alpha",
+          "access": "change projects, change Kanban · 1 selected project",
+          "areas": {
+            "projects": "write",
+            "tasks": "write"
+          },
+          "mode": "direct",
+          "can_delete": false,
+          "can_change_project_status": false,
+          "project_scope": [
+            "d70a08c5-2faf-48f5-ad36-d36a740a89e9"
+          ],
+          "expires_at": "2027-02-28T19:22:49.440Z",
+          "server_version": "0.4.1.57",
+          "server_time": "2026-11-30T19:24:20.240Z",
+          "healthy": true
+        },
+        "text": "Token \"E2E T3 kanban Alpha\" — change projects, change Kanban · 1 selected project."
+      }
+    },
+    {
+      "at": "2026-11-30T19:24:21.747Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T4",
+        "name": "whoami",
+        "args": {},
+        "isError": false,
+        "structured": {
+          "token": "E2E T4 kanban Alpha approval",
+          "access": "change projects, change Kanban · 1 selected project",
+          "areas": {
+            "projects": "write",
+            "tasks": "write"
+          },
+          "mode": "needs_approval",
+          "can_delete": false,
+          "can_change_project_status": false,
+          "project_scope": [
+            "d70a08c5-2faf-48f5-ad36-d36a740a89e9"
+          ],
+          "expires_at": "2027-02-28T19:22:53.661Z",
+          "server_version": "0.4.1.57",
+          "server_time": "2026-11-30T19:24:21.738Z",
+          "healthy": true
+        },
+        "text": "Token \"E2E T4 kanban Alpha approval\" — change projects, change Kanban · 1 selected project."
+      }
+    },
+    {
+      "at": "2026-11-30T19:24:23.245Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T5",
+        "name": "whoami",
+        "args": {},
+        "isError": false,
+        "structured": {
+          "token": "E2E T5 delete enabled",
+          "access": "change projects, change Kanban, change to-do list, change ideas, change notes, change calendar · all projects",
+          "areas": {
+            "projects": "write",
+            "tasks": "write",
+            "todo": "write",
+            "ideas": "write",
+            "notes": "write",
+            "calendar": "write"
+          },
+          "mode": "direct",
+          "can_delete": true,
+          "can_change_project_status": false,
+          "project_scope": "all_projects",
+          "expires_at": "2027-02-28T19:22:57.586Z",
+          "server_version": "0.4.1.57",
+          "server_time": "2026-11-30T19:24:23.235Z",
+          "healthy": true
+        },
+        "text": "Token \"E2E T5 delete enabled\" — change projects, change Kanban, change to-do list, change ideas, change notes, change calendar · all projects."
+      }
+    },
+    {
+      "at": "2026-11-30T19:24:24.876Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T6",
+        "name": "whoami",
+        "args": {},
+        "isError": false,
+        "structured": {
+          "token": "E2E T6 status change",
+          "access": "change projects · all projects",
+          "areas": {
+            "projects": "write"
+          },
+          "mode": "direct",
+          "can_delete": false,
+          "can_change_project_status": true,
+          "project_scope": "all_projects",
+          "expires_at": "2027-02-28T19:23:01.607Z",
+          "server_version": "0.4.1.57",
+          "server_time": "2026-11-30T19:24:24.867Z",
+          "healthy": true
+        },
+        "text": "Token \"E2E T6 status change\" — change projects · all projects."
+      }
+    },
+    {
+      "at": "2026-11-30T19:24:26.347Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T7",
+        "name": "whoami",
+        "args": {},
+        "isError": false,
+        "structured": {
+          "token": "E2E T7 notes writer",
+          "access": "change notes · all projects",
+          "areas": {
+            "notes": "write"
+          },
+          "mode": "direct",
+          "can_delete": false,
+          "can_change_project_status": false,
+          "project_scope": "all_projects",
+          "expires_at": "2027-02-28T19:23:05.613Z",
+          "server_version": "0.4.1.57",
+          "server_time": "2026-11-30T19:24:26.338Z",
+          "healthy": true
+        },
+        "text": "Token \"E2E T7 notes writer\" — change notes · all projects."
+      }
+    },
+    {
+      "at": "2026-11-30T19:24:27.915Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T10",
+        "name": "whoami",
+        "args": {},
+        "isError": false,
+        "structured": {
+          "token": "E2E T10 no areas",
+          "access": "no access · all projects",
+          "areas": {},
+          "mode": "direct",
+          "can_delete": false,
+          "can_change_project_status": false,
+          "project_scope": "all_projects",
+          "expires_at": "2027-02-28T19:23:22.422Z",
+          "server_version": "0.4.1.57",
+          "server_time": "2026-11-30T19:24:27.905Z",
+          "healthy": true
+        },
+        "text": "Token \"E2E T10 no areas\" — no access · all projects."
+      }
+    },
+    {
+      "at": "2026-11-30T19:24:29.424Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T11",
+        "name": "whoami",
+        "args": {},
+        "isError": false,
+        "structured": {
+          "token": "E2E T11 two projects",
+          "access": "change Kanban · 2 selected projects",
+          "areas": {
+            "tasks": "write"
+          },
+          "mode": "direct",
+          "can_delete": false,
+          "can_change_project_status": false,
+          "project_scope": [
+            "9ef15a0d-d246-4263-9b04-2ec7ed9aac1e",
+            "d70a08c5-2faf-48f5-ad36-d36a740a89e9"
+          ],
+          "expires_at": "2027-02-28T19:23:26.708Z",
+          "server_version": "0.4.1.57",
+          "server_time": "2026-11-30T19:24:29.415Z",
+          "healthy": true
+        },
+        "text": "Token \"E2E T11 two projects\" — change Kanban · 2 selected projects."
+      }
+    },
+    {
+      "at": "2026-11-30T19:24:30.929Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T12",
+        "name": "whoami",
+        "args": {},
+        "isError": false,
+        "structured": {
+          "token": "E2E T12 global only",
+          "access": "read to-do list, read ideas, read notes, read calendar · all projects",
+          "areas": {
+            "todo": "read",
+            "ideas": "read",
+            "notes": "read",
+            "calendar": "read"
+          },
+          "mode": "direct",
+          "can_delete": false,
+          "can_change_project_status": false,
+          "project_scope": "all_projects",
+          "expires_at": "2027-02-28T19:23:30.781Z",
+          "server_version": "0.4.1.57",
+          "server_time": "2026-11-30T19:24:30.917Z",
+          "healthy": true
+        },
+        "text": "Token \"E2E T12 global only\" — read to-do list, read ideas, read notes, read calendar · all projects."
+      }
+    }
+  ]
+}

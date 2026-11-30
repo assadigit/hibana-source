@@ -1,0 +1,91 @@
+{
+  "id": "E4",
+  "what": "delete_item routing: type confusion answered safely; nothing deleted",
+  "expected": "NOT_FOUND/VALIDATION; no cross-type deletes",
+  "actual": "todo↔project and task↔todo confusion refused; unknown type → VALIDATION",
+  "status": "PASS",
+  "reason": null,
+  "target": "local",
+  "runId": "lxmmpz20c",
+  "captured": [
+    {
+      "at": "2026-11-30T18:34:31.779Z",
+      "direction": "http",
+      "detail": {
+        "method": "POST",
+        "path": "/api/projects/490aed7d-bdc1-4ced-aece-01c70c71ea70/restore",
+        "status": 200,
+        "location": null,
+        "requestBody": {},
+        "response": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "at": "2026-11-30T18:34:31.781Z",
+      "direction": "http",
+      "detail": {
+        "method": "POST",
+        "path": "/api/projects/b360a6f0-0e0d-4be2-9a86-5b104d176d5d/restore",
+        "status": 200,
+        "location": null,
+        "requestBody": {},
+        "response": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "at": "2026-11-30T18:34:31.786Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T5",
+        "name": "delete_item",
+        "args": {
+          "type": "todo",
+          "id": "90ad1f6b-9622-4796-a615-01c4eb0b0f53"
+        },
+        "isError": true,
+        "structured": {
+          "code": "NOT_FOUND",
+          "message": "Not found."
+        },
+        "text": "Not found."
+      }
+    },
+    {
+      "at": "2026-11-30T18:34:31.792Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T5",
+        "name": "delete_item",
+        "args": {
+          "type": "task",
+          "id": "5368ff93-3d10-4afa-b040-a54282d567c3"
+        },
+        "isError": true,
+        "structured": {
+          "code": "NOT_FOUND",
+          "message": "Not found."
+        },
+        "text": "Not found."
+      }
+    },
+    {
+      "at": "2026-11-30T18:34:31.815Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T5",
+        "name": "delete_item",
+        "args": {
+          "type": "user",
+          "id": "b9a1e89b-6f3a-496e-89d5-ed9fa6f1e31a"
+        },
+        "isError": true,
+        "structured": {},
+        "text": "Input validation error: Invalid arguments for tool delete_item: type: Invalid option: expected one of \"project\"|\"task\"|\"todo\"|\"note\"|\"idea\""
+      }
+    }
+  ]
+}

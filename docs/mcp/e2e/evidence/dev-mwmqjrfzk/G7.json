@@ -1,0 +1,76 @@
+{
+  "id": "G7",
+  "what": "Editing the connected app's access in Settings takes effect on the next call",
+  "expected": "tasks write removed → next call denied",
+  "actual": "read still fine; write denied right after the edit",
+  "status": "PASS",
+  "reason": null,
+  "target": "dev",
+  "runId": "mwmqjrfzk",
+  "captured": [
+    {
+      "at": "2026-11-30T19:35:48.355Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "oauth",
+        "name": "list_projects",
+        "args": {},
+        "isError": false,
+        "structured": {
+          "count": 1,
+          "next_cursor": null,
+          "projects": [
+            {
+              "id": "d70a08c5-2faf-48f5-ad36-d36a740a89e9",
+              "title": "E2E Alpha",
+              "status": "developing",
+              "type": "personal",
+              "progress": 29,
+              "due_date": null,
+              "updated_at": "2026-11-30T19:35:44.851Z"
+            }
+          ]
+        },
+        "text": "1 project(s)."
+      }
+    },
+    {
+      "at": "2026-11-30T19:35:50.182Z",
+      "direction": "http",
+      "detail": {
+        "method": "PATCH",
+        "path": "/api/mcp-settings/grants/9b7a5506-90df-46d2-aa96-b54fb3bc6143",
+        "status": 200,
+        "location": null,
+        "requestBody": {
+          "name": "E2E claude-connector mwmqjrfzk",
+          "areas": {
+            "projects": "read"
+          },
+          "scope": "selected",
+          "projectIds": [
+            "d70a08c5-2faf-48f5-ad36-d36a740a89e9"
+          ],
+          "approval": "direct",
+          "expiryDays": 90
+        },
+        "response": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "at": "2026-11-30T19:35:51.464Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "oauth",
+        "name": "move_task",
+        "args": {
+          "task_id": "7c9d8e79-4d21-40d3-964c-cb904c2f607a",
+          "to_column": "idea"
+        },
+        "transportError": "Tool move_task not found"
+      }
+    }
+  ]
+}

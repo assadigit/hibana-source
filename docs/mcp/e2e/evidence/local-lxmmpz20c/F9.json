@@ -1,0 +1,11 @@
+{
+  "id": "F9",
+  "what": "Storage: the token table holds only SHA-256 hashes + prefix + last4, no plaintext anywhere",
+  "expected": "all rows hashed",
+  "actual": "18 token rows checked; all sha256 hex",
+  "status": "PASS",
+  "reason": null,
+  "target": "local",
+  "runId": "lxmmpz20c",
+  "captured": []
+}

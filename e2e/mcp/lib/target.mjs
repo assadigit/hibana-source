@@ -339,8 +339,9 @@ export async function purgeUsers(target, userIds) {
     `DELETE FROM mcp_settings WHERE user_id IN (${ids})`,
     // OAuth CLIENT registry rows have user_id NULL (global, keyed by client_id — the
     // registry exists before any user consents), so the user_id sweep misses them;
-    // the E2E DCR always names them "E2E connector <runid>" (the L3 catch on dev).
-    `DELETE FROM mcp_oauth_clients WHERE client_name LIKE 'E2E connector%'`,
+    // the E2E DCR always names them "E2E connector <runid>" / "E2E claude-connector
+    // <runid>" (the L3 catch on dev; the table's column is `name` — 0069).
+    `DELETE FROM mcp_oauth_clients WHERE name LIKE 'E2E connector%' OR name LIKE 'E2E claude-connector%'`,
     // project children (keyed by project_id)
     `DELETE FROM dev_task_tags WHERE task_id IN (SELECT dt.id FROM dev_tasks dt JOIN projects p ON p.id = dt.project_id WHERE p.user_id IN (${ids}))`,
     `DELETE FROM dev_task_deps WHERE blocker_task_id IN (SELECT dt.id FROM dev_tasks dt JOIN projects p ON p.id = dt.project_id WHERE p.user_id IN (${ids})) OR blocked_task_id IN (SELECT dt.id FROM dev_tasks dt JOIN projects p ON p.id = dt.project_id WHERE p.user_id IN (${ids}))`,
@@ -408,7 +409,7 @@ export async function residue(target, userIds) {
     } catch { /* table without user_id */ }
   }
   try {
-    const rows = await target.sql([{ sql: "SELECT COUNT(*) AS n FROM mcp_oauth_clients WHERE client_name LIKE 'E2E connector%'" }], { fetchRows: true })
+    const rows = await target.sql([{ sql: "SELECT COUNT(*) AS n FROM mcp_oauth_clients WHERE name LIKE 'E2E connector%' OR name LIKE 'E2E claude-connector%'" }], { fetchRows: true })
     if ((rows[0]?.n ?? 0) > 0) left.push(`mcp_oauth_clients: ${rows[0].n} E2E connector row(s)`)
   } catch { /* table absent */ }
   return left

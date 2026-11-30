@@ -1,0 +1,56 @@
+{
+  "id": "B7",
+  "what": "Unicode round trip: Farsi, emoji, quotes come back byte-identical",
+  "expected": "created note reads back identical",
+  "actual": "byte-identical",
+  "status": "PASS",
+  "reason": null,
+  "target": "dev",
+  "runId": "mwmqjrfzk",
+  "captured": [
+    {
+      "at": "2026-11-30T19:26:47.111Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T1",
+        "name": "create_note",
+        "args": {
+          "title": "E2E unicode mwmqjrfzk",
+          "content": "یادداشت فارسی — با «گیومه» و متن طولانی \n✨🚀🐛 — test ✅\n\"double\" 'single' `tick` \\backslash",
+          "tags": "e2e unicode"
+        },
+        "isError": false,
+        "structured": {
+          "ok": true,
+          "id": "79f4fa38-2d14-4b56-9328-8293f08e8af4"
+        },
+        "text": "Note \"E2E unicode mwmqjrfzk\" created."
+      }
+    },
+    {
+      "at": "2026-11-30T19:26:48.778Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T1",
+        "name": "read_note",
+        "args": {
+          "note_id": "79f4fa38-2d14-4b56-9328-8293f08e8af4"
+        },
+        "isError": false,
+        "structured": {
+          "id": "79f4fa38-2d14-4b56-9328-8293f08e8af4",
+          "title": "E2E unicode mwmqjrfzk",
+          "content": "یادداشت فارسی — با «گیومه» و متن طولانی \n✨🚀🐛 — test ✅\n\"double\" 'single' `tick` \\backslash",
+          "tags": [
+            "e2e",
+            "unicode"
+          ],
+          "starred": false,
+          "created_at": "2026-11-30T19:26:46.896Z",
+          "updated_at": "2026-11-30T19:26:46.896Z"
+        },
+        "text": "Note \"E2E unicode mwmqjrfzk\" (16 words)."
+      }
+    }
+  ]
+}

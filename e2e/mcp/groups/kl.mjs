@@ -164,9 +164,13 @@ export async function groupL(ctx, env) {
       'no rows left anywhere', left.length === 0, left.length ? `residue: ${left.join('; ')}` : 'zero rows for both user ids across every user-owned table')
   }
 
-  // L3 — before/after snapshot comparison for non-test users
+  // L3 — before/after snapshot comparison for non-test users.
+  // The after-snapshot lands HERE (after L2's purge) so the run's own rows —
+  // including the user_id-less OAuth client registry the DCR created — are
+  // already swept; the diff then compares exactly the non-test world.
   {
-    const { diffSnapshots } = await import('../lib/target.mjs')
+    const { diffSnapshots, snapshot } = await import('../lib/target.mjs')
+    if (!ctx.state.snapshotAfter && ctx.target !== 'local') ctx.state.snapshotAfter = await snapshot(ctx.db)
     const e2eIds = [ctx.users.owner.id, ctx.users.other?.id].filter(Boolean)
     const diffs = diffSnapshots(ctx.state.snapshotBefore, ctx.state.snapshotAfter, e2eIds)
     ctx.check('L3', 'Non-test users identical before and after the run (per-user row counts)',

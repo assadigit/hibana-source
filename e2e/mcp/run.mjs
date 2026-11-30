@@ -273,9 +273,9 @@ if (target === 'prod-smoke') {
 
 console.log('\n── Group L — cleanup and residue ──')
 try {
-  if (target !== 'local') {
-    ctx.state.snapshotAfter = await snapshot(ctx.db)
-  }
+  // The after-snapshot is taken INSIDE groupL, AFTER the purge (the run's own
+  // user_id-less rows — the OAuth client registry — must be gone before the
+  // diff, or L3 flags the run's own leftovers: the mwmqjrfzk catch, 7 → 14).
   await groupL(ctx, env)
 } catch (err) {
   console.error(`  [CRASH] cleanup: ${String(err?.stack ?? err).slice(0, 600)}`)

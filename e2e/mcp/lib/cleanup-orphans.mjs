@@ -19,10 +19,20 @@ const rows = await target.sql(
   [{ sql: "SELECT id, email, username FROM users WHERE email LIKE 'e2e-%@%' OR username LIKE 'e2e-%'" }],
   { fetchRows: true },
 )
-if (!rows.length) { console.log(`[${which}] no e2e-* users found — clean`); process.exit(0) }
 for (const r of rows) console.log(`[${which}] orphan user: ${r.username} (${r.email.slice(0, 30)}…)`)
 
-await purgeUsers(target, rows.map((r) => r.id))
+// the OAuth client registry rows the E2E DCR created (user_id NULL — not swept by
+// the user purge; the L3 catch on mwmqjrfzk). Clean them independently of users.
+const clients = await target.sql(
+  [{ sql: "SELECT id, name FROM mcp_oauth_clients WHERE name LIKE 'E2E connector%' OR name LIKE 'E2E claude-connector%'" }],
+  { fetchRows: true },
+)
+if (clients.length) {
+  console.log(`[${which}] orphan OAuth client rows: ${clients.length}`)
+  await target.sql([{ sql: "DELETE FROM mcp_oauth_clients WHERE name LIKE 'E2E connector%' OR name LIKE 'E2E claude-connector%'" }])
+}
+
+if (rows.length) await purgeUsers(target, rows.map((r) => r.id))
 const left = await residue(target, rows.map((r) => r.id))
-console.log(`[${which}] purged ${rows.length} user(s); residue after: ${left.length ? left.join('; ') : 'ZERO'}`)
+console.log(`[${which}] purged ${rows.length} user(s) + ${clients.length} client row(s); residue after: ${left.length ? left.join('; ') : 'ZERO'}`)
 process.exit(left.length ? 1 : 0)

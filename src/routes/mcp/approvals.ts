@@ -72,6 +72,12 @@ export async function approvePending(cfg: Config, userId: string, changeId: stri
   } catch {
     return { ok: false, state: 'gone', detail: 'The stored proposal is unreadable.' }
   }
+  // §7.5 stale-target detection: when the agent did not send expected_updated_at,
+  // the proposal captured the target's version SERVER-SIDE (before_version) —
+  // inject it so the core's version check trips CONFLICT if the target moved.
+  if (!args.expected_updated_at && row.before_version) {
+    args = { ...args, expected_updated_at: row.before_version }
+  }
 
   try {
     const out = await dispatchTool(cfg, auth, row.tool, args, { approved: true })

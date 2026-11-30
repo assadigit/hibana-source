@@ -1,0 +1,183 @@
+{
+  "id": "F14",
+  "what": "Error hygiene: every error code carries a plain message — no stack traces, internal paths, or SQL",
+  "expected": "clean messages across 9 error paths",
+  "actual": "4 machine codes observed: CONFLICT, NOT_FOUND, TRANSPORT, VALIDATION",
+  "status": "PASS",
+  "reason": null,
+  "target": "local",
+  "runId": "co91t8532",
+  "captured": [
+    {
+      "at": "2026-11-30T14:16:03.546Z",
+      "direction": "raw-rpc",
+      "detail": {
+        "url": "http://localhost:8891/mcp",
+        "method": "POST",
+        "status": 401,
+        "headers": {
+          "connection": "keep-alive",
+          "content-length": "27",
+          "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://cloudflareinsights.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+          "content-type": "application/json",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "date": "Mon, 30 Nov 2026 14:16:03 GMT",
+          "keep-alive": "timeout=5",
+          "permissions-policy": "camera=(), geolocation=(), payment=(), usb=()",
+          "referrer-policy": "strict-origin-when-cross-origin",
+          "strict-transport-security": "max-age=15552000; preload",
+          "www-authenticate": "Bearer resource_metadata=\"http://localhost:8891/.well-known/oauth-protected-resource\"",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "SAMEORIGIN"
+        },
+        "requestBody": {
+          "jsonrpc": "2.0",
+          "id": 1,
+          "method": "tools/list"
+        },
+        "responseText": "{\"error\":\"unauthenticated\"}"
+      }
+    },
+    {
+      "at": "2026-11-30T14:16:03.552Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T1-rotated",
+        "name": "get_project",
+        "args": {
+          "project_id": "zz"
+        },
+        "isError": true,
+        "structured": {},
+        "text": "Input validation error: Invalid arguments for tool get_project: project_id: Invalid UUID"
+      }
+    },
+    {
+      "at": "2026-11-30T14:16:03.557Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T1-rotated",
+        "name": "get_project",
+        "args": {
+          "project_id": "99999999-9999-4999-8999-999999999999"
+        },
+        "isError": true,
+        "structured": {
+          "code": "NOT_FOUND",
+          "message": "Not found."
+        },
+        "text": "Not found."
+      }
+    },
+    {
+      "at": "2026-11-30T14:16:03.560Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T2",
+        "name": "move_task",
+        "args": {
+          "task_id": "01892f58-74dc-45d2-bb65-e9a36b71686d",
+          "to_column": "idea"
+        },
+        "transportError": "Error POSTing to endpoint: {\"error\":\"unauthenticated\"}"
+      }
+    },
+    {
+      "at": "2026-11-30T14:16:03.564Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T1-rotated",
+        "name": "delete_item",
+        "args": {
+          "type": "task",
+          "id": "01892f58-74dc-45d2-bb65-e9a36b71686d"
+        },
+        "transportError": "Tool delete_item not found"
+      }
+    },
+    {
+      "at": "2026-11-30T14:16:03.569Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T1-rotated",
+        "name": "set_project_status",
+        "args": {
+          "project_id": "d0f6f7a4-4bfb-40a2-bcb2-5a01a6e2c0f8",
+          "action": "set",
+          "status": "queued"
+        },
+        "transportError": "Tool set_project_status not found"
+      }
+    },
+    {
+      "at": "2026-11-30T14:16:03.574Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T1-rotated",
+        "name": "update_note",
+        "args": {
+          "note_id": "bae60bfd-f62e-4a04-9a25-eb41432062ab",
+          "content": "x",
+          "expected_updated_at": "2000-01-01T00:00:00.000Z"
+        },
+        "isError": true,
+        "structured": {
+          "code": "CONFLICT",
+          "message": "update_note changed since you last read it — read it again and retry.",
+          "current_updated_at": "2026-11-30T14:15:15.460Z"
+        },
+        "text": "update_note changed since you last read it — read it again and retry."
+      }
+    },
+    {
+      "at": "2026-11-30T14:16:03.580Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T1-rotated",
+        "name": "list_events",
+        "args": {
+          "start": "2020-01-01",
+          "end": "2026-12-31"
+        },
+        "isError": true,
+        "structured": {
+          "code": "VALIDATION",
+          "message": "The range is too wide — 400 days maximum."
+        },
+        "text": "The range is too wide — 400 days maximum."
+      }
+    },
+    {
+      "at": "2026-11-30T14:16:03.583Z",
+      "direction": "raw-rpc",
+      "detail": {
+        "url": "http://localhost:8891/mcp",
+        "method": "POST",
+        "status": 401,
+        "headers": {
+          "connection": "keep-alive",
+          "content-length": "27",
+          "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://cloudflareinsights.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+          "content-type": "application/json",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "date": "Mon, 30 Nov 2026 14:16:03 GMT",
+          "keep-alive": "timeout=5",
+          "permissions-policy": "camera=(), geolocation=(), payment=(), usb=()",
+          "referrer-policy": "strict-origin-when-cross-origin",
+          "strict-transport-security": "max-age=15552000; preload",
+          "www-authenticate": "Bearer resource_metadata=\"http://localhost:8891/.well-known/oauth-protected-resource\"",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "SAMEORIGIN"
+        },
+        "requestBody": {
+          "jsonrpc": "2.0",
+          "id": 1,
+          "method": "tools/list"
+        },
+        "responseText": "{\"error\":\"unauthenticated\"}"
+      }
+    }
+  ]
+}

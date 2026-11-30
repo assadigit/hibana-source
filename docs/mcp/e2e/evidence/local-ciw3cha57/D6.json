@@ -1,0 +1,102 @@
+{
+  "id": "D6",
+  "what": "Pending changes expire after 7 days; expired proposals are deleted; nothing applied",
+  "expected": "status expired; proposed content purged; no note applied",
+  "actual": "status=expired; proposed_json=purged; note applied=false",
+  "status": "PASS",
+  "reason": null,
+  "target": "local",
+  "runId": "ciw3cha57",
+  "captured": [
+    {
+      "at": "2026-11-30T14:11:06.998Z",
+      "direction": "http",
+      "detail": {
+        "method": "PATCH",
+        "path": "/api/devtasks/e7a0190f-6f0b-4cce-8e7a-84f112ee7ffa",
+        "status": 200,
+        "location": null,
+        "requestBody": {
+          "status": "in_progress"
+        },
+        "response": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "at": "2026-11-30T14:11:06.999Z",
+      "direction": "http",
+      "detail": {
+        "method": "POST",
+        "path": "/api/mcp-settings/pending/52779098-bc10-4316-a0f8-5bc1cd9cdd69/reject",
+        "status": 200,
+        "location": null,
+        "requestBody": {},
+        "response": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "at": "2026-11-30T14:11:07.003Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T4",
+        "name": "add_progress_note",
+        "args": {
+          "project_id": "30f76260-242c-4b42-b7da-34adf128bdf3",
+          "note": "D6 expiring note"
+        },
+        "isError": false,
+        "structured": {
+          "status": "pending_approval",
+          "change_id": "ef9caa44-e14e-4108-898d-e5667d7fcc0c",
+          "message": "This change waits for the owner's approval."
+        },
+        "text": "Queued for approval."
+      }
+    },
+    {
+      "at": "2026-11-30T14:11:07.008Z",
+      "direction": "http",
+      "detail": {
+        "method": "GET",
+        "path": "/api/mcp-settings/overview",
+        "status": 200,
+        "location": null,
+        "response": {
+          "enabled": true,
+          "url": "http://localhost:8891/mcp",
+          "serverVersion": "0.4.1.57",
+          "activeTokens": 0,
+          "connectedApps": 0,
+          "pendingApprovals": 1,
+          "grants": 12,
+          "apps": []
+        }
+      }
+    },
+    {
+      "at": "2026-11-30T14:11:07.011Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T4",
+        "name": "get_change_status",
+        "args": {
+          "change_id": "ef9caa44-e14e-4108-898d-e5667d7fcc0c"
+        },
+        "isError": false,
+        "structured": {
+          "change_id": "ef9caa44-e14e-4108-898d-e5667d7fcc0c",
+          "status": "expired",
+          "tool": "add_progress_note",
+          "summary": "Add a progress note",
+          "decided_at": "2026-11-30T14:11:07.007Z",
+          "expires_at": "2026-11-22T14:11:07.003Z"
+        },
+        "text": "Change expired."
+      }
+    }
+  ]
+}

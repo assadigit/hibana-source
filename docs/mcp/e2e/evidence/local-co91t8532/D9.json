@@ -1,0 +1,201 @@
+{
+  "id": "D9",
+  "what": "Approval cannot be bypassed: every write tool by name queues; dry-runs never queue",
+  "expected": "all writes → pending_approval; dry_run stays a dry run; data unchanged",
+  "actual": "5 writes queued, 1 dry-run untouched; task column unchanged",
+  "status": "PASS",
+  "reason": null,
+  "target": "local",
+  "runId": "co91t8532",
+  "captured": [
+    {
+      "at": "2026-11-30T14:15:17.391Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T4",
+        "name": "move_task",
+        "args": {
+          "task_id": "01892f58-74dc-45d2-bb65-e9a36b71686d",
+          "to_column": "done"
+        },
+        "isError": false,
+        "structured": {
+          "status": "pending_approval",
+          "change_id": "efd46a17-1e23-4c71-b2a8-b77636b3a75a",
+          "message": "This change waits for the owner's approval."
+        },
+        "text": "Queued for approval."
+      }
+    },
+    {
+      "at": "2026-11-30T14:15:17.395Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T4",
+        "name": "create_task",
+        "args": {
+          "project_id": "d0f6f7a4-4bfb-40a2-bcb2-5a01a6e2c0f8",
+          "title": "D9 bypass"
+        },
+        "isError": false,
+        "structured": {
+          "status": "pending_approval",
+          "change_id": "b0e51e64-2fdd-4510-aac6-d148c152e76a",
+          "message": "This change waits for the owner's approval."
+        },
+        "text": "Queued for approval."
+      }
+    },
+    {
+      "at": "2026-11-30T14:15:17.399Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T4",
+        "name": "update_task",
+        "args": {
+          "task_id": "01892f58-74dc-45d2-bb65-e9a36b71686d",
+          "title": "D9 bypass"
+        },
+        "isError": false,
+        "structured": {
+          "status": "pending_approval",
+          "change_id": "61e636a6-d512-4703-986c-72f735bc2814",
+          "message": "This change waits for the owner's approval."
+        },
+        "text": "Queued for approval."
+      }
+    },
+    {
+      "at": "2026-11-30T14:15:17.404Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T4",
+        "name": "complete_task",
+        "args": {
+          "task_id": "01892f58-74dc-45d2-bb65-e9a36b71686d"
+        },
+        "isError": false,
+        "structured": {
+          "status": "pending_approval",
+          "change_id": "60336b3b-aa1b-47d1-b9d0-382a2bd8cbdf",
+          "message": "This change waits for the owner's approval."
+        },
+        "text": "Queued for approval."
+      }
+    },
+    {
+      "at": "2026-11-30T14:15:17.408Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T4",
+        "name": "add_progress_note",
+        "args": {
+          "project_id": "d0f6f7a4-4bfb-40a2-bcb2-5a01a6e2c0f8",
+          "note": "D9 bypass"
+        },
+        "isError": false,
+        "structured": {
+          "status": "pending_approval",
+          "change_id": "7c4f962f-043d-4597-84b5-bc8c40c3dc8c",
+          "message": "This change waits for the owner's approval."
+        },
+        "text": "Queued for approval."
+      }
+    },
+    {
+      "at": "2026-11-30T14:15:17.412Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T4",
+        "name": "move_task",
+        "args": {
+          "task_id": "01892f58-74dc-45d2-bb65-e9a36b71686d",
+          "to_column": "done",
+          "dry_run": true
+        },
+        "isError": false,
+        "structured": {
+          "dry_run": true,
+          "would": "move the task to done",
+          "task": {
+            "id": "01892f58-74dc-45d2-bb65-e9a36b71686d",
+            "title": "Alpha idea task (idea lane)",
+            "column": "idea"
+          },
+          "would_be_sent_to_approval": true
+        },
+        "text": "Dry-run: the task would move to done. A real change would wait for the owner's approval."
+      }
+    },
+    {
+      "at": "2026-11-30T14:15:17.416Z",
+      "direction": "http",
+      "detail": {
+        "method": "POST",
+        "path": "/api/mcp-settings/pending/efd46a17-1e23-4c71-b2a8-b77636b3a75a/reject",
+        "status": 200,
+        "location": null,
+        "requestBody": {},
+        "response": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "at": "2026-11-30T14:15:17.418Z",
+      "direction": "http",
+      "detail": {
+        "method": "POST",
+        "path": "/api/mcp-settings/pending/b0e51e64-2fdd-4510-aac6-d148c152e76a/reject",
+        "status": 200,
+        "location": null,
+        "requestBody": {},
+        "response": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "at": "2026-11-30T14:15:17.419Z",
+      "direction": "http",
+      "detail": {
+        "method": "POST",
+        "path": "/api/mcp-settings/pending/61e636a6-d512-4703-986c-72f735bc2814/reject",
+        "status": 200,
+        "location": null,
+        "requestBody": {},
+        "response": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "at": "2026-11-30T14:15:17.421Z",
+      "direction": "http",
+      "detail": {
+        "method": "POST",
+        "path": "/api/mcp-settings/pending/60336b3b-aa1b-47d1-b9d0-382a2bd8cbdf/reject",
+        "status": 200,
+        "location": null,
+        "requestBody": {},
+        "response": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "at": "2026-11-30T14:15:17.424Z",
+      "direction": "http",
+      "detail": {
+        "method": "POST",
+        "path": "/api/mcp-settings/pending/7c4f962f-043d-4597-84b5-bc8c40c3dc8c/reject",
+        "status": 200,
+        "location": null,
+        "requestBody": {},
+        "response": {
+          "ok": true
+        }
+      }
+    }
+  ]
+}

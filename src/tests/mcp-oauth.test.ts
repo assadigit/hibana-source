@@ -249,7 +249,7 @@ describe('MCP OAuth (Phase 3)', () => {
     }
   })
 
-  it('refresh rotation: a fresh pair every time; the OLD refresh dies', async () => {
+  it('refresh rotation: a fresh pair every time; replaying the OLD refresh revokes the whole family', async () => {
     const h = await makeHarness()
     try {
       const u = await makeUser(h.db)
@@ -287,20 +287,27 @@ describe('MCP OAuth (Phase 3)', () => {
       const pair2 = (await rot1.json()) as { access_token: string; refresh_token: string }
       expect(pair2.refresh_token).not.toBe(pair.refresh_token)
 
-      // the OLD refresh token is dead
+      // the OLD refresh token is dead — and its REPLAY revokes the whole family
+      // (build spec §10.1: "reuse revokes the family"; the E2E round found the
+      // old behavior only answered invalid_grant and left the family alive)
       const rot2 = await h.app.request(`${ORIGIN}/oauth/token`, {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ grant_type: 'refresh_token', refresh_token: pair.refresh_token, client_id: clientId }),
       })
       expect(rot2.status).toBe(400)
 
-      // the NEW pair works on /mcp
-      const tools = await h.app.request(`${ORIGIN}/mcp`, {
+      // the family revocation: the rotated (previously live) pair is dead too
+      const afterReplay = await h.app.request(`${ORIGIN}/mcp`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json, text/event-stream', Authorization: `Bearer ${pair2.access_token}` },
         body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' }),
       })
-      expect(tools.status).toBe(200)
+      expect(afterReplay.status).toBe(401)
+      const rot3 = await h.app.request(`${ORIGIN}/oauth/token`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ grant_type: 'refresh_token', refresh_token: pair2.refresh_token, client_id: clientId }),
+      })
+      expect(rot3.status).toBe(400)
     } finally {
       h.close()
     }

@@ -504,6 +504,10 @@ button.active { background: var(--accent-soft); }
 .row { display: flex; align-items: center; gap: 0.75rem; }
 .row.spread { justify-content: space-between; }
 .row.wrap { flex-wrap: wrap; }
+/* E2E round (I9): the invites row carries an unbreakable ISO timestamp — at phone
+   widths it pushed the row (and its copy button) off-canvas in RTL. Wrap + break. */
+#invite-list .invite-row { flex-wrap: wrap; row-gap: .3rem; }
+#invite-list .invite-row span { overflow-wrap: anywhere; min-width: 0; }
 .grow { flex: 1; }
 .stack { display: grid; gap: 1.1rem; }
 

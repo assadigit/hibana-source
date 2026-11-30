@@ -26,15 +26,18 @@ import {
   applyStatusActionCore,
   completeTodoCore,
   createTodoCore,
+  createProjectAtStage,
   deleteProjectCore,
   deleteTaskCore,
   deleteTodoCore,
+  deleteNoteCore,
+  deleteIdeaCore,
   moveTaskCore,
   setHurdleStatusCore,
   updateProjectFieldsCore,
   updateTodoCore,
 } from './writes'
-import { scopedProject, scopedTask } from './reads'
+import { scopedProject, scopedTask, encodeCursor } from './reads'
 import {
   checkVersionRequired,
   createIdeaCore,
@@ -70,9 +73,34 @@ export interface WriteTool {
   /** For task-addressed tools: resolve the target's project scope-safely BEFORE
    *  the gate (an out-of-scope task must answer NOT_FOUND, not FORBIDDEN_AREA). */
   resolveProject?: (cfg: Config, auth: McpAuth, a: Record<string, unknown>) => Promise<string | null>
+  /** The target's TITLE for pending-approval items and audit rows (§7.5 wants
+   *  "Move task 'Fix login' from X to Y" — the title rides the proposal). */
+  titleOf?: (cfg: Config, auth: McpAuth, a: Record<string, unknown>) => Promise<string | undefined>
   targetOf: (a: Record<string, unknown>) => { type: string; id?: string; title?: string }
   summaryOf: (a: Record<string, unknown>) => string
   run: (cfg: Config, auth: McpAuth, a: Record<string, unknown>) => Promise<DispatchOut>
+}
+
+/** The target's current version (updated_at) at proposal time — powers the §7.5
+ *  stale-target conflict at approve time even when the agent omitted
+ *  expected_updated_at (the E2E round caught approvals applying over a task the
+ *  owner had moved in the meantime). Null when the target has no version row. */
+async function targetVersionAt(cfg: Config, tool: WriteTool, args: Record<string, unknown>): Promise<string | null> {
+  try {
+    const byType: Record<string, string> = {
+      task: 'SELECT updated_at FROM dev_tasks WHERE id = ?',
+      project: 'SELECT updated_at FROM projects WHERE id = ?',
+      todo: 'SELECT updated_at FROM sadhana_tasks WHERE id = ?',
+      note: 'SELECT updated_at FROM vault_notes WHERE id = ?',
+    }
+    const t = tool.targetOf(args)
+    const idOf = str(args.task_id) ?? str(args.project_id) ?? str(args.todo_id) ?? str(args.note_id) ?? str(args.idea_id) ?? t.id
+    if (!t.type || !byType[t.type] || !idOf) return null
+    const rows = await cfg.db.query<{ updated_at: string }>(byType[t.type], [idOf])
+    return rows[0]?.updated_at ?? null
+  } catch {
+    return null
+  }
 }
 
 const str = (v: unknown): string | undefined => (typeof v === 'string' ? v : undefined)
@@ -89,6 +117,30 @@ async function ownedProjectOr404(cfg: Config, auth: McpAuth, projectId: string) 
 function noteTools(): WriteTool[] {
   return [
     {
+      name: 'create_project',
+      area: 'projects',
+      kind: 'write',
+      projectOf: () => null, // creating — there is no target project yet
+      targetOf: (a) => ({ type: 'project', title: str(a.title) }),
+      summaryOf: (a) => `Create a project "${(str(a.title) ?? '').slice(0, 40)}"`,
+      run: async (cfg, auth, a) => {
+        const title = str(a.title)
+        if (!title?.trim()) throw new McpToolError('VALIDATION', 'title is required.')
+        // §8.2: a project-limited token can never widen its own scope by creating.
+        if (auth.grant.scope !== 'all') throw new McpToolError('FORBIDDEN_AREA', 'This token is limited to selected projects and cannot create new ones.')
+        const key = str(a.idempotency_key)
+        if (key) {
+          const memo = await recallIdempotent(cfg.db, auth.grant.userId, key)
+          if (memo) return { result: memo, summary: 'Returned the earlier result (same idempotency key).', audit: { result: 'ok', summary: 'idempotent replay of create_project' } }
+        }
+        if (bool(a.dry_run)) return { result: { dry_run: true, would: 'create the project', status: 'planning' }, summary: 'Dry-run: the project would be created.', audit: { result: 'ok', summary: 'dry-run create project', targetType: 'project' } }
+        const id = await createProjectAtStage(cfg, auth.grant.userId, title, str(a.description) ?? '', 'planning')
+        const out = { ok: true, id, status: 'planning' } as Record<string, unknown>
+        if (key) await rememberIdempotent(cfg.db, auth.grant.userId, key, out)
+        return { result: out, summary: `Project "${title.slice(0, 40)}" created.`, audit: { result: 'ok', summary: `created project "${title.slice(0, 40)}"`, targetType: 'project', targetId: id, targetTitle: title.slice(0, 80) } }
+      },
+    },
+    {
       name: 'add_progress_note',
       area: 'projects',
       kind: 'write',
@@ -102,7 +154,7 @@ function noteTools(): WriteTool[] {
         const expected = str(a.expected_updated_at)
         if (expected !== undefined && expected !== p.updated_at) throw new McpToolError('CONFLICT', 'The project changed since you last read it — read it again and retry.', { current_updated_at: p.updated_at })
         if (bool(a.dry_run)) return { result: { dry_run: true, would: 'add a dated progress note and pin it as the latest' }, summary: 'Dry-run: the note would be saved.', audit: { result: 'ok', summary: 'dry-run progress note', targetType: 'project', targetId: p.id, targetTitle: p.title, projectId: p.id } }
-        await addProgressNoteCore(cfg, p, note.slice(0, 5000), true, auth.grant.name)
+        await addProgressNoteCore(cfg, p, note.slice(0, 5000), bool(a.pin_as_latest) !== false, auth.grant.name)
         return { result: { ok: true, project_id: p.id }, summary: `Progress note saved on "${p.title}".`, audit: { result: 'ok', summary: `progress note on "${p.title}"`, targetType: 'project', targetId: p.id, targetTitle: p.title, projectId: p.id } }
       },
     },
@@ -179,7 +231,19 @@ function projectFieldTools(): WriteTool[] {
       targetOf: (a) => ({ type: 'project', id: str(a.project_id) }),
       summaryOf: (a) => `Change a project's status (${str(a.action) ?? ''})`,
       run: async (cfg, auth, a) => {
-        const p = await ownedProjectOr404(cfg, auth, str(a.project_id) ?? '')
+        // The status tool may address ARCHIVED rows (unarchive) — scopedProject
+        // hides archived_state='offline' from every read, so resolve with an
+        // archived-INCLUSIVE variant here (the E2E round caught unarchive
+        // answering NOT_FOUND on its own target).
+        const pid = str(a.project_id) ?? ''
+        const scope = auth.grant.scope === 'all' ? '' : ` AND p.id IN (${[...auth.grant.projectIds].map(() => '?').join(',')})`
+        const scopeParams = auth.grant.scope === 'all' ? [] : [...auth.grant.projectIds]
+        const rows = await cfg.db.query<Parameters<typeof applyStatusActionCore>[1]>(
+          `SELECT p.* FROM projects p WHERE p.user_id = ? AND p.deleted_at IS NULL${scope} AND p.id = ? LIMIT 1`,
+          [auth.grant.userId, ...scopeParams, pid],
+        )
+        if (!rows.length) throw new McpToolError('NOT_FOUND', 'Not found.')
+        const p = rows[0]
         const action = str(a.action)
         const status = str(a.status)
         const STAGES = ['planning', 'queued', 'developing', 'awaiting_dev', 'operational'] as const
@@ -230,9 +294,12 @@ function taskCreateTools(): WriteTool[] {
         }
         if (bool(a.dry_run)) return { result: { dry_run: true, would: 'create the task', column: str(a.column) ?? 'idea' }, summary: 'Dry-run: the task would be created.', audit: { result: 'ok', summary: 'dry-run create task', targetType: 'task', projectId: p.id } }
         const { createDevTaskCore } = await import('../devboard/tasks')
+        const rawCol = str(a.column)?.trim().toLowerCase()
+        const colOk = rawCol == null || ['idea', 'bug', 'planned', 'in_progress', 'done'].includes(rawCol)
+        if (!colOk) throw new McpToolError('VALIDATION', `Unknown column "${str(a.column)}". Valid columns: idea, bug, planned, in_progress, done.`)
         const res = await createDevTaskCore(cfg, auth.grant.userId, p, {
           title: title.slice(0, 100_000),
-          status: (str(a.column) as UpdateDevTaskBody['status']) ?? 'idea',
+          status: (rawCol as UpdateDevTaskBody['status']) ?? 'idea',
           priority: (str(a.priority) as UpdateDevTaskBody['priority']) ?? 'medium',
         } as never, 'en')
         if (!res.ok) throw new McpToolError(res.code === 'sprint_completed' ? 'VALIDATION' : 'VALIDATION', 'The task could not be created.')
@@ -251,6 +318,7 @@ function updateTaskTool(): WriteTool[] {
       name: 'update_task',
       area: 'tasks',
       kind: 'write',
+      titleOf: async (cfg, auth, a) => (await scopedTask(cfg.db, auth.grant, auth.grant.userId, str(a.task_id) ?? ''))?.title,
       projectOf: () => undefined,
       resolveProject: async (cfg, auth, a) => (await scopedTask(cfg.db, auth.grant, auth.grant.userId, str(a.task_id) ?? ''))?.project_id ?? null,
       targetOf: (a) => ({ type: 'task', id: str(a.task_id) }),
@@ -286,6 +354,7 @@ function moveTaskTools(): WriteTool[] {
       kind: 'write',
       projectOf: () => undefined,
       resolveProject: async (cfg, auth, a) => (await scopedTask(cfg.db, auth.grant, auth.grant.userId, str(a.task_id) ?? ''))?.project_id ?? null,
+      titleOf: async (cfg, auth, a) => (await scopedTask(cfg.db, auth.grant, auth.grant.userId, str(a.task_id) ?? ''))?.title,
       targetOf: (a) => ({ type: 'task', id: str(a.task_id) }),
       summaryOf: (a) => `Move a task to ${str(a.to_column) ?? '?'}`,
       run: async (cfg, auth, a) => {
@@ -304,6 +373,7 @@ function moveTaskTools(): WriteTool[] {
       name: 'complete_task',
       area: 'tasks',
       kind: 'write',
+      titleOf: async (cfg, auth, a) => (await scopedTask(cfg.db, auth.grant, auth.grant.userId, str(a.task_id) ?? ''))?.title,
       projectOf: () => undefined,
       resolveProject: async (cfg, auth, a) => (await scopedTask(cfg.db, auth.grant, auth.grant.userId, str(a.task_id) ?? ''))?.project_id ?? null,
       targetOf: (a) => ({ type: 'task', id: str(a.task_id) }),
@@ -404,8 +474,9 @@ function todoModifyTools(): WriteTool[] {
       summaryOf: () => 'List to-dos',
       run: async (cfg, auth, a) => {
         const { listTodos } = await import('./writes')
-        const rows = await listTodos(cfg.db, auth.grant.userId, { done: bool(a.done), limit: typeof a.limit === 'number' ? a.limit : 25 })
-        return { result: { count: rows.length, todos: rows }, summary: `${rows.length} to-do(s).`, audit: { result: 'ok', summary: `listed ${rows.length} to-dos`, targetType: 'todo' } }
+        const limit = typeof a.limit === 'number' ? a.limit : 25
+        const rows = await listTodos(cfg.db, auth.grant.userId, { done: bool(a.done), limit, cursor: str(a.cursor) })
+        return { result: { count: rows.length, next_cursor: rows.length === limit ? encodeCursor(rows[rows.length - 1]) : null, todos: rows }, summary: `${rows.length} to-do(s).`, audit: { result: 'ok', summary: `listed ${rows.length} to-dos`, targetType: 'todo' } }
       },
     },
   ]
@@ -428,18 +499,18 @@ function deleteWriteTool(): WriteTool {
       const id = str(a.id) ?? ''
       if (type === 'project') return id
       if (type === 'task') return (await scopedTask(cfg.db, auth.grant, auth.grant.userId, id))?.project_id ?? null
-      return null
+      return null // todo/note/idea: global-area targets — the AREA grant decides
     },
     targetOf: (a) => ({ type: str(a.type) ?? '', id: str(a.id) }),
     summaryOf: (a) => `Delete a ${str(a.type) ?? 'item'}`,
     run: async (cfg, auth, a) => {
       const type = str(a.type)
       const id = str(a.id)
-      if (!type || !id) throw new McpToolError('VALIDATION', 'type (project|task|todo) and id are required.')
-      if (type === 'hurdle' || type === 'link' || type === 'note' || type === 'idea') {
+      if (!type || !id) throw new McpToolError('VALIDATION', 'type (project|task|todo|note|idea) and id are required.')
+      if (type === 'hurdle' || type === 'link') {
         throw new McpToolError('VALIDATION', `Deleting ${type}s through AI access is not supported — ask the owner.`)
       }
-      if (type !== 'project' && type !== 'task' && type !== 'todo') throw new McpToolError('VALIDATION', 'type must be project, task or todo.')
+      if (type !== 'project' && type !== 'task' && type !== 'todo' && type !== 'note' && type !== 'idea') throw new McpToolError('VALIDATION', 'type must be project, task, todo, note or idea.')
       if (bool(a.dry_run)) return { result: { dry_run: true, would: `delete the ${type} (to trash/archive, never straight out of existence)` }, summary: `Dry-run: the ${type} would be deleted.`, audit: { result: 'ok', summary: `dry-run delete ${type}`, targetType: type, targetId: id } }
       if (type === 'project') {
         const p = await ownedProjectOr404(cfg, auth, id)
@@ -452,6 +523,14 @@ function deleteWriteTool(): WriteTool {
         const raw = await scopedRawTask(cfg, id, auth.grant.userId)
         const out = await deleteTaskCore(cfg, raw)
         return { result: { ok: true, went_to: out.went_to, restore: out.restore_hint, task_id: id }, summary: `Task "${task.title.slice(0, 40)}" archived.`, audit: { result: 'ok', summary: `archived task "${task.title.slice(0, 40)}"`, targetType: 'task', targetId: id, targetTitle: task.title.slice(0, 80), projectId: task.project_id } }
+      }
+      if (type === 'note') {
+        const out = await deleteNoteCore(cfg, auth.grant.userId, id)
+        return { result: { ok: true, went_to: out.went_to, restore: out.restore_hint, note_id: id }, summary: 'Note deleted — trash.', audit: { result: 'ok', summary: 'deleted a note (to trash)', targetType: 'note', targetId: id } }
+      }
+      if (type === 'idea') {
+        const out = await deleteIdeaCore(cfg, auth.grant.userId, id)
+        return { result: { ok: true, went_to: out.went_to, restore: out.restore_hint, idea_id: id }, summary: 'Idea deleted — trash.', audit: { result: 'ok', summary: 'deleted an idea (to trash)', targetType: 'idea', targetId: id } }
       }
       const out = await deleteTodoCore(cfg, auth.grant.userId, id)
       return { result: { ok: true, went_to: out.went_to, restore: out.restore_hint, todo_id: id }, summary: 'To-do deleted — trash.', audit: { result: 'ok', summary: 'deleted a to-do (to trash)', targetType: 'todo', targetId: id } }
@@ -627,7 +706,7 @@ export async function dispatchTool(cfg: Config, auth: McpAuth, name: string, arg
   const area = tool.name === 'get_change_status'
     ? null
     : tool.name === 'delete_item'
-      ? (str(args.type) === 'todo' ? 'todo' : tool.area)
+      ? (str(args.type) === 'todo' ? 'todo' : str(args.type) === 'note' ? 'notes' : str(args.type) === 'idea' ? 'ideas' : tool.area)
       : tool.area
   const verdict = area === null
     ? (enabled && auth.userActive
@@ -649,13 +728,20 @@ export async function dispatchTool(cfg: Config, auth: McpAuth, name: string, arg
   const isDryRun = bool(args.dry_run) === true
   if (verdict.needsApproval && !opts.approved && !isDryRun) {
     // The approval queue (§5.4): store the proposal, answer pending_approval.
+    // before_version: the agent's expected_updated_at, or the target's CURRENT
+    // version captured server-side (§7.5 stale-target detection without
+    // relying on the agent remembering to send one).
     const id = uuid()
     const now = new Date()
     const target = tool.targetOf(args)
+    const [version, title] = await Promise.all([
+      str(args.expected_updated_at) ? Promise.resolve(str(args.expected_updated_at)) : targetVersionAt(cfg, tool, args),
+      tool.titleOf ? tool.titleOf(cfg, auth, args) : Promise.resolve(undefined),
+    ])
     await cfg.db.execute(
       `INSERT INTO mcp_pending_changes (id, user_id, grant_id, tool, target_type, target_id, target_title, project_id, proposed_json, before_version, summary, status, created_at, expires_at)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?)`,
-      [id, auth.grant.userId, auth.grant.id, name, target.type, target.id ?? '', target.title ?? '', targetProject, JSON.stringify(args).slice(0, 20_000), str(args.expected_updated_at) ?? null, tool.summaryOf(args).slice(0, 300), now.toISOString(), new Date(now.getTime() + PENDING_TTL_MS).toISOString()],
+      [id, auth.grant.userId, auth.grant.id, name, target.type, target.id ?? '', title ?? target.title ?? '', targetProject, JSON.stringify(args).slice(0, 20_000), version, tool.summaryOf(args).slice(0, 300), now.toISOString(), new Date(now.getTime() + PENDING_TTL_MS).toISOString()],
     )
     return {
       result: { status: 'pending_approval', change_id: id, message: 'This change waits for the owner\'s approval.' },

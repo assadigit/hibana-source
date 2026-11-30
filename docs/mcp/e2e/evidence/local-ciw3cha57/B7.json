@@ -1,0 +1,56 @@
+{
+  "id": "B7",
+  "what": "Unicode round trip: Farsi, emoji, quotes come back byte-identical",
+  "expected": "created note reads back identical",
+  "actual": "byte-identical",
+  "status": "PASS",
+  "reason": null,
+  "target": "local",
+  "runId": "ciw3cha57",
+  "captured": [
+    {
+      "at": "2026-11-30T14:11:06.375Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T1",
+        "name": "create_note",
+        "args": {
+          "title": "E2E unicode ciw3cha57",
+          "content": "یادداشت فارسی — با «گیومه» و متن طولانی \n✨🚀🐛 — test ✅\n\"double\" 'single' `tick` \\backslash",
+          "tags": "e2e unicode"
+        },
+        "isError": false,
+        "structured": {
+          "ok": true,
+          "id": "2422063c-5fff-4606-88c3-a5bb06ea307e"
+        },
+        "text": "Note \"E2E unicode ciw3cha57\" created."
+      }
+    },
+    {
+      "at": "2026-11-30T14:11:06.396Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T1",
+        "name": "read_note",
+        "args": {
+          "note_id": "2422063c-5fff-4606-88c3-a5bb06ea307e"
+        },
+        "isError": false,
+        "structured": {
+          "id": "2422063c-5fff-4606-88c3-a5bb06ea307e",
+          "title": "E2E unicode ciw3cha57",
+          "content": "یادداشت فارسی — با «گیومه» و متن طولانی \n✨🚀🐛 — test ✅\n\"double\" 'single' `tick` \\backslash",
+          "tags": [
+            "e2e",
+            "unicode"
+          ],
+          "starred": false,
+          "created_at": "2026-11-30T14:11:06.375Z",
+          "updated_at": "2026-11-30T14:11:06.375Z"
+        },
+        "text": "Note \"E2E unicode ciw3cha57\" (16 words)."
+      }
+    }
+  ]
+}

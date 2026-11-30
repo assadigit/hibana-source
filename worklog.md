@@ -13,6 +13,52 @@
 > `worklog-archive.md` (and verbatim in git history) — this file is the ACTIVE
 > tail only. Rotate with `node scripts/rotate/rotate.mjs --worklog`.
 
+## Session S270 — the MCP E2E test round: Stage A green twice, eleven bugs fixed (2026-11-30)
+
+**The round:** the owner's TESTER pass over the finished MCP feature
+(HIBANA-MCP-E2E-TEST-SPEC.md — build the one command, run Stages A/B/C, report
+in plain language). This entry covers the SUITE + Stage A; Stages B/C and
+REPORT.md ride their own commits.
+
+**1. The one command** — `npm run e2e:mcp` (E2E_TARGET=local|dev|prod-smoke),
+config block at e2e/mcp/run.mjs's head: throwaway e2e- users (direct insert
+with the app's exact PBKDF2 shape — real signup needs a real email, which the
+no-outbound-messages rule forbids; login itself fully tested), the seed through
+the app's own API (unicode + secret/injection/other-user canaries), grants
+T1-T12, groups A-M, per-scenario evidence (tokens REDACTED — L4 scans clean),
+screenshots, per-user row-count snapshots before/after, the tolerant purge
+sweep, non-zero exit on failure. Stage A: **97 PASS / 0 FAIL / 5 justified
+NOT RUN, twice in a row** (G9 rides G8's family-revocation proof; J1-J4 need a
+claude/codex CLI this sandbox does not have — exact reasons recorded).
+
+**2. Eleven product bugs found + fixed** (regression-pinned in
+src/tests/mcp-e2e-regression.test.ts, R1-R11; suite 1119 → 1121 with the
+R10/R11 additions after the last full run):
+- whoami/search FORBIDDEN_AREA for grants without projects/tasks (§8.2
+  "always available" — the gate is liveness-only now)
+- list_todos needed WRITE to be LISTED (the README matrix says read tool)
+- **list_tasks' project filter never worked** (project_id vs projectId key
+  mismatch — silent for every caller until the E2E)
+- move_task columns case-insensitive per §8.2 (unknown ones still VALIDATION
+  with the valid list)
+- get_project's `truncated` flag (§8.2) — true exactly when history > window
+- cursor pagination for all five list tools (§8.1 keyset; garbage → VALIDATION)
+- delete_item note+idea types (area-routed, trash, restorable)
+- §7.5 stale-approval conflict without agent-sent versions (server-side capture)
+- pending items carry the target title ("Move task 'Fix login'…")
+- create_project (§8.2 — spec'd, never built; all-projects write grants only)
+- §10.1 refresh-reuse family revocation (migration 0072 prev_refresh_hash +
+  the issueTokenPair row-id fix that had silently broken the family copy; old
+  access tokens retire at rotation)
+- plus the invites-row mobile overflow (the canary invite exposed it)
+
+**3. Ritual:** version 0.4.1.58; migration 0072 (additive column + index);
+verify green end-to-end (tsc · eslint 0 · vitest 1121 · build · portability ·
+fn-shape with two new allowlisted endpoint-flow rows · boundaries · sw parse).
+
+**Next:** deploy to dev (bookmark + 0072) → Stage B → Stage C (backup ritual) →
+REPORT.md → the desktop island check.
+
 ## Session S262 — the S261 follow-up: the two authed live legs, re-blocked on the same credentials (2026-11-10)
 
 **The round:** the owner's follow-up prompt — finish S261's blocked halves (the

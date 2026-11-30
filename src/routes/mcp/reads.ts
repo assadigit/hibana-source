@@ -16,6 +16,7 @@
 import type { Config, ProjectRow } from '../../types'
 import { KANBAN_COLUMNS, type KanbanColumn, type McpGrant } from '../../services/mcp/types'
 import { levelOf } from '../../services/mcp/engine'
+import { McpToolError } from './tools'
 import { loadProjectProgress } from '../projects/helpers'
 import type { Db } from '../../db/types'
 
@@ -47,15 +48,47 @@ export interface ProjectCard {
   updated_at: string
 }
 
+// --- cursor pagination (spec §8.1: "limit default 25, max 100, with cursor
+// pagination") — a keyset over (updated_at DESC, id DESC): the opaque cursor is
+// the LAST RETURNED row's key; the next page continues strictly after it, so
+// there are never duplicates or gaps even when rows share a timestamp. ---
+
+export interface PageCursor { t: string; id: string }
+
+export function encodeCursor(row: { updated_at?: string | null; id?: string | null }): string | null {
+  if (!row?.updated_at || !row?.id) return null
+  return btoa(`${row.updated_at}|${row.id}`).replace(/\+/g, '-').replace(/\//g, '_')
+}
+
+/** Decode a client-supplied cursor; an unreadable one is a VALIDATION error. */
+export function decodeCursor(raw: string | undefined, error: new (code: 'VALIDATION', message: string) => Error): PageCursor | null {
+  if (!raw) return null
+  try {
+    const [t, id] = atob(raw.replace(/-/g, '+').replace(/_/g, '/')).split('|')
+    if (!t || !id) throw new Error('bad shape')
+    return { t, id }
+  } catch {
+    throw new error('VALIDATION', 'The cursor is not valid — restart from the first page.')
+  }
+}
+
+/** The keyset WHERE fragment for one alias (p / t / n …) — a BARE condition:
+ *  callers push it into their `conds` array which is joined with ' AND '. */
+export function cursorWhere(cur: PageCursor | null, alias: string): { sql: string; params: unknown[] } {
+  if (!cur) return { sql: '', params: [] }
+  return { sql: `(${alias}.updated_at < ? OR (${alias}.updated_at = ? AND ${alias}.id < ?))`, params: [cur.t, cur.t, cur.id] }
+}
+
 export async function listProjects(
   db: Db,
   grant: McpGrant,
   userId: string,
-  opts: { status?: string; text?: string; limit?: number } = {},
+  opts: { status?: string; text?: string; limit?: number; cursor?: string } = {},
 ): Promise<ProjectCard[]> {
   const where = projectWhere(grant, userId)
   const conds: string[] = [where.sql]
   const params: unknown[] = [...where.params]
+  const cur = decodeCursor(opts.cursor, McpToolError)
   if (opts.status) {
     conds.push('p.status = ?')
     params.push(opts.status)
@@ -65,9 +98,11 @@ export async function listProjects(
     conds.push("(p.title LIKE ? ESCAPE '\\' OR p.description LIKE ? ESCAPE '\\')")
     params.push(like, like)
   }
+  const curWhere = cursorWhere(cur, 'p')
+  if (curWhere.sql) { conds.push(curWhere.sql); params.push(...curWhere.params) }
   const limit = Math.min(Math.max(opts.limit ?? 25, 1), 100)
   const rows = await db.query<ProjectRow>(
-    `SELECT p.* FROM projects p WHERE ${conds.join(' AND ')} ORDER BY p.updated_at DESC LIMIT ${limit}`,
+    `SELECT p.* FROM projects p WHERE ${conds.join(' AND ')} ORDER BY p.updated_at DESC, p.id DESC LIMIT ${limit}`,
     params,
   )
   const progress = await loadProjectProgress({ db } as Config, rows)
@@ -130,11 +165,12 @@ export async function listTasks(
   db: Db,
   grant: McpGrant,
   userId: string,
-  opts: { projectId?: string; column?: string; text?: string; done?: boolean; limit?: number } = {},
+  opts: { projectId?: string; column?: string; text?: string; done?: boolean; limit?: number; cursor?: string } = {},
 ): Promise<TaskCard[]> {
   const scope = projectScopeSql(grant, userId)
   const conds: string[] = [`p.user_id = ? AND p.deleted_at IS NULL${scope.sql}`]
   const params: unknown[] = [...scope.params]
+  const cur = decodeCursor(opts.cursor, McpToolError)
   if (opts.projectId) {
     conds.push('t.project_id = ?')
     params.push(opts.projectId)
@@ -150,10 +186,12 @@ export async function listTasks(
   }
   if (opts.done === true) conds.push("t.status = 'done'")
   if (opts.done === false) conds.push("t.status != 'done'")
+  const curWhere = cursorWhere(cur, 't')
+  if (curWhere.sql) { conds.push(curWhere.sql); params.push(...curWhere.params) }
   const limit = Math.min(Math.max(opts.limit ?? 25, 1), 100)
   const rows = await db.query<Record<string, unknown>>(
     `${TASK_CARD_SQL} FROM dev_tasks t JOIN projects p ON p.id = t.project_id WHERE ${conds.join(' AND ')}
-     ORDER BY t.updated_at DESC LIMIT ${limit}`,
+     ORDER BY t.updated_at DESC, t.id DESC LIMIT ${limit}`,
     params,
   )
   return rows.map(toTaskCard)

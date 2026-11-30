@@ -1,0 +1,122 @@
+{
+  "id": "G5",
+  "what": "Full OAuth flow granting Kanban worker (Alpha, needs approval) → Connected apps lists it",
+  "expected": "the connector appears with the right summary",
+  "actual": "connected: \"E2E claude-connector co91t8532\" — ",
+  "status": "PASS",
+  "reason": null,
+  "target": "local",
+  "runId": "co91t8532",
+  "captured": [
+    {
+      "at": "2026-11-30T14:16:03.666Z",
+      "direction": "raw-rpc",
+      "detail": {
+        "url": "http://localhost:8891/oauth/register",
+        "method": "POST",
+        "status": 201,
+        "headers": {
+          "connection": "keep-alive",
+          "content-length": "220",
+          "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://cloudflareinsights.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+          "content-type": "application/json",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "date": "Mon, 30 Nov 2026 14:16:03 GMT",
+          "keep-alive": "timeout=5",
+          "permissions-policy": "camera=(), geolocation=(), payment=(), usb=()",
+          "referrer-policy": "strict-origin-when-cross-origin",
+          "strict-transport-security": "max-age=15552000; preload",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "SAMEORIGIN"
+        },
+        "requestBody": {
+          "client_name": "E2E claude-connector co91t8532",
+          "redirect_uris": [
+            "https://claude.ai/api/mcp/auth_callback"
+          ]
+        },
+        "responseText": "{\"client_id\":\"41889e75-99dd-4df9-9320-07e2404a165e\",\"client_name\":\"E2E claude-connector co91t8532\",\"redirect_uris\":[\"https://claude.ai/api/mcp/auth_callback\"],\"client_id_expires_at\":0,\"token_endpoint_auth_method\":\"none\"}"
+      }
+    },
+    {
+      "at": "2026-11-30T14:16:03.667Z",
+      "direction": "http",
+      "detail": {
+        "method": "GET",
+        "path": "/oauth/authorize?client_id=41889e75-99dd-4df9-9320-07e2404a165e&redirect_uri=https%3A%2F%2Fclaude.ai%2Fapi%2Fmcp%2Fauth_callback&response_type=code&code_challenge=9FSZLBtluQSdou1flFZ48bEu0FC_08_foo9h75Y9i-c&code_challenge_method=S256&state=e2e-co91t8532&resource=http%3A%2F%2Flocalhost%3A8891%2Fmcp",
+        "status": 200,
+        "location": null,
+        "response": {
+          "_raw": "<!doctype html>\n<html lang=\"en\" dir=\"ltr\" data-theme=\"light\">\n<head>\n  <meta charset=\"utf-8\">\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n  <title>Connect an app to Hibana — Hibana</title>\n  <link rel=\"stylesheet\" href=\"/css/variables.css?v=27\">\n  <link rel=\"stylesheet\" href=\"/css/base.css?v=14\">\n  <link rel=\"stylesheet\" href=\"/css/components.css?v=10\">\n  <link rel=\"stylesheet\" href=\"/css/mcp.css?v=1\">\n  <link rel=\"stylesheet\" href=\"/css/rtl.css?v=5\">\n</head>\n<body style=\"max-inline-size:44rem;margin:3rem auto;padding:0 1rem\">\n  <h1 style=\"font-size:1.4rem;margin-block:0 1rem\">Connect an app to Hibana</h1>\n  \n  <p style=\"font-size:1.05rem;line-height:1.7\">\n    <strong>E2E claude-connector co91t8532</strong> wants to connect to your Hibana.\n    This app will return you to <code>claude.ai</code>.\n  </p>\n  <form method=\"post\" action=\"/oauth/authorize\" style=\"margin-block-start:1.5rem\">\n    \n    <input type=\"hidden\" name=\"client_id\" value=\"41889e75-99dd-4df9-9320-07e2404a165e\">\n    <input type=\"hidden\" name=\"redirect_uri\" value=\"https://claude.ai/api/mcp/auth_callback\">\n    <input type=\"hidden\" name=\"code_challenge\" value=\"9FSZLBtluQSdou1flFZ48bEu0FC_08_foo9h75Y9i-c\">\n    <input type=\"hidden\" name=\"state\" value=\"e2e-co91t8532\">\n    <input type=\"hidden\" name=\"resource\" value=\"http://localhost:8891/mcp\">\n        <fieldset style=\"border:1px solid #e5e0d8;border-radius:1rem;padding:1rem 1.2rem;margin-block-end:1rem\">\n      <legend style=\"font-weight:600\">What it may do</legend>\n      <table class=\"mcp-areas\">\n        <thead><tr><th></th><th>Off</th><th>Can read</th><th>Can change</th></tr></thead>\n        <tbody>\n          \n          <tr>\n            <td>Projects</td>\n            <td><input type=\"radio\" name=\"area_projects\" value=\"none\" ></td>\n            <td><input type=\"radio\" name=\"area_projects\" value=\"read\" checked></td>\n            <td><input type=\"radio\" name=\"area_projects\" value=\"write\"></td>\n          </tr>\n          <tr>\n            <td"
+        }
+      }
+    },
+    {
+      "at": "2026-11-30T14:16:03.670Z",
+      "direction": "http",
+      "detail": {
+        "method": "POST",
+        "path": "/oauth/authorize",
+        "status": 302,
+        "location": "https://claude.ai/api/mcp/auth_callback?code=hac_P85OFxtJpWeDKc%2FVkN%2BE%2FKGb2EZHXl83xkLutWu3Hlo%3D&state=e2e-co91t8532&iss=http%3A%2F%2Flocalhost%3A8891",
+        "requestBody": "client_id=41889e75-99dd-4df9-9320-07e2404a165e&redirect_uri=https%3A%2F%2Fclaude.ai%2Fapi%2Fmcp%2Fauth_callback&code_challenge=9FSZLBtluQSdou1flFZ48bEu0FC_08_foo9h75Y9i-c&state=e2e-co91t8532&resource=http%3A%2F%2Flocalhost%3A8891%2Fmcp&choice=allow&area_projects=write&area_tasks=write&scope=selected&projectIds=d0f6f7a4-4bfb-40a2-bcb2-5a01a6e2c0f8&approval=approval&expiryDays=90",
+        "response": null
+      }
+    },
+    {
+      "at": "2026-11-30T14:16:03.671Z",
+      "direction": "raw-rpc",
+      "detail": {
+        "url": "http://localhost:8891/oauth/token",
+        "method": "POST",
+        "status": 200,
+        "headers": {
+          "connection": "keep-alive",
+          "content-length": "227",
+          "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://cloudflareinsights.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+          "content-type": "application/json",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "date": "Mon, 30 Nov 2026 14:16:03 GMT",
+          "keep-alive": "timeout=5",
+          "permissions-policy": "camera=(), geolocation=(), payment=(), usb=()",
+          "referrer-policy": "strict-origin-when-cross-origin",
+          "strict-transport-security": "max-age=15552000; preload",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "SAMEORIGIN"
+        },
+        "requestBody": {
+          "grant_type": "authorization_code",
+          "code": "hac_P85OFxtJpWeDKc/VkN+E/KGb2EZHXl83xkLutWu3Hlo=",
+          "code_verifier": "I252RUXR4GJWF2EMqKW48DtLPXJ2H8yJzsfZ4fHk_3M",
+          "client_id": "41889e75-99dd-4df9-9320-07e2404a165e",
+          "redirect_uri": "https://claude.ai/api/mcp/auth_callback"
+        },
+        "responseText": "{\"access_token\":\"hat****X9Q=\",\"token_type\":\"Bearer\",\"expires_in\":3600,\"refresh_token\":\"hrt****JBM=\",\"scope\":\"mcp\",\"resource\":\"http://localhost:8891/mcp\"}"
+      }
+    },
+    {
+      "at": "2026-11-30T14:16:03.673Z",
+      "direction": "http",
+      "detail": {
+        "method": "GET",
+        "path": "/api/mcp-settings/apps",
+        "status": 200,
+        "location": null,
+        "response": {
+          "apps": [
+            {
+              "grantId": "3fe056ea-574e-4575-85c2-5557ce088fcf",
+              "clientId": "41889e75-99dd-4df9-9320-07e2404a165e",
+              "name": "E2E claude-connector co91t8532",
+              "lastUsed": null,
+              "revoked": false,
+              "expiresAt": "2027-02-28T14:16:03.669Z"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

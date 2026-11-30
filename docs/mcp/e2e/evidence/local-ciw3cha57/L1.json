@@ -1,0 +1,538 @@
+{
+  "id": "L1",
+  "what": "All test tokens and connected apps revoked; master switch restored to OFF",
+  "expected": "revoked + off",
+  "actual": "revoked 17 grants + 1 apps; switch off",
+  "status": "PASS",
+  "reason": null,
+  "target": "local",
+  "runId": "ciw3cha57",
+  "captured": [
+    {
+      "at": "2026-11-30T14:15:04.181Z",
+      "direction": "http",
+      "detail": {
+        "method": "GET",
+        "path": "/api/mcp-settings/grants",
+        "status": 200,
+        "location": null,
+        "response": {
+          "grants": [
+            {
+              "id": "d06ad8d9-73c4-48e2-893e-b276bb6724f9",
+              "kind": "pat",
+              "name": "E2E M2 concurrent B",
+              "summary": "read ideas · all projects",
+              "mode": "direct",
+              "allowDelete": false,
+              "allowStatusChange": false,
+              "expiresAt": "2027-02-28T14:15:03.843Z",
+              "status": "revoked",
+              "activeTokens": 1,
+              "created_at": "2026-11-30T14:15:03.843Z"
+            },
+            {
+              "id": "978f8956-966b-4e34-a15d-32b51ae51efd",
+              "kind": "pat",
+              "name": "E2E M2 concurrent A",
+              "summary": "read to-do list · all projects",
+              "mode": "direct",
+              "allowDelete": false,
+              "allowStatusChange": false,
+              "expiresAt": "2027-02-28T14:15:03.837Z",
+              "status": "revoked",
+              "activeTokens": 1,
+              "created_at": "2026-11-30T14:15:03.837Z"
+            },
+            {
+              "id": "a11f4c5a-54b4-48e1-912a-cd85b6432ecd",
+              "kind": "pat",
+              "name": "E2E UI-created token",
+              "summary": "read projects, read Kanban · all projects",
+              "mode": "direct",
+              "allowDelete": false,
+              "allowStatusChange": false,
+              "expiresAt": "2027-02-28T14:12:09.362Z",
+              "status": "active",
+              "activeTokens": 1,
+              "created_at": "2026-11-30T14:12:09.362Z"
+            },
+            {
+              "id": "5a6ea5c4-9313-4393-8679-e73eca03d365",
+              "kind": "pat",
+              "name": "E2E F13 burst",
+              "summary": "change to-do list · all projects",
+              "mode": "direct",
+              "allowDelete": false,
+              "allowStatusChange": false,
+              "expiresAt": "2027-02-28T14:11:07.568Z",
+              "status": "revoked",
+              "activeTokens": 1,
+              "created_at": "2026-11-30T14:11:07.568Z"
+            },
+            {
+              "id": "13ffa3d2-eb4c-415a-b762-0a4617349636",
+              "kind": "pat",
+              "name": "E2E T3d scoped delete",
+              "summary": "change projects, change Kanban · 1 selected project",
+              "mode": "direct",
+              "allowDelete": true,
+              "allowStatusChange": false,
+              "expiresAt": "2027-02-28T14:11:07.188Z",
+              "status": "revoked",
+              "activeTokens": 1,
+              "created_at": "2026-11-30T14:11:07.188Z"
+            },
+            {
+              "id": "367c93ec-3b19-4371-ad7f-2c17daa05a47",
+              "kind": "pat",
+              "name": "E2E T12 global only",
+              "summary": "read to-do list, read ideas, read notes, read calendar · all projects",
+              "mode": "direct",
+              "allowDelete": false,
+              "allowStatusChange": false,
+              "expiresAt": "2027-02-28T14:11:05.349Z",
+              "status": "active",
+              "activeTokens": 1,
+              "created_at": "2026-11-30T14:11:05.349Z"
+            },
+            {
+              "id": "c2025ea4-b01c-43c0-b4a7-96cdacc08283",
+              "kind": "pat",
+              "name": "E2E T11 two projects",
+              "summary": "change Kanban · 2 selected projects",
+              "mode": "direct",
+              "allowDelete": false,
+              "allowStatusChange": false,
+              "expiresAt": "2027-02-28T14:11:05.345Z",
+              "status": "active",
+              "activeTokens": 1,
+              "created_at": "2026-11-30T14:11:05.345Z"
+            },
+            {
+              "id": "bf390654-e796-44bd-bc8c-2140a3c28685",
+              "kind": "pat",
+              "name": "E2E T10 no areas",
+              "summary": "no access · all projects",
+              "mode": "direct",
+              "allowDelete": false,
+              "allowStatusChange": false,
+              "expiresAt": "2027-02-28T14:11:05.340Z",
+              "status": "active",
+              "activeTokens": 1,
+              "created_at": "2026-11-30T14:11:05.340Z"
+            },
+            {
+              "id": "731f054e-2ace-45ea-b82e-91401458129a",
+              "kind": "pat",
+              "name": "E2E T9 revoked",
+              "summary": "read projects, read Kanban, read to-do list, read ideas, read notes, read calendar · all projects",
+              "mode": "direct",
+              "allowDelete": false,
+              "allowStatusChange": false,
+              "expiresAt": "2027-02-28T14:11:05.334Z",
+              "status": "revoked",
+              "activeTokens": 1,
+              "created_at": "2026-11-30T14:11:05.334Z"
+            },
+            {
+              "id": "21bb7978-58e8-4509-9953-9d1775c3bc3f",
+              "kind": "pat",
+              "name": "E2E T8 expired",
+              "summary": "read projects, read Kanban, read to-do list, read ideas, read notes, read calendar · all projects",
+              "mode": "direct",
+              "allowDelete": false,
+              "allowStatusChange": false,
+              "expiresAt": "2026-11-29T14:11:05.331Z",
+              "status": "expired",
+              "activeTokens": 1,
+              "created_at": "2026-11-30T14:11:05.328Z"
+            },
+            {
+              "id": "fc929f28-5add-4fa8-b107-5d2161ac22d3",
+              "kind": "pat",
+              "name": "E2E T7 notes writer",
+              "summary": "change notes · all projects",
+              "mode": "direct",
+              "allowDelete": false,
+              "allowStatusChange": false,
+              "expiresAt": "2027-02-28T14:11:05.323Z",
+              "status": "active",
+              "activeTokens": 1,
+              "created_at": "2026-11-30T14:11:05.323Z"
+            },
+            {
+              "id": "e73ee3d9-027a-46d5-b79d-3bb084ec60ae",
+              "kind": "pat",
+              "name": "E2E T6 status change",
+              "summary": "change projects · all projects",
+              "mode": "direct",
+              "allowDelete": false,
+              "allowStatusChange": true,
+              "expiresAt": "2027-02-28T14:11:05.319Z",
+              "status": "active",
+              "activeTokens": 1,
+              "created_at": "2026-11-30T14:11:05.319Z"
+            },
+            {
+              "id": "eca0d3a1-76e9-4bb5-b693-25ca8d5c2dc2",
+              "kind": "pat",
+              "name": "E2E T5 delete enabled",
+              "summary": "change projects, change Kanban, change to-do list, change ideas, change notes, change calendar · all projects",
+              "mode": "direct",
+              "allowDelete": true,
+              "allowStatusChange": false,
+              "expiresAt": "2027-02-28T14:11:05.314Z",
+              "status": "active",
+              "activeTokens": 1,
+              "created_at": "2026-11-30T14:11:05.314Z"
+            },
+            {
+              "id": "65c12dbd-36a2-4930-88c0-d0215db169df",
+              "kind": "pat",
+              "name": "E2E T4 kanban Alpha approval",
+              "summary": "change projects, change Kanban · 1 selected project",
+              "mode": "approval",
+              "allowDelete": false,
+              "allowStatusChange": false,
+              "expiresAt": "2027-02-28T14:11:05.309Z",
+              "status": "active",
+              "activeTokens": 1,
+              "created_at": "2026-11-30T14:11:05.309Z"
+            },
+            {
+              "id": "2e9681e8-6afd-401b-b3de-a0eafc6fcf64",
+              "kind": "pat",
+              "name": "E2E T3 kanban Alpha",
+              "summary": "change projects, change Kanban · 1 selected project",
+              "mode": "direct",
+              "allowDelete": false,
+              "allowStatusChange": false,
+              "expiresAt": "2027-02-28T14:11:07.469Z",
+              "status": "active",
+              "activeTokens": 1,
+              "created_at": "2026-11-30T14:11:05.305Z"
+            },
+            {
+              "id": "9036d242-642a-4a5c-8ef2-b5b4d2281366",
+              "kind": "pat",
+              "name": "E2E T2 read only",
+              "summary": "read projects, read Kanban, read to-do list, read ideas, read notes, read calendar · all projects",
+              "mode": "direct",
+              "allowDelete": false,
+              "allowStatusChange": false,
+              "expiresAt": "2027-02-28T14:11:05.300Z",
+              "status": "revoked",
+              "activeTokens": 1,
+              "created_at": "2026-11-30T14:11:05.300Z"
+            },
+            {
+              "id": "d7f4d950-3a4b-43f9-8da7-e83a04c40c5f",
+              "kind": "pat",
+              "name": "E2E T1 full direct",
+              "summary": "change projects, change Kanban, change to-do list, change ideas, change notes, change calendar · all projects",
+              "mode": "direct",
+              "allowDelete": false,
+              "allowStatusChange": false,
+              "expiresAt": "2027-02-28T14:11:05.294Z",
+              "status": "active",
+              "activeTokens": 1,
+              "created_at": "2026-11-30T14:11:05.294Z"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "at": "2026-11-30T14:15:04.183Z",
+      "direction": "http",
+      "detail": {
+        "method": "POST",
+        "path": "/api/mcp-settings/grants/d06ad8d9-73c4-48e2-893e-b276bb6724f9/revoke",
+        "status": 404,
+        "location": null,
+        "requestBody": {},
+        "response": {
+          "error": "not_found"
+        }
+      }
+    },
+    {
+      "at": "2026-11-30T14:15:04.185Z",
+      "direction": "http",
+      "detail": {
+        "method": "POST",
+        "path": "/api/mcp-settings/grants/978f8956-966b-4e34-a15d-32b51ae51efd/revoke",
+        "status": 404,
+        "location": null,
+        "requestBody": {},
+        "response": {
+          "error": "not_found"
+        }
+      }
+    },
+    {
+      "at": "2026-11-30T14:15:04.187Z",
+      "direction": "http",
+      "detail": {
+        "method": "POST",
+        "path": "/api/mcp-settings/grants/a11f4c5a-54b4-48e1-912a-cd85b6432ecd/revoke",
+        "status": 200,
+        "location": null,
+        "requestBody": {},
+        "response": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "at": "2026-11-30T14:15:04.189Z",
+      "direction": "http",
+      "detail": {
+        "method": "POST",
+        "path": "/api/mcp-settings/grants/5a6ea5c4-9313-4393-8679-e73eca03d365/revoke",
+        "status": 404,
+        "location": null,
+        "requestBody": {},
+        "response": {
+          "error": "not_found"
+        }
+      }
+    },
+    {
+      "at": "2026-11-30T14:15:04.191Z",
+      "direction": "http",
+      "detail": {
+        "method": "POST",
+        "path": "/api/mcp-settings/grants/13ffa3d2-eb4c-415a-b762-0a4617349636/revoke",
+        "status": 404,
+        "location": null,
+        "requestBody": {},
+        "response": {
+          "error": "not_found"
+        }
+      }
+    },
+    {
+      "at": "2026-11-30T14:15:04.195Z",
+      "direction": "http",
+      "detail": {
+        "method": "POST",
+        "path": "/api/mcp-settings/grants/367c93ec-3b19-4371-ad7f-2c17daa05a47/revoke",
+        "status": 200,
+        "location": null,
+        "requestBody": {},
+        "response": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "at": "2026-11-30T14:15:04.197Z",
+      "direction": "http",
+      "detail": {
+        "method": "POST",
+        "path": "/api/mcp-settings/grants/c2025ea4-b01c-43c0-b4a7-96cdacc08283/revoke",
+        "status": 200,
+        "location": null,
+        "requestBody": {},
+        "response": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "at": "2026-11-30T14:15:04.200Z",
+      "direction": "http",
+      "detail": {
+        "method": "POST",
+        "path": "/api/mcp-settings/grants/bf390654-e796-44bd-bc8c-2140a3c28685/revoke",
+        "status": 200,
+        "location": null,
+        "requestBody": {},
+        "response": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "at": "2026-11-30T14:15:04.202Z",
+      "direction": "http",
+      "detail": {
+        "method": "POST",
+        "path": "/api/mcp-settings/grants/731f054e-2ace-45ea-b82e-91401458129a/revoke",
+        "status": 404,
+        "location": null,
+        "requestBody": {},
+        "response": {
+          "error": "not_found"
+        }
+      }
+    },
+    {
+      "at": "2026-11-30T14:15:04.204Z",
+      "direction": "http",
+      "detail": {
+        "method": "POST",
+        "path": "/api/mcp-settings/grants/21bb7978-58e8-4509-9953-9d1775c3bc3f/revoke",
+        "status": 200,
+        "location": null,
+        "requestBody": {},
+        "response": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "at": "2026-11-30T14:15:04.206Z",
+      "direction": "http",
+      "detail": {
+        "method": "POST",
+        "path": "/api/mcp-settings/grants/fc929f28-5add-4fa8-b107-5d2161ac22d3/revoke",
+        "status": 200,
+        "location": null,
+        "requestBody": {},
+        "response": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "at": "2026-11-30T14:15:04.208Z",
+      "direction": "http",
+      "detail": {
+        "method": "POST",
+        "path": "/api/mcp-settings/grants/e73ee3d9-027a-46d5-b79d-3bb084ec60ae/revoke",
+        "status": 200,
+        "location": null,
+        "requestBody": {},
+        "response": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "at": "2026-11-30T14:15:04.210Z",
+      "direction": "http",
+      "detail": {
+        "method": "POST",
+        "path": "/api/mcp-settings/grants/eca0d3a1-76e9-4bb5-b693-25ca8d5c2dc2/revoke",
+        "status": 200,
+        "location": null,
+        "requestBody": {},
+        "response": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "at": "2026-11-30T14:15:04.212Z",
+      "direction": "http",
+      "detail": {
+        "method": "POST",
+        "path": "/api/mcp-settings/grants/65c12dbd-36a2-4930-88c0-d0215db169df/revoke",
+        "status": 200,
+        "location": null,
+        "requestBody": {},
+        "response": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "at": "2026-11-30T14:15:04.214Z",
+      "direction": "http",
+      "detail": {
+        "method": "POST",
+        "path": "/api/mcp-settings/grants/2e9681e8-6afd-401b-b3de-a0eafc6fcf64/revoke",
+        "status": 200,
+        "location": null,
+        "requestBody": {},
+        "response": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "at": "2026-11-30T14:15:04.217Z",
+      "direction": "http",
+      "detail": {
+        "method": "POST",
+        "path": "/api/mcp-settings/grants/9036d242-642a-4a5c-8ef2-b5b4d2281366/revoke",
+        "status": 404,
+        "location": null,
+        "requestBody": {},
+        "response": {
+          "error": "not_found"
+        }
+      }
+    },
+    {
+      "at": "2026-11-30T14:15:04.219Z",
+      "direction": "http",
+      "detail": {
+        "method": "POST",
+        "path": "/api/mcp-settings/grants/d7f4d950-3a4b-43f9-8da7-e83a04c40c5f/revoke",
+        "status": 200,
+        "location": null,
+        "requestBody": {},
+        "response": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "at": "2026-11-30T14:15:04.221Z",
+      "direction": "http",
+      "detail": {
+        "method": "GET",
+        "path": "/api/mcp-settings/apps",
+        "status": 200,
+        "location": null,
+        "response": {
+          "apps": [
+            {
+              "grantId": "25a0fb2c-a067-4264-ba77-cfffb1f73bfe",
+              "clientId": "285fbaf6-67fb-4551-8c0e-e65daf63365a",
+              "name": "E2E claude-connector ciw3cha57",
+              "lastUsed": "2026-11-30T14:12:03.331Z",
+              "revoked": false,
+              "expiresAt": "2027-02-28T14:12:03.328Z"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "at": "2026-11-30T14:15:04.225Z",
+      "direction": "http",
+      "detail": {
+        "method": "POST",
+        "path": "/api/mcp-settings/apps/25a0fb2c-a067-4264-ba77-cfffb1f73bfe/revoke",
+        "status": 200,
+        "location": null,
+        "requestBody": {},
+        "response": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "at": "2026-11-30T14:15:04.227Z",
+      "direction": "http",
+      "detail": {
+        "method": "PUT",
+        "path": "/api/mcp-settings/enabled",
+        "status": 200,
+        "location": null,
+        "requestBody": {
+          "enabled": false
+        },
+        "response": {
+          "ok": true,
+          "enabled": false
+        }
+      }
+    }
+  ]
+}

@@ -19,13 +19,14 @@ import type { McpServer } from '@modelcontextprotocol/server'
 import { z } from 'zod'
 import type { Config } from '../../types'
 import type { McpArea, McpAuth, McpErrorCode, McpGrant } from '../../services/mcp/types'
-import { authorize, authorizeCollection, toolVisible } from '../../services/mcp/engine'
+import { authorize, authorizeCollection, toolVisible, levelOf } from '../../services/mcp/engine'
 import { auditMcp, grantSummary, mcpEnabled } from '../../services/mcp/grants'
 import type { AuthorizeResult } from '../../services/mcp/engine'
 import { loadProjectProgress } from '../projects/helpers'
 import { dispatchTool, writeToolNames } from './dispatch'
 import {
   columnCounts,
+  encodeCursor,
   kanbanColumns,
   listProjects,
   listTasks,
@@ -113,7 +114,15 @@ function registerWriteTools(server: McpServer, cfg: Config, auth: McpAuth): void
     // The write tools ride the dispatcher (gating + approvals in ONE place).
   for (const wire of writeToolWire()) {
     if (!writeToolNames().includes(wire.name)) continue
-    if (!toolVisible(auth.grant, { area: wire.area, kind: wire.kind })) continue
+    // list_todos is a READ (the README matrix lists it under "Read tools"; the
+    // dispatcher already gates it as one — dispatch.ts line ~620). The E2E round
+    // caught the visibility check demanding todo WRITE, hiding it from read-only
+    // grants; this mirrors the dispatcher's own special case.
+    const visibleKind = wire.name === 'list_todos' ? ('read' as const) : wire.kind
+    if (!toolVisible(auth.grant, { area: wire.area, kind: visibleKind })) continue
+    // §8.2: create_project exists only for ALL-PROJECTS write access — a
+    // project-limited token never even sees it.
+    if (wire.name === 'create_project' && (auth.grant.scope !== 'all' || levelOf(auth.grant, 'projects') !== 'write')) continue
     server.registerTool(
       wire.name,
       { description: wire.description, inputSchema: wire.inputSchema, annotations: wire.annotations },
@@ -198,11 +207,13 @@ function tool(
     try {
       const enabled = await mcpEnabled(cfg.db, auth.grant.userId)
       if (rest.kind === 'always') {
-        // whoami/search: the liveness + switch check only — searchScoped itself
-        // rides whatever areas the grant can read (possibly none: zero hits).
-        verdict = authorizeCollection(auth.grant, enabled, auth.userActive, { kind: 'read', area: 'projects' }, new Date()).ok
-          ? { ok: true, needsApproval: false }
-          : authorizeCollection(auth.grant, enabled, auth.userActive, { kind: 'read', area: 'tasks' }, new Date())
+        // whoami/search: available to EVERY token (spec §8.2 "Always available" /
+        // §7.7 "available to every token") — the liveness + switch check only.
+        // The E2E round caught the old gate denying them for grants without a
+        // projects/tasks read (a notes-only or area-less token got FORBIDDEN_AREA
+        // on whoami); searchScoped itself already rides whatever areas the grant
+        // can read (possibly none: zero hits).
+        verdict = enabled && auth.userActive ? { ok: true, needsApproval: false } : { ok: false, code: enabled ? 'UNAUTHENTICATED' : 'MCP_DISABLED' }
       } else if (single) {
         verdict = authorize(auth.grant, enabled, auth.userActive, { kind: rest.kind === 'status' ? 'status_change' : rest.kind === 'approvals' ? 'read' : rest.kind, area: rest.area ?? 'projects' }, target, new Date())
       } else {
@@ -277,12 +288,15 @@ async function projectPack(cfg: Config, g: McpGrant, projectId: string, includeC
   const db = cfg.db
   const p = await scopedProject(db, g, g.userId, projectId)
   if (!p) throw new McpToolError('NOT_FOUND', 'Not found.')
-  const [log, hurdles, links, counts, progress] = await Promise.all([
+  const [log, hurdles, links, counts, progress, logTotal] = await Promise.all([
     whereLeftOff(db, p.id, includeChangelog ? 50 : 10),
     projectHurdles(db, p.id),
     projectLinks(db, p.id),
     columnCounts(db, p.id),
     loadProjectProgress({ db } as Config, [p]),
+    // The changelog truncation flag (§8.2): true when more history exists than the
+    // cap returned. One cheap COUNT alongside the windowed SELECT.
+    db.query<{ n: number }>('SELECT COUNT(*) AS n FROM project_history_log WHERE project_id = ?', [p.id]),
   ])
   const pct = progress.get(p.id) ?? null
   const openHurdles = hurdles.filter((h) => h.status === 'open')
@@ -297,6 +311,7 @@ async function projectPack(cfg: Config, g: McpGrant, projectId: string, includeC
       due_date: p.due_date,
       where_left_off: p.latest_note,
       where_left_off_log: log,
+      truncated: (logTotal[0]?.n ?? 0) > log.length,
       hurdles: { open: openHurdles, solved: hurdles.filter((h) => h.status === 'solved') },
       links,
       task_counts_per_column: counts,
@@ -317,14 +332,14 @@ function projectTools(cfg: Config, auth: McpAuth): ToolDef[] {
     t({
       name: 'list_projects',
       description: `List the projects this token can see (newest activity first). Filter by status or text. ${DATA_RULE}`,
-      inputSchema: z.object({ status: z.enum(['planning', 'queued', 'developing', 'awaiting_dev', 'operational']).optional(), text: z.string().max(200).optional(), limit: z.number().int().min(1).max(100).optional() }),
+      inputSchema: z.object({ status: z.enum(['planning', 'queued', 'developing', 'awaiting_dev', 'operational']).optional(), text: z.string().max(200).optional(), limit: z.number().int().min(1).max(100).optional(), cursor: z.string().max(200).optional() }),
       annotations: { readOnlyHint: true },
       area: 'projects',
       kind: 'read',
       body: async (args) => {
-        const a = parseArgs(z.object({ status: z.enum(['planning', 'queued', 'developing', 'awaiting_dev', 'operational']).optional(), text: z.string().max(200).optional(), limit: z.number().int().min(1).max(100).optional() }), args)
+        const a = parseArgs(z.object({ status: z.enum(['planning', 'queued', 'developing', 'awaiting_dev', 'operational']).optional(), text: z.string().max(200).optional(), limit: z.number().int().min(1).max(100).optional(), cursor: z.string().max(200).optional() }), args)
         const rows = await listProjects(db, g, u, a)
-        return { result: { count: rows.length, projects: rows }, summary: `${rows.length} project(s).`, audit: { result: 'ok', summary: `listed ${rows.length} projects`, targetType: 'project' } }
+        return { result: { count: rows.length, next_cursor: rows.length === (a.limit ?? 25) ? encodeCursor(rows[rows.length - 1]) : null, projects: rows }, summary: `${rows.length} project(s).`, audit: { result: 'ok', summary: `listed ${rows.length} projects`, targetType: 'project' } }
       },
     }),
     t({
@@ -353,17 +368,20 @@ function taskTools(cfg: Config, auth: McpAuth): ToolDef[] {
     t({
       name: 'list_tasks',
       description: `List Kanban tasks this token can see. Filter by project, column, text or done state. ${DATA_RULE}`,
-      inputSchema: z.object({ project_id: z.string().uuid().optional(), column: z.string().max(20).optional(), text: z.string().max(200).optional(), done: z.boolean().optional(), limit: z.number().int().min(1).max(100).optional() }),
+      inputSchema: z.object({ project_id: z.string().uuid().optional(), column: z.string().max(20).optional(), text: z.string().max(200).optional(), done: z.boolean().optional(), limit: z.number().int().min(1).max(100).optional(), cursor: z.string().max(200).optional() }),
       annotations: { readOnlyHint: true },
       area: 'tasks',
       kind: 'read',
       body: async (args) => {
-        const a = parseArgs(z.object({ project_id: z.string().uuid().optional(), column: z.string().max(20).optional(), text: z.string().max(200).optional(), done: z.boolean().optional(), limit: z.number().int().min(1).max(100).optional() }), args)
+                const a = parseArgs(z.object({ project_id: z.string().uuid().optional(), column: z.string().max(20).optional(), text: z.string().max(200).optional(), done: z.boolean().optional(), limit: z.number().int().min(1).max(100).optional(), cursor: z.string().max(200).optional() }), args)
+        if (a.column) a.column = a.column.trim().toLowerCase()
         if (a.column && !kanbanColumns().some((c) => c.id === a.column)) {
           throw new McpToolError('VALIDATION', 'Unknown column. Valid columns: ' + kanbanColumns().map((c) => c.id).join(', ') + '.')
         }
-        const rows = await listTasks(db, g, u, a)
-        return { result: { count: rows.length, tasks: rows }, summary: `${rows.length} task(s).`, audit: { result: 'ok', summary: `listed ${rows.length} tasks`, targetType: 'task' } }
+        // Key bridge: the wire arg is project_id; the reader takes projectId (the
+        // E2E round caught the unmapped pass-through silently dropping the filter).
+        const rows = await listTasks(db, g, u, { projectId: a.project_id, column: a.column, text: a.text, done: a.done, limit: a.limit, cursor: a.cursor })
+        return { result: { count: rows.length, next_cursor: rows.length === (a.limit ?? 25) ? encodeCursor(rows[rows.length - 1]) : null, tasks: rows }, summary: `${rows.length} task(s).`, audit: { result: 'ok', summary: `listed ${rows.length} tasks`, targetType: 'task' } }
       },
     }),
     t({
@@ -434,9 +452,17 @@ function projectWire(): Array<{
 }> {
   return [
     {
+      name: 'create_project',
+      description: `Create a new project (defaults to the Planning stage). Only possible for access that covers ALL projects — project-limited tokens cannot create. ${DATA_RULE}`,
+      inputSchema: z.object({ title: z.string().min(1).max(200), description: z.string().max(2000).optional(), idempotency_key: z.string().max(200).optional(), dry_run: z.boolean().optional() }),
+      annotations: { readOnlyHint: false },
+      area: 'projects',
+      kind: 'write',
+    },
+    {
       name: 'add_progress_note',
       description: `Add a dated entry to the project\'s where-I-left-off log and pin it as the latest note. THE end-of-session tool: what was done, what is next, any problems. ${DATA_RULE}`,
-      inputSchema: z.object({ project_id: z.string().uuid(), note: z.string().min(1).max(5000), expected_updated_at: z.string().optional(), dry_run: z.boolean().optional() }),
+      inputSchema: z.object({ project_id: z.string().uuid(), note: z.string().min(1).max(5000), pin_as_latest: z.boolean().optional(), expected_updated_at: z.string().optional(), dry_run: z.boolean().optional() }),
       annotations: { readOnlyHint: false, idempotentHint: false },
       area: 'projects',
       kind: 'write',
@@ -485,12 +511,15 @@ function taskWire(): Array<{
   area: 'projects' | 'tasks' | 'todo' | null
   kind: 'write' | 'delete' | 'status' | 'approvals'
 }> {
-  const cols = z.enum(['idea', 'bug', 'planned', 'in_progress', 'done'])
+  // Column names are CASE-INSENSITIVE by contract (§8.2) — the string is
+  // normalized + validated inside the cores (moveTaskCore/createDevTaskCore),
+  // so the wire schema takes any reasonable string.
+  const colName = z.string().trim().min(1).max(30)
   return [
     {
       name: 'create_task',
       description: `Create a Kanban task in a project. Use list_columns for the real column ids; the default column is "idea". ${DATA_RULE}`,
-      inputSchema: z.object({ project_id: z.string().uuid(), title: z.string().min(1).max(100_000), column: cols.optional(), priority: z.enum(['low', 'medium', 'high', 'urgent']).optional(), idempotency_key: z.string().max(200).optional(), dry_run: z.boolean().optional() }),
+      inputSchema: z.object({ project_id: z.string().uuid(), title: z.string().min(1).max(100_000), column: colName.optional(), priority: z.enum(['low', 'medium', 'high', 'urgent']).optional(), idempotency_key: z.string().max(200).optional(), dry_run: z.boolean().optional() }),
       annotations: { readOnlyHint: false },
       area: 'tasks',
       kind: 'write',
@@ -506,7 +535,7 @@ function taskWire(): Array<{
     {
       name: 'move_task',
       description: 'Move a Kanban task to another column (use list_columns for the ids — never guess). This is exactly the same move the board UI makes, so ordering, timestamps and the project\'s activity all update the same way.',
-      inputSchema: z.object({ task_id: z.string().uuid(), to_column: cols, position: z.number().int().min(0).optional(), expected_updated_at: z.string().optional(), dry_run: z.boolean().optional() }),
+      inputSchema: z.object({ task_id: z.string().uuid(), to_column: colName, position: z.number().int().min(0).optional(), expected_updated_at: z.string().optional(), dry_run: z.boolean().optional() }),
       annotations: { readOnlyHint: false },
       area: 'tasks',
       kind: 'write',
@@ -535,7 +564,7 @@ function todoWire(): Array<{
     {
       name: 'list_todos',
       description: `List the to-dos on the global to-do board. ${DATA_RULE}`,
-      inputSchema: z.object({ done: z.boolean().optional(), limit: z.number().int().min(1).max(100).optional() }),
+      inputSchema: z.object({ done: z.boolean().optional(), limit: z.number().int().min(1).max(100).optional(), cursor: z.string().max(200).optional() }),
       annotations: { readOnlyHint: true },
       area: 'todo',
       kind: 'write',
@@ -579,8 +608,8 @@ function guardWire(): Array<{
   return [
     {
       name: 'delete_item',
-      description: 'Delete a project, task or to-do. Follows Hibana\'s safe rules: projects go to trash, tasks go to the archive (restorable), to-dos go to trash. Never a hard delete. Only available when the owner enabled deleting for this token.',
-      inputSchema: z.object({ type: z.enum(['project', 'task', 'todo']), id: z.string().uuid(), dry_run: z.boolean().optional() }),
+      description: 'Delete a project, task, to-do, note or idea. Follows Hibana\'s safe rules: projects/ideas/notes/to-dos go to trash, tasks go to the archive (restorable). Never a hard delete. Only available when the owner enabled deleting for this token.',
+      inputSchema: z.object({ type: z.enum(['project', 'task', 'todo', 'note', 'idea']), id: z.string().uuid(), dry_run: z.boolean().optional() }),
       annotations: { readOnlyHint: false, destructiveHint: true },
       area: null,
       kind: 'delete',
@@ -656,14 +685,14 @@ function noteAreaTools(cfg: Config, auth: McpAuth): ToolDef[] {
     t({
       name: 'list_notes',
       description: `List saved notes (the knowledge base). Filter by text or starred. Returns id, title, a short excerpt, tags. ${DATA_RULE}`,
-      inputSchema: z.object({ text: z.string().max(200).optional(), starred: z.boolean().optional(), limit: z.number().int().min(1).max(100).optional() }),
+      inputSchema: z.object({ text: z.string().max(200).optional(), starred: z.boolean().optional(), limit: z.number().int().min(1).max(100).optional(), cursor: z.string().max(200).optional() }),
       annotations: { readOnlyHint: true },
       area: 'notes',
       kind: 'read',
       body: async (args) => {
-        const a = parseArgs(z.object({ text: z.string().max(200).optional(), starred: z.boolean().optional(), limit: z.number().int().min(1).max(100).optional() }), args)
+        const a = parseArgs(z.object({ text: z.string().max(200).optional(), starred: z.boolean().optional(), limit: z.number().int().min(1).max(100).optional(), cursor: z.string().max(200).optional() }), args)
         const rows = await listNotes(db, u, a)
-        return { result: { count: rows.length, notes: rows }, summary: `${rows.length} note(s).`, audit: { result: 'ok', summary: `listed ${rows.length} notes`, targetType: 'note' } }
+        return { result: { count: rows.length, next_cursor: rows.length === (a.limit ?? 25) ? encodeCursor(rows[rows.length - 1]) : null, notes: rows }, summary: `${rows.length} note(s).`, audit: { result: 'ok', summary: `listed ${rows.length} notes`, targetType: 'note' } }
       },
     }),
     t({
@@ -692,14 +721,14 @@ function ideaAreaTools(cfg: Config, auth: McpAuth): ToolDef[] {
     t({
       name: 'list_ideas',
       description: `List ideas (sparks) — the backlog of not-yet-started projects. Filter by text or folder name; folder: "" means no folder. ${DATA_RULE}`,
-      inputSchema: z.object({ text: z.string().max(200).optional(), folder: z.string().max(100).optional(), limit: z.number().int().min(1).max(100).optional() }),
+      inputSchema: z.object({ text: z.string().max(200).optional(), folder: z.string().max(100).optional(), limit: z.number().int().min(1).max(100).optional(), cursor: z.string().max(200).optional() }),
       annotations: { readOnlyHint: true },
       area: 'ideas',
       kind: 'read',
       body: async (args) => {
-        const a = parseArgs(z.object({ text: z.string().max(200).optional(), folder: z.string().max(100).optional(), limit: z.number().int().min(1).max(100).optional() }), args)
+        const a = parseArgs(z.object({ text: z.string().max(200).optional(), folder: z.string().max(100).optional(), limit: z.number().int().min(1).max(100).optional(), cursor: z.string().max(200).optional() }), args)
         const rows = await listIdeas(db, u, a)
-        return { result: { count: rows.length, ideas: rows }, summary: `${rows.length} idea(s).`, audit: { result: 'ok', summary: `listed ${rows.length} ideas`, targetType: 'idea' } }
+        return { result: { count: rows.length, next_cursor: rows.length === (a.limit ?? 25) ? encodeCursor(rows[rows.length - 1]) : null, ideas: rows }, summary: `${rows.length} idea(s).`, audit: { result: 'ok', summary: `listed ${rows.length} ideas`, targetType: 'idea' } }
       },
     }),
     t({

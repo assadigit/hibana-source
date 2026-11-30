@@ -307,7 +307,7 @@
         <template x-for="inv in invites" :key="inv.id">
           <!-- S267 M1: the copy button rides every list row (a code older than one
                page-load could previously only be re-typed from the screen). -->
-          <li class="row spread"><code x-text="inv.code"></code><span class="muted small" x-text="(inv.used_at ? 'used' : 'available') + ' · ' + inv.created_at"></span><button type="button" class="ghost" @click="copyInvite(inv.code)" data-i18n="settings.copyCode">Copy code</button></li>
+          <li class="row spread wrap invite-row"><code x-text="inv.code"></code><span class="muted small" x-text="(inv.used_at ? 'used' : 'available') + ' · ' + inv.created_at"></span><button type="button" class="ghost" @click="copyInvite(inv.code)" data-i18n="settings.copyCode">Copy code</button></li>
         </template>
       </ul>
       <p class="muted small" x-show="!invites.length && loaded" data-i18n="settings.noInvites">No invites yet — generate one above.</p>

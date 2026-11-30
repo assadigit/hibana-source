@@ -1,0 +1,11 @@
+{
+  "id": "A6",
+  "what": "hibana-mcp doctor passes all checks with a good token; fails plainly with bad/missing config; never prints the token",
+  "expected": "7/7 ✔ with good token; plain failures otherwise; token never in output",
+  "actual": "good=0 (7 checks); badToken exit=1; missingConfig exit=1; tokenLeaked=false",
+  "status": "PASS",
+  "reason": null,
+  "target": "local",
+  "runId": "co91t8532",
+  "captured": []
+}

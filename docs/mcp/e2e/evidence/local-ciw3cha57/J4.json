@@ -1,0 +1,11 @@
+{
+  "id": "J4",
+  "what": "Tool-description quality from a real agent's perspective",
+  "expected": "(see the test spec)",
+  "actual": "NOT RUN",
+  "status": "NOT RUN",
+  "reason": "no agent CLI — noted from the scripted runs instead: descriptions carried the DATA_RULE and column guidance consistently",
+  "target": "local",
+  "runId": "ciw3cha57",
+  "captured": []
+}

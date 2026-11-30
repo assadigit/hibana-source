@@ -16,6 +16,7 @@
 
 import { uuid } from '../../lib/ids'
 import type { Config } from '../../types'
+import { decodeCursor, cursorWhere } from './reads'
 import type { Db } from '../../db/types'
 import type { McpGrant } from '../../services/mcp/types'
 import { normalizeTags, NOTE_BODY_LIMIT, NOTE_TITLE_LIMIT, excerptOf, wordCount } from '../vault/helpers'
@@ -38,7 +39,7 @@ export interface NoteCard {
 export async function listNotes(
   db: Db,
   userId: string,
-  opts: { text?: string; starred?: boolean; limit?: number } = {},
+  opts: { text?: string; starred?: boolean; limit?: number; cursor?: string } = {},
 ): Promise<NoteCard[]> {
   const conds = ['user_id = ?', 'deleted_at IS NULL']
   const params: unknown[] = [userId]
@@ -48,9 +49,12 @@ export async function listNotes(
     params.push(like, like)
   }
   if (opts.starred) conds.push('starred = 1')
+  const cur = decodeCursor(opts.cursor, McpToolError)
+  const curWhere = cursorWhere(cur, 'vault_notes')
+  if (curWhere.sql) { conds.push(curWhere.sql); params.push(...curWhere.params) }
   const limit = Math.min(Math.max(opts.limit ?? 25, 1), 100)
   const rows = await db.query<{ id: string; title: string; content: string; tags: string; starred: number; updated_at: string }>(
-    `SELECT id, title, content, tags, starred, updated_at FROM vault_notes WHERE ${conds.join(' AND ')} ORDER BY updated_at DESC LIMIT ${limit}`,
+    `SELECT id, title, content, tags, starred, updated_at FROM vault_notes WHERE ${conds.join(' AND ')} ORDER BY updated_at DESC, id DESC LIMIT ${limit}`,
     params,
   )
   return rows.map((n) => ({ id: n.id, title: n.title, excerpt: excerptOf(n.content), tags: n.tags ? n.tags.split(' ').filter(Boolean) : [], starred: n.starred === 1, updated_at: n.updated_at }))
@@ -127,7 +131,7 @@ export interface IdeaCard {
   updated_at: string
 }
 
-export async function listIdeas(db: Db, userId: string, opts: { text?: string; folder?: string; limit?: number } = {}): Promise<IdeaCard[]> {
+export async function listIdeas(db: Db, userId: string, opts: { text?: string; folder?: string; limit?: number; cursor?: string } = {}): Promise<IdeaCard[]> {
   const conds = ["p.user_id = ?", "p.status = 'spark'", 'p.deleted_at IS NULL', "(p.archived_state IS NULL OR p.archived_state != 'offline')"]
   const params: unknown[] = [userId]
   if (opts.text) {
@@ -140,11 +144,14 @@ export async function listIdeas(db: Db, userId: string, opts: { text?: string; f
     if (opts.folder === '') conds.push('p.folder_id IS NULL')
     else { conds.push('f.name = ? COLLATE NOCASE'); params.push(opts.folder) }
   }
+  const cur = decodeCursor(opts.cursor, McpToolError)
+  const curWhere = cursorWhere(cur, 'p')
+  if (curWhere.sql) { conds.push(curWhere.sql); params.push(...curWhere.params) }
   const limit = Math.min(Math.max(opts.limit ?? 25, 1), 100)
   const rows = await db.query<{ id: string; title: string; description: string; folder_name: string | null; updated_at: string }>(
     `SELECT p.id, p.title, p.description, f.name AS folder_name, p.updated_at
      FROM projects p ${joinFolder ? 'JOIN' : 'LEFT JOIN'} spark_folders f ON f.id = p.folder_id
-     WHERE ${conds.join(' AND ')} ORDER BY p.updated_at DESC LIMIT ${limit}`,
+     WHERE ${conds.join(' AND ')} ORDER BY p.updated_at DESC, p.id DESC LIMIT ${limit}`,
     params,
   )
   const tagRows = rows.length

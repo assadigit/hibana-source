@@ -17,7 +17,7 @@ import type { Config, DevTaskRow, ProjectRow } from '../../types'
 import type { Db } from '../../db/types'
 import { touchProject } from '../devboard-helpers'
 import { updateDevTaskCore, type UpdateDevTaskBody } from '../devboard/tasks'
-import { kanbanColumns, scopedTask } from './reads'
+import { kanbanColumns, scopedTask, decodeCursor, cursorWhere } from './reads'
 import { KANBAN_COLUMNS } from '../../services/mcp/types'
 import { McpToolError } from './tools'
 import { rememberIdempotent, recallIdempotent } from './idempotency'
@@ -40,14 +40,19 @@ export async function addProgressNoteCore(
   actor?: string,
 ): Promise<{ ok: true }> {
   const now = new Date().toISOString()
-  await cfg.db.execute('UPDATE projects SET latest_note = ?, updated_at = ? WHERE id = ? AND user_id = ?', [note, now, p.id, p.user_id])
-  // Only log a history entry when the note actually changed (the autosave rule).
-  if (note !== p.latest_note) {
+  // §8.2 pin_as_latest (default true): false = a dated log entry WITHOUT moving
+  // the pinned where-left-off note (the E2E round caught the flag being ignored).
+  // The web route keeps its own always-pin semantics — this core serves MCP.
+  if (pinAsLatest) {
+    await cfg.db.execute('UPDATE projects SET latest_note = ?, updated_at = ? WHERE id = ? AND user_id = ?', [note, now, p.id, p.user_id])
+  }
+  // Log a history entry when the note actually changed (the autosave rule) — or
+  // always for a log-only note (a new dated entry is the point of the call).
+  if (note !== p.latest_note || !pinAsLatest) {
     await cfg.db.execute('INSERT INTO project_history_log (id, project_id, note, created_at, actor) VALUES (?, ?, ?, ?, ?)', [
       uuid(), p.id, note, now, actor ?? null,
     ])
   }
-  void pinAsLatest // the pinned note IS latest_note in Hibana's model (RECON §2) — the flag is accepted for spec parity and always on.
   return { ok: true }
 }
 
@@ -115,13 +120,7 @@ export async function updateProjectFieldsCore(
 // --- create_project (the POST /api/projects core for the MCP shape) -------------------------
 
 export async function createProjectCore(cfg: Config, userId: string, title: string, description: string): Promise<string> {
-  const id = uuid()
-  const now = new Date().toISOString()
-  await cfg.db.execute(
-    "INSERT INTO projects (id, user_id, title, description, type, status, sort_order, latest_note, created_at, updated_at) VALUES (?, ?, ?, ?, 'personal', 'spark', 0, '', ?, ?)",
-    [id, userId, title.slice(0, 200), description.slice(0, 2000), now, now],
-  )
-  return id
+  return createProjectAtStage(cfg, userId, title, description, 'spark')
 }
 
 // --- status changes (the PATCH status + revive/archive semantics, S3) ------------------------
@@ -167,11 +166,14 @@ export async function moveTaskCore(cfg: Config, userId: string, grantProjectId: 
   const task = await ownedTaskForMcp(cfg, userId, grantProjectId, input.task_id)
   checkVersion(input.expected_updated_at, task.updated_at ?? task.created_at, 'The task')
   const cols = kanbanColumns().map((c) => c.id)
-  if (!cols.includes(input.to_column as never)) {
+  // Case-insensitive by contract (build spec §8.2: "to_column (id or case-insensitive
+  // name)") — the E2E round caught 'IN_PROGRESS' refused by the exact list check.
+  const normalized = String(input.to_column).trim().toLowerCase()
+  if (!cols.includes(normalized as never)) {
     throw new McpToolError('VALIDATION', `Unknown column "${input.to_column}". Valid columns: ${cols.join(', ')}.`)
   }
   if (input.dry_run) return { moved: false, task }
-  await updateDevTaskCore(cfg, userId, task, { status: input.to_column as UpdateDevTaskBody['status'] }, 'en')
+  await updateDevTaskCore(cfg, userId, task, { status: normalized as UpdateDevTaskBody['status'] }, 'en')
   if (input.position !== undefined) {
     await cfg.db.execute('UPDATE dev_tasks SET sort_order = ?, updated_at = ? WHERE id = ?', [Math.max(0, input.position | 0), new Date().toISOString(), task.id])
   }
@@ -248,17 +250,32 @@ export interface TodoCard {
   updated_at: string
 }
 
-export async function listTodos(db: Db, userId: string, opts: { done?: boolean; limit?: number } = {}): Promise<TodoCard[]> {
+export async function listTodos(db: Db, userId: string, opts: { done?: boolean; limit?: number; cursor?: string } = {}): Promise<TodoCard[]> {
   const conds = ['user_id = ?', 'deleted_at IS NULL']
   const params: unknown[] = [userId]
   if (opts.done === true) conds.push('done = 1')
   if (opts.done === false) conds.push('done = 0')
+  const cur = decodeCursor(opts.cursor, McpToolError)
+  const curWhere = cursorWhere(cur, 'sadhana_tasks')
+  if (curWhere.sql) { conds.push(curWhere.sql); params.push(...curWhere.params) }
   const limit = Math.min(Math.max(opts.limit ?? 25, 1), 100)
   const rows = await db.query<{ id: string; title: string; quadrant: number; done: number; due_date: string | null; updated_at: string }>(
-    `SELECT id, title, quadrant, done, due_date, updated_at FROM sadhana_tasks WHERE ${conds.join(' AND ')} ORDER BY updated_at DESC LIMIT ${limit}`,
+    `SELECT id, title, quadrant, done, due_date, updated_at FROM sadhana_tasks WHERE ${conds.join(' AND ')} ORDER BY updated_at DESC, id DESC LIMIT ${limit}`,
     params,
   )
   return rows.map((r) => ({ id: r.id, title: r.title, quadrant: r.quadrant, done: r.done === 1, due_date: r.due_date, updated_at: r.updated_at }))
+}
+
+/** create_project with an explicit stage (the base core above files sparks for
+ *  the ideas area; a project starts at Planning, the lowest working stage). */
+export async function createProjectAtStage(cfg: Config, userId: string, title: string, description: string, status: 'planning' | 'spark'): Promise<string> {
+  const id = uuid()
+  const now = new Date().toISOString()
+  await cfg.db.execute(
+    "INSERT INTO projects (id, user_id, title, description, type, status, sort_order, latest_note, reminders_enabled, created_at, updated_at) VALUES (?, ?, ?, ?, 'personal', ?, 0, '', 0, ?, ?)",
+    [id, userId, title.slice(0, 200), description.slice(0, 2000), status, now, now],
+  )
+  return id
 }
 
 // --- deletes (D8 + S4: the app's own lifecycle mechanisms, RECON §4.3) -------------------------
@@ -293,6 +310,24 @@ export async function deleteTodoCore(cfg: Config, userId: string, todoId: string
   const res = await cfg.db.execute('UPDATE sadhana_tasks SET deleted_at = ?, updated_at = ? WHERE id = ? AND user_id = ? AND deleted_at IS NULL', [now, now, todoId, userId])
   if (res.changes === 0) throw new McpToolError('NOT_FOUND', 'Not found.')
   return { went_to: 'trash', restore_hint: 'The to-do board’s deleted filter (7-day undo).' }
+}
+
+/** Delete a vault note (E2E round: the test spec's E2 deletes notes through AI
+ *  access too) — the app's OWN trash mechanism (vault soft-delete, restorable
+ *  from the vault Trash view / the notes restore endpoint). */
+export async function deleteNoteCore(cfg: Config, userId: string, noteId: string): Promise<DeleteOutcome> {
+  const now = new Date().toISOString()
+  const res = await cfg.db.execute('UPDATE vault_notes SET deleted_at = ?, updated_at = ? WHERE id = ? AND user_id = ? AND deleted_at IS NULL', [now, now, noteId, userId])
+  if (res.changes === 0) throw new McpToolError('NOT_FOUND', 'Not found.')
+  return { went_to: 'trash', restore_hint: 'Notes → Trash (restore from there).' }
+}
+
+/** Delete an idea (a spark) — the projects soft-delete path, exactly what a
+ *  project delete uses (S4: trash, restorable; never force). */
+export async function deleteIdeaCore(cfg: Config, userId: string, ideaId: string): Promise<DeleteOutcome> {
+  const rows = await cfg.db.query<ProjectRow>("SELECT * FROM projects WHERE id = ? AND user_id = ? AND status = 'spark' AND deleted_at IS NULL", [ideaId, userId])
+  if (!rows.length) throw new McpToolError('NOT_FOUND', 'Not found.')
+  return deleteProjectCore(cfg, rows[0])
 }
 
 // --- the column grammar for validation reuse ---------------------------------------------------

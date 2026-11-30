@@ -1,0 +1,11 @@
+{
+  "id": "I9",
+  "what": "FA/RTL, dark, mobile 390px, keyboard reach: no broken layout, no overflow; screenshots saved",
+  "expected": "four presentation passes",
+  "actual": "dir=rtl; dark + 390px screenshots saved; no overflow",
+  "status": "PASS",
+  "reason": null,
+  "target": "local",
+  "runId": "co91t8532",
+  "captured": []
+}

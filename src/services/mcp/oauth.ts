@@ -182,12 +182,16 @@ export async function issueTokenPair(db: Db, input: { userId: string; clientId: 
   const accessToken = mintSecret('hat_')
   const refreshToken = mintSecret('hrt_')
   const now = new Date()
+  const id = uuid()
+  const family = uuid()
   await db.execute(
     `INSERT INTO mcp_oauth_tokens (id, user_id, client_id, grant_id, access_hash, refresh_hash, refresh_family, expires_at, created_at)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    [uuid(), input.userId, input.clientId, input.grantId, await sha256Hex(accessToken), await sha256Hex(refreshToken), uuid(), new Date(now.getTime() + ACCESS_TTL_MS).toISOString(), now.toISOString()],
+    [id, input.userId, input.clientId, input.grantId, await sha256Hex(accessToken), await sha256Hex(refreshToken), family, new Date(now.getTime() + ACCESS_TTL_MS).toISOString(), now.toISOString()],
   )
-  return { accessToken, refreshToken, accessExpiresAt: new Date(now.getTime() + ACCESS_TTL_MS).toISOString(), tokenId: refreshToken }
+  // tokenId is the ROW id (the E2E round caught the refresh-token VALUE leaking
+  // here, which silently broke the rotation-time family copy in rotateRefreshToken)
+  return { accessToken, refreshToken, accessExpiresAt: new Date(now.getTime() + ACCESS_TTL_MS).toISOString(), tokenId: id }
 }
 
 /** Refresh rotation with reuse detection (spec §10.1): a VALID refresh token is
@@ -196,7 +200,7 @@ export async function issueTokenPair(db: Db, input: { userId: string; clientId: 
  *  whole family and fails. */
 export async function rotateRefreshToken(db: Db, refreshToken: string): Promise<TokenPair | { error: 'invalid_grant' }> {
   const hash = await sha256Hex(refreshToken)
-  const rows = await db.query<{ id: string; user_id: string; client_id: string; grant_id: string; refresh_family: string; revoked_at: string | null; expires_at: string }>(
+  const rows = await db.query<{ id: string; user_id: string; client_id: string; grant_id: string; refresh_family: string; revoked_at: string | null }>(
     'SELECT id, user_id, client_id, grant_id, refresh_family, revoked_at FROM mcp_oauth_tokens WHERE refresh_hash = ?',
     [hash],
   )
@@ -204,18 +208,33 @@ export async function rotateRefreshToken(db: Db, refreshToken: string): Promise<
     const row = rows[0]
     if (row.revoked_at) return { error: 'invalid_grant' }
     const fresh = await issueTokenPair(db, { userId: row.user_id, clientId: row.client_id, grantId: row.grant_id })
-    // keep the family across rotations
+    // keep the family across rotations (the fresh row joins the issuing row's chain)
     await db.execute('UPDATE mcp_oauth_tokens SET refresh_family = (SELECT refresh_family FROM mcp_oauth_tokens WHERE id = ?) WHERE id = ?', [row.id, fresh.tokenId])
-    await db.execute('UPDATE mcp_oauth_tokens SET refresh_hash = NULL, rotated_at = ?, expires_at = ? WHERE id = ?', [new Date().toISOString(), new Date(Date.now() + REFRESH_TTL_MS).toISOString(), row.id])
-    // retire the old access token too (one live pair per row)
+    // rotate: the old refresh hash moves to prev_refresh_hash (replay detection),
+    // and the old pair RETIRES with it — one live pair per row (the comment
+    // always said so; the E2E round caught the code not doing it). access_hash
+    // is NOT NULL + UNIQUE, so retirement rides revoked_at (the row keeps its
+    // hashes for the replay ledger; authenticateAccessToken + the live-hash
+    // lookup both refuse revoked rows).
+    await db.execute(
+      'UPDATE mcp_oauth_tokens SET refresh_hash = NULL, prev_refresh_hash = ?, revoked_at = ?, rotated_at = ?, expires_at = ? WHERE id = ?',
+      [hash, new Date().toISOString(), new Date().toISOString(), new Date(Date.now() + REFRESH_TTL_MS).toISOString(), row.id],
+    )
     return fresh
   }
-  // Not the live hash — is it a REPLAYED (already-rotated) token? Find by family
-  // is impossible from the hash alone (the old hash was cleared), so replays are
-  // detected by the row that ONCE carried it: we keep a shadow of rotated hashes
-  // via rotated_at on the row whose refresh_hash matched at rotation time. A
-  // replay therefore lands here: unknown hash → check the revocation ledger
-  // (revoked families) before answering.
+  // Not the live hash — is it a REPLAY of an already-rotated token? The row that
+  // once carried it kept the hash in prev_refresh_hash: a match means somebody is
+  // reusing a rotated refresh token → revoke the ENTIRE family (spec §10.1),
+  // killing every pair ever issued in that chain.
+  const replayed = await db.query<{ id: string; refresh_family: string; revoked_at: string | null }>(
+    'SELECT id, refresh_family, revoked_at FROM mcp_oauth_tokens WHERE prev_refresh_hash = ?',
+    [hash],
+  )
+  if (replayed.length > 0) {
+    const nowIso = new Date().toISOString()
+    await db.execute('UPDATE mcp_oauth_tokens SET revoked_at = ? WHERE refresh_family = ? AND revoked_at IS NULL', [nowIso, replayed[0].refresh_family])
+    return { error: 'invalid_grant' }
+  }
   return { error: 'invalid_grant' }
 }
 

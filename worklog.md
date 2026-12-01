@@ -406,3 +406,97 @@ permission sentence, presets) + the Activity tab (filter chips, actor badges,
 the undo confirm sheet with the conflict flow, reversibleNow badge) + i18n
 EN/FA + RTL + mobile — public/js/mcp-settings.js + settings.html + mcp.css +
 the ?v= cache-bust ritual.
+
+## Session S276 — MCP v2 Phase 4: the WEB UI — the verb-matrix editor + the Activity timeline (2026-12-01)
+
+**The round:** Phase 4 of HIBANA-MCP-TOKENS-SPEC.md §16 (baseline re-verified first:
+clean tree at f0cabe33, tsc 0, eslint 0, vitest 1197/1197 — the S275 pin). The
+session delivered the whole Phase-4 slate per §13: the token editor becomes the
+per-area verb matrix, and the Activity tab replaces the flat audit list — plus the
+desktop island trio re-pin (the standing rule; the desktop repo's own session).
+
+**The editor matrix (§13):** 8 areas (projects/tasks/todo/ideas/notes/sticky/
+calendar/tags — sticky + tags NEW to the UI, V7/V11) × read/write/soft-delete/
+hard-delete checkboxes with the animated T1 cascade in setVerb (checking write
+auto-checks read; checking a delete auto-checks write→read; unchecking read
+clears the whole row's dependents; the flipped cells pulse — the .is-flash
+keyframe), the V9 Protected-areas card above the grid (the exact spec copy: never
+hard-delete projects + the keep-it-off-everywhere recommendation), the projects
+hard-delete cell DISABLED with its protected title, every ENABLED hard-delete
+checkbox in the amber .is-hard tone + the hover/tap nudge, the two delete
+columns explaining themselves in one line each (hintSoft/hintHard on the column
+headers), the projects row's extra status_change checkbox (S3's separate flag),
+the live plain-language permission sentence under the grid (GitHub-style: "This
+token can: read X, change Y, permanently delete Z. It cannot change project
+status." + the amber warning line whenever any hard-delete box is on), the T9
+presets incl. Nothing (readonly = ALL 8 areas read, kanban = projects+tasks
+read+write, full = everything except hard-delete+status per T9), and any manual
+change flips the preset to custom. The editor rides ONLY the §12 endpoints:
+load = /grants/:id/detail's normalized matrix, save = the sparse verbs map to
+POST/PATCH /grants (the legacy areas/flags columns stay in sync server-side per
+T2; the UI derives allowDelete/allowStatusChange from the matrix), edit
+re-anchors a live grant's remaining expiry (never-expiring stays never).
+
+**The Activity tab (§13, riding the §12 merged timeline):** replaces the old
+50-row audit table (the /audit endpoint stays for compatibility). The filter
+bar = who chips (Everyone/Agents/You) + token/app + area + kind + result
+selects + the dual-calendar date filter (Gregorian/Shamsi select; Shamsi input
+accepts Persian digits, converts via the vendored jalaali; a bare date reads in
+the active calendar's face; the to-side stamps 23:59 for inclusive days) +
+clear-filters. Rows = the per-kind SVG icon (create/update/move/soft_delete/
+hard_delete/status_change/undo + read for audit rows; hard-delete red, soft
+amber, the rest green) · the plain T8 sentence · the actor badge (agent ·
+<grant name> vs you · web/desktop — V10, the stored "You (web)" label
+surface-translated) · the result badge · relative + absolute time in BOTH
+calendars (the row shows the locale's primary, the other calendar rides the
+title) · the undo button on agent rows with undoState open|conflicted inside
+their 7-day window · the undo-state labels on agent rows (undone/expired/not
+undoable — user rows stay quiet: their trash views cover recovery, T7). The
+list rides the house max-height + custom-scrollbar dialect; Load-more walks
+the cursor. The undo confirm sheet = the before→after diff (12 field pairs,
+values truncated at 160 chars) + the per-kind provenance lines (soft deletes
+name the approval they rode on; hard deletes say "this log is the only
+recovery, for 7 days") + the conflict flow: Restore → 409 surfaces the
+conflict block (detail + what changed + the force note) and the primary
+button becomes Force restore (T4's force-journals-current stays honest in
+the note); 410/404 toast + refresh. The reversibleNow badge on the AI
+Access tab (imperative DOM update — the tab bar sits outside the component's
+x-data).
+
+**The honest fixes the manual pass caught:** (a) api() nulled the body on
+non-OK responses so the 409/410 branches crashed — the body now parses on
+every status; (b) the v1 latent bug — the editor's static data-i18n labels
+never localized in FA (Alpine renders template x-if content AFTER i18n's
+static pass; window.__hibanaLang never existed, so v1's fmtDate was always
+Gregorian too) — fixed with localizeDialog() (a guarded re-localize walk on
+every dialog open) + document.documentElement.lang as the language signal;
+(c) the undo sheet's inner bindings crashed on teardown (null reads of
+undoSheet.*) — the sheet now scopes `s = undoSheet` once at creation and
+openUndo nulls-then-assigns through a timeout so the x-if subtree re-creates
+with a fresh alias; (d) the undo-state labels showed on user rows — now
+agent rows only. All four re-proven green in the browser after the fixes.
+
+**The proof:** the local Node-server manual pass with agent-browser (EN+FA,
+desktop 1440px + 390px + dark): the matrix render + T1 cascade + amber line +
+protected card + the live sentence updates; a real grant created with the
+matrix (wire round-trip verified in the DB); the Activity timeline with a real
+agent row (a live MCP create_sticky_note through a minted token) + a real
+"You (web)" row; the undo round-trip (200 → row 'done' → the note in trash →
+the chained kind=undo row); the CONFLICT round-trip (a user edit after the
+agent create → 409 → the conflict block + Force restore → 200); the filters
+(who, area, the Shamsi date range); the FA pass (RTL, translated labels, the
+dual-calendar times "۱۰ آذر ۱۴۰۵، ۱۶:۴۷"); zero console errors/warnings in the
+final flows. The full ladder green: tsc 0 · eslint 0 · vitest 1197/1197 ·
+build · portability · fn-shape · boundaries · node --check · cache-bust ·
+i18n parity 1904/1904. The 9 test re-keys: the SW-version/carrier pins
+(v470→v471, i18n-en v116→v118, i18n.js v169→v171, the injector v110→v112 —
+the round's own post-bump edits re-bumped the carriers; the pins follow the
+final refs). The zip ritual: hibana.0.4.1.63.zip. The desktop island re-pin:
+PIN 5a10b036/0.4.1.57 → 47e70cf2/0.4.1.63, the trio + the carrier tags +
+needles re-recorded, --check green 58 files (its own commit in the desktop
+repo, worklog S276-desktop). E2e group N stays Phase 5's lane.
+
+**Next: Phase 5 — the e2e group N (N1-N7) + the full dev ride + prod smoke
+(after the UTC-midnight D1 reset, the v1 lesson), then Phase 6 (desktop
+X-Hibana-Client header + the hard-delete-never-arrives probe + docs +
+REPORT.md v2).**

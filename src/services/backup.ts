@@ -135,6 +135,14 @@ export const SNAPSHOT_TABLES = [
   // deliberately NOT here — auth credentials are the sessions class (rule 8):
   // a restore re-issues tokens; the audit log is 90-day diagnostics (email_log class).
   'mcp_settings', 'mcp_grants', 'mcp_grant_projects', 'mcp_pending_changes',
+  // MCP v2 (0073, HIBANA-MCP-TOKENS-SPEC §9): the Agent Action Journal — its
+  // before/after snapshots ARE user content (the 7-day undo recovery state:
+  // "agent deleted something by mistake → restore from the log"). User rows
+  // carry attribution + light summaries; agent rows carry the undo payloads.
+  // The 90-day/7-day sweeps prune on their own schedule; a restore keeps
+  // whatever window remains. FK-safe: user_id FKs users (restored above);
+  // grant_id deliberately has NO FK (rows must outlive grants).
+  'mcp_actions',
   // MCP OAuth (0069): the client registry (names + registered redirects) is the
   // config half of the connected-apps list; codes + issued tokens are transient
   // auth state, EXCLUDED (the drift guard's documented classes).

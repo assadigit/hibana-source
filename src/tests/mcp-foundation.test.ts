@@ -7,22 +7,24 @@
 
 import { describe, it, expect } from 'vitest'
 import { makeTestDb, makeUser } from './helpers'
-import { authorize, grantAlive, levelOf, toolVisible } from '../services/mcp/engine'
+import { authorize, grantAlive, levelOf, toolVisible, normalizeVerbs, areasViewOf, verbsOf } from '../services/mcp/engine'
 import { createGrant, updateGrant, revokeGrant, loadGrant, mcpEnabled, setMcpEnabled, auditMcp, mcpSweep, grantSummary } from '../services/mcp/grants'
 import { createToken, rotateToken, revokeToken, authenticate, mintTokenSecret, isPlausibleToken } from '../services/mcp/tokens'
-import { MCP_AREAS, PRESET_AREAS, type McpGrant } from '../services/mcp/types'
+import { MCP_AREAS, PRESET_AREAS, PRESET_VERBS, type McpGrant, type VerbInput } from '../services/mcp/types'
 import type { Db } from '../db/types'
 
 // --- helpers -------------------------------------------------------------------------
 
 const NOW = new Date('2026-11-30T12:00:00.000Z')
 
-function grant(over: Partial<McpGrant> = {}): McpGrant {
+function grant(over: Partial<McpGrant> = {}, verbs: VerbInput = {}): McpGrant {
+  const matrix = over.verbs ?? normalizeVerbs(verbs)
   return {
     id: 'g1',
     userId: 'u1',
     name: 'Test grant',
-    areas: {},
+    verbs: matrix,
+    areas: areasViewOf(matrix),
     scope: 'all',
     projectIds: new Set<string>(),
     allowDelete: false,
@@ -43,63 +45,80 @@ async function makeProject(db: Db, userId: string, title = 'P1'): Promise<string
   return id
 }
 
-// --- 1. the permission matrix (spec §13.1 "Permission matrix") -----------------------
+// --- 1. the permission matrix (v2: the verb matrix, spec §15 "Unit — Engine v2") ------
 
 describe('MCP permission engine matrix', () => {
-  it('every area × level × action resolves exactly as the spec table says', () => {
+  it('every area × verb × action resolves exactly as the §7.3 table says', () => {
     for (const area of MCP_AREAS) {
-      // none → everything denied with FORBIDDEN_AREA (the area does not exist for the token)
-      for (const kind of ['read', 'write', 'delete'] as const) {
-        expect(authorize(grant({ areas: { [area]: 'none' } }), true, true, { kind, area }, { projectId: 'p1' }, NOW))
+      const writable = area !== 'calendar' && area !== 'tags'
+      // all verbs closed → every action denied with FORBIDDEN_AREA
+      for (const kind of ['read', 'write', 'soft_delete', 'hard_delete'] as const) {
+        expect(authorize(grant(), true, true, { kind, area }, { projectId: 'p1' }, NOW))
           .toEqual({ ok: false, code: 'FORBIDDEN_AREA' })
       }
-      // read → reads allowed, writes + deletes denied
-      expect(authorize(grant({ areas: { [area]: 'read' } }), true, true, { kind: 'read', area }, { projectId: 'p1' }, NOW))
+      // read only → reads allowed, every write-family action denied
+      expect(authorize(grant({}, { [area]: { read: true } }), true, true, { kind: 'read', area }, { projectId: 'p1' }, NOW))
         .toEqual({ ok: true, needsApproval: false })
-      expect(authorize(grant({ areas: { [area]: 'read' } }), true, true, { kind: 'write', area }, { projectId: 'p1' }, NOW))
-        .toEqual({ ok: false, code: 'FORBIDDEN_AREA' })
-      expect(authorize(grant({ areas: { [area]: 'read' } }), true, true, { kind: 'delete', area }, { projectId: 'p1' }, NOW))
-        .toEqual({ ok: false, code: 'DELETE_NOT_ALLOWED' })
-      // write → read + write allowed, delete still denied (D8: OFF by default)
-      expect(authorize(grant({ areas: { [area]: 'write' } }), true, true, { kind: 'write', area }, { projectId: 'p1' }, NOW))
-        .toEqual({ ok: true, needsApproval: false })
-      expect(authorize(grant({ areas: { [area]: 'write' } }), true, true, { kind: 'delete', area }, { projectId: 'p1' }, NOW))
-        .toEqual({ ok: false, code: 'DELETE_NOT_ALLOWED' })
-      // write + delete flag → delete allowed
-      expect(authorize(grant({ areas: { [area]: 'write' }, allowDelete: true }), true, true, { kind: 'delete', area }, { projectId: 'p1' }, NOW))
-        .toEqual({ ok: true, needsApproval: false })
+      if (writable) {
+        expect(authorize(grant({}, { [area]: { read: true } }), true, true, { kind: 'write', area }, { projectId: 'p1' }, NOW))
+          .toEqual({ ok: false, code: 'FORBIDDEN_AREA' })
+        // write → read + write allowed, deletes still verb-gated (V8's separate verbs)
+        expect(authorize(grant({}, { [area]: { read: true, write: true } }), true, true, { kind: 'write', area }, { projectId: 'p1' }, NOW))
+          .toEqual({ ok: true, needsApproval: false })
+        expect(authorize(grant({}, { [area]: { read: true, write: true } }), true, true, { kind: 'soft_delete', area }, { projectId: 'p1' }, NOW))
+          .toEqual({ ok: false, code: 'DELETE_NOT_ALLOWED' })
+        expect(authorize(grant({}, { [area]: { read: true, write: true } }), true, true, { kind: 'hard_delete', area }, { projectId: 'p1' }, NOW))
+          .toEqual({ ok: false, code: 'HARD_DELETE_NOT_ALLOWED' })
+        // soft_delete verb → allowed and ALWAYS pends (V8 — even direct mode)
+        expect(authorize(grant({}, { [area]: { read: true, write: true, soft_delete: true } }), true, true, { kind: 'soft_delete', area }, { projectId: 'p1' }, NOW))
+          .toEqual({ ok: true, needsApproval: true })
+        // hard_delete verb → allowed and NEVER pends (V8 — immediate, any mode);
+        // except projects, where the verb cannot exist (V9 — checked in the v2 suite)
+        if (area !== 'projects') {
+          expect(authorize(grant({}, { [area]: { read: true, write: true, hard_delete: true } }), true, true, { kind: 'hard_delete', area }, { projectId: 'p1' }, NOW))
+            .toEqual({ ok: true, needsApproval: false })
+        } else {
+          const v9 = normalizeVerbs({ projects: { read: true, write: true, hard_delete: true } })
+          expect(v9.projects.hard_delete).toBe(false) // the normalizer enforces V9
+        }
+      } else {
+        // read-only views: calendar/tags accept `read` ONLY — write-family verbs
+        // are dropped by the normalizer and every write action is FORBIDDEN_AREA.
+        expect(authorize(grant({}, { [area]: { read: true, write: true } }), true, true, { kind: 'write', area }, { projectId: 'p1' }, NOW))
+          .toEqual({ ok: false, code: 'FORBIDDEN_AREA' })
+      }
     }
   })
 
-  it('delete flag alone does not unlock an ungranted area (flags never widen areas)', () => {
-    expect(authorize(grant({ allowDelete: true }), true, true, { kind: 'delete', area: 'tasks' }, { projectId: 'p1' }, NOW))
+  it('a delete verb never unlocks an ungranted area (verbs never widen areas)', () => {
+    expect(authorize(grant({}, { tasks: { soft_delete: true } }), true, true, { kind: 'soft_delete', area: 'tasks' }, { projectId: 'p1' }, NOW))
       .toEqual({ ok: false, code: 'FORBIDDEN_AREA' })
   })
 
-  it('the status-change flag (S3): OFF by default even with full write', () => {
-    const g = grant({ areas: { projects: 'write' } })
+  it('the status-change verb (S3): OFF by default even with full write', () => {
+    const g = grant({}, { projects: { read: true, write: true } })
     expect(authorize(g, true, true, { kind: 'status_change', area: 'projects' }, { projectId: 'p1' }, NOW))
       .toEqual({ ok: false, code: 'STATUS_CHANGE_NOT_ALLOWED' })
-    const on = grant({ areas: { projects: 'write' }, allowStatusChange: true })
+    const on = grant({}, { projects: { read: true, write: true, status_change: true } })
     expect(authorize(on, true, true, { kind: 'status_change', area: 'projects' }, { projectId: 'p1' }, NOW))
       .toEqual({ ok: true, needsApproval: false })
-    // without the projects area at all → FORBIDDEN_AREA, not the flag error
-    expect(authorize(grant({ allowStatusChange: true }), true, true, { kind: 'status_change', area: 'projects' }, { projectId: 'p1' }, NOW))
+    // without the projects area at all → FORBIDDEN_AREA, not the verb error
+    expect(authorize(grant(), true, true, { kind: 'status_change', area: 'projects' }, { projectId: 'p1' }, NOW))
       .toEqual({ ok: false, code: 'FORBIDDEN_AREA' })
   })
 
   it('the master switch (S1) kills everything, including reads', () => {
-    expect(authorize(grant({ areas: { projects: 'write' } }), false, true, { kind: 'read', area: 'projects' }, { projectId: 'p1' }, NOW))
+    expect(authorize(grant({}, { projects: { read: true, write: true } }), false, true, { kind: 'read', area: 'projects' }, { projectId: 'p1' }, NOW))
       .toEqual({ ok: false, code: 'MCP_DISABLED' })
   })
 
   it('banned / dead users fail closed', () => {
-    expect(authorize(grant({ areas: { projects: 'read' } }), true, false, { kind: 'read', area: 'projects' }, { projectId: 'p1' }, NOW))
+    expect(authorize(grant({}, { projects: { read: true } }), true, false, { kind: 'read', area: 'projects' }, { projectId: 'p1' }, NOW))
       .toEqual({ ok: false, code: 'UNAUTHENTICATED' })
   })
 
   it('expired and revoked grants fail closed; expiry is exclusive at the boundary', () => {
-    const exp = grant({ areas: { projects: 'read' }, expiresAt: '2026-11-30T12:00:00.000Z' })
+    const exp = grant({ expiresAt: '2026-11-30T12:00:00.000Z' }, { projects: { read: true } })
     expect(authorize(exp, true, true, { kind: 'read', area: 'projects' }, { projectId: 'p1' }, NOW))
       .toEqual({ ok: false, code: 'UNAUTHENTICATED' })
     expect(authorize(exp, true, true, { kind: 'read', area: 'projects' }, { projectId: 'p1' }, new Date('2026-11-30T11:59:59.999Z')))
@@ -107,22 +126,28 @@ describe('MCP permission engine matrix', () => {
     expect(grantAlive(grant({ revokedAt: '2026-11-01T00:00:00.000Z' }), NOW)).toBe(false)
   })
 
-  it('approval mode: writes queue (needsApproval), reads never do (§5.4)', () => {
-    const g = grant({ areas: { tasks: 'write', projects: 'read' }, approval: 'approval' })
+  it('approval mode: writes queue (needsApproval), reads never do (§5.4/§7.5)', () => {
+    const g = grant({ approval: 'approval' }, { tasks: { read: true, write: true }, projects: { read: true } })
     expect(authorize(g, true, true, { kind: 'write', area: 'tasks' }, { projectId: 'p1' }, NOW))
       .toEqual({ ok: true, needsApproval: true })
     expect(authorize(g, true, true, { kind: 'read', area: 'projects' }, { projectId: 'p1' }, NOW))
       .toEqual({ ok: true, needsApproval: false })
-    // delete under approval mode also queues
-    expect(authorize({ ...g, allowDelete: true }, true, true, { kind: 'delete', area: 'tasks' }, { projectId: 'p1' }, NOW))
+    // V8 pins: soft delete pends under BOTH modes; hard delete pends under NEITHER.
+    expect(authorize(grant({ approval: 'approval' }, { tasks: { read: true, write: true, soft_delete: true } }), true, true, { kind: 'soft_delete', area: 'tasks' }, { projectId: 'p1' }, NOW))
       .toEqual({ ok: true, needsApproval: true })
-    // status change under approval mode also queues
-    expect(authorize({ ...g, areas: { projects: 'write' }, allowStatusChange: true }, true, true, { kind: 'status_change', area: 'projects' }, { projectId: 'p1' }, NOW))
+    expect(authorize(g, true, true, { kind: 'hard_delete', area: 'tasks' }, { projectId: 'p1' }, NOW))
+      .toEqual({ ok: false, code: 'HARD_DELETE_NOT_ALLOWED' }) // no verb on this grant
+    const hd = grant({ approval: 'approval' }, { tasks: { read: true, write: true, hard_delete: true } })
+    expect(authorize(hd, true, true, { kind: 'hard_delete', area: 'tasks' }, { projectId: 'p1' }, NOW))
+      .toEqual({ ok: true, needsApproval: false }) // V8: NEVER pends — even approval mode
+    // status change under approval mode also queues (§7.5: only the delete
+    // verbs carry fixed semantics)
+    expect(authorize(grant({ approval: 'approval' }, { projects: { read: true, write: true, status_change: true } }), true, true, { kind: 'status_change', area: 'projects' }, { projectId: 'p1' }, NOW))
       .toEqual({ ok: true, needsApproval: true })
   })
 
   it('project scope (D5): a selected-projects grant sees ONLY its projects — out-of-scope reads are NOT_FOUND (existence never leaks)', () => {
-    const g = grant({ areas: { projects: 'read', tasks: 'write' }, scope: 'selected', projectIds: new Set(['A']) })
+    const g = grant({ scope: 'selected', projectIds: new Set(['A']) }, { projects: { read: true }, tasks: { read: true, write: true } })
     expect(authorize(g, true, true, { kind: 'read', area: 'projects' }, { projectId: 'A' }, NOW))
       .toEqual({ ok: true, needsApproval: false })
     expect(authorize(g, true, true, { kind: 'read', area: 'projects' }, { projectId: 'B' }, NOW))
@@ -135,40 +160,59 @@ describe('MCP permission engine matrix', () => {
   })
 
   it('global areas under a selected-projects grant stay OFF until explicitly granted (§5.3)', () => {
-    const g = grant({ areas: {}, scope: 'selected', projectIds: new Set(['A']) })
+    const g = grant({ scope: 'selected', projectIds: new Set(['A']) })
     expect(authorize(g, true, true, { kind: 'read', area: 'todo' }, {}, NOW))
       .toEqual({ ok: false, code: 'FORBIDDEN_AREA' })
-    const opened = grant({ areas: { todo: 'read' }, scope: 'selected', projectIds: new Set(['A']) })
+    const opened = grant({ scope: 'selected', projectIds: new Set(['A']) }, { todo: { read: true } })
     expect(authorize(opened, true, true, { kind: 'read', area: 'todo' }, {}, NOW))
       .toEqual({ ok: true, needsApproval: false })
   })
 
-  it('levelOf fails closed on garbage (unknown areas read as none)', () => {
+  it('levelOf/verbsOf fail closed on garbage (unknown areas read as none)', () => {
     expect(levelOf(grant(), 'notes')).toBe('none')
-    expect(levelOf(grant({ areas: { notes: 'garbage' as never } }), 'notes')).toBe('none')
+    expect(verbsOf(grant(), 'notes').read).toBe(false)
+    expect(levelOf(grant({ verbs: normalizeVerbs({ notes: { read: 'yes' as never } }) }), 'notes')).toBe('none')
   })
 
-  it('tools/list visibility (§6.1): read tools at read+, write tools at write only, delete/status/approval tools behind their flags', () => {
-    const ro = grant({ areas: { projects: 'read', tasks: 'read' } })
+  it('tools/list visibility (§6.1 v2): verb-gated', () => {
+    const ro = grant({}, { projects: { read: true }, tasks: { read: true } })
     expect(toolVisible(ro, { area: 'projects', kind: 'read' })).toBe(true)
     expect(toolVisible(ro, { area: 'tasks', kind: 'write' })).toBe(false)
-    expect(toolVisible(ro, { area: null, kind: 'delete' })).toBe(false)
+    expect(toolVisible(ro, { area: null, kind: 'soft_delete' })).toBe(false)
+    expect(toolVisible(ro, { area: null, kind: 'hard_delete' })).toBe(false)
     expect(toolVisible(ro, { area: null, kind: 'status' })).toBe(false)
     expect(toolVisible(ro, { area: null, kind: 'approvals' })).toBe(false)
     expect(toolVisible(ro, { area: null, kind: 'always' })).toBe(true) // whoami/search
 
-    const rw = grant({ areas: { projects: 'write' }, allowDelete: true, allowStatusChange: true, approval: 'approval' })
+    const rw = grant({ approval: 'approval' }, { projects: { read: true, write: true, status_change: true }, tasks: { read: true, write: true, soft_delete: true } })
     expect(toolVisible(rw, { area: 'projects', kind: 'write' })).toBe(true)
-    expect(toolVisible(rw, { area: 'tasks', kind: 'read' })).toBe(false) // tasks area not granted
-    expect(toolVisible(rw, { area: null, kind: 'delete' })).toBe(true)
+    expect(toolVisible(rw, { area: 'tasks', kind: 'read' })).toBe(true)
+    expect(toolVisible(rw, { area: null, kind: 'soft_delete' })).toBe(true)
+    expect(toolVisible(rw, { area: null, kind: 'hard_delete' })).toBe(false)
     expect(toolVisible(rw, { area: null, kind: 'status' })).toBe(true)
     expect(toolVisible(rw, { area: null, kind: 'approvals' })).toBe(true)
+
+    // V8's widened get_change_status: a DIRECT-mode grant holding a delete verb
+    // sees it too (direct grants now produce pending soft deletes).
+    const directWithDel = grant({}, { tasks: { read: true, write: true, soft_delete: true } })
+    expect(toolVisible(directWithDel, { area: null, kind: 'approvals' })).toBe(true)
   })
 
-  it('the presets grant exactly their documented areas', () => {
+  it('the presets grant exactly their documented shapes', () => {
     expect(PRESET_AREAS.readonly).toEqual({ projects: 'read', tasks: 'read' })
     expect(PRESET_AREAS.kanban).toEqual({ projects: 'write', tasks: 'write' })
     expect(PRESET_AREAS.full).toEqual({ projects: 'write', tasks: 'write', notes: 'write' })
+    // the v2 shapes: readonly opens every area's read; full never includes the
+    // two most dangerous verbs (T9); calendar/tags stay read-only everywhere.
+    const ro = normalizeVerbs(PRESET_VERBS.readonly)
+    for (const a of MCP_AREAS) expect(ro[a].read).toBe(true)
+    expect(ro.tasks.write).toBe(false)
+    const full = normalizeVerbs(PRESET_VERBS.full)
+    for (const a of MCP_AREAS) expect(full[a].hard_delete).toBe(false)
+    expect(full.projects.status_change).toBe(false)
+    expect(full.calendar.write).toBe(false)
+    expect(full.tags.write).toBe(false)
+    expect(full.sticky.soft_delete).toBe(true)
   })
 })
 
@@ -339,9 +383,12 @@ describe('MCP token lifecycle', () => {
   })
 
   it('grantSummary speaks plain language (the Settings list column)', () => {
-    const s = grantSummary(grant({ areas: { projects: 'read', tasks: 'write' }, scope: 'selected', projectIds: new Set(['a', 'b']) }))
+    const s = grantSummary(grant({ scope: 'selected', projectIds: new Set(['a', 'b']) }, { projects: { read: true }, tasks: { read: true, write: true } }))
     expect(s).toBe('read projects, change Kanban · 2 selected projects')
     expect(grantSummary(grant())).toBe('no access · all projects')
+    // v2: hard-delete verbs get their own sentence tail.
+    expect(grantSummary(grant({}, { tasks: { read: true, write: true, hard_delete: true } })))
+      .toBe('change Kanban · all projects · hard delete on Kanban')
   })
 })
 

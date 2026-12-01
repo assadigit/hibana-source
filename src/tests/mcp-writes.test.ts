@@ -472,39 +472,57 @@ describe('MCP approvals (Phase 4, §5.4/§7.5)', () => {
   })
 })
 
-describe('MCP delete (Phase 4, D8 + S4)', () => {
-  it('off by default (DELETE_NOT_ALLOWED); on → project to trash, task to the restorable archive, todo to trash', async () => {
+describe('MCP delete (v2 §11: the SOFT path — V8: it ALWAYS pends for approval, even on direct-mode grants)', () => {
+  it('off by default (DELETE_NOT_ALLOWED); on a DIRECT grant the delete PENDS — approve applies it, reject changes nothing (V8 both directions)', async () => {
     const h = makeHarness()
     try {
       const off = await setupUser(h, { projects: 'write', tasks: 'write' })
       const p0 = await seedProject(h.db, off.userId)
-      // §6.1: the delete flag gates VISIBILITY too
+      // §10: the soft-delete verb gates VISIBILITY too
       const offTools = await toolsOf(h, off.secret)
       expect(offTools).not.toContain('delete_item')
       const denied = await call(h, off.secret, 'delete_item', { type: 'project', id: p0 })
       expect(Boolean(denied.isError) || denied.raw.includes('"error"')).toBeTruthy() // refused either way
 
+      // A DIRECT-mode grant with the delete flag (legacy-derived soft_delete on
+      // the write areas): every delete PENDS now (V8 supersedes v1's instant trash).
       const on = await setupUser(h, { projects: 'write', tasks: 'write', todo: 'write' }, { allowDelete: true })
+      expect((await toolsOf(h, on.secret))).toContain('delete_item')
       const p = await seedProject(h.db, on.userId, 'Trashable')
       const task = await seedTask(h.db, p, 'Archivable', 'done')
       const todo = (await call(h, on.secret, 'create_todo', { title: 'Deletable' })).structured.id as string
 
-      // task + todo first (a trashed project's task would 404 — the scope rule)
+      // task first (a trashed project's task would 404 — the scope rule)
       const delT = await call(h, on.secret, 'delete_item', { type: 'task', id: task })
-      expect(delT.structured.went_to).toBe('archive')
+      expect(delT.isError).toBeFalsy() // pending_approval is a RESULT, not an error
+      expect(delT.structured.status).toBe('pending_approval')
+      expect(typeof delT.structured.change_id).toBe('string')
+      // nothing has been deleted yet — the item waits for the owner
+      expect((await h.db.query<{ n: number }>('SELECT COUNT(*) AS n FROM dev_tasks WHERE id = ?', [task]))[0].n).toBe(1)
+      // the approval inbox lists the proposal
+      const pend = await listPending(h.db, on.userId)
+      expect(pend.some((r) => r.tool === 'delete_item' && r.target_id === task)).toBe(true)
+      // APPROVE → the task moves to the app's restorable archive (v1 core)
+      const applied = await approvePending({ db: h.db } as never, on.userId, String(delT.structured.change_id))
+      expect(applied.state).toBe('applied')
       const arch = (await h.db.query<{ n: number }>('SELECT COUNT(*) AS n FROM project_archives WHERE id = ?', [task]))[0]
       expect(arch.n).toBe(1)
       expect((await h.db.query<{ n: number }>('SELECT COUNT(*) AS n FROM dev_tasks WHERE id = ?', [task]))[0].n).toBe(0)
 
+      // REJECT → nothing happens to the target
       const delD = await call(h, on.secret, 'delete_item', { type: 'todo', id: todo })
-      expect(delD.structured.went_to).toBe('trash')
-      expect((await h.db.query<{ deleted_at: string | null }>('SELECT deleted_at FROM sadhana_tasks WHERE id = ?', [todo]))[0].deleted_at).not.toBeNull()
+      expect(delD.structured.status).toBe('pending_approval')
+      expect((await h.db.query<{ deleted_at: string | null }>('SELECT deleted_at FROM sadhana_tasks WHERE id = ?', [todo]))[0].deleted_at).toBeNull()
+      await rejectPending({ db: h.db } as never, on.userId, String(delD.structured.change_id))
+      expect((await h.db.query<{ deleted_at: string | null }>('SELECT deleted_at FROM sadhana_tasks WHERE id = ?', [todo]))[0].deleted_at).toBeNull()
 
+      // approve the project delete too — trash, exactly v1's module path
       const delP = await call(h, on.secret, 'delete_item', { type: 'project', id: p })
-      expect(delP.structured.went_to).toBe('trash')
+      expect(delP.structured.status).toBe('pending_approval')
+      await approvePending({ db: h.db } as never, on.userId, String(delP.structured.change_id))
       expect((await h.db.query<{ deleted_at: string | null }>('SELECT deleted_at FROM projects WHERE id = ?', [p]))[0].deleted_at).not.toBeNull()
 
-      // hurdles/links/notes are refused explicitly (the SDK's enum gate answers
+      // hurdles/links are refused explicitly (the SDK's enum gate answers
       // with the valid types in the message; our handler's VALIDATION is the fallback)
       const nope = await call(h, on.secret, 'delete_item', { type: 'hurdle', id: crypto.randomUUID() })
       expect(nope.isError).toBe(true)
@@ -514,7 +532,7 @@ describe('MCP delete (Phase 4, D8 + S4)', () => {
     }
   })
 
-  it('scoped deletes: a selected-projects grant deletes only inside its scope; the to-do area gates to-do deletes (the per-type area routing)', async () => {
+  it('scoped deletes: a selected-projects grant deletes only inside its scope; the per-type area routing (a TASK delete checks the tasks area — v2 §7.3)', async () => {
     const h = makeHarness()
     try {
       // selected-projects grant with the delete flag: project A only
@@ -526,18 +544,23 @@ describe('MCP delete (Phase 4, D8 + S4)', () => {
       await h.db.execute('UPDATE mcp_grants SET project_scope = ? WHERE id = ?', ['selected', t.grantId])
       await h.db.execute('INSERT INTO mcp_grant_projects (grant_id, project_id, user_id, created_at) VALUES (?, ?, ?, ?)', [t.grantId, a, t.userId, new Date().toISOString()])
 
-      // the in-scope task archives; the out-of-scope one is NOT_FOUND (no leak)
+      // every delete PENDS (V8) — the in-scope task queues; the out-of-scope
+      // one is NOT_FOUND at proposal time (no leak)
       const delA = await call(h, t.secret, 'delete_item', { type: 'task', id: taskA })
       expect(delA.isError).toBeFalsy()
-      expect(delA.structured.went_to).toBe('archive')
+      expect(delA.structured.status).toBe('pending_approval')
       const delB = await call(h, t.secret, 'delete_item', { type: 'task', id: taskB })
       expect(delB.isError).toBe(true)
       expect(delB.structured.code).toBe('NOT_FOUND')
+      // approve the in-scope one → the archive shelf (v1 core)
+      await approvePending({ db: h.db } as never, t.userId, String(delA.structured.change_id))
+      expect((await h.db.query<{ n: number }>('SELECT COUNT(*) AS n FROM project_archives WHERE id = ?', [taskA]))[0].n).toBe(1)
 
-      // the in-scope project trashes; the out-of-scope one is NOT_FOUND
+      // the in-scope project queues then trashes on approval; the out-of-scope one is NOT_FOUND
       const delP = await call(h, t.secret, 'delete_item', { type: 'project', id: a })
-      expect(delP.isError).toBeFalsy()
-      expect(delP.structured.went_to).toBe('trash')
+      expect(delP.structured.status).toBe('pending_approval')
+      await approvePending({ db: h.db } as never, t.userId, String(delP.structured.change_id))
+      expect((await h.db.query<{ deleted_at: string | null }>('SELECT deleted_at FROM projects WHERE id = ?', [a]))[0].deleted_at).not.toBeNull()
       const delPB = await call(h, t.secret, 'delete_item', { type: 'project', id: b })
       expect(delPB.isError).toBe(true)
       expect(delPB.structured.code).toBe('NOT_FOUND')
@@ -562,7 +585,9 @@ describe('MCP delete (Phase 4, D8 + S4)', () => {
       )
       const delOwn = await call(h, td.secret, 'delete_item', { type: 'todo', id: ownTodoId })
       expect(delOwn.isError).toBeFalsy()
-      expect(delOwn.structured.went_to).toBe('trash')
+      expect(delOwn.structured.status).toBe('pending_approval')
+      await approvePending({ db: h.db } as never, td.userId, String(delOwn.structured.change_id))
+      expect((await h.db.query<{ deleted_at: string | null }>('SELECT deleted_at FROM sadhana_tasks WHERE id = ?', [ownTodoId]))[0].deleted_at).not.toBeNull()
       const delProj = await call(h, td.secret, 'delete_item', { type: 'project', id: b })
       expect(delProj.isError).toBe(true)
       expect(delProj.structured.code).toBe('FORBIDDEN_AREA')

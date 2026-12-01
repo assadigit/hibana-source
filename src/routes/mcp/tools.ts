@@ -19,7 +19,7 @@ import type { McpServer } from '@modelcontextprotocol/server'
 import { z } from 'zod'
 import type { Config } from '../../types'
 import type { McpArea, McpAuth, McpErrorCode, McpGrant } from '../../services/mcp/types'
-import { authorize, authorizeCollection, toolVisible, levelOf } from '../../services/mcp/engine'
+import { authorize, authorizeCollection, toolVisible, verbsOf } from '../../services/mcp/engine'
 import { auditMcp, grantSummary, mcpEnabled } from '../../services/mcp/grants'
 import type { AuthorizeResult } from '../../services/mcp/engine'
 import { loadProjectProgress } from '../projects/helpers'
@@ -40,7 +40,7 @@ import {
 } from './reads'
 import { listEvents, listIdeas, listNotes, readNote, scopedIdea, wordCount } from './areas'
 
-export const MCP_SERVER_VERSION = '0.4.1.57'
+export const MCP_SERVER_VERSION = '0.4.1.60'
 
 /** Durable background write: on Workers a floating `void p` is cancelled once the
  *  response returns (the E2E dev run proved it live — audit rows silently lost);
@@ -80,7 +80,10 @@ interface ToolDef {
   inputSchema: z.ZodType<unknown>
   annotations: { readOnlyHint?: boolean; destructiveHint?: boolean; idempotentHint?: boolean }
   area: McpArea | null
-  kind: 'read' | 'write' | 'delete' | 'status' | 'approvals' | 'always'
+  /** v2 (§10): the visibility/authorization kind. delete_item is 'soft_delete'
+   *  (V8: it ALWAYS pends for approval now); hard_delete_item (Phase 2) rides
+   *  'hard_delete' (V8: immediate on any grant mode). */
+  kind: 'read' | 'write' | 'soft_delete' | 'hard_delete' | 'status' | 'approvals' | 'always'
   fn: ToolFn
 }
 
@@ -100,7 +103,8 @@ export const PLAIN_ERRORS: Record<McpErrorCode, string> = {
   VALIDATION: 'The input was not valid.',
   CONFLICT: 'This changed since you last read it — read it again and retry.',
   RATE_LIMITED: 'Too many requests — slow down and retry shortly.',
-  DELETE_NOT_ALLOWED: 'This token is not allowed to delete. Ask the owner to enable it.',
+  DELETE_NOT_ALLOWED: 'This token is not allowed to delete that. Ask the owner to enable the soft-delete verb.',
+  HARD_DELETE_NOT_ALLOWED: 'This token is not allowed to hard-delete that. Ask the owner to grant the hard-delete verb.',
   STATUS_CHANGE_NOT_ALLOWED: 'This token cannot change a project\'s status. That stays a manual action.',
   MCP_DISABLED: 'AI access is switched off in Hibana Settings.',
   SERVER_ERROR: 'Something went wrong on the server.',
@@ -135,7 +139,7 @@ function registerWriteTools(server: McpServer, cfg: Config, auth: McpAuth): void
     if (!toolVisible(auth.grant, { area: wire.area, kind: visibleKind })) continue
     // §8.2: create_project exists only for ALL-PROJECTS write access — a
     // project-limited token never even sees it.
-    if (wire.name === 'create_project' && (auth.grant.scope !== 'all' || levelOf(auth.grant, 'projects') !== 'write')) continue
+    if (wire.name === 'create_project' && (auth.grant.scope !== 'all' || !verbsOf(auth.grant, 'projects').write)) continue
     server.registerTool(
       wire.name,
       { description: wire.description, inputSchema: wire.inputSchema, annotations: wire.annotations },
@@ -464,7 +468,7 @@ function projectWire(): Array<{
   inputSchema: z.ZodType<unknown>
   annotations: { readOnlyHint?: boolean; destructiveHint?: boolean; idempotentHint?: boolean }
   area: 'projects' | 'tasks' | 'todo' | null
-  kind: 'write' | 'delete' | 'status' | 'approvals'
+  kind: 'write' | 'soft_delete' | 'status' | 'approvals'
 }> {
   return [
     {
@@ -525,7 +529,7 @@ function taskWire(): Array<{
   inputSchema: z.ZodType<unknown>
   annotations: { readOnlyHint?: boolean; destructiveHint?: boolean; idempotentHint?: boolean }
   area: 'projects' | 'tasks' | 'todo' | null
-  kind: 'write' | 'delete' | 'status' | 'approvals'
+  kind: 'write' | 'soft_delete' | 'status' | 'approvals'
 }> {
   // Column names are CASE-INSENSITIVE by contract (§8.2) — the string is
   // normalized + validated inside the cores (moveTaskCore/createDevTaskCore),
@@ -574,7 +578,7 @@ function todoWire(): Array<{
   inputSchema: z.ZodType<unknown>
   annotations: { readOnlyHint?: boolean; destructiveHint?: boolean; idempotentHint?: boolean }
   area: 'projects' | 'tasks' | 'todo' | null
-  kind: 'write' | 'delete' | 'status' | 'approvals'
+  kind: 'write' | 'soft_delete' | 'status' | 'approvals'
 }> {
   return [
     {
@@ -619,16 +623,16 @@ function guardWire(): Array<{
   inputSchema: z.ZodType<unknown>
   annotations: { readOnlyHint?: boolean; destructiveHint?: boolean; idempotentHint?: boolean }
   area: 'projects' | 'tasks' | 'todo' | null
-  kind: 'write' | 'delete' | 'status' | 'approvals'
+  kind: 'write' | 'soft_delete' | 'status' | 'approvals'
 }> {
   return [
     {
       name: 'delete_item',
-      description: 'Delete a project, task, to-do, note or idea. Follows Hibana\'s safe rules: projects/ideas/notes/to-dos go to trash, tasks go to the archive (restorable). Never a hard delete. Only available when the owner enabled deleting for this token.',
+      description: 'Delete a project, task, to-do, note or idea — the SOFT path: the request goes to the owner for approval first; when approved, projects/ideas/notes/to-dos move to trash and tasks to the restorable archive. Never a hard delete. Only listed when this token holds the soft-delete verb on the target area.',
       inputSchema: z.object({ type: z.enum(['project', 'task', 'todo', 'note', 'idea']), id: z.string().uuid(), dry_run: z.boolean().optional() }),
       annotations: { readOnlyHint: false, destructiveHint: true },
       area: null,
-      kind: 'delete',
+      kind: 'soft_delete',
     },
     {
       name: 'get_change_status',
@@ -648,7 +652,7 @@ function areaWire(): Array<{
   inputSchema: z.ZodType<unknown>
   annotations: { readOnlyHint?: boolean; destructiveHint?: boolean; idempotentHint?: boolean }
   area: 'projects' | 'tasks' | 'todo' | 'notes' | 'ideas' | 'calendar' | null
-  kind: 'write' | 'delete' | 'status' | 'approvals'
+  kind: 'write' | 'soft_delete' | 'status' | 'approvals'
 }> {
   return [
     {

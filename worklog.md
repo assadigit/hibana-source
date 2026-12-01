@@ -297,3 +297,76 @@ unit matrix, vitest/tsc/eslint green, commit+push.
 hibana-desktop @ main's client.go + island script (not from booting the
 Windows app — the documented sandbox limit); the D1-write-budget e2e rides
 are Phase 5's lane, scheduled after the UTC-midnight reset per the v1 lesson.
+
+**Phase 1 (same session, the migration + engine round):**
+
+1. **Migration 0073_mcp_verbs_actions.sql** (additive-only, reviewed line by
+   line): `mcp_grants.verbs_json TEXT` (NULL = legacy shape) + the
+   `mcp_actions` journal table per §7.4 (actor_type/actor_label,
+   grant_id NO-FK, kind CHECK with the 7-value journal grammar,
+   before/after/after_version, undo_state CHECK, undone_by_action,
+   created_at/undo_expires_at) + the four §9.2 indexes. Applied to BOTH
+   D1s through the full ritual: pre-migration Time-Travel bookmarks
+   (dev 000016b8-…, prod 00002ce5-… — Changelogs §9 rows) +
+   `d1-migrate.mjs` (registered, both sides now schema 72) + read-only
+   probes (0073 registered, mcp_actions present, verbs_json column
+   answers NULL on the legacy rows). The journal table joins the backup
+   SNAPSHOT set (its snapshots ARE user content — the undo recovery
+   state; the backup-audit drift guard forced the conscious call and
+   the test now passes).
+2. **Engine v2 (src/services/mcp/engine.ts):** `McpActionKind` =
+   read|write|soft_delete|hard_delete|status_change; `normalizeVerbs`
+   (pure: unknowns dropped, T1 dependencies DOWN never up, §7.3
+   availability incl. V9 projects-hard-delete guard, corrupt →
+   all-closed); `deriveVerbsFromLegacy` (T2: read→read, write→read+write,
+   allow_delete→soft_delete on write-areas only — the v1 read-level
+   delete quirk deliberately dropped; calendar write degrades to read);
+   `serializeVerbs` (sparse, only-true shape); `authorize()` with the
+   V8 semantics pinned exactly (soft_delete → needsApproval ALWAYS, any
+   mode; hard_delete → needsApproval NEVER, any mode) and the honest
+   separate error codes (DELETE_NOT_ALLOWED vs HARD_DELETE_NOT_ALLOWED);
+   verb-gated `toolVisible()` (delete_item needs a soft_delete verb
+   anywhere, hard_delete_item needs hard_delete, get_change_status
+   widened to approval-mode OR any delete verb).
+3. **Types + grant service:** MCP_AREAS grows sticky+tags (8 areas);
+   PRESET_VERBS (T9: full access never carries hard delete or
+   project-status); `McpGrant.verbs` is the truth with the v1 `areas`
+   view derived in sync (both-columns contract — every grant WRITE,
+   create included, stores both); GrantInput accepts the verb matrix OR
+   the legacy levels+flags path; grantSummary speaks hard delete.
+4. **Call sites migrated, V8 live on the wire:** delete_item's wire kind
+   → soft_delete with its description updated ("the request goes to the
+   owner for approval FIRST"); dispatchTool routes delete_item's AREA per
+   §7.3 (task→tasks now — v1 checked the projects area; sticky→sticky
+   ready for Phase 2); get_change_status's dispatch refusal widened to
+   match its new visibility; HARD_DELETE_NOT_ALLOWED joined PLAIN_ERRORS;
+   MCP_SERVER_VERSION 0.4.1.57→0.4.1.60 with the package bump.
+5. **The v1 behavior change Ali ordered is now LIVE and pinned by
+   tests:** delete_item on a DIRECT-mode grant answers
+   `{ status: "pending_approval", change_id }` — approve applies the
+   v1 module path (task→archive shelf, project/todo/note/idea→trash),
+   reject leaves everything untouched (mcp-writes' two delete tests +
+   R6 rewritten to pin both directions; the old v1 instant-delete
+   assertions were superseded exactly as the spec demands).
+6. **The full unit matrix (src/tests/mcp-verbs-engine.test.ts, 25
+   tests):** normalizeVerbs' whole table incl. the
+   never-more-permissive property; the legacy derivation table; corrupt
+   verbs_json → legacy fallback; storage round-trips through the real
+   migrations (createGrant writes both columns, updateGrant rewrites
+   both, parseGrant overrides a stale areas view with the stored
+   matrix); authorize's area×kind×verb×scope sweep with the V8 pins;
+   toolVisible's verb gating incl. the widened approvals; the §7.2
+   example matrix round-trips exactly.
+
+**Phase 1 ritual:** node --check sw · tsc 0 · eslint 0 · vitest
+**1149/1149** (1124 + 25 new) · build · portability · fn-shape ·
+boundaries · escape-lint · i18n parity · cache-bust (no public/ change)
+· css-bundles — all green; secrets scan clean over the staged diff;
+Changelogs row 273 + §1 updated to the session's full scope; commit +
+push (CD deploys both workers onto schema 72 — the D1s were migrated
+BEFORE the push, so there is no window).
+
+**Next (session 2):** Phase 2 — the journal service + undo cores +
+agent instrumentation of every mutating tool + sticky tools + folder
+tools + hard_delete_item (immediate + full-row snapshot) + the
+inbox/get_change_status V8 inbox markings, local e2e smoke.

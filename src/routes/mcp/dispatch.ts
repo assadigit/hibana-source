@@ -14,7 +14,7 @@
 
 import type { Config } from '../../types'
 import type { McpAuth } from '../../services/mcp/types'
-import { authorize } from '../../services/mcp/engine'
+import { authorize, anyHardDelete, anySoftDelete } from '../../services/mcp/engine'
 import { mcpEnabled } from '../../services/mcp/grants'
 import { uuid } from '../../lib/ids'
 import { McpToolError, PLAIN_ERRORS } from './tools'
@@ -67,7 +67,10 @@ const PENDING_TTL_MS = 7 * 24 * 60 * 60 * 1000
 export interface WriteTool {
   name: string
   area: 'projects' | 'tasks' | 'todo' | 'notes' | 'ideas'
-  kind: 'write' | 'delete' | 'status_change'
+  /** v2 (§10): soft_delete = delete_item (V8: ALWAYS pends for approval, even
+   *  on direct-mode grants); hard_delete = hard_delete_item (V8: immediate on
+   *  any grant mode — arrives Phase 2 with the tool). */
+  kind: 'write' | 'soft_delete' | 'hard_delete' | 'status_change'
   /** The target's project id when the tool names one (scope check). */
   projectOf: (a: Record<string, unknown>) => string | null | undefined
   /** For task-addressed tools: resolve the target's project scope-safely BEFORE
@@ -483,12 +486,15 @@ function todoModifyTools(): WriteTool[] {
 }
 
 
-/** The delete tool (D8 + S4, RECON §4.3: the app's own lifecycle mechanisms). */
+/** The delete tool (D8 + S4, RECON §4.3: the app's own lifecycle mechanisms;
+ *  v2 §11: the SOFT path — per V8 it ALWAYS pends for the owner's approval,
+ *  even on direct-mode grants; approve routes to the module trash exactly as
+ *  v1 did, reject changes nothing). */
 function deleteWriteTool(): WriteTool {
   return {
     name: 'delete_item',
-    area: 'projects', // the per-type override lives in dispatchTool (todo → 'todo')
-    kind: 'delete',
+    area: 'projects', // the per-type override lives in dispatchTool (task → 'tasks', todo → 'todo', …)
+    kind: 'soft_delete',
     projectOf: () => null,
     // The scope target resolves per type BEFORE the gate: a project delete's
     // target IS the project; a task delete's is the task's project (resolved
@@ -698,22 +704,27 @@ export async function dispatchTool(cfg: Config, auth: McpAuth, name: string, arg
   // list_todos is a read wearing the todo family's clothes — gate it as a read.
   const actionKind = tool.name === 'list_todos' ? 'read' : tool.name === 'get_change_status' ? 'read' : tool.kind
   const targetProject = tool.resolveProject ? await tool.resolveProject(cfg, auth, args) : (tool.projectOf(args) ?? null)
-  // get_change_status rides NO area (§8.2: it exists for approval-mode tokens
-  // regardless of which areas they hold) — liveness + switch only.
-  // delete_item routes its AREA per target type (§5.2): a to-do delete checks
-  // the todo area, project/task deletes check the projects area — so a
-  // todo-only grant can trash its to-dos and never touch a project.
+  // get_change_status rides NO area (§8.2/§12: it exists for approval-mode tokens
+  // AND for any grant holding a delete verb — direct grants now produce pending
+  // soft deletes under V8, so their agents need the queue too) — liveness +
+  // switch only.
+  // delete_item routes its AREA per target type (§7.3: the verb matrix is
+  // per-area — a TASK delete checks the tasks area's soft_delete verb, a
+  // todo delete the todo area, …) so a todo-only grant can trash its to-dos
+  // and never touch a project, and a tasks-only grant archives its tasks
+  // without any projects grant.
   const area = tool.name === 'get_change_status'
     ? null
     : tool.name === 'delete_item'
-      ? (str(args.type) === 'todo' ? 'todo' : str(args.type) === 'note' ? 'notes' : str(args.type) === 'idea' ? 'ideas' : tool.area)
+      ? (str(args.type) === 'todo' ? 'todo' : str(args.type) === 'note' ? 'notes' : str(args.type) === 'idea' ? 'ideas' : str(args.type) === 'task' ? 'tasks' : str(args.type) === 'sticky' ? 'sticky' : tool.area)
       : tool.area
   const verdict = area === null
     ? (enabled && auth.userActive
-        ? (tool.name === 'get_change_status' && auth.grant.approval !== 'approval'
-            // §8.2: get_change_status exists ONLY for "Needs approval" tokens —
-            // a direct-mode grant has no queue to ask about, so it is refused
-            // even if it names the tool by hand (tools/list never shows it).
+        ? (tool.name === 'get_change_status' && auth.grant.approval !== 'approval' && !anySoftDelete(auth.grant) && !anyHardDelete(auth.grant)
+            // §12: get_change_status exists for "Needs approval" tokens AND any
+            // grant holding a delete verb — a grant with neither has no queue to
+            // ask about, so it is refused even if it names the tool by hand
+            // (tools/list never shows it).
             ? { ok: false as const, code: 'FORBIDDEN_AREA' as never }
             : { ok: true as const, needsApproval: false })
         : { ok: false as const, code: (enabled ? 'UNAUTHENTICATED' : 'MCP_DISABLED') as never })

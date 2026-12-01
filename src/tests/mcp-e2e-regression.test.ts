@@ -213,7 +213,7 @@ describe('MCP E2E regressions (the fixes the E2E round forced)', () => {
     }
   })
 
-  it('R6: delete_item supports notes and ideas (trash, restorable, area-routed)', async () => {
+  it('R6: delete_item supports notes and ideas (v2: the soft path ALWAYS pends, approve applies the trash; area-routed)', async () => {
     const h = makeHarness()
     try {
       const u = await setupUser(h, { notes: 'write', ideas: 'write' }, { allowDelete: true })
@@ -222,14 +222,17 @@ describe('MCP E2E regressions (the fixes the E2E round forced)', () => {
       const noteId = (await h.db.query<{ id: string }>('SELECT id FROM vault_notes WHERE user_id = ?', [u.userId]))[0].id
       void note
       const delNote = await call(h, u.secret, 'delete_item', { type: 'note', id: noteId })
-      expect(delNote.isError).toBeFalsy()
-      expect(delNote.structured.went_to).toBe('trash')
+      expect(delNote.isError).toBeFalsy() // V8: pending_approval is a RESULT, not an error
+      expect(delNote.structured.status).toBe('pending_approval')
+      expect((await h.db.query<{ d: number }>('SELECT deleted_at IS NOT NULL AS d FROM vault_notes WHERE id = ?', [noteId]))[0].d).toBe(0) // untouched while pending
+      await approvePending({ db: h.db } as never, u.userId, String(delNote.structured.change_id))
       const nRow = (await h.db.query<{ d: number }>('SELECT deleted_at IS NOT NULL AS d FROM vault_notes WHERE id = ?', [noteId]))[0]
-      expect(nRow.d).toBe(1)
+      expect(nRow.d).toBe(1) // approved → the module trash
       // idea
       const ideaId = await seedProject(h.db, u.userId, 'An idea', { status: 'spark' })
       const delIdea = await call(h, u.secret, 'delete_item', { type: 'idea', id: ideaId })
       expect(delIdea.isError).toBeFalsy()
+      await approvePending({ db: h.db } as never, u.userId, String(delIdea.structured.change_id))
       const iRow = (await h.db.query<{ d: number }>('SELECT deleted_at IS NOT NULL AS d FROM projects WHERE id = ?', [ideaId]))[0]
       expect(iRow.d).toBe(1)
       // area routing: a NOTES-only grant cannot delete an idea (needs the ideas area)

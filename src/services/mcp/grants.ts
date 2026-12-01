@@ -1,19 +1,30 @@
-// src/services/mcp/grants.ts — the grant registry (spec §5.5/§7.2/§7.4).
+// src/services/mcp/grants.ts — the grant registry (spec §5.5/§7.2/§7.4; v2 per
+// HIBANA-MCP-TOKENS-SPEC.md §9/T2).
 //
 // CRUD over mcp_grants + mcp_grant_projects behind the Db interface (portable:
-// D1 and node:sqlite). Grants are the ONE permission record for PATs and (Phase 3)
-// connected apps; every edit is live on the next request because the MCP auth path
-// re-loads the grant per request (tokens.ts).
+// D1 and node:sqlite). Grants are the ONE permission record for PATs and
+// connected apps; every edit is live on the next request because the MCP auth
+// path re-loads the grant per request (tokens.ts).
+//
+// v2 (T2): the verb matrix is the truth; `verbs_json` is written on every EDIT
+// while `areas_json` (the v1 level view) is kept in sync for old readers.
+// Legacy rows (verbs_json NULL) derive their matrix at read time — zero data
+// rewrites, fail closed.
 
 import { sha256Hex } from '../../lib/crypto'
 import { uuid } from '../../lib/ids'
 import type { Db } from '../../db/types'
-import type { McpArea, McpAreaLevel, McpGrant, McpGrantRow, ProjectScope, ApprovalMode } from './types'
+import type { McpArea, McpAreaLevel, McpGrant, McpGrantRow, McpVerbs, ProjectScope, ApprovalMode, VerbInput } from './types'
 import { MCP_AREAS } from './types'
+import { areasViewOf, matrixOf, normalizeVerbs, serializeVerbs } from './engine'
 
 export interface GrantInput {
   name: string
-  areas: Partial<Record<McpArea, McpAreaLevel>>
+  /** The v2 truth (preferred): the sparse verb matrix. */
+  verbs?: VerbInput
+  /** The v1 legacy path (admin API until Phase 3): levels + the global flags —
+   *  the matrix is derived exactly as T2 specifies. */
+  areas?: Partial<Record<McpArea, McpAreaLevel>>
   scope: ProjectScope
   projectIds?: string[]
   allowDelete?: boolean
@@ -23,23 +34,18 @@ export interface GrantInput {
   expiryDays?: number | null
 }
 
-/** Parse a stored row into the engine-ready grant (scope rows loaded separately). */
+/** Parse a stored row into the engine-ready grant (scope rows loaded separately).
+ *  verbs_json present → normalized matrix; NULL → the legacy derivation (T2).
+ *  The v1 `areas` view always derives FROM the matrix so both columns read
+ *  consistently whatever their source. */
 export function parseGrant(row: McpGrantRow, projectIds: string[] = []): McpGrant {
-  let areas: Partial<Record<McpArea, McpAreaLevel>> = {}
-  try {
-    const raw = JSON.parse(row.areas_json) as Record<string, unknown>
-    for (const k of MCP_AREAS) {
-      const v = raw[k]
-      if (v === 'read' || v === 'write') areas[k] = v
-    }
-  } catch {
-    areas = {} // fail closed: an unreadable grant allows nothing
-  }
+  const verbs: McpVerbs = matrixOf(row)
   return {
     id: row.id,
     userId: row.user_id,
     name: row.name,
-    areas,
+    verbs,
+    areas: areasViewOf(verbs),
     scope: row.project_scope === 'selected' ? 'selected' : 'all',
     projectIds: new Set(projectIds),
     allowDelete: row.allow_delete === 1,
@@ -55,18 +61,38 @@ function expiryIso(days: number | null | undefined): string | null {
   return new Date(Date.now() + days * 24 * 60 * 60 * 1000).toISOString()
 }
 
+/** The stored shape of a grant input: the normalized verb matrix + the v1
+ *  level view kept in sync (T2's both-columns contract — every EDIT writes
+ *  both, whichever input path it came from). */
+function storedShapes(input: GrantInput): { verbsJson: string; areasJson: string } {
+  const verbs = input.verbs != null
+    ? normalizeVerbs(input.verbs)
+    : legacyShapes(input)
+  return { verbsJson: serializeVerbs(verbs), areasJson: JSON.stringify(areasViewOf(verbs)) }
+}
+
+/** The v1 input path (levels + flags) → the derived matrix (T2 derivation). */
+function legacyShapes(input: GrantInput): McpVerbs {
+  const raw: { verbs_json: null; areas_json: string; allow_delete: 0 | 1; allow_status_change: 0 | 1 } = {
+    verbs_json: null,
+    areas_json: JSON.stringify(input.areas ?? {}),
+    allow_delete: input.allowDelete ? 1 : 0,
+    allow_status_change: input.allowStatusChange ? 1 : 0,
+  }
+  return matrixOf(raw)
+}
+
 /** Create a grant + its selected-projects rows in one write batch. */
 export async function createGrant(db: Db, userId: string, input: GrantInput): Promise<string> {
   const id = uuid()
   const now = new Date().toISOString()
-  const areas = { ...input.areas }
-  for (const k of MCP_AREAS) if (areas[k] === 'none') delete areas[k]
+  const { verbsJson, areasJson } = storedShapes(input)
   await db.transaction(async (tx) => {
     tx.sql(
-      `INSERT INTO mcp_grants (id, user_id, name, areas_json, project_scope, allow_delete, allow_status_change, approval_mode, expires_at, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO mcp_grants (id, user_id, name, areas_json, verbs_json, project_scope, allow_delete, allow_status_change, approval_mode, expires_at, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
-        id, userId, input.name, JSON.stringify(areas), input.scope,
+        id, userId, input.name, areasJson, verbsJson, input.scope,
         input.allowDelete ? 1 : 0, input.allowStatusChange ? 1 : 0,
         input.approval === 'approval' ? 'approval' : 'direct',
         expiryIso(input.expiryDays), now, now,
@@ -86,13 +112,12 @@ export async function updateGrant(db: Db, userId: string, grantId: string, input
   const owned = await db.query<{ n: number }>('SELECT COUNT(*) AS n FROM mcp_grants WHERE id = ? AND user_id = ? AND revoked_at IS NULL', [grantId, userId])
   if (!owned[0]?.n) return false
   const now = new Date().toISOString()
-  const areas = { ...input.areas }
-  for (const k of MCP_AREAS) if (areas[k] === 'none') delete areas[k]
+  const { verbsJson, areasJson } = storedShapes(input)
   await db.transaction(async (tx) => {
     tx.sql(
-      `UPDATE mcp_grants SET name = ?, areas_json = ?, project_scope = ?, allow_delete = ?, allow_status_change = ?, approval_mode = ?, expires_at = ?, updated_at = ? WHERE id = ? AND user_id = ?`,
+      `UPDATE mcp_grants SET name = ?, areas_json = ?, verbs_json = ?, project_scope = ?, allow_delete = ?, allow_status_change = ?, approval_mode = ?, expires_at = ?, updated_at = ? WHERE id = ? AND user_id = ?`,
       [
-        input.name, JSON.stringify(areas), input.scope,
+        input.name, areasJson, verbsJson, input.scope,
         input.allowDelete ? 1 : 0, input.allowStatusChange ? 1 : 0,
         input.approval === 'approval' ? 'approval' : 'direct',
         expiryIso(input.expiryDays), now, grantId, userId,
@@ -132,17 +157,22 @@ export async function listGrants(db: Db, userId: string): Promise<Array<McpGrant
   )
 }
 
-/** A stable, plain-language access summary for lists/whoami (spec §7.2). */
+/** A stable, plain-language access summary for lists/whoami (spec §7.2; v2:
+ *  the verb-aware sentence — delete verbs get their own words). */
 export function grantSummary(grant: McpGrant): string {
   const parts: string[] = []
-  const label: Record<McpArea, string> = { projects: 'projects', tasks: 'Kanban', todo: 'to-do list', ideas: 'ideas', notes: 'notes', calendar: 'calendar' }
+  const label: Record<McpArea, string> = { projects: 'projects', tasks: 'Kanban', todo: 'to-do list', ideas: 'ideas', notes: 'notes', sticky: 'sticky notes', calendar: 'calendar', tags: 'tags' }
+  const verbsOf = (a: McpArea) => grant.verbs?.[a]
   for (const area of MCP_AREAS) {
-    const lvl = grant.areas[area]
-    if (lvl === 'read') parts.push(`read ${label[area]}`)
-    else if (lvl === 'write') parts.push(`change ${label[area]}`)
+    const v = verbsOf(area)
+    if (!v) continue
+    if (v.write) parts.push(`change ${label[area]}`)
+    else if (v.read) parts.push(`read ${label[area]}`)
   }
+  const hard = MCP_AREAS.filter((a) => verbsOf(a)?.hard_delete)
   const scope = grant.scope === 'all' ? 'all projects' : `${grant.projectIds.size} selected project${grant.projectIds.size === 1 ? '' : 's'}`
-  return `${parts.length ? parts.join(', ') : 'no access'} · ${scope}`
+  const tail = hard.length ? ` · hard delete on ${hard.map((a) => label[a]).join(', ')}` : ''
+  return `${parts.length ? parts.join(', ') : 'no access'} · ${scope}${tail}`
 }
 
 // --- the master switch (S1) ---------------------------------------------------------

@@ -1,0 +1,81 @@
+{
+  "id": "PS-A3",
+  "what": "Settings \"Test connectivity\" all green in production",
+  "expected": "all pass",
+  "actual": "8 checks; failures: none",
+  "status": "PASS",
+  "reason": null,
+  "target": "prod-smoke",
+  "runId": "z70su8guq",
+  "captured": [
+    {
+      "at": "2026-12-01T00:47:14.113Z",
+      "direction": "http",
+      "detail": {
+        "method": "POST",
+        "path": "/api/mcp-settings/test/7f3b02cf-e097-4c33-912c-04adb11684d1",
+        "status": 200,
+        "location": null,
+        "requestBody": {},
+        "response": {
+          "checks": [
+            {
+              "id": 1,
+              "name": "AI access is switched on",
+              "state": "pass",
+              "detail": "The master switch is on."
+            },
+            {
+              "id": 2,
+              "name": "The token is valid",
+              "state": "pass",
+              "detail": "“E2E T1 full direct” — not expired, not revoked, account active."
+            },
+            {
+              "id": 3,
+              "name": "The server answers from the outside",
+              "state": "pass",
+              "detail": "https://hibana.ir/mcp answered (HTTP 401, 200 ms).",
+              "ms": 200
+            },
+            {
+              "id": 4,
+              "name": "MCP handshake works",
+              "state": "pass",
+              "detail": "The token sees 30 tool(s): create_project, add_progress_note, add_hurdle, resolve_hurdle, update_project, create_task, update_task, move_task, complete_task, list_todos, create_todo, update_todo, complete_todo, create_note, update_note, create_idea, update_idea, whoami, search, list_projects, get_project, list_tasks, get_task, get_next_tasks, list_columns, list_notes, read_note, list_ideas, get_idea, list_events.",
+              "ms": 1210
+            },
+            {
+              "id": 5,
+              "name": "Read check",
+              "state": "pass",
+              "detail": "A small list call succeeded.",
+              "ms": 1219
+            },
+            {
+              "id": 6,
+              "name": "Write check (dry-run)",
+              "state": "pass",
+              "detail": "A create_todo dry-run succeeded — nothing was written.",
+              "ms": 1225
+            },
+            {
+              "id": 7,
+              "name": "Isolation check",
+              "state": "pass",
+              "detail": "Only your own vault is reachable — foreign ids answer “not found”."
+            },
+            {
+              "id": 8,
+              "name": "Response time",
+              "state": "pass",
+              "detail": "1210 ms for the handshake round-trip.",
+              "ms": 1210
+            }
+          ],
+          "allOk": true
+        }
+      }
+    }
+  ]
+}

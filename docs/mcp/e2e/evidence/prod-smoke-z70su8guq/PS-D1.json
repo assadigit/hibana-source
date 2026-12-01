@@ -1,0 +1,83 @@
+{
+  "id": "PS-D1",
+  "what": "An approval-mode write queues (nothing applied) in production",
+  "expected": "pending_approval; data unchanged",
+  "actual": "queued=pending_approval; project note untouched",
+  "status": "PASS",
+  "reason": null,
+  "target": "prod-smoke",
+  "runId": "z70su8guq",
+  "captured": [
+    {
+      "at": "2026-12-01T00:47:26.869Z",
+      "direction": "http",
+      "detail": {
+        "method": "POST",
+        "path": "/api/mcp-settings/grants",
+        "status": 201,
+        "location": null,
+        "requestBody": {
+          "name": "E2E PS approval",
+          "areas": {
+            "projects": "write",
+            "tasks": "write"
+          },
+          "scope": "selected",
+          "projectIds": [
+            "80e883b0-2706-4db5-8736-da074648e638"
+          ],
+          "approval": "approval",
+          "expiryDays": 7
+        },
+        "response": {
+          "ok": true,
+          "id": "3ef36704-8263-4ffd-8642-fa45138331de"
+        }
+      }
+    },
+    {
+      "at": "2026-12-01T00:47:28.303Z",
+      "direction": "http",
+      "detail": {
+        "method": "POST",
+        "path": "/api/mcp-settings/grants/3ef36704-8263-4ffd-8642-fa45138331de/tokens",
+        "status": 201,
+        "location": null,
+        "requestBody": {},
+        "response": {
+          "ok": true,
+          "secret": "hib****UlaU",
+          "prefix": "hib_5SzL",
+          "last4": "UlaU"
+        }
+      }
+    },
+    {
+      "at": "2026-12-01T00:47:30.933Z",
+      "direction": "mcp-connect",
+      "detail": {
+        "label": "PS-T4",
+        "url": "https://hibana.ir/mcp"
+      }
+    },
+    {
+      "at": "2026-12-01T00:47:33.170Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "PS-T4",
+        "name": "add_progress_note",
+        "args": {
+          "project_id": "80e883b0-2706-4db5-8736-da074648e638",
+          "note": "prod-smoke queued note"
+        },
+        "isError": false,
+        "structured": {
+          "status": "pending_approval",
+          "change_id": "1d0abfb6-37cb-4e0e-bdfe-208104fda5c3",
+          "message": "This change waits for the owner's approval."
+        },
+        "text": "Queued for approval."
+      }
+    }
+  ]
+}

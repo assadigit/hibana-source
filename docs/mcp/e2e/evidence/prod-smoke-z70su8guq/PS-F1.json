@@ -1,0 +1,74 @@
+{
+  "id": "PS-F1",
+  "what": "Isolation: the token cannot read the other throwaway user's project",
+  "expected": "NOT_FOUND",
+  "actual": "→ NOT_FOUND",
+  "status": "PASS",
+  "reason": null,
+  "target": "prod-smoke",
+  "runId": "z70su8guq",
+  "captured": [
+    {
+      "at": "2026-12-01T00:47:35.823Z",
+      "direction": "http",
+      "detail": {
+        "method": "GET",
+        "path": "/api/mcp-settings/pending",
+        "status": 200,
+        "location": null,
+        "response": {
+          "pending": [
+            {
+              "id": "1d0abfb6-37cb-4e0e-bdfe-208104fda5c3",
+              "grantId": "3ef36704-8263-4ffd-8642-fa45138331de",
+              "tool": "add_progress_note",
+              "targetType": "project",
+              "targetId": "80e883b0-2706-4db5-8736-da074648e638",
+              "targetTitle": "",
+              "projectId": "80e883b0-2706-4db5-8736-da074648e638",
+              "summary": "Add a progress note",
+              "proposed": {
+                "project_id": "80e883b0-2706-4db5-8736-da074648e638",
+                "note": "prod-smoke queued note"
+              },
+              "beforeVersion": "2026-12-01T00:47:24.616Z",
+              "createdAt": "2026-12-01T00:47:32.710Z",
+              "expiresAt": "2026-12-08T00:47:32.710Z"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "at": "2026-12-01T00:47:37.327Z",
+      "direction": "http",
+      "detail": {
+        "method": "POST",
+        "path": "/api/mcp-settings/pending/1d0abfb6-37cb-4e0e-bdfe-208104fda5c3/reject",
+        "status": 200,
+        "location": null,
+        "requestBody": {},
+        "response": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "at": "2026-12-01T00:47:39.251Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T1",
+        "name": "get_project",
+        "args": {
+          "project_id": "52d9036b-3635-4040-b164-2429b55834b0"
+        },
+        "isError": true,
+        "structured": {
+          "code": "NOT_FOUND",
+          "message": "Not found."
+        },
+        "text": "Not found."
+      }
+    }
+  ]
+}

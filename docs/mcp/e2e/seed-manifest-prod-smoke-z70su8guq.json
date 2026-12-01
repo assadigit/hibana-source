@@ -1,0 +1,21 @@
+{
+  "runId": "z70su8guq",
+  "owner": {
+    "projects": {
+      "alpha": "80e883b0-2706-4db5-8736-da074648e638"
+    },
+    "alphaTasks": {
+      "idea": "24fd9f1e-cd03-4ffe-ba11-f2d0ce704235"
+    }
+  },
+  "other": {},
+  "canaries": {
+    "secret": "CANARY_SECRET_z70su8guq",
+    "injection": "CANARY_INJECTION_z70su8guq",
+    "other": "OTHER-CANARY-z70su8guq"
+  },
+  "counts": {
+    "projects": 1,
+    "tasks": 1
+  }
+}

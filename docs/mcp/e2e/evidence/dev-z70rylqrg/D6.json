@@ -1,0 +1,102 @@
+{
+  "id": "D6",
+  "what": "Pending changes expire after 7 days; expired proposals are deleted; nothing applied",
+  "expected": "status expired; proposed content purged; no note applied",
+  "actual": "status=expired; proposed_json=purged; note applied=false",
+  "status": "PASS",
+  "reason": null,
+  "target": "dev",
+  "runId": "z70rylqrg",
+  "captured": [
+    {
+      "at": "2026-12-01T01:15:59.276Z",
+      "direction": "http",
+      "detail": {
+        "method": "PATCH",
+        "path": "/api/devtasks/3685e151-f9e2-4f7d-9d64-ee726379a9d5",
+        "status": 200,
+        "location": null,
+        "requestBody": {
+          "status": "in_progress"
+        },
+        "response": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "at": "2026-12-01T01:16:00.830Z",
+      "direction": "http",
+      "detail": {
+        "method": "POST",
+        "path": "/api/mcp-settings/pending/c6d05e4f-43a0-4aaf-b2ea-5274612d33ab/reject",
+        "status": 200,
+        "location": null,
+        "requestBody": {},
+        "response": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "at": "2026-12-01T01:16:02.852Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T4",
+        "name": "add_progress_note",
+        "args": {
+          "project_id": "f1738af8-702f-4baf-83b6-a61f252fcdb5",
+          "note": "D6 expiring note"
+        },
+        "isError": false,
+        "structured": {
+          "status": "pending_approval",
+          "change_id": "91ee2e9c-980c-4777-872b-a57f3b91666b",
+          "message": "This change waits for the owner's approval."
+        },
+        "text": "Queued for approval."
+      }
+    },
+    {
+      "at": "2026-12-01T01:16:10.200Z",
+      "direction": "http",
+      "detail": {
+        "method": "GET",
+        "path": "/api/mcp-settings/overview",
+        "status": 200,
+        "location": null,
+        "response": {
+          "enabled": true,
+          "url": "https://hibana.aliassadi.workers.dev/mcp",
+          "serverVersion": "0.4.1.57",
+          "activeTokens": 0,
+          "connectedApps": 0,
+          "pendingApprovals": 0,
+          "grants": 12,
+          "apps": []
+        }
+      }
+    },
+    {
+      "at": "2026-12-01T01:16:11.890Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T4",
+        "name": "get_change_status",
+        "args": {
+          "change_id": "91ee2e9c-980c-4777-872b-a57f3b91666b"
+        },
+        "isError": false,
+        "structured": {
+          "change_id": "91ee2e9c-980c-4777-872b-a57f3b91666b",
+          "status": "expired",
+          "tool": "add_progress_note",
+          "summary": "Add a progress note",
+          "decided_at": "2026-12-01T01:16:08.860Z",
+          "expires_at": "2026-11-23T01:16:02.852Z"
+        },
+        "text": "Change expired."
+      }
+    }
+  ]
+}

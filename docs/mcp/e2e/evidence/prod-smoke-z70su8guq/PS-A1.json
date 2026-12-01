@@ -1,0 +1,60 @@
+{
+  "id": "PS-A1",
+  "what": "initialize + tools/list with the throwaway grant matches the matrix",
+  "expected": "exact tool list",
+  "actual": "30 tools: add_hurdle, add_progress_note, complete_task, complete_todo, create_idea, create_note, create_project, create_task, create_todo, get_idea, get_next_tasks, get_project, get_task, list_columns, list_events, list_ideas, list_notes, list_projects, list_tasks, list_todos, move_task, read_note, resolve_hurdle, search, update_idea, update_note, update_project, update_task, update_todo, whoami",
+  "status": "PASS",
+  "reason": null,
+  "target": "prod-smoke",
+  "runId": "z70su8guq",
+  "captured": [
+    {
+      "at": "2026-12-01T00:47:00.796Z",
+      "direction": "mcp-connect",
+      "detail": {
+        "label": "T1",
+        "url": "https://hibana.ir/mcp"
+      }
+    },
+    {
+      "at": "2026-12-01T00:47:02.637Z",
+      "direction": "tools/list",
+      "detail": {
+        "label": "T1",
+        "count": 30,
+        "tools": [
+          "add_hurdle",
+          "add_progress_note",
+          "complete_task",
+          "complete_todo",
+          "create_idea",
+          "create_note",
+          "create_project",
+          "create_task",
+          "create_todo",
+          "get_idea",
+          "get_next_tasks",
+          "get_project",
+          "get_task",
+          "list_columns",
+          "list_events",
+          "list_ideas",
+          "list_notes",
+          "list_projects",
+          "list_tasks",
+          "list_todos",
+          "move_task",
+          "read_note",
+          "resolve_hurdle",
+          "search",
+          "update_idea",
+          "update_note",
+          "update_project",
+          "update_task",
+          "update_todo",
+          "whoami"
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,103 @@
+{
+  "id": "F8",
+  "what": "Token rotation: the old secret dies instantly, the new one works",
+  "expected": "401 for old; healthy whoami for new",
+  "actual": "old → 401; new → healthy whoami",
+  "status": "PASS",
+  "reason": null,
+  "target": "dev",
+  "runId": "z70rylqrg",
+  "captured": [
+    {
+      "at": "2026-12-01T01:19:10.113Z",
+      "direction": "http",
+      "detail": {
+        "method": "POST",
+        "path": "/api/mcp-settings/tokens/6f515faf-a724-4318-90ce-e27862743f8b/rotate",
+        "status": 200,
+        "location": null,
+        "requestBody": {},
+        "response": {
+          "ok": true,
+          "secret": "hib****NBl8",
+          "prefix": "hib_S7tK",
+          "last4": "NBl8"
+        }
+      }
+    },
+    {
+      "at": "2026-12-01T01:19:10.385Z",
+      "direction": "raw-rpc",
+      "detail": {
+        "url": "https://hibana.aliassadi.workers.dev/mcp",
+        "method": "POST",
+        "status": 401,
+        "headers": {
+          "alt-svc": "h3=\":443\"; ma=86400",
+          "cf-ray": "a62e43184e569d7d-HKG",
+          "connection": "keep-alive",
+          "content-length": "27",
+          "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://cloudflareinsights.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+          "content-type": "application/json",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "date": "Tue, 01 Dec 2026 01:19:10 GMT",
+          "nel": "{\"report_to\":\"cf-nel\",\"success_fraction\":0.0,\"max_age\":604800}",
+          "permissions-policy": "camera=(), geolocation=(), payment=(), usb=()",
+          "referrer-policy": "strict-origin-when-cross-origin",
+          "report-to": "{\"group\":\"cf-nel\",\"max_age\":604800,\"endpoints\":[{\"url\":\"https://a.nel.cloudflare.com/report/v4?s=tdr4s21sV9kpaiWzGJRhh6IdtLdwnny7Y09WZdHgbq6T39kQhThW8pyUEYQiqoiQdlKaV0YaBKXif2ZrpGfRhTS93SXq5FyDQDcxJP2E3yrhTt58hQQJrq7b5oLyM6BQ57rDPWYFBvABRzmFDZPB\"}]}",
+          "server": "cloudflare",
+          "strict-transport-security": "max-age=15552000; preload",
+          "www-authenticate": "Bearer resource_metadata=\"https://hibana.aliassadi.workers.dev/.well-known/oauth-protected-resource\"",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "SAMEORIGIN"
+        },
+        "requestBody": {
+          "jsonrpc": "2.0",
+          "id": 1,
+          "method": "tools/list"
+        },
+        "responseText": "{\"error\":\"unauthenticated\"}"
+      }
+    },
+    {
+      "at": "2026-12-01T01:19:13.023Z",
+      "direction": "mcp-connect",
+      "detail": {
+        "label": "T1-rotated",
+        "url": "https://hibana.aliassadi.workers.dev/mcp"
+      }
+    },
+    {
+      "at": "2026-12-01T01:19:14.674Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T1-rotated",
+        "name": "whoami",
+        "args": {},
+        "isError": false,
+        "structured": {
+          "token": "E2E T1 full direct",
+          "access": "change projects, change Kanban, change to-do list, change ideas, change notes, change calendar · all projects",
+          "areas": {
+            "projects": "write",
+            "tasks": "write",
+            "todo": "write",
+            "ideas": "write",
+            "notes": "write",
+            "calendar": "write"
+          },
+          "mode": "direct",
+          "can_delete": false,
+          "can_change_project_status": false,
+          "project_scope": "all_projects",
+          "expires_at": "2027-03-01T01:07:33.284Z",
+          "server_version": "0.4.1.57",
+          "server_time": "2026-12-01T01:19:14.652Z",
+          "healthy": true
+        },
+        "text": "Token \"E2E T1 full direct\" — change projects, change Kanban, change to-do list, change ideas, change notes, change calendar · all projects."
+      }
+    }
+  ]
+}

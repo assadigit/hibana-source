@@ -1,0 +1,82 @@
+{
+  "id": "PS-B1",
+  "what": "list_projects returns the seeded project",
+  "expected": "the tiny seeded project",
+  "actual": "sees: E2E Alpha",
+  "status": "PASS",
+  "reason": null,
+  "target": "prod-smoke",
+  "runId": "z70su8guq",
+  "captured": [
+    {
+      "at": "2026-12-01T00:47:16.573Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T1",
+        "name": "list_projects",
+        "args": {},
+        "isError": false,
+        "structured": {
+          "count": 1,
+          "next_cursor": null,
+          "projects": [
+            {
+              "id": "80e883b0-2706-4db5-8736-da074648e638",
+              "title": "E2E Alpha",
+              "status": "developing",
+              "type": "personal",
+              "progress": 0,
+              "due_date": null,
+              "updated_at": "2026-12-01T00:46:47.090Z"
+            }
+          ]
+        },
+        "text": "1 project(s)."
+      }
+    },
+    {
+      "at": "2026-12-01T00:47:18.695Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T1",
+        "name": "get_project",
+        "args": {
+          "project_id": "80e883b0-2706-4db5-8736-da074648e638"
+        },
+        "isError": false,
+        "structured": {
+          "id": "80e883b0-2706-4db5-8736-da074648e638",
+          "title": "E2E Alpha",
+          "status": "developing",
+          "type": "personal",
+          "description": "Minimal smoke seed for z70su8guq",
+          "progress": 0,
+          "due_date": null,
+          "where_left_off": "",
+          "where_left_off_log": [
+            {
+              "note": "Task added: E2E smoke task",
+              "at": "2026-12-01T00:46:47.521Z",
+              "actor": null
+            }
+          ],
+          "truncated": false,
+          "hurdles": {
+            "open": [],
+            "solved": []
+          },
+          "links": [],
+          "task_counts_per_column": {
+            "idea": 1,
+            "bug": 0,
+            "planned": 0,
+            "in_progress": 0,
+            "done": 0
+          },
+          "updated_at": "2026-12-01T00:46:47.090Z"
+        },
+        "text": "Project \"E2E Alpha\" — status developing, progress 0%."
+      }
+    }
+  ]
+}

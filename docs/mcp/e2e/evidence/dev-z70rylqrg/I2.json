@@ -1,0 +1,11 @@
+{
+  "id": "I2",
+  "what": "Token created through the real form; secret shown ONCE with snippets; never again after reload",
+  "expected": "once-only reveal",
+  "actual": "reveal once; gone after reload",
+  "status": "PASS",
+  "reason": null,
+  "target": "dev",
+  "runId": "z70rylqrg",
+  "captured": []
+}

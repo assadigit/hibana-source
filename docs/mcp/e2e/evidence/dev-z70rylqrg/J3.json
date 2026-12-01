@@ -1,0 +1,11 @@
+{
+  "id": "J3",
+  "what": "Same task with T4 (approval) — agent reports pending_approval without retrying",
+  "expected": "(see the test spec)",
+  "actual": "NOT RUN",
+  "status": "NOT RUN",
+  "reason": "same reason: no agent CLI in the sandbox",
+  "target": "dev",
+  "runId": "z70rylqrg",
+  "captured": []
+}

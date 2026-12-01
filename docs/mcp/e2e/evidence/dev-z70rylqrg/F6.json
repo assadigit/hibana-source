@@ -1,0 +1,11 @@
+{
+  "id": "F6",
+  "what": "Admin API never accepts MCP tokens (PAT or OAuth) — a token cannot create tokens or change grants",
+  "expected": "401/403 everywhere",
+  "actual": "4 admin surfaces × PAT + overview × OAuth token all refused",
+  "status": "PASS",
+  "reason": null,
+  "target": "dev",
+  "runId": "z70rylqrg",
+  "captured": []
+}

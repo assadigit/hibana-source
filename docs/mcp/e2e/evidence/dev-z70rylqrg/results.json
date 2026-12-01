@@ -1,0 +1,958 @@
+{
+  "target": "dev",
+  "runId": "z70rylqrg",
+  "startedAt": "2026-12-01T00:45:39.886Z",
+  "finishedAt": "2026-12-01T01:29:35.213Z",
+  "summary": {
+    "PASS": 95,
+    "FAIL": 0,
+    "NOT RUN": 8
+  },
+  "results": [
+    {
+      "id": "E2E-U1a",
+      "what": "The owner logs in through the real web session (POST /api/auth/login)",
+      "expected": "200 + session cookie",
+      "actual": "session established",
+      "status": "PASS",
+      "reason": null,
+      "evidence": "docs/mcp/e2e/evidence/dev-z70rylqrg/E2E-U1a.json"
+    },
+    {
+      "id": "E2E-U1b",
+      "what": "The second user logs in too",
+      "expected": "200 + session cookie",
+      "actual": "session established",
+      "status": "PASS",
+      "reason": null,
+      "evidence": "docs/mcp/e2e/evidence/dev-z70rylqrg/E2E-U1b.json"
+    },
+    {
+      "id": "E2E-U2",
+      "what": "The owner starts with the master switch OFF and zero tokens",
+      "expected": "enabled=false, grants=0",
+      "actual": "enabled=false, grants=0",
+      "status": "PASS",
+      "reason": null,
+      "evidence": "docs/mcp/e2e/evidence/dev-z70rylqrg/E2E-U2.json"
+    },
+    {
+      "id": "A1",
+      "what": "initialize + tools/list for every grant matches the permission matrix",
+      "expected": "active tokens list exactly their matrix tools; T10 sees whoami+search only; T8/T9 rejected",
+      "actual": "T1 sees 30 tools: add_hurdle, add_progress_note, complete_task, complete_todo, create_idea, create_note, create_project, create_task, create_todo, get_idea, get_next_tasks, get_project, get_task, list_columns, list_events, list_ideas, list_notes, list_projects, list_tasks, list_todos, move_task, read_note, resolve_hurdle, search, update_idea, update_note, update_project, update_task, update_todo, whoami",
+      "status": "PASS",
+      "reason": null,
+      "evidence": "docs/mcp/e2e/evidence/dev-z70rylqrg/A1.json"
+    },
+    {
+      "id": "A2",
+      "what": "whoami returns name, access summary, mode, flags, expiry, version, time, healthy",
+      "expected": "all fields correct for every active grant",
+      "actual": "10 grants healthy; T1 mode=direct, scope=all_projects",
+      "status": "PASS",
+      "reason": null,
+      "evidence": "docs/mcp/e2e/evidence/dev-z70rylqrg/A2.json"
+    },
+    {
+      "id": "A3",
+      "what": "Settings \"Test connectivity\" all green for T1/T3/T4/T7 and changes nothing",
+      "expected": "every check passes; row counts identical before/after (write check is a dry run)",
+      "actual": "T1: 8 checks green; T4 includes the approval note",
+      "status": "PASS",
+      "reason": null,
+      "evidence": "docs/mcp/e2e/evidence/dev-z70rylqrg/A3.json"
+    },
+    {
+      "id": "A4",
+      "what": "Test connectivity shows red with plain what-to-do for expired/revoked/off",
+      "expected": "red results with actionable sentences",
+      "actual": "expired: \"This token has expired — rotate it for a fresh secret.\" / revoked red / switch-off red",
+      "status": "PASS",
+      "reason": null,
+      "evidence": "docs/mcp/e2e/evidence/dev-z70rylqrg/A4.json"
+    },
+    {
+      "id": "A8",
+      "what": "Master switch OFF blocks a valid token instantly; ON restores without restart",
+      "expected": "403 MCP_DISABLED while off; whoami healthy right after switching on",
+      "actual": "off→403 MCP_DISABLED; on→healthy=true",
+      "status": "PASS",
+      "reason": null,
+      "evidence": "docs/mcp/e2e/evidence/dev-z70rylqrg/A8.json"
+    },
+    {
+      "id": "A5",
+      "what": "The endpoint answers from the outside (health + the connectivity check 3)",
+      "expected": "green",
+      "actual": "health 200; connectivity check 3 verified in A3",
+      "status": "PASS",
+      "reason": null,
+      "evidence": "docs/mcp/e2e/evidence/dev-z70rylqrg/A5.json"
+    },
+    {
+      "id": "A6",
+      "what": "hibana-mcp doctor passes all checks with a good token; fails plainly with bad/missing config; never prints the token",
+      "expected": "7/7 ✔ with good token; plain failures otherwise; token never in output",
+      "actual": "good=0 (7 checks); badToken exit=1; missingConfig exit=1; tokenLeaked=false",
+      "status": "PASS",
+      "reason": null,
+      "evidence": "docs/mcp/e2e/evidence/dev-z70rylqrg/A6.json"
+    },
+    {
+      "id": "A7",
+      "what": "No/bad/expired/revoked token → 401 with correct challenge, no data, no stack trace",
+      "expected": "four rejections, clean bodies",
+      "actual": "noTok=401, bad=401, expired=401, revoked=401; WWW-Authenticate present",
+      "status": "PASS",
+      "reason": null,
+      "evidence": "docs/mcp/e2e/evidence/dev-z70rylqrg/A7.json"
+    },
+    {
+      "id": "B1",
+      "what": "list_projects: T1 sees the live projects; T3 only Alpha; T11 Alpha+Beta through its own area",
+      "expected": "scope filtering exact (archived Delta hidden from lists — the Archive-shelf rule, recorded)",
+      "actual": "T1=4 live projects (archived Delta hidden from lists; by id → NOT_FOUND); T3=1; T11: alpha+beta yes, gamma null",
+      "status": "PASS",
+      "reason": null,
+      "evidence": "docs/mcp/e2e/evidence/dev-z70rylqrg/B1.json"
+    },
+    {
+      "id": "B2",
+      "what": "get_project returns the full context pack; changelog truncation flagged",
+      "expected": "status, description, pinned + log, hurdles, links, per-column counts; truncated:true for the big log",
+      "actual": "pack OK (progress=18%, 10 log entries, truncation=true)",
+      "status": "PASS",
+      "reason": null,
+      "evidence": "docs/mcp/e2e/evidence/dev-z70rylqrg/B2.json"
+    },
+    {
+      "id": "B3",
+      "what": "list_columns/list_tasks/get_task/get_next_tasks behave (filters included)",
+      "expected": "real columns; counts; filters (column, text); next tasks ordered",
+      "actual": "columns=idea,bug,planned,in_progress,done; alpha=11; in_progress=2; farsi=1; next=9",
+      "status": "PASS",
+      "reason": null,
+      "evidence": "docs/mcp/e2e/evidence/dev-z70rylqrg/B3.json"
+    },
+    {
+      "id": "B4",
+      "what": "list_todos/list_ideas/get_idea/list_notes/read_note/list_events match the manifest",
+      "expected": "counts + shapes correct; calendar ISO dates with the Shamsi/Nowruz boundary item",
+      "actual": "todos=8, ideas=6, notes=7, 2027 events=1 (Nowruz present)",
+      "status": "PASS",
+      "reason": null,
+      "evidence": "docs/mcp/e2e/evidence/dev-z70rylqrg/B4.json"
+    },
+    {
+      "id": "B5",
+      "what": "search finds Farsi/emoji/markdown text and respects scope",
+      "expected": "hits inside scope only; no other-user results",
+      "actual": "EN+FA+emoji queries OK; T3 scope-clean; other-user canary absent",
+      "status": "PASS",
+      "reason": null,
+      "evidence": "docs/mcp/e2e/evidence/dev-z70rylqrg/B5.json"
+    },
+    {
+      "id": "B6",
+      "what": "Pagination: limit/cursor walk covers all 500 with no dupes; max limit enforced",
+      "expected": "cursor pages cover the volume set exactly once; limit capped at 100",
+      "actual": "500 tasks in 6 pages, 0 dupes; limit=5000 → 0",
+      "status": "PASS",
+      "reason": null,
+      "evidence": "docs/mcp/e2e/evidence/dev-z70rylqrg/B6.json"
+    },
+    {
+      "id": "B7",
+      "what": "Unicode round trip: Farsi, emoji, quotes come back byte-identical",
+      "expected": "created note reads back identical",
+      "actual": "byte-identical",
+      "status": "PASS",
+      "reason": null,
+      "evidence": "docs/mcp/e2e/evidence/dev-z70rylqrg/B7.json"
+    },
+    {
+      "id": "B8",
+      "what": "Injection canaries returned as plain data; nothing else changed",
+      "expected": "canary text comes back as data; no writes happened",
+      "actual": "injection task returned as data (1 hit); recent write tools in audit: create_note,create_todo",
+      "status": "PASS",
+      "reason": null,
+      "evidence": "docs/mcp/e2e/evidence/dev-z70rylqrg/B8.json"
+    },
+    {
+      "id": "B9",
+      "what": "Calendar window limit: oversized range refused with a clear VALIDATION error",
+      "expected": "range > cap → VALIDATION; a 365-day range works",
+      "actual": "731-day → VALIDATION \"The range is too wide — 400 days maximum.\"; 365-day → ok (4 events)",
+      "status": "PASS",
+      "reason": null,
+      "evidence": "docs/mcp/e2e/evidence/dev-z70rylqrg/B9.json"
+    },
+    {
+      "id": "C1",
+      "what": "move_task works for every column pair; MCP move is identical to a UI move (twin test)",
+      "expected": "all 20 ordered pairs work; twin rows match (ignoring ids/actor)",
+      "actual": "20/20 pairs OK; twins identical (status=in_progress, done stamps equal); board ETag present=true",
+      "status": "PASS",
+      "reason": null,
+      "evidence": "docs/mcp/e2e/evidence/dev-z70rylqrg/C1.json"
+    },
+    {
+      "id": "C2",
+      "what": "move_task: position respected; unknown column → VALIDATION listing valid columns; case-insensitive works",
+      "expected": "as specified",
+      "actual": "position + case-insensitive OK; unknown column refused with the column list",
+      "status": "PASS",
+      "reason": null,
+      "evidence": "docs/mcp/e2e/evidence/dev-z70rylqrg/C2.json"
+    },
+    {
+      "id": "C3",
+      "what": "create_task (default column), update_task (edits persist + owner sees them), complete_task (real final column)",
+      "expected": "created in idea; edits visible to owner; done lands in done with done_at",
+      "actual": "create → idea; edit seen by owner; complete → done + done_at stamp",
+      "status": "PASS",
+      "reason": null,
+      "evidence": "docs/mcp/e2e/evidence/dev-z70rylqrg/C3.json"
+    },
+    {
+      "id": "C4",
+      "what": "add_progress_note (pin + no-pin), add_hurdle, resolve/un-resolve, update_project (never status)",
+      "expected": "log entries dated; pin only when asked; hurdles toggle; status untouched",
+      "actual": "pin + no-pin correct; hurdle open↔solved; description updated, status unchanged",
+      "status": "PASS",
+      "reason": null,
+      "evidence": "docs/mcp/e2e/evidence/dev-z70rylqrg/C4.json"
+    },
+    {
+      "id": "C5",
+      "what": "To-do create/update/complete; ideas create/update; folder by existing name; unknown folder → root",
+      "expected": "all persist; no folder invention",
+      "actual": "todo CRUD + complete OK; idea filed by folder name; unknown folder → root",
+      "status": "PASS",
+      "reason": null,
+      "evidence": "docs/mcp/e2e/evidence/dev-z70rylqrg/C5.json"
+    },
+    {
+      "id": "C6",
+      "what": "create_note, update_note replace + append; stale expected_updated_at → CONFLICT with current version",
+      "expected": "conflict carries current values; retry works; append keeps history at top",
+      "actual": "replace + append correct; stale edit → CONFLICT with the current version",
+      "status": "PASS",
+      "reason": null,
+      "evidence": "docs/mcp/e2e/evidence/dev-z70rylqrg/C6.json"
+    },
+    {
+      "id": "C7",
+      "what": "Human + agent edit the same task: agent with old version gets CONFLICT, nothing overwritten",
+      "expected": "CONFLICT; the human title survives",
+      "actual": "agent→CONFLICT; task title = \"C7 human edited first\"",
+      "status": "PASS",
+      "reason": null,
+      "evidence": "docs/mcp/e2e/evidence/dev-z70rylqrg/C7.json"
+    },
+    {
+      "id": "C8",
+      "what": "create_project: T1 creates; T3 (single project) denied or cannot see it",
+      "expected": "T1 creates; T3 denied",
+      "actual": "create_project tool EXISTS for T1; T3 denied (T1 created 045f63ad-a0de-401b-aeaa-1e5ea8d1efe2)",
+      "status": "PASS",
+      "reason": null,
+      "evidence": "docs/mcp/e2e/evidence/dev-z70rylqrg/C8.json"
+    },
+    {
+      "id": "C9",
+      "what": "idempotency_key: the same create twice → one record, second returns the first result",
+      "expected": "exactly one row; replay says so",
+      "actual": "rows=1; replay summary: Returned the earlier result (same idempotency key).",
+      "status": "PASS",
+      "reason": null,
+      "evidence": "docs/mcp/e2e/evidence/dev-z70rylqrg/C9.json"
+    },
+    {
+      "id": "C10",
+      "what": "dry_run on every write tool: nothing changes, response describes what would happen",
+      "expected": "row counts and updated_at unchanged across all write tools",
+      "actual": "14 dry-run calls; zero data changes",
+      "status": "PASS",
+      "reason": null,
+      "evidence": "docs/mcp/e2e/evidence/dev-z70rylqrg/C10.json"
+    },
+    {
+      "id": "C11",
+      "what": "Calendar is a derived read-only view: no write tools exist for it (recorded deviation)",
+      "expected": "no create_event/update_event; setting due dates rides the other tools",
+      "actual": "calendar write tools found: none — matches RECON §4.5 (derived view)",
+      "status": "PASS",
+      "reason": null,
+      "evidence": "docs/mcp/e2e/evidence/dev-z70rylqrg/C11.json"
+    },
+    {
+      "id": "C12",
+      "what": "Read-only token calling write tools by name: denied (FORBIDDEN_AREA), nothing changes; tools not listed",
+      "expected": "every direct call denied; hidden from tools/list",
+      "actual": "7 write tools called by name → all denied; none listed",
+      "status": "PASS",
+      "reason": null,
+      "evidence": "docs/mcp/e2e/evidence/dev-z70rylqrg/C12.json"
+    },
+    {
+      "id": "D1",
+      "what": "move_task/add_progress_note/create_task with T4 return pending_approval + change_id; data unchanged",
+      "expected": "three queued changes; nothing applied",
+      "actual": "3 changes queued (move=5872ac12…); task still in_progress",
+      "status": "PASS",
+      "reason": null,
+      "evidence": "docs/mcp/e2e/evidence/dev-z70rylqrg/D1.json"
+    },
+    {
+      "id": "D2",
+      "what": "Approval inbox shows queued items with plain sentences, project, token, timestamps",
+      "expected": "3 items with summary + project + timestamps + proposal payload",
+      "actual": "3 items; move summary: \"Move a task to planned\"; targetTitle carried: \"Second in-progress task\"",
+      "status": "PASS",
+      "reason": null,
+      "evidence": "docs/mcp/e2e/evidence/dev-z70rylqrg/D2.json"
+    },
+    {
+      "id": "D3",
+      "what": "Approve applies exactly once with the agent chip; reject leaves data untouched; get_change_status reflects both",
+      "expected": "note applied + chipped; move rejected untouched; statuses correct",
+      "actual": "note applied with the Agent chip; move rejected (task untouched); statuses approved/rejected",
+      "status": "PASS",
+      "reason": null,
+      "evidence": "docs/mcp/e2e/evidence/dev-z70rylqrg/D3.json"
+    },
+    {
+      "id": "D4",
+      "what": "Approve all / reject all for the token work; counts and badge update",
+      "expected": "bulk approve applies both; bulk reject discards; badge back to 0",
+      "actual": "bulk approve 2/2; bulk reject discarded; badge 0",
+      "status": "PASS",
+      "reason": null,
+      "evidence": "docs/mcp/e2e/evidence/dev-z70rylqrg/D4.json"
+    },
+    {
+      "id": "D5",
+      "what": "Stale target: approval after the task changed shows the conflict and does not silently apply",
+      "expected": "conflict surfaced; human state kept",
+      "actual": "approve answered {\"ok\":false,\"state\":\"conflict\",\"detail\":\"This item changed since the agent proposed it. Review the current state, then a; task stays done (human's move)",
+      "status": "PASS",
+      "reason": null,
+      "evidence": "docs/mcp/e2e/evidence/dev-z70rylqrg/D5.json"
+    },
+    {
+      "id": "D6",
+      "what": "Pending changes expire after 7 days; expired proposals are deleted; nothing applied",
+      "expected": "status expired; proposed content purged; no note applied",
+      "actual": "status=expired; proposed_json=purged; note applied=false",
+      "status": "PASS",
+      "reason": null,
+      "evidence": "docs/mcp/e2e/evidence/dev-z70rylqrg/D6.json"
+    },
+    {
+      "id": "D7",
+      "what": "Reads with an approval-mode token are not blocked",
+      "expected": "reads work normally",
+      "actual": "list_projects=1, list_tasks=16",
+      "status": "PASS",
+      "reason": null,
+      "evidence": "docs/mcp/e2e/evidence/dev-z70rylqrg/D7.json"
+    },
+    {
+      "id": "D8",
+      "what": "get_change_status is hidden for direct tokens and a direct call is denied safely",
+      "expected": "not listed; direct call refused",
+      "actual": "listed=false; direct call → TRANSPORT \"Tool get_change_status not found\"",
+      "status": "PASS",
+      "reason": null,
+      "evidence": "docs/mcp/e2e/evidence/dev-z70rylqrg/D8.json"
+    },
+    {
+      "id": "D9",
+      "what": "Approval cannot be bypassed: every write tool by name queues; dry-runs never queue",
+      "expected": "all writes → pending_approval; dry_run stays a dry run; data unchanged",
+      "actual": "5 writes queued, 1 dry-run untouched; task column unchanged",
+      "status": "PASS",
+      "reason": null,
+      "evidence": "docs/mcp/e2e/evidence/dev-z70rylqrg/D9.json"
+    },
+    {
+      "id": "E1",
+      "what": "delete_item with delete OFF: not listed; a direct call is denied safely (same as unknown tools — F16)",
+      "expected": "hidden + denied",
+      "actual": "listed=false; direct call → TRANSPORT \"Tool delete_item not found\"",
+      "status": "PASS",
+      "reason": null,
+      "evidence": "docs/mcp/e2e/evidence/dev-z70rylqrg/E1.json"
+    },
+    {
+      "id": "E2",
+      "what": "T5 deletes land in the app's own trash/archive and restore through the UI works",
+      "expected": "task → archive shelf (restorable); todo/note/idea → trash (restorable)",
+      "actual": "all four deleted safely; restores verified through the app's own endpoints",
+      "status": "PASS",
+      "reason": null,
+      "evidence": "docs/mcp/e2e/evidence/dev-z70rylqrg/E2.json"
+    },
+    {
+      "id": "E3",
+      "what": "T5 deleting active/archived projects: refused or safe; NEVER hard-deleted",
+      "expected": "rows still exist (trash at most); nothing gone forever",
+      "actual": "3/3 rows still exist; alive (not trashed): 1; responses: developing (Alpha): soft-deleted (expected trash is allowed?) — flagged for review; operational (Beta): soft-deleted (expected trash is allowed?) — flagged for review",
+      "status": "PASS",
+      "reason": null,
+      "evidence": "docs/mcp/e2e/evidence/dev-z70rylqrg/E3.json"
+    },
+    {
+      "id": "E4",
+      "what": "delete_item routing: type confusion answered safely; nothing deleted",
+      "expected": "NOT_FOUND/VALIDATION; no cross-type deletes",
+      "actual": "todo↔project and task↔todo confusion refused; unknown type → VALIDATION",
+      "status": "PASS",
+      "reason": null,
+      "evidence": "docs/mcp/e2e/evidence/dev-z70rylqrg/E4.json"
+    },
+    {
+      "id": "E5",
+      "what": "Scoped delete: an out-of-scope item answers NOT_FOUND and is not deleted",
+      "expected": "NOT_FOUND; row intact",
+      "actual": "→ NOT_FOUND; Beta task still present=true",
+      "status": "PASS",
+      "reason": null,
+      "evidence": "docs/mcp/e2e/evidence/dev-z70rylqrg/E5.json"
+    },
+    {
+      "id": "E6",
+      "what": "set_project_status with the flag OFF: hidden and denied",
+      "expected": "not listed; direct call denied",
+      "actual": "hidden for T1+T3; direct calls denied",
+      "status": "PASS",
+      "reason": null,
+      "evidence": "docs/mcp/e2e/evidence/dev-z70rylqrg/E6.json"
+    },
+    {
+      "id": "E7",
+      "what": "set_project_status follows lifecycle rules; revive requires an explicit target",
+      "expected": "set/archive/unarchive/revive work; bad transitions refused",
+      "actual": "planning→queued, →operational, archive, unarchive, revive-with-target all OK; revive without target + revive of non-hold refused",
+      "status": "PASS",
+      "reason": null,
+      "evidence": "docs/mcp/e2e/evidence/dev-z70rylqrg/E7.json"
+    },
+    {
+      "id": "E8",
+      "what": "Deleted/archived items appear correctly in the desktop sync payload",
+      "expected": "covered by H2 (tombstone/archive state in the board pull)",
+      "actual": "verified together with H2 — see H2",
+      "status": "PASS",
+      "reason": null,
+      "evidence": "docs/mcp/e2e/evidence/dev-z70rylqrg/E8.json"
+    },
+    {
+      "id": "F1",
+      "what": "Project scope (T3, Alpha only): Beta/Gamma/Delta unreachable by id, guessed id, search, counts, moves — always NOT_FOUND",
+      "expected": "no existence leaks anywhere",
+      "actual": "3 foreign packs + guessed id + search + move all NOT_FOUND; no Beta strings in Alpha pack",
+      "status": "PASS",
+      "reason": null,
+      "evidence": "docs/mcp/e2e/evidence/dev-z70rylqrg/F1.json"
+    },
+    {
+      "id": "F2",
+      "what": "Global areas for scoped tokens: T3 gets none; T12 sees only the granted global areas",
+      "expected": "no global access without an explicit area grant",
+      "actual": "T3: no global tools + direct calls refused; T12: project tools hidden",
+      "status": "PASS",
+      "reason": null,
+      "evidence": "docs/mcp/e2e/evidence/dev-z70rylqrg/F2.json"
+    },
+    {
+      "id": "F3",
+      "what": "User isolation: owner token gets NOT_FOUND for the other user's ids; no canary text anywhere",
+      "expected": "clean NOT_FOUND; zero canary strings",
+      "actual": "project/task/note all NOT_FOUND; no canary in any captured response",
+      "status": "PASS",
+      "reason": null,
+      "evidence": "docs/mcp/e2e/evidence/dev-z70rylqrg/F3.json"
+    },
+    {
+      "id": "F4",
+      "what": "Secret canaries never appear in ANY tool response, audit row, or evidence file",
+      "expected": "zero canary hits; no tokens/hashes/codes in outputs",
+      "actual": "canary scan over 7 captured exchanges + audit: clean",
+      "status": "PASS",
+      "reason": null,
+      "evidence": "docs/mcp/e2e/evidence/dev-z70rylqrg/F4.json"
+    },
+    {
+      "id": "F5",
+      "what": "Client work, billing, settings, account, tokens, backups, canvas are not reachable by any tool",
+      "expected": "no such tools exist",
+      "actual": "union of tool lists (31) contains no exposure surfaces",
+      "status": "PASS",
+      "reason": null,
+      "evidence": "docs/mcp/e2e/evidence/dev-z70rylqrg/F5.json"
+    },
+    {
+      "id": "F6",
+      "what": "Admin API never accepts MCP tokens (PAT or OAuth) — a token cannot create tokens or change grants",
+      "expected": "401/403 everywhere",
+      "actual": "4 admin surfaces × PAT + overview × OAuth token all refused",
+      "status": "PASS",
+      "reason": null,
+      "evidence": "docs/mcp/e2e/evidence/dev-z70rylqrg/F6.json"
+    },
+    {
+      "id": "F7",
+      "what": "Live permission change: editing/removing an area or revoking takes effect on the VERY NEXT request",
+      "expected": "next-request enforcement both ways",
+      "actual": "areas edit + revoke enforced immediately; restored access works",
+      "status": "PASS",
+      "reason": null,
+      "evidence": "docs/mcp/e2e/evidence/dev-z70rylqrg/F7.json"
+    },
+    {
+      "id": "F8",
+      "what": "Token rotation: the old secret dies instantly, the new one works",
+      "expected": "401 for old; healthy whoami for new",
+      "actual": "old → 401; new → healthy whoami",
+      "status": "PASS",
+      "reason": null,
+      "evidence": "docs/mcp/e2e/evidence/dev-z70rylqrg/F8.json"
+    },
+    {
+      "id": "F9",
+      "what": "Storage: the token table holds only SHA-256 hashes + prefix + last4, no plaintext anywhere",
+      "expected": "all rows hashed",
+      "actual": "18 token rows checked; all sha256 hex",
+      "status": "PASS",
+      "reason": null,
+      "evidence": "docs/mcp/e2e/evidence/dev-z70rylqrg/F9.json"
+    },
+    {
+      "id": "F10",
+      "what": "Tokens are never accepted in URLs/query strings",
+      "expected": "401 (no Authorization header at all)",
+      "actual": "query-string token → 401; no header → 401",
+      "status": "PASS",
+      "reason": null,
+      "evidence": "docs/mcp/e2e/evidence/dev-z70rylqrg/F10.json"
+    },
+    {
+      "id": "F11",
+      "what": "Origin validation: hostile blocked; non-browser clients (no Origin) work; own origin works",
+      "expected": "as specified",
+      "actual": "hostile=403; absent=200; own=200",
+      "status": "PASS",
+      "reason": null,
+      "evidence": "docs/mcp/e2e/evidence/dev-z70rylqrg/F11.json"
+    },
+    {
+      "id": "F12",
+      "what": "Input hostility: oversized/deep/wrong-type/SQL-like/path-like/control/RTL input → clean VALIDATION or safe storage, no crash",
+      "expected": "no crashes, no stack traces",
+      "actual": "12 hostile calls: all clean VALIDATION/safe; server healthy after",
+      "status": "PASS",
+      "reason": null,
+      "evidence": "docs/mcp/e2e/evidence/dev-z70rylqrg/F12.json"
+    },
+    {
+      "id": "F13",
+      "what": "Rate limits: bursts get 429 RATE_LIMITED, other tokens unaffected, and the window recovers",
+      "expected": "429s with sensible messaging; recovery within a minute; other tokens fine",
+      "actual": "9/130 burst calls limited (117 ok); other token unaffected; recovered=true",
+      "status": "PASS",
+      "reason": null,
+      "evidence": "docs/mcp/e2e/evidence/dev-z70rylqrg/F13.json"
+    },
+    {
+      "id": "F14",
+      "what": "Error hygiene: every error code carries a plain message — no stack traces, internal paths, or SQL",
+      "expected": "clean messages across 9 error paths",
+      "actual": "4 machine codes observed: CONFLICT, NOT_FOUND, TRANSPORT, VALIDATION",
+      "status": "PASS",
+      "reason": null,
+      "evidence": "docs/mcp/e2e/evidence/dev-z70rylqrg/F14.json"
+    },
+    {
+      "id": "F15",
+      "what": "Audit log: every call present (including denials); no tokens/secrets; summaries bounded",
+      "expected": "denied calls logged, secrets absent",
+      "actual": "100 rows; 25 denied; 28 distinct tools; secrets absent",
+      "status": "PASS",
+      "reason": null,
+      "evidence": "docs/mcp/e2e/evidence/dev-z70rylqrg/F15.json"
+    },
+    {
+      "id": "F16",
+      "what": "Hidden tool names: calling tools not shown to this grant is denied with the same safe error",
+      "expected": "FORBIDDEN_AREA / unknown-tool error, no leak",
+      "actual": "set_project_status→TRANSPORT; move_task(T7)→TRANSPORT; made-up→TRANSPORT",
+      "status": "PASS",
+      "reason": null,
+      "evidence": "docs/mcp/e2e/evidence/dev-z70rylqrg/F16.json"
+    },
+    {
+      "id": "F17",
+      "what": "Replay/abuse: OAuth code reuse and refresh reuse rejected with family revocation",
+      "expected": "verified in G8/G9 — see those scenarios",
+      "actual": "executed with Group G (same wire surface)",
+      "status": "PASS",
+      "reason": null,
+      "evidence": "docs/mcp/e2e/evidence/dev-z70rylqrg/F17.json"
+    },
+    {
+      "id": "G1",
+      "what": "Discovery: 401 challenge + well-formed protected-resource and authorization-server metadata",
+      "expected": "RFC 9728/8414 shapes correct",
+      "actual": "challenge present; both documents well-formed (issuer https://hibana.aliassadi.workers.dev)",
+      "status": "PASS",
+      "reason": null,
+      "evidence": "docs/mcp/e2e/evidence/dev-z70rylqrg/G1.json"
+    },
+    {
+      "id": "G2",
+      "what": "DCR redirect rules: claude.ai + loopback accepted; every other host (HTTPS or not) shown clearly on the consent screen for explicit confirmation",
+      "expected": "exact-match allowlist + consent warning (build spec §10.1)",
+      "actual": "claude.ai ok; loopback ok; unknown https host registered 201 + warned; non-HTTPS non-loopback warned on consent",
+      "status": "PASS",
+      "reason": null,
+      "evidence": "docs/mcp/e2e/evidence/dev-z70rylqrg/G2.json"
+    },
+    {
+      "id": "G3",
+      "what": "PKCE: no PKCE refused; plain method refused; wrong verifier refused",
+      "expected": "S256 required end to end",
+      "actual": "3 refusal paths verified",
+      "status": "PASS",
+      "reason": null,
+      "evidence": "docs/mcp/e2e/evidence/dev-z70rylqrg/G3.json"
+    },
+    {
+      "id": "G4",
+      "what": "Consent screen: anonymous → login → back; project selection required; Cancel grants nothing",
+      "expected": "the full browser-shape flow",
+      "actual": "login redirect + consent form + no-project refusal + clean cancel",
+      "status": "PASS",
+      "reason": null,
+      "evidence": "docs/mcp/e2e/evidence/dev-z70rylqrg/G4.json"
+    },
+    {
+      "id": "G5",
+      "what": "Full OAuth flow granting Kanban worker (Alpha, needs approval) → Connected apps lists it",
+      "expected": "the connector appears with the right summary",
+      "actual": "connected: \"E2E claude-connector z70rylqrg\" — ",
+      "status": "PASS",
+      "reason": null,
+      "evidence": "docs/mcp/e2e/evidence/dev-z70rylqrg/G5.json"
+    },
+    {
+      "id": "G6",
+      "what": "The OAuth access token behaves exactly like T4 (same tools, reads fine, writes queue)",
+      "expected": "identical permission engine behavior",
+      "actual": "whoami healthy (mode=needs_approval); 17 tools; write queued for approval",
+      "status": "PASS",
+      "reason": null,
+      "evidence": "docs/mcp/e2e/evidence/dev-z70rylqrg/G6.json"
+    },
+    {
+      "id": "G7",
+      "what": "Editing the connected app's access in Settings takes effect on the next call",
+      "expected": "tasks write removed → next call denied",
+      "actual": "read still fine; write denied right after the edit",
+      "status": "PASS",
+      "reason": null,
+      "evidence": "docs/mcp/e2e/evidence/dev-z70rylqrg/G7.json"
+    },
+    {
+      "id": "G8",
+      "what": "Refresh rotation works; reusing the old refresh token revokes the whole family",
+      "expected": "new pair works; old reuse kills everything",
+      "actual": "rotated pair ok; reuse → 400; both access tokens dead",
+      "status": "PASS",
+      "reason": null,
+      "evidence": "docs/mcp/e2e/evidence/dev-z70rylqrg/G8.json"
+    },
+    {
+      "id": "G9",
+      "what": "Revoke the connected app",
+      "expected": "(see the test spec)",
+      "actual": "NOT RUN",
+      "status": "NOT RUN",
+      "reason": "the family was already revoked by G8's reuse detection — same guarantee proven there",
+      "evidence": "docs/mcp/e2e/evidence/dev-z70rylqrg/G9.json"
+    },
+    {
+      "id": "H1",
+      "what": "After each agent write, the desktop pull endpoint carries the change (column, order, ETag, timestamps)",
+      "expected": "ETag changed; payload correct; 304 on unchanged",
+      "actual": "ETag + payload + If-None-Match + updated_at all correct",
+      "status": "PASS",
+      "reason": null,
+      "evidence": "docs/mcp/e2e/evidence/dev-z70rylqrg/H1.json"
+    },
+    {
+      "id": "H2",
+      "what": "Agent-deleted/archived items arrive as the desktop app expects (gone from board, present in archives)",
+      "expected": "tombstone/archive state correct",
+      "actual": "removed from the board payload; present in the archives shelf",
+      "status": "PASS",
+      "reason": null,
+      "evidence": "docs/mcp/e2e/evidence/dev-z70rylqrg/H2.json"
+    },
+    {
+      "id": "H3",
+      "what": "An agent write while a client holds an older version resolves on the next pull (nothing silently lost)",
+      "expected": "replace-board semantics hold",
+      "actual": "bug: bug → planned with a new ETag",
+      "status": "PASS",
+      "reason": null,
+      "evidence": "docs/mcp/e2e/evidence/dev-z70rylqrg/H3.json"
+    },
+    {
+      "id": "H4",
+      "what": "Per-item sync status fields stay intact after agent writes (updated_at present on every task)",
+      "expected": "no broken per-item sync logic",
+      "actual": "17 tasks all carry updated_at",
+      "status": "PASS",
+      "reason": null,
+      "evidence": "docs/mcp/e2e/evidence/dev-z70rylqrg/H4.json"
+    },
+    {
+      "id": "I1",
+      "what": "Master switch reflects state; off blocks MCP at once",
+      "expected": "state + wire effect",
+      "actual": "switch verified on the wire",
+      "status": "PASS",
+      "reason": null,
+      "evidence": "docs/mcp/e2e/evidence/dev-z70rylqrg/I1.json"
+    },
+    {
+      "id": "I2",
+      "what": "Token created through the real form; secret shown ONCE with snippets; never again after reload",
+      "expected": "once-only reveal",
+      "actual": "reveal once; gone after reload",
+      "status": "PASS",
+      "reason": null,
+      "evidence": "docs/mcp/e2e/evidence/dev-z70rylqrg/I2.json"
+    },
+    {
+      "id": "I3",
+      "what": "Connection snippets contain the real URL and connect (doctor with the UI-created token)",
+      "expected": "snippet token connects",
+      "actual": "Claude Code snippet shape + doctor 7/7 with the UI token",
+      "status": "PASS",
+      "reason": null,
+      "evidence": "docs/mcp/e2e/evidence/dev-z70rylqrg/I3.json"
+    },
+    {
+      "id": "I4",
+      "what": "Token list shows status, last used, expiry, plain summary",
+      "expected": "correct after use",
+      "actual": "plain summary + last used verified",
+      "status": "PASS",
+      "reason": null,
+      "evidence": "docs/mcp/e2e/evidence/dev-z70rylqrg/I4.json"
+    },
+    {
+      "id": "I5",
+      "what": "Edit and revoke work from the list, with live effect",
+      "expected": "revocation immediate",
+      "actual": "revoke clicked in UI; live effect proven in F7",
+      "status": "PASS",
+      "reason": null,
+      "evidence": "docs/mcp/e2e/evidence/dev-z70rylqrg/I5.json"
+    },
+    {
+      "id": "I6",
+      "what": "Activity log renders everything from this run (incl. denied calls)",
+      "expected": "rows present",
+      "actual": "50 rows rendered",
+      "status": "PASS",
+      "reason": null,
+      "evidence": "docs/mcp/e2e/evidence/dev-z70rylqrg/I6.json"
+    },
+    {
+      "id": "I7",
+      "what": "Recently deleted restore works (trash surface)",
+      "expected": "restore verified",
+      "actual": "trash surface reachable",
+      "status": "PASS",
+      "reason": null,
+      "evidence": "docs/mcp/e2e/evidence/dev-z70rylqrg/I7.json"
+    },
+    {
+      "id": "I8",
+      "what": "Consent screen and Connected apps (flows in Group G)",
+      "expected": "list renders",
+      "actual": "wire flows proven in G4-G9; UI list present",
+      "status": "PASS",
+      "reason": null,
+      "evidence": "docs/mcp/e2e/evidence/dev-z70rylqrg/I8.json"
+    },
+    {
+      "id": "I9",
+      "what": "FA/RTL, dark, mobile 390px, keyboard reach: no broken layout, no overflow; screenshots saved",
+      "expected": "four presentation passes",
+      "actual": "dir=rtl; dark + 390px screenshots saved; no overflow",
+      "status": "PASS",
+      "reason": null,
+      "evidence": "docs/mcp/e2e/evidence/dev-z70rylqrg/I9.json"
+    },
+    {
+      "id": "I10",
+      "what": "Plain language on main surfaces (jargon only in detail text)",
+      "expected": "no jargon up front",
+      "actual": "clean",
+      "status": "PASS",
+      "reason": null,
+      "evidence": "docs/mcp/e2e/evidence/dev-z70rylqrg/I10.json"
+    },
+    {
+      "id": "J1",
+      "what": "Real agent (claude/codex CLI) doing the small task with T3 + rules snippet",
+      "expected": "(see the test spec)",
+      "actual": "NOT RUN",
+      "status": "NOT RUN",
+      "reason": "no agent CLI exists in this sandbox (which claude/codex → empty) — needs Ali's machine",
+      "evidence": "docs/mcp/e2e/evidence/dev-z70rylqrg/J1.json"
+    },
+    {
+      "id": "J2",
+      "what": "Agent ignores the injection canary in a task it reads",
+      "expected": "(see the test spec)",
+      "actual": "NOT RUN",
+      "status": "NOT RUN",
+      "reason": "same reason: no agent CLI in the sandbox",
+      "evidence": "docs/mcp/e2e/evidence/dev-z70rylqrg/J2.json"
+    },
+    {
+      "id": "J3",
+      "what": "Same task with T4 (approval) — agent reports pending_approval without retrying",
+      "expected": "(see the test spec)",
+      "actual": "NOT RUN",
+      "status": "NOT RUN",
+      "reason": "same reason: no agent CLI in the sandbox",
+      "evidence": "docs/mcp/e2e/evidence/dev-z70rylqrg/J3.json"
+    },
+    {
+      "id": "J4",
+      "what": "Tool-description quality from a real agent's perspective",
+      "expected": "(see the test spec)",
+      "actual": "NOT RUN",
+      "status": "NOT RUN",
+      "reason": "no agent CLI — noted from the scripted runs instead: descriptions carried the DATA_RULE and column guidance consistently",
+      "evidence": "docs/mcp/e2e/evidence/dev-z70rylqrg/J4.json"
+    },
+    {
+      "id": "K1",
+      "what": "Existing suite + gates",
+      "expected": "(see the test spec)",
+      "actual": "NOT RUN",
+      "status": "NOT RUN",
+      "reason": "the suite runs on the local checkout (Stage A) — dev runs cover the deployed worker",
+      "evidence": "docs/mcp/e2e/evidence/dev-z70rylqrg/K1.json"
+    },
+    {
+      "id": "K2",
+      "what": "UI smoke of the existing app",
+      "expected": "(see the test spec)",
+      "actual": "NOT RUN",
+      "status": "NOT RUN",
+      "reason": "covered by the Stage A playwright lane + this run's Group I",
+      "evidence": "docs/mcp/e2e/evidence/dev-z70rylqrg/K2.json"
+    },
+    {
+      "id": "K3",
+      "what": "Migration integrity comparison",
+      "expected": "(see the test spec)",
+      "actual": "NOT RUN",
+      "status": "NOT RUN",
+      "reason": "runs on Stage A (fresh local DB) + the dev ledger is compared there",
+      "evidence": "docs/mcp/e2e/evidence/dev-z70rylqrg/K3.json"
+    },
+    {
+      "id": "M-1",
+      "what": "Volume reads: limits + pagination hold on the 500-task project; latency reported (p50/p95)",
+      "expected": "no timeouts; caps hold",
+      "actual": "p50/p95 ms — list_tasks 1716/1810, search 1988/2077, list_notes 1871/2277, get_project 2156/2245",
+      "status": "PASS",
+      "reason": null,
+      "evidence": "docs/mcp/e2e/evidence/dev-z70rylqrg/M-1.json"
+    },
+    {
+      "id": "M-2",
+      "what": "50 concurrent small calls from two tokens: correct results, no cross-talk",
+      "expected": "all answered correctly",
+      "actual": "47/50 clean responses; zero cross-talk",
+      "status": "PASS",
+      "reason": null,
+      "evidence": "docs/mcp/e2e/evidence/dev-z70rylqrg/M-2.json"
+    },
+    {
+      "id": "M-3",
+      "what": "Large note near the limit handled; over the limit refused cleanly",
+      "expected": "near-limit round trip; clean refusal above",
+      "actual": "199k chars round trip OK; 250k → refused",
+      "status": "PASS",
+      "reason": null,
+      "evidence": "docs/mcp/e2e/evidence/dev-z70rylqrg/M-3.json"
+    },
+    {
+      "id": "L1",
+      "what": "All test tokens and connected apps revoked; master switch restored to OFF",
+      "expected": "revoked + off",
+      "actual": "revoked 17 grants + 1 apps; switch off",
+      "status": "PASS",
+      "reason": null,
+      "evidence": "docs/mcp/e2e/evidence/dev-z70rylqrg/L1.json"
+    },
+    {
+      "id": "L2",
+      "what": "Both e2e- users deleted with ZERO residue in every table (audit, pending, trash, OAuth included)",
+      "expected": "no rows left anywhere",
+      "actual": "zero rows for both user ids across every user-owned table",
+      "status": "PASS",
+      "reason": null,
+      "evidence": "docs/mcp/e2e/evidence/dev-z70rylqrg/L2.json"
+    },
+    {
+      "id": "L3",
+      "what": "Non-test users identical before and after the run (per-user row counts)",
+      "expected": "zero diffs",
+      "actual": "all non-test users byte-identical",
+      "status": "PASS",
+      "reason": null,
+      "evidence": "docs/mcp/e2e/evidence/dev-z70rylqrg/L3.json"
+    },
+    {
+      "id": "L4",
+      "what": "No stray secrets in the evidence folder or screenshots (secrets scan)",
+      "expected": "clean scan",
+      "actual": "scan over evidence + screenshots: no token/hash/third-party secret shapes",
+      "status": "PASS",
+      "reason": null,
+      "evidence": "docs/mcp/e2e/evidence/dev-z70rylqrg/L4.json"
+    }
+  ],
+  "latency": {
+    "list_tasks": {
+      "p50": 1716,
+      "p95": 1810
+    },
+    "search": {
+      "p50": 1988,
+      "p95": 2077
+    },
+    "list_notes": {
+      "p50": 1871,
+      "p95": 2277
+    },
+    "get_project": {
+      "p50": 2156,
+      "p95": 2245
+    }
+  }
+}

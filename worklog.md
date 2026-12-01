@@ -432,3 +432,18 @@ exactly — the Phase-5 DoD item); REPORT.md gained the v2 section (verdict
 first, the honest journey, the wire numbers, the undo evidence, the
 deviations); MCP runtime files UNTOUCHED (test + docs only — no version bump
 needed for the runtime; the zip ritual rides the package bump below).
+
+**S277 addendum — the mid-session CI catch (the ws advisory):** the pushes
+after the prod smoke tripped the CI npm-audit gate on 82d5024a — a FRESH
+advisory (GHSA-37g9-w4hg-h9qr, ws 8.0.0–8.22.2 memory-exhaustion DoS via
+unbounded automatic pong responses) hit the repo's PROD dependency path
+(fabric→jsdom→ws, resolved 8.21.0) — a dependency-tree event, not a code
+change. `bun update ws` alone was NOT enough (it bumped only the hoisted
+lock entry; the nested jsdom copy — the audited prod path — stayed 8.21.0);
+the house fix per the tar/cross-spawn precedent: the package.json overrides
+block gains "ws": "^8.23.1", which dedupes every ws resolution (jsdom's
+nested copy AND miniflare's exact pin) onto 8.23.1. The audit reproduction
+(rm package-lock; npm install --package-lock-only; npm audit --omit=dev
+--audit-level=high) reads 0 vulnerabilities; the full verify ladder green
+(vitest 1197/1197 with the override — jsdom/fabric tests and the workers
+pool unaffected); committed + pushed as 3827ceb1.

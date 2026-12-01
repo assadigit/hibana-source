@@ -13,138 +13,6 @@
 > `worklog-archive.md` (and verbatim in git history) — this file is the ACTIVE
 > tail only. Rotate with `node scripts/rotate/rotate.mjs --worklog`.
 
-## Session S269 — MCP Phases 4-7: writes, the approval inbox, the remaining areas, the local bridge, the docs (2026-11-30)
-
-**The round:** the continuation of the MCP build (HIBANA-MCP-SPEC.md §14) — Phase 2/3 had
-landed in the interrupted session; this session picked up its uncommitted Phase 4 WIP,
-reconciled a THREE-WAY version/migration race with the parallel S268 evergreen session, and
-carried the feature to the Definition of Done.
-
-**The race, reconciled:** the parallel session and this one both took migration 0070, sw
-v469-ish, i18n v115/168/109 and package .57 within the same hour (both additive, disjoint
-objects, both applied to both D1s). The evergreen 0070 pushed first and keeps the number; the
-MCP migration renumbered to **0071_mcp_writes** with the d1_migrations ledger rows reconciled
-by a bookkeeping-only UPDATE on pm-app-dev + pm-app-prod (name only, applied_at preserved,
-zero user data; both DBs verified 70 rows = a fresh Node build's 70-file ledger). My own
-third-round sw.js resolution also left a duplicate `const VERSION` — a real SyntaxError the
-parallel session caught and fixed live (3deaf30f); the lesson is now a GATE: `npm run verify`
-opens with `node --check public/sw.js`.
-
-**Phase 4 (migration 0071 + ec8c1207/a17b70f2):** ONE dispatcher (authorize → approval
-queue | apply) behind the same /mcp, riding the same domain cores the UI and the desktop
-outbox use; the write tools (progress notes, hurdles, update_project, set_project_status
-under the S3 flag, create/update/move/complete task, the to-do family, delete_item under
-the D8 flag with S4 lifecycle + per-type area routing, get_change_status); expected_updated_at
-concurrency, dry_run (NEVER queues — approval grants get would_be_sent_to_approval),
-idempotency keys (the 0071 memo table); §7.6 attribution — project_history_log gained an
-additive actor column, agent entries carry the grant's name, the project page's history feed
-shows the Agent chip (EN+FA), get_project exposes it; the Approval inbox (admin API +
-Settings UI + the conflict surfacing); the §7.7 write check now a REAL wire-level dry-run.
-
-**Phase 5 (18786ccd):** the notes (vault), ideas (sparks) and calendar areas — the vault
-cores with the app's own caps/normalization, sparks through the projects grammar (folder by
-NAME, unknown → root; only sparks answer), the calendar as the DERIVED read-only view
-(RECON §4.5: the four real sources, 400-day bound, project dues scope-filtered);
-list/read/create/update per area with the same dispatcher rules.
-
-**Phase 6 (5a10b036):** `mcp/bridge/hibana-mcp.mjs` — a zero-dependency stdio→HTTPS proxy
-(config at the top, plain-language failures, token never printed) + `doctor` (the §7.7
-checklist in the terminal). Verified against hibana.ir (7/7) AND a fresh local Node Hibana
-(all 71 migrations on node:sqlite, 7/7, 144ms); the stdio protocol proven by hand-fed
-JSON-RPC AND by the real MCP Inspector over stdio (16 tools for a kanban grant).
-
-**Phase 7 (2338d581):** the docs/mcp/ set (README owner guide + permission matrix, CONNECT
-copy-paste setups, AGENT-RULES-SNIPPET, the AGENTS.md doc-map pointer) + the sw gate +
-the hardening pass (get_change_status now approval-mode-only even when named by hand;
-secrets scan clean; scope lookups verified indexed — the mcp_grant_projects PK covers the
-grant_id path; the CI npm-audit lane covers deps; zero new dependencies).
-
-**Live verification (prod, the S263 probe pattern, full cleanup each time):** the Phase 4
-milestone — a PAT moves a card in_progress → done through /mcp (the UI's exact stamps:
-done_at + updated_at + the project touch), the board ETag moves (the §10.3 desktop-sync
-signal), an approval-mode token's identical move queues → the inbox lists it → approve
-applies it, the Agent chip renders in the served HTMX fragment, isolation holds (foreign
-ids NOT_FOUND, read-only scoped grants see no write tools), 18/20 then 6/7 then 7/7 with
-the probe's own bugs fixed (the kanban-preset grant had projects:read — correctly denied;
-the chip check needed the HTMX fragment not the static shell). Real clients: Claude Code
-2.1.332 `mcp add --transport http` → **✔ Connected** (no OAuth fallback quirk — /mcp/token
-not needed, §6.3 resolved); the MCP Inspector over HTTPS (tools/list filtered exactly by
-grant) and over the stdio bridge. A full grant sees 29 tools live; list_notes reads the
-owner's real notes; list_events answers the derived view. MCP left OFF on the account
-(switch restored after every probe); probe projects trashed, probe grants revoked.
-
-**Desktop parity (hibana-desktop fdccde6):** the island re-pin to web 5a10b036 @ v0.4.1.57
-on top of the M3 invite block — the pinned i18n trio now carries the invites + evergreen +
-MCP keys wholesale (the M3 copyCode generation-patch retired), the M3 block survives
-(probe-settings ALL GREEN incl. the invite leg), --check byte-identical idempotent. The
-MCP feature itself needs NO island surface by design: AI Access lives in the unpinned
-settings.html, and agent writes reach the desktop through its existing board sync.
-
-**Ladder (each phase):** vitest 1102→1110/1102 · tsc · eslint 0 · build · portability ·
-fn-shape (per-area splits; the FN-ALLOWLIST row for the S268 trigger-flip's 66-line
-scheduled handler — their CI had gone red on main and was blocking every deploy behind it)
-· boundaries · cache-bust · i18n 1823/1823 · escape-lint · bundle-size · precache ·
-css-bundles · workers smoke · node --check sw (new). CI green on every pushed code commit;
-CD deployed dev → prod each time (both workers at schema 70, sw v470, health ok).
-
-**Honest limits:** the sandbox cannot boot the Windows desktop app (the §10.3 desktop
-arrival is proven by the ETag/board-payload contract + the automated sync test, not by
-watching the exe repaint); claude.ai's own connector page needs the owner's browser session
-(the OAuth flow itself was HTTP-verified in Phase 3; the exact clicks live in CONNECT.md);
-the dev worker's test-account copy has a stale password hash (prod is the live-probe
-surface; the S268 close rotated the password — future probes need the new one from the
-owner). The e2e suite is CI's lane (7/7 on the pushed commits' lanes as reported by CI).
-
----
-
-## Session S270 — the MCP E2E test round: Stage A green twice, eleven bugs fixed (2026-11-30)
-
-**The round:** the owner's TESTER pass over the finished MCP feature
-(HIBANA-MCP-E2E-TEST-SPEC.md — build the one command, run Stages A/B/C, report
-in plain language). This entry covers the SUITE + Stage A; Stages B/C and
-REPORT.md ride their own commits.
-
-**1. The one command** — `npm run e2e:mcp` (E2E_TARGET=local|dev|prod-smoke),
-config block at e2e/mcp/run.mjs's head: throwaway e2e- users (direct insert
-with the app's exact PBKDF2 shape — real signup needs a real email, which the
-no-outbound-messages rule forbids; login itself fully tested), the seed through
-the app's own API (unicode + secret/injection/other-user canaries), grants
-T1-T12, groups A-M, per-scenario evidence (tokens REDACTED — L4 scans clean),
-screenshots, per-user row-count snapshots before/after, the tolerant purge
-sweep, non-zero exit on failure. Stage A: **97 PASS / 0 FAIL / 5 justified
-NOT RUN, twice in a row** (G9 rides G8's family-revocation proof; J1-J4 need a
-claude/codex CLI this sandbox does not have — exact reasons recorded).
-
-**2. Eleven product bugs found + fixed** (regression-pinned in
-src/tests/mcp-e2e-regression.test.ts, R1-R11; suite 1119 → 1121 with the
-R10/R11 additions after the last full run):
-- whoami/search FORBIDDEN_AREA for grants without projects/tasks (§8.2
-  "always available" — the gate is liveness-only now)
-- list_todos needed WRITE to be LISTED (the README matrix says read tool)
-- **list_tasks' project filter never worked** (project_id vs projectId key
-  mismatch — silent for every caller until the E2E)
-- move_task columns case-insensitive per §8.2 (unknown ones still VALIDATION
-  with the valid list)
-- get_project's `truncated` flag (§8.2) — true exactly when history > window
-- cursor pagination for all five list tools (§8.1 keyset; garbage → VALIDATION)
-- delete_item note+idea types (area-routed, trash, restorable)
-- §7.5 stale-approval conflict without agent-sent versions (server-side capture)
-- pending items carry the target title ("Move task 'Fix login'…")
-- create_project (§8.2 — spec'd, never built; all-projects write grants only)
-- §10.1 refresh-reuse family revocation (migration 0072 prev_refresh_hash +
-  the issueTokenPair row-id fix that had silently broken the family copy; old
-  access tokens retire at rotation)
-- plus the invites-row mobile overflow (the canary invite exposed it)
-
-**3. Ritual:** version 0.4.1.58; migration 0072 (additive column + index);
-verify green end-to-end (tsc · eslint 0 · vitest 1121 · build · portability ·
-fn-shape with two new allowlisted endpoint-flow rows · boundaries · sw parse).
-
-**Next:** deploy to dev (bookmark + 0072) → Stage B → Stage C (backup ritual) →
-REPORT.md → the desktop island check.
-
----
-
 ## Session S271 — the E2E final rides after the D1 write-limit reset: Stage B 95/0/8, Stage C 17/0/0, REPORT.md shipped (2026-12-01)
 
 **The round:** the close of the MCP E2E tester's pass. The two final rides had been
@@ -383,3 +251,111 @@ live probes after: dev + prod both `ok:true`, **schema 72** — the v2 engine +
 the V8 wire change (delete_item answers pending_approval on ANY grant mode)
 are LIVE. E2E prod rides stay Phase 5's lane (D1 write budget — after the
 UTC-midnight reset, the v1 lesson).
+
+---
+
+## Session S274 — MCP v2 Phase 2: the JOURNAL — writers, undo cores, hard_delete_item, sticky + folder tools (2026-12-01)
+
+**The round:** Phase 2 of HIBANA-MCP-TOKENS-SPEC.md §16 (baseline re-verified first:
+clean tree at 86b072ea, tsc 0, eslint 0, vitest 1149/1149 — the S273 pin). The
+session delivered the whole Phase-2 slate: the mcp_actions writers, the undo cores,
+the V8 hard-delete tool, the sticky area, the folder tools, the whoami/inbox/sweep
+additions, and the 20-test matrix that pins it all.
+
+**The journal service (src/services/mcp/journal.ts):** `journalAgent` (one row per
+mutating agent action: born undo_state='open' with the hard 7-day window stamped
+T3; failures swallowed — the auditMcp precedent), `journalAgentTx` (the
+transactional form so hard delete journals INSIDE its delete transaction — V8's
+"the snapshot IS the recovery, it can never lag the delete"), `journalUser` (V10:
+actor 'user', born not_undoable per T7, "You (web)" / "You (desktop)" labels with
+the §12.2 X-Hibana-Client + Go-http-client UA attribution helper), the T6 cap
+(256KB/entry → not_undoable with the reason in the summary), and `pruneJournal`
+(the T3 window flip + JSON prune + the 90-day row delete).
+
+**The dispatch-layer hook (src/routes/mcp/journal.ts):** spec §11's "one place" —
+dispatchTool snapshots the target BEFORE the run, re-reads it after, DIFFS, and
+journals. Creates carry the full new row; the task soft-delete (row gone to the
+archive shelf) carries the full BEFORE row (the re-insert recovery); updates/moves/
+status changes carry exactly the changed fields' old+new values + after_version
+(T4). Skips: dry-runs, idempotent replays (journalSkip — no double journaling),
+self-journaled tools, denials/errors, empty diffs. Approval-applied writes journal
+at APPLY time for free — the approve path re-dispatches through the same seam.
+add_hurdle journals ONE create row carrying every id (journalNote) so its undo
+removes all the lines.
+
+**The undo cores (src/routes/mcp/undo.ts):** version-checked (after_version vs the
+live row → 409-shaped conflict WITH what changed + current version), force flow
+(the undo row's before_json IS the current state captured pre-apply — so even a
+force-undo is itself undoable, T4), undo-of-undo chains (undoing a kind='undo' row
+restores its before_json), per-kind restores through the app's own semantics:
+create → the module delete cores (task → the archive shelf), update/move/status →
+field restore + the project history row, soft_delete → the trash restore (the task
+case: full-row re-insert + DELETE the project_archives row in one tx — the shelf's
+own restore, byte-exact), hard_delete → re-insert from the full snapshot (V8).
+User rows refused (T7); the window gate flips stale rows to 'expired'.
+
+**hard_delete_item (V8, src/routes/mcp/harddelete.ts):** immediate on ANY grant
+mode (the engine pins it; the test proves it never pends even on approval-mode
+grants), gated by the per-area hard_delete verb (a sticky-only grant gets
+HARD_DELETE_NOT_ALLOWED on a task — the live smoke proved the routing), projects
+refused (V9), and the full-row snapshot journaled in the SAME transaction as the
+DELETE. Per-type semantics mirror the app's own erase paths exactly (RECON §12.4):
+task = the web delete minus the shelf (tags cascade, usage refreshed, history
+logged), todo = the sadhana /hard satellites purge, idea = the sparks force-delete
+(bytes best-effort, archives swept), note/sticky = the row, gone.
+
+**The sticky area (V7):** quicknotes-cores.ts — the /api/notes write cores
+extracted behavior-neutrally (the S257 precedent) so the widget AND the MCP tools
+write through ONE data path; the web routes rewired onto them.
+list_sticky_notes/get_sticky_note (cursor-paginated, parsed list items) +
+create_sticky_note (note/list modes)/update_sticky_note as write tools; delete
+rides delete_item with the new target_type 'sticky' (V8: pends → approve → the
+quick-notebook trash).
+
+**The folder tools (V11 — the recorded v1 gap):** create_folder/rename_folder for
+notes (note_folders, the POST/PATCH /api/vault/folders shapes) and ideas
+(spark_folders), area routed per call; visible with notes OR ideas write. Undo
+restores renames; undoing a create removes the folder the app's way (unfile, never
+destroy).
+
+**The rest of the slate:** whoami's additive `verbs` key (the full normalized
+matrix — RECON §12.1's pin: legacy keys stay); the inbox markings (§12 — every
+proposal now carries grant_name + approval_mode, so Ali always knows which token
+is asking, direct-mode soft deletes included); mcpSweep's journal pruning rides
+the existing cron/lazy wiring (additive result fields); toolVisible gained the
+'folders' kind; MCP_SERVER_VERSION + package → 0.4.1.61.
+
+**The matrix (src/tests/mcp-journal.test.ts, 20 tests):** record-on-every-mutating-
+path (attribution, before/after, the ~7d window, the DIFF shape); no journal on
+reads/denials/dry-runs/replays; per-kind undo round-trips (create→trash,
+update→fields, move→column, status→back+history, soft_delete→restored incl. the
+task shelf re-insert, hard_delete→byte-exact re-insert); conflict + force +
+the force-undo-is-undoable chain; expiry sweep (window flip, JSON prune, 90-day
+delete); user rows born not_undoable + refused; the 256KB cap; V8 pins (immediate
+on direct AND approval modes, tool hidden without the verb, delete_item pends on
+direct grants); sticky round-trip + isolation; folder round-trips + undo; whoami's
+verbs key; the inbox markings. vitest 1149 → **1169**.
+
+**The live smoke (the Phase-2 milestone):** the real Node server booted on a temp
+DB (schema 72), the real /mcp endpoint over the wire — whoami's verbs key,
+create_sticky_note, hard_delete_item (deleted=true + the 7-day recovery window),
+delete_item pends (V8), folder create/rename, and the undo round-trip through the
+service. The smoke CAUGHT A REAL BUG: spark_folders has no updated_at column and
+the undo restore stamped one → SQLite error. Fixed (NO_VERSION_TABLES guards both
+versionOf and restoreFields) + pinned by a new regression assertion. Also caught
+make-zip.mjs breaking on the em-dash evidence filenames (git ls-files quote-display
+→ literal-quote paths): fixed with the NUL-terminated `git ls-files -z` form.
+
+**Phase 2 ritual:** node --check sw · tsc 0 · eslint 0 · vitest **1169/1169** ·
+build · portability · fn-shape (the sticky/folder/harddelete/journal containers
+split into ≤60-line run bodies; the quicknotes /archive allowlist entry re-pinned
+at its shifted line — body byte-identical) · boundaries · escape-lint · i18n
+parity 1823/1823 · cache-bust (no public/ change) · css-bundles — all green;
+secrets scan clean over the staged diff; commit 2d728711 + push (CD auto-deploys
+both workers onto the already-migrated schema 72 — no window); the zip ritual
+(hibana.0.4.1.61.zip → the upload/download folders, integrity OK).
+
+**Next (session 3):** Phase 3 — user-action instrumentation of the six areas' web
+routes (V10, journalUser after success, the §12.4 inventory) + the admin API v2
+(the matrix editor endpoints, GET /activity merged timeline, POST /activity/:id/
+undo, /overview's reversibleNow) + their unit tests.

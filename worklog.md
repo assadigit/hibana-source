@@ -370,3 +370,16 @@ BEFORE the push, so there is no window).
 agent instrumentation of every mutating tool + sticky tools + folder
 tools + hard_delete_item (immediate + full-row snapshot) + the
 inbox/get_change_status V8 inbox markings, local e2e smoke.
+
+**Session close-out (the deploy + the CI catch):** the first Phase-1 push's CI
+went red on ONE lane — the npm-audit gate caught a fresh upstream advisory
+(cross-spawn 7.0.0–7.0.6, GHSA-ghv9-86vm-4v8m, critical — command injection
+on Windows; pulled transitively through @modelcontextprotocol/client). Fixed
+through the repo's own precedent channel: package.json `overrides` →
+`cross-spawn@^7.1.2` (the tar override's pattern), bun.lock re-resolved, the
+generated-lock audit now clean, vitest 1149/1149 re-run (02a0ce3d). CD deployed
+the round to BOTH workers (dev then prod, health-probed inside the workflow);
+live probes after: dev + prod both `ok:true`, **schema 72** — the v2 engine +
+the V8 wire change (delete_item answers pending_approval on ANY grant mode)
+are LIVE. E2E prod rides stay Phase 5's lane (D1 write budget — after the
+UTC-midnight reset, the v1 lesson).

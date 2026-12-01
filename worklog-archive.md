@@ -5886,3 +5886,196 @@ reason recorded); the M-2 edge 503s are a free-plan property, not fixable in
 the app.
 
 ---
+> **Rotation (HLTH-27):** sessions older than the newest 4 live in
+> `worklog-archive.md` (and verbatim in git history) — this file is the ACTIVE
+> tail only. Rotate with `node scripts/rotate/rotate.mjs --worklog`.
+
+## Session S272 — the MCP v2 spec: written, clarified with Ali, cemented (2026-12-01)
+
+**Context:** the e2e job (S270/S271) closed green and pushed (ba6fcfc); Ali's
+next ask arrived the same day: a spec for the MCP token panel with per-module
+read/write + soft/hard-delete checkboxes and a clear, reversible agent action
+log — fine-grained like Cloudflare API tokens or GitHub PATs, implemented over
+multiple sessions, synced to both islands.
+
+**Done this session:**
+1. Fresh clone recon of the shipped v1 (the sandbox recycles; only my-project
+   persists): the grant model (0068), the pure engine, the delete cores (every
+   v1 delete already recoverable), the audit log (read-only, no undo), the
+   presets, the settings UI, quick_notes (the sticky module), the recorded
+   deviations (calendar derived, no folders).
+2. `HIBANA-MCP-TOKENS-SPEC.md` written against those facts (root, next to the
+   v1 spec; v1 stays valid, v2 wins where they disagree).
+3. All six clarifying questions answered by Ali and folded in as decisions
+   V7–V12: sticky = quick-notebook with full verbs; hard delete is
+   IMMEDIATE + 7-day log recovery while soft delete is approval-gated
+   (corrected below);
+   projects never hard-deleted + the Protected-areas card + amber nudges; the
+   journal records BOTH agents and the user's own web/desktop actions
+   (attributed); folders yes / tags read-only / calendar stays derived; IP
+   allowlist deferred to v3. §4 keeps the Q&A record.
+
+**Honest limits:** the spec is the deliverable — no code this session (runtime
+stays at d42278b); the verb counts per preset and the undo round-trips are
+design targets until Phase 5's rides pin them; user-action journaling means
+daily-use journal rows (D1 math noted in §9).
+
+**Next:** Phase 0 RECON v2 (spec-vs-repo drift, desktop-request
+identification, the web-route inventory for user-action journaling), then
+Phase 1 (migration 0073 + engine v2).
+
+**Correction (same session, Ali's second message):** V8 was initially recorded
+backwards — I had hard delete approval-gated. Ali's correction, verbatim:
+"Hard delete means it will be deleted, but recoverable if went wrong. only
+soft delete needs approval." The spec (§3 V8, §4 Q2, T5, §6, §7.3, §7.4, §7.5,
+§10, §11, §12, §13, §15 N2, §16 Phase 2), Changelogs row 272 + the §1 body,
+the AGENTS.md doc-map line, and this entry now record it the right way round:
+**hard delete applies immediately on ANY grant mode and journals the full-row
+snapshot — that 7-day log snapshot is the recovery, not approval; soft delete
+(delete_item → trash) ALWAYS pends for Ali's approval, even on direct-mode
+grants** (the one deliberate v1 behavior change; the approval inbox gains
+direct-mode soft-delete proposals, and get_change_status widens its
+visibility). No code existed yet — the correction landed before Phase 0, so
+nothing had to be rebuilt.
+
+---
+
+## Session S273 — MCP v2 Phase 0: RECON v2 shipped (2026-12-01)
+
+**The round:** the first build session of the v2 pass (HIBANA-MCP-TOKENS-SPEC.md
+@ 7484fdc, CEMENTED). Phase 0 only, exactly per §16: no product code, the
+spec-to-repo recon + the four deliverables (drift, desktop-request
+identification, desktop island state, the user-journaling route inventory).
+
+**Done this session:**
+
+1. **Baseline re-verified before any v2 code:** clean tree at 7484fdc8, node
+   --check sw.js clean, tsc 0, eslint 0, vitest **1124/1124** (matches the
+   Changelogs §1 pin). Migration 0072 is the last on disk → 0073 free, named
+   exactly as the spec requires. Both live workers untouched (schema 71,
+   runtime d42278b — no deploy in Phase 0).
+2. **docs/mcp/RECON.md §12 (the RECON v2 section):**
+   - §12.1 the §2-baseline drift list — all v1 facts hold; three cosmetic
+     points pinned (the Kanban enum is FIVE lanes incl. 'bug' — the v1 RECON's
+     "four" was stale; MCP_SERVER_VERSION lagged at 0.4.1.57 and rides the
+     first v2 code commit; whoami's v1 keys stay, v2 keys join additively).
+   - §12.2 desktop-request identification: the desktop's Go client sends NO
+     identifying header today (only Go's default UA + the T6 Origin). Decision:
+     journal attribution reads `X-Hibana-Client: desktop` (Phase 6 adds the
+     one-line header to client.go) with a `^Go-http-client/` UA fallback for
+     the interim deployed build.
+   - §12.3 desktop island state: NO settings.html exists in the island and v1
+     shipped AI Access web-only on purpose; the honest reading of spec §14 is
+     the v1 sync pattern (pinned i18n trio gains the v2 keys via one re-pin in
+     Phase 6; the X-Hibana-Client header is the functional desktop change; the
+     hard-deleted-task-never-arrives probe rides Phase 6). A desktop-native
+     matrix editor would be a NEW surface — not built unless Ali asks.
+   - §12.4 the six areas' mutating-handler inventory (projects+ideas,
+     devboard tasks, sadhana, vault notes+folders, quicknotes) with the
+     journal kind per route — including the honest asymmetry: the WEB task
+     delete / vault purge / sadhana hard-delete are real hard deletes, so
+     their user rows journal kind hard_delete with a row snapshot.
+   - §12.5 the load-bearing facts for Phases 1–6 (quick_notes' full column
+     set; SELECT *-based snapshot/re-insert rule; the 256KB cap vs
+     NOTE_BODY_LIMIT; the mcpSweep extension point; the engine v2 shape; the
+     dispatch-layer journal seam; the dev-D1-first migration discipline).
+3. **Ritual:** worklog S273 + Changelogs row 273 + §1 rotation (S269's block
+   rotated out), commit + push. No code change — docs only; runtime stays at
+   d42278b; the desktop island untouched.
+
+**Next:** Phase 1 — migration 0073_mcp_verbs_actions.sql + engine v2 (verb
+matrix, normalizeVerbs, HARD_DELETE_NOT_ALLOWED, toolVisible v2) + the full
+unit matrix, vitest/tsc/eslint green, commit+push.
+
+**Honest limits:** the desktop claims in §12.2/§12.3 come from reading
+hibana-desktop @ main's client.go + island script (not from booting the
+Windows app — the documented sandbox limit); the D1-write-budget e2e rides
+are Phase 5's lane, scheduled after the UTC-midnight reset per the v1 lesson.
+
+**Phase 1 (same session, the migration + engine round):**
+
+1. **Migration 0073_mcp_verbs_actions.sql** (additive-only, reviewed line by
+   line): `mcp_grants.verbs_json TEXT` (NULL = legacy shape) + the
+   `mcp_actions` journal table per §7.4 (actor_type/actor_label,
+   grant_id NO-FK, kind CHECK with the 7-value journal grammar,
+   before/after/after_version, undo_state CHECK, undone_by_action,
+   created_at/undo_expires_at) + the four §9.2 indexes. Applied to BOTH
+   D1s through the full ritual: pre-migration Time-Travel bookmarks
+   (dev 000016b8-…, prod 00002ce5-… — Changelogs §9 rows) +
+   `d1-migrate.mjs` (registered, both sides now schema 72) + read-only
+   probes (0073 registered, mcp_actions present, verbs_json column
+   answers NULL on the legacy rows). The journal table joins the backup
+   SNAPSHOT set (its snapshots ARE user content — the undo recovery
+   state; the backup-audit drift guard forced the conscious call and
+   the test now passes).
+2. **Engine v2 (src/services/mcp/engine.ts):** `McpActionKind` =
+   read|write|soft_delete|hard_delete|status_change; `normalizeVerbs`
+   (pure: unknowns dropped, T1 dependencies DOWN never up, §7.3
+   availability incl. V9 projects-hard-delete guard, corrupt →
+   all-closed); `deriveVerbsFromLegacy` (T2: read→read, write→read+write,
+   allow_delete→soft_delete on write-areas only — the v1 read-level
+   delete quirk deliberately dropped; calendar write degrades to read);
+   `serializeVerbs` (sparse, only-true shape); `authorize()` with the
+   V8 semantics pinned exactly (soft_delete → needsApproval ALWAYS, any
+   mode; hard_delete → needsApproval NEVER, any mode) and the honest
+   separate error codes (DELETE_NOT_ALLOWED vs HARD_DELETE_NOT_ALLOWED);
+   verb-gated `toolVisible()` (delete_item needs a soft_delete verb
+   anywhere, hard_delete_item needs hard_delete, get_change_status
+   widened to approval-mode OR any delete verb).
+3. **Types + grant service:** MCP_AREAS grows sticky+tags (8 areas);
+   PRESET_VERBS (T9: full access never carries hard delete or
+   project-status); `McpGrant.verbs` is the truth with the v1 `areas`
+   view derived in sync (both-columns contract — every grant WRITE,
+   create included, stores both); GrantInput accepts the verb matrix OR
+   the legacy levels+flags path; grantSummary speaks hard delete.
+4. **Call sites migrated, V8 live on the wire:** delete_item's wire kind
+   → soft_delete with its description updated ("the request goes to the
+   owner for approval FIRST"); dispatchTool routes delete_item's AREA per
+   §7.3 (task→tasks now — v1 checked the projects area; sticky→sticky
+   ready for Phase 2); get_change_status's dispatch refusal widened to
+   match its new visibility; HARD_DELETE_NOT_ALLOWED joined PLAIN_ERRORS;
+   MCP_SERVER_VERSION 0.4.1.57→0.4.1.60 with the package bump.
+5. **The v1 behavior change Ali ordered is now LIVE and pinned by
+   tests:** delete_item on a DIRECT-mode grant answers
+   `{ status: "pending_approval", change_id }` — approve applies the
+   v1 module path (task→archive shelf, project/todo/note/idea→trash),
+   reject leaves everything untouched (mcp-writes' two delete tests +
+   R6 rewritten to pin both directions; the old v1 instant-delete
+   assertions were superseded exactly as the spec demands).
+6. **The full unit matrix (src/tests/mcp-verbs-engine.test.ts, 25
+   tests):** normalizeVerbs' whole table incl. the
+   never-more-permissive property; the legacy derivation table; corrupt
+   verbs_json → legacy fallback; storage round-trips through the real
+   migrations (createGrant writes both columns, updateGrant rewrites
+   both, parseGrant overrides a stale areas view with the stored
+   matrix); authorize's area×kind×verb×scope sweep with the V8 pins;
+   toolVisible's verb gating incl. the widened approvals; the §7.2
+   example matrix round-trips exactly.
+
+**Phase 1 ritual:** node --check sw · tsc 0 · eslint 0 · vitest
+**1149/1149** (1124 + 25 new) · build · portability · fn-shape ·
+boundaries · escape-lint · i18n parity · cache-bust (no public/ change)
+· css-bundles — all green; secrets scan clean over the staged diff;
+Changelogs row 273 + §1 updated to the session's full scope; commit +
+push (CD deploys both workers onto schema 72 — the D1s were migrated
+BEFORE the push, so there is no window).
+
+**Next (session 2):** Phase 2 — the journal service + undo cores +
+agent instrumentation of every mutating tool + sticky tools + folder
+tools + hard_delete_item (immediate + full-row snapshot) + the
+inbox/get_change_status V8 inbox markings, local e2e smoke.
+
+**Session close-out (the deploy + the CI catch):** the first Phase-1 push's CI
+went red on ONE lane — the npm-audit gate caught a fresh upstream advisory
+(cross-spawn 7.0.0–7.0.6, GHSA-ghv9-86vm-4v8m, critical — command injection
+on Windows; pulled transitively through @modelcontextprotocol/client). Fixed
+through the repo's own precedent channel: package.json `overrides` →
+`cross-spawn@^7.1.2` (the tar override's pattern), bun.lock re-resolved, the
+generated-lock audit now clean, vitest 1149/1149 re-run (02a0ce3d). CD deployed
+the round to BOTH workers (dev then prod, health-probed inside the workflow);
+live probes after: dev + prod both `ok:true`, **schema 72** — the v2 engine +
+the V8 wire change (delete_item answers pending_approval on ANY grant mode)
+are LIVE. E2E prod rides stay Phase 5's lane (D1 write budget — after the
+UTC-midnight reset, the v1 lesson).
+
+---

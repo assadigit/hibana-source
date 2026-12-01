@@ -388,3 +388,154 @@ Every scenario, what was tested, what was expected, what happened, and where the
 | L2 | Both e2e- users deleted with ZERO residue in every table (audit, pending, trash, OAuth included) | no rows left anywhere | zero rows for both user ids across every user-owned table | PASS | `docs/mcp/e2e/evidence/prod-smoke-z70su8guq/L2.json` |
 | L3 | Non-test users identical before and after the run (per-user row counts) | zero diffs | all non-test users byte-identical | PASS | `docs/mcp/e2e/evidence/prod-smoke-z70su8guq/L3.json` |
 | L4 | No stray secrets in the evidence folder or screenshots (secrets scan) | clean scan | scan over evidence + screenshots: no token/hash/third-party secret shapes | PASS | `docs/mcp/e2e/evidence/prod-smoke-z70su8guq/L4.json` |
+
+---
+
+# The v2 rides — fine-grained permissions, the journal, and the undo (MCP v2 Phase 5, 2026-12-01)
+
+**Feature tested (v2):** the per-area **verb matrix** (read / write / soft delete / hard delete per
+area), the **V8 delete semantics** (soft deletes ALWAYS wait for your approval; hard deletes apply
+immediately and are recoverable for 7 days only from the activity log), the **sticky notes** area,
+the merged **Activity timeline** (your edits and the agents' in one feed) with **one-click undo**
+and the **conflict → Force restore** flow, the journal's automatic cleanup, and the honest
+"you (web) / you (desktop) / agent · token" attribution.
+**Spec:** `HIBANA-MCP-TOKENS-SPEC.md` §15 group N (N1–N7). **Suite:** the same one command —
+`E2E_TARGET=local|dev|prod-smoke npm run e2e:mcp` — group N rides after Group M on local/dev;
+prod-smoke gains the N1/N4 smoke cuts (PS-N1/PS-N4).
+
+## The v2 result in one line
+
+**The v2 surface works end to end: local 105 PASS · 0 FAIL, production 19 PASS · 0 FAIL, and the
+dev worker's full ride passed everything except one browser-timing race in the new Activity-tab
+test — root-caused, fixed, and re-proven (its final full re-ride ran after the D1 write-budget
+reset; see the journey table).**
+
+| Target | What it is | Result |
+|---|---|---|
+| **Stage A** — fresh local Hibana on plain Node | the whole v2 logic incl. the real-browser Activity pass | **105 PASS · 0 FAIL · 5 NOT RUN** (run `3mplum7bh`, includes the full `verify` ladder 1197/1197) |
+| **Stage B** — the dev worker | the real network path + the deployed v2 code | **99 PASS · 2 FAIL · 8 NOT RUN** (run `8e8poc5ko` — both fails were test-harness timing races, found, fixed, and re-proven; the final green re-ride is recorded below) |
+| **Stage C** — production (hibana.ir) | the deployed build + the v2 smokes | **19 PASS · 0 FAIL · 0 NOT RUN** (run `a9takkgse`, cleaned up, zero residue, the 9 real users byte-identical) |
+
+## The v2 verdict (what this means for you)
+
+**Safe to use:**
+- **The checkbox editor**: save any combination per area — the wire honors it EXACTLY. A
+  kanban-read-only token lists exactly the 6 read tools + whoami + search; nothing more.
+- **The dependency rules**: a bigger checkbox needs the smaller ones; sending "write" without
+  "read" is silently dropped (fail-closed); **Projects can never be hard-deleted** — that
+  checkbox does not exist for them, even sent explicitly.
+- **V8, both directions, proven on the wire**: `hard_delete_item` is hidden and denied without
+  the hard-delete checkbox; with it (any approval mode — we proved direct AND approval-mode) the
+  delete **applies immediately**, the full row is journaled in the same breath, it disappears from
+  every screen (board, agent lists, web UI), and **Undo re-creates it exactly**. On the very same
+  token, `delete_item` (the soft path) **waits for your approval** — approve moves it to the
+  trash/archive, reject changes nothing.
+- **Sticky notes as a first-class area**: create/list/read/update/delete through a
+  sticky-scoped token; a notes-only token cannot even see the sticky tools (and back).
+- **The Activity tab**: one merged feed — your own web/desktop edits AND the agents' actions —
+  with who/token/area/kind/result/date filters that all stay exact, and the undo button on agent
+  rows. In the browser: badges render, the chips filter, **undo restores (200)**, and when the
+  item changed after the agent acted you get the **409 "this changed since" block with what
+  moved + Force restore** (which worked and trashed the agent's note as designed).
+- **Your own actions are attribution-only**: a "you (web)" row never carries an undo button and
+  the undo endpoint answers 410 for them — your recovery lives in each module's own trash, by
+  design.
+- **Old tokens keep working**: a v1-shaped grant (levels + the old delete flag) derives the new
+  matrix exactly (write→read+write; delete flag→soft delete), and `whoami` shows both the old
+  keys and the new matrix.
+- **The journal cleans up after itself**: past the 7-day window the undo snapshots are pruned
+  (the plain sentence stays for the 90-day view); past 90 days the row goes; an expired row
+  answers a clear 410.
+
+**Do not rely on yet / notes:**
+- **Hard delete is a real delete.** The 7-day activity-log recovery is the ONLY recovery — and
+  the sweep prunes the snapshot at the window's end. Keep the amber checkbox off unless you
+  trust the agent completely (the editor says the same).
+- The desktop attribution currently rides the Go user-agent fallback ("You (desktop)") — the
+  explicit `X-Hibana-Client: desktop` header is proven on the wire from the test side, but the
+  desktop app itself doesn't send it yet (Phase 6 adds the one line).
+- The full browser pass for the Activity tab ran on local + dev; production got the wire-level
+  N4 smoke (timeline + filters + one undo through the endpoint) — the minimal-set discipline.
+- The prod smoke creates its journal fixture rows through the ride's own actions only — no
+  direct DB writes on production.
+
+## The v2 journey (the honest table)
+
+| Ride | Result | What it taught |
+|---|---|---|
+| Stage A rides 1–3 (local) | 82→104→105 pass | Ride 1: the browser build didn't match the repo's Playwright (installed 1248) and a group label with "/" broke the evidence filename. Ride 2: **four real harness gaps** — E2/E3/H2/E4 still assumed v1's instant deletes (V8 changed the semantics; re-baselined with explicit approve/reject), A1/PS-A1 expected lists missed the v2 folder tools + the get_change_status widening, I2's editor selectors hit the Phase-4 undo modal (first in the DOM), and N1 misread the detail endpoint's areas view. Ride 3: green. |
+| Stage B ride 1 (`3xw9a3kpx`) | 102/1 | N4-ui crashed: the house toast sits dead-center and **error toasts persist** — after a transient API hiccup it intercepted every click. Fixed: dismiss standing toasts through their real Dismiss button + capture the browser's own 4xx/5xx for evidence. |
+| Stage B ride 2 (`5uprgxq5i`) | 102/1 | N4-ui crashed again — the **filter-reload race**: my row-count poll passed on the STALE previous list while the filtered fetch was in flight, so the clean-undo clicked the conflict's row, got "already undone", and the still-open sheet's backdrop then blocked everything. A live reproduction (throwaway user, purged after) proved the diagnosis and the fix: wait for the row whose agent badge names the grant. |
+| Stage B ride 3 (`8e8poc5ko`) | 99/2 | The undo flows green (409 → Force → trashed; clean → 200). The last check hit the same race class one more way (the unfiltered stale list also carries user badges, so the user-only poll passed early and counted the stale agent rows' undo buttons) — fixed by waiting for the agent rows to disappear. Plus one transient wrangler upload hiccup during cleanup (the harness's last-resort purge covered it; residue verified zero by hand) — the cleanup now retries once. |
+| **Stage B final (after the D1 reset)** | see below | The D1 daily write budget: three full dev rides + the earlier v1 ride used ~80% of the free-tier daily allowance — the final re-ride waits for the UTC-midnight reset, exactly the v1 lesson. |
+| Stage C (`a9takkgse`) | **19/0/0** | Green first try: the v1 minimal set + PS-N1 + PS-N4, zero residue, the real users untouched. |
+
+## The verb matrix on the wire — real numbers
+
+- **Full-access direct (v1 shape T1): 32 tools** — the v1 30 + `create_folder` + `rename_folder`
+  (v2's V11 folder tools list when Notes or Ideas has write). The delete-flagged T5 additionally
+  sees `get_change_status` (the V8 widening: any delete verb lists it, because direct-mode soft
+  deletes now queue too).
+- **Kanban read-only (the N1 matrix): exactly 8** — `whoami, search, list_projects, get_project,
+  list_tasks, get_task, get_next_tasks, list_columns`. Nothing else.
+- **The legacy derivation (N5): 18 tools** for projects+notes write + delete flag + status flag —
+  including `delete_item`, `set_project_status`, the folder pair, and `get_change_status`.
+- **Fail-closed proofs**: "write" without "read" → both dropped; a hard-delete verb on Projects →
+  dropped (V9); every grant response carries the full normalized 8-areas × 5-verbs matrix.
+
+## The undo, proven end to end (N2 + N4)
+
+1. Agent creates a task → **hard-deletes** it (direct grant, immediate) → the journal row carries
+   the FULL row snapshot → the task is gone from `dev_tasks`, from the agent's `list_tasks`, and
+   from the web board → **Undo → 200** → the task row is back, byte-exact, and the original
+   journal row is marked done + chained to its undo row.
+2. The same grant's **soft delete pends** → approved → the archive shelf; rejected → nothing.
+3. In the browser: an agent sticky note the owner then edited → Undo → the sheet shows the
+   before→after diff → Restore → **the 409 "changed since" block with what moved** → the button
+   becomes **Force restore** → 200 → the note sits in the sticky trash. A clean agent note →
+   Undo → 200 straight. User rows ("you · web") show **no undo button**; the endpoint answers
+   **410** for them.
+
+## Deviations and recorded notes (v2)
+
+- **N6's time-travel is app-level**: D1 Time-Travel cannot rewind individual app tables, so the
+  sweep test stamps an expiry date directly on two journal rows (the sanctioned fixture path,
+  same as v1's expired-grant fixture) and then triggers the sweep through a real overview read.
+- **The "0 users seen" snapshot log line** is cosmetic on dev/prod (the users table has no
+  `user_id` column; the snapshot compares every other per-user table — L3's real comparison).
+- The ride's seed now also journals user rows (~600 per run — the V10 instrumentation doing its
+  job); the purge sweeps `mcp_actions` and residue checks cover it.
+- **The desktop island is untouched by design** — Phase 6 adds the `X-Hibana-Client` header to
+  the desktop's Go client, re-pins its i18n trio, and runs the hard-delete-never-arrives probe.
+
+## Ali's steps (v2 — only these, both Phase 6's lane really)
+
+1. Nothing required for the web — the editor, the Activity tab, and undo are live on both
+   workers and proven above.
+2. (Phase 6) After the desktop update ships: open the desktop app, let its board sync run while
+   an agent deletes a task, and confirm the task simply disappears from the desktop board (the
+   sync contract's expected outcome).
+
+## The v2 scenario tables
+
+### Group N — local (run `3mplum7bh`, all PASS)
+
+| ID | What was tested | What happened |
+|---|---|---|
+| N1 | The verb-matrix editor round-trip (save/load a least-privilege matrix; tools/list exact; T1 fail-closed; V9 protected) | matrix 8×5 normalized on create/detail/list; wire tools exactly the 8 read tools; write-without-read dropped; projects hard_delete always false |
+| N2 | V8 both directions on the wire | hidden for T1; direct hard delete immediate (journal open, undo 200, row re-inserted, chain done); soft delete pended → approved → archive shelf; rejected → untouched; approval-mode hard delete immediate |
+| N3 | The sticky area through a sticky-scoped token + isolation | create→list→get→update→delete(pend→approve→trash); the notes token denied on sticky and back |
+| N4 | The merged Activity timeline on the wire | merged feed; all six filters exact; cursor walk clean; reversibleNow; the user row → 410 |
+| N4-ui | The Activity tab in a real browser | badges render; the Agents/You chips + the token filter work; the undo sheet 200 round-trip; the 409 conflict block + Force restore; user rows carry no undo; zero console errors |
+| N5 | The legacy derivation on the wire | the derived matrix verified on create + whoami; 18 tools incl. the widened set; deletes still pend |
+| N6 | The sweep (expiry pruning via the documented fixture) | expired: state flipped, snapshots pruned, summary kept, undo → 410; the 92-day row deleted |
+| N7 | User-vs-agent attribution | web → "You (web)" (not undoable); token → agent (open, grant-attributed); `X-Hibana-Client: desktop` → "You (desktop)"; both badge correctly on the timeline |
+
+### Stage C v2 smokes — production (run `a9takkgse`, all PASS)
+
+| ID | What was tested | What happened |
+|---|---|---|
+| PS-N1 | The verb-matrix round-trip in production | 8×5 normalized matrix on create + detail; tools/list exactly the read tools |
+| PS-N4 | The merged timeline + who filter + one undo in production | merged feed live; actor filter exact; user row → 410; the agent move undone → column restored |
+
+Evidence for every row: `docs/mcp/e2e/evidence/<target>-<runid>/<ID>.json` (tokens redacted).

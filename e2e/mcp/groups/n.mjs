@@ -591,24 +591,29 @@ async function groupNui(ctx, env, { mkSession, webOwner }) {
       if (!clRow?.deleted_at) problems.push('the clean create-undo did not trash the sticky')
     }
 
-    // the You chip: user rows show NO undo button (T7)
+    // the You chip: user rows show NO undo button (T7). The stale-list race
+    // applies here too — the unfiltered list also carries user badges, so the
+    // poll must wait for the AGENT rows to be GONE (the user-only list landed)
+    // before counting undo buttons.
     await dismissToast()
     await tokenSelect.selectOption('') // back to All tokens (the empty value)
     await dismissToast()
     await page.click('.mcp-act-filters .mcp-chip-row .mcp-chip:nth-child(3)') // "You"
     {
       const t0 = Date.now()
-      let u = 0
-      while (Date.now() - t0 < 12_000) {
-        u = await page.locator('.mcp-act-row .mcp-badge.is-user:visible').count()
-        if (u > 0) break
+      let settled = false
+      while (Date.now() - t0 < 15_000) {
+        const u = await page.locator('.mcp-act-row:visible .mcp-badge.is-user:visible').count()
+        const a = await page.locator('.mcp-act-row:visible .mcp-badge.is-agent:visible').count()
+        if (u > 0 && a === 0) { settled = true; break }
         await page.waitForTimeout(350)
       }
-      if (u > 0) {
+      if (!settled) problems.push('the You chip never settled to a user-only list')
+      else {
         await page.waitForTimeout(800) // let the whole page settle
         const undoBtns = await page.locator('.mcp-act-row button.mcp-undo-btn:visible').count()
         if (undoBtns > 0) problems.push(`user rows carry visible undo buttons (${undoBtns})`)
-      } else problems.push('the You chip showed no user rows')
+      }
     }
     await page.screenshot({ path: shot('N4-you-chip') })
     if (consoleErrors.length) problems.push(`console errors: ${consoleErrors.slice(0, 3).join(' | ')}`)

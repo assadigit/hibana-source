@@ -1,0 +1,702 @@
+{
+  "id": "C4",
+  "what": "add_progress_note (pin + no-pin), add_hurdle, resolve/un-resolve, update_project (never status)",
+  "expected": "log entries dated; pin only when asked; hurdles toggle; status untouched",
+  "actual": "pin + no-pin correct; hurdle open↔solved; description updated, status unchanged",
+  "status": "PASS",
+  "reason": null,
+  "target": "dev",
+  "runId": "8e8poc5ko",
+  "captured": [
+    {
+      "at": "2026-12-01T22:19:17.933Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T1",
+        "name": "add_progress_note",
+        "args": {
+          "project_id": "8267fbbf-ec67-4b50-8c4a-bed424b3429c",
+          "note": "C4 progress note (pinned)"
+        },
+        "isError": false,
+        "structured": {
+          "ok": true,
+          "project_id": "8267fbbf-ec67-4b50-8c4a-bed424b3429c"
+        },
+        "text": "Progress note saved on \"E2E Beta\"."
+      }
+    },
+    {
+      "at": "2026-12-01T22:19:19.015Z",
+      "direction": "http",
+      "detail": {
+        "method": "GET",
+        "path": "/api/projects/8267fbbf-ec67-4b50-8c4a-bed424b3429c",
+        "status": 200,
+        "location": null,
+        "response": {
+          "project": {
+            "id": "8267fbbf-ec67-4b50-8c4a-bed424b3429c",
+            "user_id": "455758f4-756b-4ecd-ac28-828559c520e8",
+            "title": "E2E Beta",
+            "description": "Beta description — plain",
+            "type": "personal",
+            "status": "operational",
+            "sort_order": 0,
+            "latest_note": "C4 progress note (pinned)",
+            "progress_percent": null,
+            "archived_state": null,
+            "client_name": null,
+            "due_date": null,
+            "reminders_enabled": 0,
+            "folder_id": null,
+            "logo_path": null,
+            "created_at": "2026-12-01T21:51:49.784Z",
+            "updated_at": "2026-12-01T22:19:16.961Z",
+            "deleted_at": null,
+            "pinned_at": null,
+            "cover_shot_id": null,
+            "hurdles": [],
+            "links": [
+              {
+                "id": "71a91534-817e-46ce-87e3-48936a7fc420",
+                "project_id": "8267fbbf-ec67-4b50-8c4a-bed424b3429c",
+                "label": "E2E repo",
+                "url": "https://example.com/e2e",
+                "created_at": "2026-12-01T21:51:56.217Z"
+              },
+              {
+                "id": "a02b76ae-0e92-48ac-a4b5-b533f334d82a",
+                "project_id": "8267fbbf-ec67-4b50-8c4a-bed424b3429c",
+                "label": "تست لینک",
+                "url": "https://example.com/fa",
+                "created_at": "2026-12-01T21:51:57.319Z"
+              }
+            ],
+            "screenshots": [],
+            "history": [
+              {
+                "id": "79db18c9-ccd7-41b6-8f08-e19a64bde00d",
+                "project_id": "8267fbbf-ec67-4b50-8c4a-bed424b3429c",
+                "note": "C4 progress note (pinned)",
+                "created_at": "2026-12-01T22:19:16.961Z",
+                "actor": "E2E T1 full direct"
+              },
+              {
+                "id": "460b6c3d-3ae1-4eb0-a4ce-185e187199eb",
+                "project_id": "8267fbbf-ec67-4b50-8c4a-bed424b3429c",
+                "note": "Task added: Beta task 5",
+                "created_at": "2026-12-01T21:53:34.598Z",
+                "actor": null
+              },
+              {
+                "id": "b2ef04b3-c5c5-4cc0-81c0-84c68fa109be",
+                "project_id": "8267fbbf-ec67-4b50-8c4a-bed424b3429c",
+                "note": "Task added: Beta task 4",
+                "created_at": "2026-12-01T21:53:31.983Z",
+                "actor": null
+              },
+              {
+                "id": "214d5a46-f53b-46e5-bd4e-36c80641a564",
+                "project_id": "8267fbbf-ec67-4b50-8c4a-bed424b3429c",
+                "note": "Task added: Beta task 3",
+                "created_at": "2026-12-01T21:53:29.748Z",
+                "actor": null
+              },
+              {
+                "id": "8fbaff92-de0a-48c4-b28f-51b5e41747c2",
+                "project_id": "8267fbbf-ec67-4b50-8c4a-bed424b3429c",
+                "note": "Task added: Beta task 2",
+                "created_at": "2026-12-01T21:53:27.596Z",
+                "actor": null
+              },
+              {
+                "id": "9ebb63ad-aa7f-4b66-bb61-fa05b2c70f1e",
+                "project_id": "8267fbbf-ec67-4b50-8c4a-bed424b3429c",
+                "note": "Task added: Beta task 1",
+                "created_at": "2026-12-01T21:53:25.299Z",
+                "actor": null
+              }
+            ],
+            "tags": [],
+            "notes": [],
+            "canvasPromos": [],
+            "devTasks": [
+              {
+                "id": "1a873dab-df34-4d14-bc99-8db61821501e",
+                "project_id": "8267fbbf-ec67-4b50-8c4a-bed424b3429c",
+                "title": "Beta task 1",
+                "status": "idea",
+                "priority": "medium",
+                "category_id": null,
+                "sprint_id": null,
+                "sort_order": 0,
+                "created_at": "2026-12-01T21:53:24.869Z",
+                "done_at": null,
+                "start_at": null,
+                "end_at": null,
+                "search_tags": "",
+                "updated_at": "2026-12-01T21:53:24.869Z",
+                "due_at": null,
+                "due_origin_at": null,
+                "effective_due_at": null,
+                "effective_due_source": null,
+                "effective_due_origin_at": null
+              },
+              {
+                "id": "7b0e795c-c826-4a00-856a-169ae5d61b96",
+                "project_id": "8267fbbf-ec67-4b50-8c4a-bed424b3429c",
+                "title": "Beta task 2",
+                "status": "planned",
+                "priority": "medium",
+                "category_id": null,
+                "sprint_id": null,
+                "sort_order": 0,
+                "created_at": "2026-12-01T21:53:27.105Z",
+                "done_at": null,
+                "start_at": null,
+                "end_at": null,
+                "search_tags": "",
+                "updated_at": "2026-12-01T21:53:27.105Z",
+                "due_at": null,
+                "due_origin_at": null,
+                "effective_due_at": null,
+                "effective_due_source": null,
+                "effective_due_origin_at": null
+              },
+              {
+                "id": "89c2a437-ea99-48f2-87fd-4af86aa0b2d2",
+                "project_id": "8267fbbf-ec67-4b50-8c4a-bed424b3429c",
+                "title": "Beta task 3",
+                "status": "idea",
+                "priority": "medium",
+                "category_id": null,
+                "sprint_id": null,
+                "sort_order": 0,
+                "created_at": "2026-12-01T21:53:29.317Z",
+                "done_at": null,
+                "start_at": null,
+                "end_at": null,
+                "search_tags": "",
+                "updated_at": "2026-12-01T21:53:29.317Z",
+                "due_at": null,
+                "due_origin_at": null,
+                "effective_due_at": null,
+                "effective_due_source": null,
+                "effective_due_origin_at": null
+              },
+              {
+                "id": "e06db8e4-d644-49e5-a8b2-5a163833ed4b",
+                "project_id": "8267fbbf-ec67-4b50-8c4a-bed424b3429c",
+                "title": "Beta task 4",
+                "status": "planned",
+                "priority": "medium",
+                "category_id": null,
+                "sprint_id": null,
+                "sort_order": 0,
+                "created_at": "2026-12-01T21:53:31.561Z",
+                "done_at": null,
+                "start_at": null,
+                "end_at": null,
+                "search_tags": "",
+                "updated_at": "2026-12-01T21:53:31.561Z",
+                "due_at": null,
+                "due_origin_at": null,
+                "effective_due_at": null,
+                "effective_due_source": null,
+                "effective_due_origin_at": null
+              },
+              {
+                "id": "e7eda3f5-6ef5-4bd3-bc71-bc35ccb5de10",
+                "project_id": "8267fbbf-ec67-4b50-8c4a-bed424b3429c",
+                "title": "Beta task 5",
+                "status": "idea",
+                "priority": "medium",
+                "category_id": null,
+                "sprint_id": null,
+                "sort_order": 0,
+                "created_at": "2026-12-01T21:53:34.171Z",
+                "done_at": null,
+                "start_at": null,
+                "end_at": null,
+                "search_tags": "",
+                "updated_at": "2026-12-01T21:53:34.171Z",
+                "due_at": null,
+                "due_origin_at": null,
+                "effective_due_at": null,
+                "effective_due_source": null,
+                "effective_due_origin_at": null
+              }
+            ],
+            "devTaskTags": [],
+            "categories": [],
+            "sprints": [],
+            "backlog": {
+              "docs": [],
+              "history": [
+                {
+                  "at": "2026-12-01T21:53:31.561Z",
+                  "kind": "item_added",
+                  "label": "Beta task 4"
+                },
+                {
+                  "at": "2026-12-01T21:53:27.105Z",
+                  "kind": "item_added",
+                  "label": "Beta task 2"
+                }
+              ],
+              "latestAt": "2026-12-01T21:53:31.561Z",
+              "plans": [
+                {
+                  "id": "e06db8e4-d644-49e5-a8b2-5a163833ed4b",
+                  "title": "Beta task 4",
+                  "priority": "medium",
+                  "created_at": "2026-12-01T21:53:31.561Z"
+                },
+                {
+                  "id": "7b0e795c-c826-4a00-856a-169ae5d61b96",
+                  "title": "Beta task 2",
+                  "priority": "medium",
+                  "created_at": "2026-12-01T21:53:27.105Z"
+                }
+              ]
+            },
+            "taskDeps": []
+          }
+        }
+      }
+    },
+    {
+      "at": "2026-12-01T22:19:21.375Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T1",
+        "name": "add_progress_note",
+        "args": {
+          "project_id": "8267fbbf-ec67-4b50-8c4a-bed424b3429c",
+          "note": "C4 second note (unpinned)",
+          "pin_as_latest": false
+        },
+        "isError": false,
+        "structured": {
+          "ok": true,
+          "project_id": "8267fbbf-ec67-4b50-8c4a-bed424b3429c"
+        },
+        "text": "Progress note saved on \"E2E Beta\"."
+      }
+    },
+    {
+      "at": "2026-12-01T22:19:22.391Z",
+      "direction": "http",
+      "detail": {
+        "method": "GET",
+        "path": "/api/projects/8267fbbf-ec67-4b50-8c4a-bed424b3429c",
+        "status": 200,
+        "location": null,
+        "response": {
+          "project": {
+            "id": "8267fbbf-ec67-4b50-8c4a-bed424b3429c",
+            "user_id": "455758f4-756b-4ecd-ac28-828559c520e8",
+            "title": "E2E Beta",
+            "description": "Beta description — plain",
+            "type": "personal",
+            "status": "operational",
+            "sort_order": 0,
+            "latest_note": "C4 progress note (pinned)",
+            "progress_percent": null,
+            "archived_state": null,
+            "client_name": null,
+            "due_date": null,
+            "reminders_enabled": 0,
+            "folder_id": null,
+            "logo_path": null,
+            "created_at": "2026-12-01T21:51:49.784Z",
+            "updated_at": "2026-12-01T22:19:16.961Z",
+            "deleted_at": null,
+            "pinned_at": null,
+            "cover_shot_id": null,
+            "hurdles": [],
+            "links": [
+              {
+                "id": "71a91534-817e-46ce-87e3-48936a7fc420",
+                "project_id": "8267fbbf-ec67-4b50-8c4a-bed424b3429c",
+                "label": "E2E repo",
+                "url": "https://example.com/e2e",
+                "created_at": "2026-12-01T21:51:56.217Z"
+              },
+              {
+                "id": "a02b76ae-0e92-48ac-a4b5-b533f334d82a",
+                "project_id": "8267fbbf-ec67-4b50-8c4a-bed424b3429c",
+                "label": "تست لینک",
+                "url": "https://example.com/fa",
+                "created_at": "2026-12-01T21:51:57.319Z"
+              }
+            ],
+            "screenshots": [],
+            "history": [
+              {
+                "id": "8b269a88-0ff6-4520-9f5f-2c85517479f7",
+                "project_id": "8267fbbf-ec67-4b50-8c4a-bed424b3429c",
+                "note": "C4 second note (unpinned)",
+                "created_at": "2026-12-01T22:19:20.903Z",
+                "actor": "E2E T1 full direct"
+              },
+              {
+                "id": "79db18c9-ccd7-41b6-8f08-e19a64bde00d",
+                "project_id": "8267fbbf-ec67-4b50-8c4a-bed424b3429c",
+                "note": "C4 progress note (pinned)",
+                "created_at": "2026-12-01T22:19:16.961Z",
+                "actor": "E2E T1 full direct"
+              },
+              {
+                "id": "460b6c3d-3ae1-4eb0-a4ce-185e187199eb",
+                "project_id": "8267fbbf-ec67-4b50-8c4a-bed424b3429c",
+                "note": "Task added: Beta task 5",
+                "created_at": "2026-12-01T21:53:34.598Z",
+                "actor": null
+              },
+              {
+                "id": "b2ef04b3-c5c5-4cc0-81c0-84c68fa109be",
+                "project_id": "8267fbbf-ec67-4b50-8c4a-bed424b3429c",
+                "note": "Task added: Beta task 4",
+                "created_at": "2026-12-01T21:53:31.983Z",
+                "actor": null
+              },
+              {
+                "id": "214d5a46-f53b-46e5-bd4e-36c80641a564",
+                "project_id": "8267fbbf-ec67-4b50-8c4a-bed424b3429c",
+                "note": "Task added: Beta task 3",
+                "created_at": "2026-12-01T21:53:29.748Z",
+                "actor": null
+              },
+              {
+                "id": "8fbaff92-de0a-48c4-b28f-51b5e41747c2",
+                "project_id": "8267fbbf-ec67-4b50-8c4a-bed424b3429c",
+                "note": "Task added: Beta task 2",
+                "created_at": "2026-12-01T21:53:27.596Z",
+                "actor": null
+              },
+              {
+                "id": "9ebb63ad-aa7f-4b66-bb61-fa05b2c70f1e",
+                "project_id": "8267fbbf-ec67-4b50-8c4a-bed424b3429c",
+                "note": "Task added: Beta task 1",
+                "created_at": "2026-12-01T21:53:25.299Z",
+                "actor": null
+              }
+            ],
+            "tags": [],
+            "notes": [],
+            "canvasPromos": [],
+            "devTasks": [
+              {
+                "id": "1a873dab-df34-4d14-bc99-8db61821501e",
+                "project_id": "8267fbbf-ec67-4b50-8c4a-bed424b3429c",
+                "title": "Beta task 1",
+                "status": "idea",
+                "priority": "medium",
+                "category_id": null,
+                "sprint_id": null,
+                "sort_order": 0,
+                "created_at": "2026-12-01T21:53:24.869Z",
+                "done_at": null,
+                "start_at": null,
+                "end_at": null,
+                "search_tags": "",
+                "updated_at": "2026-12-01T21:53:24.869Z",
+                "due_at": null,
+                "due_origin_at": null,
+                "effective_due_at": null,
+                "effective_due_source": null,
+                "effective_due_origin_at": null
+              },
+              {
+                "id": "7b0e795c-c826-4a00-856a-169ae5d61b96",
+                "project_id": "8267fbbf-ec67-4b50-8c4a-bed424b3429c",
+                "title": "Beta task 2",
+                "status": "planned",
+                "priority": "medium",
+                "category_id": null,
+                "sprint_id": null,
+                "sort_order": 0,
+                "created_at": "2026-12-01T21:53:27.105Z",
+                "done_at": null,
+                "start_at": null,
+                "end_at": null,
+                "search_tags": "",
+                "updated_at": "2026-12-01T21:53:27.105Z",
+                "due_at": null,
+                "due_origin_at": null,
+                "effective_due_at": null,
+                "effective_due_source": null,
+                "effective_due_origin_at": null
+              },
+              {
+                "id": "89c2a437-ea99-48f2-87fd-4af86aa0b2d2",
+                "project_id": "8267fbbf-ec67-4b50-8c4a-bed424b3429c",
+                "title": "Beta task 3",
+                "status": "idea",
+                "priority": "medium",
+                "category_id": null,
+                "sprint_id": null,
+                "sort_order": 0,
+                "created_at": "2026-12-01T21:53:29.317Z",
+                "done_at": null,
+                "start_at": null,
+                "end_at": null,
+                "search_tags": "",
+                "updated_at": "2026-12-01T21:53:29.317Z",
+                "due_at": null,
+                "due_origin_at": null,
+                "effective_due_at": null,
+                "effective_due_source": null,
+                "effective_due_origin_at": null
+              },
+              {
+                "id": "e06db8e4-d644-49e5-a8b2-5a163833ed4b",
+                "project_id": "8267fbbf-ec67-4b50-8c4a-bed424b3429c",
+                "title": "Beta task 4",
+                "status": "planned",
+                "priority": "medium",
+                "category_id": null,
+                "sprint_id": null,
+                "sort_order": 0,
+                "created_at": "2026-12-01T21:53:31.561Z",
+                "done_at": null,
+                "start_at": null,
+                "end_at": null,
+                "search_tags": "",
+                "updated_at": "2026-12-01T21:53:31.561Z",
+                "due_at": null,
+                "due_origin_at": null,
+                "effective_due_at": null,
+                "effective_due_source": null,
+                "effective_due_origin_at": null
+              },
+              {
+                "id": "e7eda3f5-6ef5-4bd3-bc71-bc35ccb5de10",
+                "project_id": "8267fbbf-ec67-4b50-8c4a-bed424b3429c",
+                "title": "Beta task 5",
+                "status": "idea",
+                "priority": "medium",
+                "category_id": null,
+                "sprint_id": null,
+                "sort_order": 0,
+                "created_at": "2026-12-01T21:53:34.171Z",
+                "done_at": null,
+                "start_at": null,
+                "end_at": null,
+                "search_tags": "",
+                "updated_at": "2026-12-01T21:53:34.171Z",
+                "due_at": null,
+                "due_origin_at": null,
+                "effective_due_at": null,
+                "effective_due_source": null,
+                "effective_due_origin_at": null
+              }
+            ],
+            "devTaskTags": [],
+            "categories": [],
+            "sprints": [],
+            "backlog": {
+              "docs": [],
+              "history": [
+                {
+                  "at": "2026-12-01T21:53:31.561Z",
+                  "kind": "item_added",
+                  "label": "Beta task 4"
+                },
+                {
+                  "at": "2026-12-01T21:53:27.105Z",
+                  "kind": "item_added",
+                  "label": "Beta task 2"
+                }
+              ],
+              "latestAt": "2026-12-01T21:53:31.561Z",
+              "plans": [
+                {
+                  "id": "e06db8e4-d644-49e5-a8b2-5a163833ed4b",
+                  "title": "Beta task 4",
+                  "priority": "medium",
+                  "created_at": "2026-12-01T21:53:31.561Z"
+                },
+                {
+                  "id": "7b0e795c-c826-4a00-856a-169ae5d61b96",
+                  "title": "Beta task 2",
+                  "priority": "medium",
+                  "created_at": "2026-12-01T21:53:27.105Z"
+                }
+              ]
+            },
+            "taskDeps": []
+          }
+        }
+      }
+    },
+    {
+      "at": "2026-12-01T22:19:25.062Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T1",
+        "name": "add_hurdle",
+        "args": {
+          "project_id": "8267fbbf-ec67-4b50-8c4a-bed424b3429c",
+          "text": "C4 hurdle one"
+        },
+        "isError": false,
+        "structured": {
+          "ok": true,
+          "id": "09c3d488-e972-4c48-8a7b-3e6e72703d20",
+          "count": 1
+        },
+        "text": "1 hurdle(s) added to \"E2E Beta\"."
+      }
+    },
+    {
+      "at": "2026-12-01T22:19:27.160Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T1",
+        "name": "get_project",
+        "args": {
+          "project_id": "8267fbbf-ec67-4b50-8c4a-bed424b3429c"
+        },
+        "isError": false,
+        "structured": {
+          "id": "8267fbbf-ec67-4b50-8c4a-bed424b3429c",
+          "title": "E2E Beta",
+          "status": "operational",
+          "type": "personal",
+          "description": "Beta description — plain",
+          "progress": 0,
+          "due_date": null,
+          "where_left_off": "C4 progress note (pinned)",
+          "where_left_off_log": [
+            {
+              "note": "C4 second note (unpinned)",
+              "at": "2026-12-01T22:19:20.903Z",
+              "actor": "E2E T1 full direct"
+            },
+            {
+              "note": "C4 progress note (pinned)",
+              "at": "2026-12-01T22:19:16.961Z",
+              "actor": "E2E T1 full direct"
+            },
+            {
+              "note": "Task added: Beta task 5",
+              "at": "2026-12-01T21:53:34.598Z",
+              "actor": null
+            },
+            {
+              "note": "Task added: Beta task 4",
+              "at": "2026-12-01T21:53:31.983Z",
+              "actor": null
+            },
+            {
+              "note": "Task added: Beta task 3",
+              "at": "2026-12-01T21:53:29.748Z",
+              "actor": null
+            },
+            {
+              "note": "Task added: Beta task 2",
+              "at": "2026-12-01T21:53:27.596Z",
+              "actor": null
+            },
+            {
+              "note": "Task added: Beta task 1",
+              "at": "2026-12-01T21:53:25.299Z",
+              "actor": null
+            }
+          ],
+          "truncated": false,
+          "hurdles": {
+            "open": [
+              {
+                "id": "09c3d488-e972-4c48-8a7b-3e6e72703d20",
+                "text": "C4 hurdle one",
+                "status": "open"
+              }
+            ],
+            "solved": []
+          },
+          "links": [
+            {
+              "id": "71a91534-817e-46ce-87e3-48936a7fc420",
+              "label": "E2E repo",
+              "url": "https://example.com/e2e"
+            },
+            {
+              "id": "a02b76ae-0e92-48ac-a4b5-b533f334d82a",
+              "label": "تست لینک",
+              "url": "https://example.com/fa"
+            }
+          ],
+          "task_counts_per_column": {
+            "idea": 3,
+            "bug": 0,
+            "planned": 2,
+            "in_progress": 0,
+            "done": 0
+          },
+          "updated_at": "2026-12-01T22:19:24.326Z"
+        },
+        "text": "Project \"E2E Beta\" — status operational, progress 0%."
+      }
+    },
+    {
+      "at": "2026-12-01T22:19:30.126Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T1",
+        "name": "resolve_hurdle",
+        "args": {
+          "hurdle_id": "09c3d488-e972-4c48-8a7b-3e6e72703d20",
+          "status": "solved"
+        },
+        "isError": false,
+        "structured": {
+          "ok": true,
+          "hurdle_id": "09c3d488-e972-4c48-8a7b-3e6e72703d20",
+          "status": "solved"
+        },
+        "text": "Hurdle set solved."
+      }
+    },
+    {
+      "at": "2026-12-01T22:19:32.906Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T1",
+        "name": "resolve_hurdle",
+        "args": {
+          "hurdle_id": "09c3d488-e972-4c48-8a7b-3e6e72703d20",
+          "status": "open"
+        },
+        "isError": false,
+        "structured": {
+          "ok": true,
+          "hurdle_id": "09c3d488-e972-4c48-8a7b-3e6e72703d20",
+          "status": "open"
+        },
+        "text": "Hurdle set open."
+      }
+    },
+    {
+      "at": "2026-12-01T22:19:36.739Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T1",
+        "name": "update_project",
+        "args": {
+          "project_id": "8267fbbf-ec67-4b50-8c4a-bed424b3429c",
+          "description": "C4 updated description"
+        },
+        "isError": false,
+        "structured": {
+          "ok": true,
+          "project_id": "8267fbbf-ec67-4b50-8c4a-bed424b3429c"
+        },
+        "text": "Project \"E2E Beta\" updated."
+      }
+    }
+  ]
+}

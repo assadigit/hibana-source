@@ -1,0 +1,326 @@
+{
+  "id": "N4-ui",
+  "what": "The Activity tab in a real browser: badges render, the who chips and the token filter work, the undo sheet round-trips (200), the 409 conflict flow shows what changed + Force restores, user rows carry no undo",
+  "expected": "timeline + chips + both undo flows clean, zero console errors",
+  "actual": "user rows carry visible undo buttons (10)",
+  "status": "FAIL",
+  "reason": "assertion failed",
+  "target": "dev",
+  "runId": "8e8poc5ko",
+  "captured": [
+    {
+      "at": "2026-12-01T22:34:03.480Z",
+      "direction": "http",
+      "detail": {
+        "method": "PATCH",
+        "path": "/api/settings",
+        "status": 200,
+        "location": null,
+        "requestBody": {
+          "language_pref": "en"
+        },
+        "response": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "at": "2026-12-01T22:34:05.419Z",
+      "direction": "http",
+      "detail": {
+        "method": "POST",
+        "path": "/api/mcp-settings/grants",
+        "status": 201,
+        "location": null,
+        "requestBody": {
+          "name": "E2E N4 conflict 8e8poc5ko",
+          "verbs": {
+            "sticky": {
+              "read": true,
+              "write": true
+            }
+          },
+          "scope": "all",
+          "approval": "direct",
+          "expiryDays": 90
+        },
+        "response": {
+          "ok": true,
+          "id": "984cd216-4dff-494e-9e28-f8c74a72defa",
+          "verbs": {
+            "projects": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "tasks": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "todo": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "ideas": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "notes": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "sticky": {
+              "read": true,
+              "write": true,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "calendar": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "tags": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            }
+          }
+        }
+      }
+    },
+    {
+      "at": "2026-12-01T22:34:07.013Z",
+      "direction": "http",
+      "detail": {
+        "method": "POST",
+        "path": "/api/mcp-settings/grants/984cd216-4dff-494e-9e28-f8c74a72defa/tokens",
+        "status": 201,
+        "location": null,
+        "requestBody": {},
+        "response": {
+          "ok": true,
+          "secret": "hib****50Go",
+          "prefix": "hib_i3Os",
+          "last4": "50Go"
+        }
+      }
+    },
+    {
+      "at": "2026-12-01T22:34:09.597Z",
+      "direction": "mcp-connect",
+      "detail": {
+        "label": "N4c",
+        "url": "https://hibana.aliassadi.workers.dev/mcp"
+      }
+    },
+    {
+      "at": "2026-12-01T22:34:11.958Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "N4c",
+        "name": "create_sticky_note",
+        "args": {
+          "title": "N4 conflict sticky",
+          "text": "agent wrote this"
+        },
+        "isError": false,
+        "structured": {
+          "ok": true,
+          "id": "198ddb42-87e4-4f25-9248-9a64f703d0ba",
+          "mode": "note"
+        },
+        "text": "Sticky note created."
+      }
+    },
+    {
+      "at": "2026-12-01T22:34:13.774Z",
+      "direction": "http",
+      "detail": {
+        "method": "PATCH",
+        "path": "/api/notes/198ddb42-87e4-4f25-9248-9a64f703d0ba",
+        "status": 200,
+        "location": null,
+        "requestBody": {
+          "title": "N4 conflict sticky (owner edited)"
+        },
+        "response": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "at": "2026-12-01T22:34:15.450Z",
+      "direction": "http",
+      "detail": {
+        "method": "POST",
+        "path": "/api/mcp-settings/grants",
+        "status": 201,
+        "location": null,
+        "requestBody": {
+          "name": "E2E N4 clean 8e8poc5ko",
+          "verbs": {
+            "sticky": {
+              "read": true,
+              "write": true
+            }
+          },
+          "scope": "all",
+          "approval": "direct",
+          "expiryDays": 90
+        },
+        "response": {
+          "ok": true,
+          "id": "22cffbe7-0ddd-4781-81a0-41c24bb99684",
+          "verbs": {
+            "projects": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "tasks": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "todo": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "ideas": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "notes": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "sticky": {
+              "read": true,
+              "write": true,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "calendar": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "tags": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            }
+          }
+        }
+      }
+    },
+    {
+      "at": "2026-12-01T22:34:16.930Z",
+      "direction": "http",
+      "detail": {
+        "method": "POST",
+        "path": "/api/mcp-settings/grants/22cffbe7-0ddd-4781-81a0-41c24bb99684/tokens",
+        "status": 201,
+        "location": null,
+        "requestBody": {},
+        "response": {
+          "ok": true,
+          "secret": "hib****PPI0",
+          "prefix": "hib_Rj7K",
+          "last4": "PPI0"
+        }
+      }
+    },
+    {
+      "at": "2026-12-01T22:34:19.495Z",
+      "direction": "mcp-connect",
+      "detail": {
+        "label": "N4k",
+        "url": "https://hibana.aliassadi.workers.dev/mcp"
+      }
+    },
+    {
+      "at": "2026-12-01T22:34:21.913Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "N4k",
+        "name": "create_sticky_note",
+        "args": {
+          "title": "N4 clean sticky",
+          "text": "agent wrote this too"
+        },
+        "isError": false,
+        "structured": {
+          "ok": true,
+          "id": "27d2e087-0e92-493b-8fb1-f51f075824d4",
+          "mode": "note"
+        },
+        "text": "Sticky note created."
+      }
+    },
+    {
+      "at": "2026-12-01T22:34:22.230Z",
+      "direction": "n4-ui-4xx",
+      "detail": {
+        "status": 401,
+        "url": "https://hibana.aliassadi.workers.dev/api/auth/me"
+      }
+    },
+    {
+      "at": "2026-12-01T22:34:42.895Z",
+      "direction": "n4-ui-4xx",
+      "detail": {
+        "status": 409,
+        "url": "ev/api/mcp-settings/activity/82b0b487-5048-4bc0-993f-8a459fecd036/undo"
+      }
+    },
+    {
+      "at": "2026-12-01T22:34:55.696Z",
+      "direction": "n4-ui-problems",
+      "detail": {
+        "problems": [
+          "user rows carry visible undo buttons (10)"
+        ],
+        "consoleErrors": []
+      }
+    }
+  ]
+}

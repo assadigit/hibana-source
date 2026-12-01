@@ -1,0 +1,81 @@
+{
+  "id": "F3",
+  "what": "User isolation: owner token gets NOT_FOUND for the other user's ids; no canary text anywhere",
+  "expected": "clean NOT_FOUND; zero canary strings",
+  "actual": "project/task/note all NOT_FOUND; no canary in any captured response",
+  "status": "PASS",
+  "reason": null,
+  "target": "dev",
+  "runId": "8e8poc5ko",
+  "captured": [
+    {
+      "at": "2026-12-01T22:25:07.004Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T1",
+        "name": "get_project",
+        "args": {
+          "project_id": "a0b0e4a1-17ee-4a8f-b078-daa9ce74e7fa"
+        },
+        "isError": true,
+        "structured": {
+          "code": "NOT_FOUND",
+          "message": "Not found."
+        },
+        "text": "Not found."
+      }
+    },
+    {
+      "at": "2026-12-01T22:25:08.641Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T1",
+        "name": "get_task",
+        "args": {
+          "task_id": "e2d615f2-6ce5-44f7-bb53-6a17cd273181"
+        },
+        "isError": true,
+        "structured": {
+          "code": "NOT_FOUND",
+          "message": "Not found."
+        },
+        "text": "Not found."
+      }
+    },
+    {
+      "at": "2026-12-01T22:25:10.345Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T1",
+        "name": "read_note",
+        "args": {
+          "note_id": "341b37f3-c7b0-49a9-9782-0ebde3121554"
+        },
+        "isError": true,
+        "structured": {
+          "code": "NOT_FOUND",
+          "message": "Not found."
+        },
+        "text": "Not found."
+      }
+    },
+    {
+      "at": "2026-12-01T22:25:12.181Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T1",
+        "name": "search",
+        "args": {
+          "q": "OTHER-CANARY"
+        },
+        "isError": false,
+        "structured": {
+          "query": "OTHER-CANARY",
+          "count": 0,
+          "results": []
+        },
+        "text": "0 result(s) for \"OTHER-CANARY\"."
+      }
+    }
+  ]
+}

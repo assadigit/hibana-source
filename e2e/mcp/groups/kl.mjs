@@ -167,14 +167,33 @@ export async function groupL(ctx, env) {
     }
   }
 
-  // L2 — delete both e2e users with zero residue
+  // L2 — delete both e2e users with zero residue. One retry on the purge — a
+  // transient wrangler upload hiccup on the remote D1 must not fail the cleanup
+  // (the dev ride 8e8poc5ko hit it live; run.mjs's last-resort purge covered it,
+  // but the honest green is the retry succeeding here).
   {
     const { purgeUsers, residue } = await import('../lib/target.mjs')
     const ids = [ctx.users.owner.id, ctx.users.other?.id].filter(Boolean)
-    await purgeUsers(ctx.db, ids)
-    const left = await residue(ctx.db, ids)
-    ctx.check('L2', 'Both e2e- users deleted with ZERO residue in every table (audit, pending, trash, OAuth included)',
-      'no rows left anywhere', left.length === 0, left.length ? `residue: ${left.join('; ')}` : 'zero rows for both user ids across every user-owned table')
+    let left = null
+    let lastErr = null
+    for (let attempt = 1; attempt <= 2; attempt++) {
+      try {
+        await purgeUsers(ctx.db, ids)
+        left = await residue(ctx.db, ids)
+        if (!left.length) break
+      } catch (err) {
+        lastErr = err
+        ctx.log('l2-purge-retry', { attempt, error: String(err?.message ?? err).slice(0, 200) })
+        if (attempt < 2) await new Promise((r) => setTimeout(r, 5_000))
+      }
+    }
+    if (left === null) {
+      ctx.fail('L2', 'Both e2e- users deleted with ZERO residue in every table (audit, pending, trash, OAuth included)',
+        'no rows left anywhere', `purge failed twice: ${String(lastErr?.message ?? lastErr).slice(0, 200)}`)
+    } else {
+      ctx.check('L2', 'Both e2e- users deleted with ZERO residue in every table (audit, pending, trash, OAuth included)',
+        'no rows left anywhere', left.length === 0, left.length ? `residue: ${left.join('; ')}` : 'zero rows for both user ids across every user-owned table')
+    }
   }
 
   // L3 — before/after snapshot comparison for non-test users.

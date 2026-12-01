@@ -1,0 +1,11 @@
+{
+  "id": "I10",
+  "what": "Plain language on main surfaces (jargon only in detail text)",
+  "expected": "no jargon up front",
+  "actual": "clean",
+  "status": "PASS",
+  "reason": null,
+  "target": "dev",
+  "runId": "8e8poc5ko",
+  "captured": []
+}

@@ -500,3 +500,22 @@ repo, worklog S276-desktop). E2e group N stays Phase 5's lane.
 (after the UTC-midnight D1 reset, the v1 lesson), then Phase 6 (desktop
 X-Hibana-Client header + the hard-delete-never-arrives probe + docs +
 REPORT.md v2).**
+
+**The deploy story (the S276 close-out):** the first CI round on the Phase-4
+commit (47e70cf2) FAILED on the SW precache budget gate — the round's own
+measured +14 KB (mcp-settings v2→v9 +~9 KB, mcp.css v1→v2 +~4 KB, the ~90
+i18n keys × both dictionaries +~12 KB = 2389 KB vs the 2375 KB ceiling) — a
+gate the LOCAL verify chain does not run (it lives in ci.yml only; the honest
+gap now recorded here). Fixed per the gate's own instruction + the S266
+precedent: BUDGET_BYTES 2375 → 2390 with the written reason (ce734cd2). The
+CD queue's stale-CI guard then skipped two deploy rounds (a32f68da's chain
+stepped aside for the newer in-flight CI; the first CI attempt on ce734cd2
+was cancelled by the queue) — recovered by re-running CI (the documented
+"CI re-run ⇒ CD redeploys the same SHA" path): CI attempt-2 green, CD's
+deploy job green on ce734cd2, both workers live-probed healthy at schema 72,
+and the deployed settings surface byte-verified (mcp-settings.js?v=9 +
+mcp.css?v=2 wired as the content-hashed /dist refs, the mcp-tab-badge + the
+verb-matrix markup present in the served HTML, the i18n.js?v=171 injector
+literal reading i18n-fa.js?v=112). The logged-in functional rides stay
+Phase 5's e2e lane (throwaway users; the owner's real account was NOT
+touched on prod — invalid-credentials observed once, no rows created).

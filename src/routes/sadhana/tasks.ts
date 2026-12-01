@@ -17,6 +17,7 @@ import { createTaskSchema, patchTaskSchema, moveSchema, reorderSchema } from '..
 import { loadAll, ownedTask } from './data'
 import { ctxOf, zone, isHx, boardZoneHtml } from './render'
 import { editFormHtml, focusZone } from './fragments'
+import { journalWebAction } from '../userjournal'
 
 export function registerSadhanaTasks(app: import('hono').Hono<{ Variables: { user: UserRow } }>, cfg: Config) {
   app.post('/tasks', async (c) => {
@@ -40,6 +41,12 @@ export function registerSadhanaTasks(app: import('hono').Hono<{ Variables: { use
       for (const tg of body.tags ?? []) tx.sql('INSERT INTO sadhana_tags (task_id, tag) VALUES (?, ?)', [id, tg])
     })
     const data = await loadAll(cfg.db, ctx.user.id)
+    // V10 (§12.4): the board/focus add.
+    await journalWebAction(cfg, c, {
+      route: 'POST /api/sadhana/tasks', kind: 'create', area: 'todo', targetType: 'todo',
+      targetId: id, after: { title: body.title.trim(), quadrant: body.quadrant },
+      summary: `To-do "${body.title.trim()}" added`,
+    })
     if (isHx(c)) {
       // The focus view adds through the same route — keep the overlay in place with a
       // freshly rendered focus zone instead of swapping in the whole board (§5.10).
@@ -93,6 +100,17 @@ export function registerSadhanaTasks(app: import('hono').Hono<{ Variables: { use
       await cfg.db.execute(`UPDATE sadhana_tasks SET ${sets.join(', ')} WHERE id = ? AND user_id = ?`, [...params, task.id, ctx.user.id])
     }
     const data = await loadAll(cfg.db, ctx.user.id)
+    // V10 (§12.4): the inline editor save (the changed fields the route loaded).
+    if (sets.length > 0) {
+      const before: Record<string, unknown> = {}
+      for (const k of ['title', 'emoji', 'note', 'due_date', 'due_time', 'pinned', 'progress', 'recurring']) {
+        if ((body as Record<string, unknown>)[k] !== undefined) before[k] = (task as unknown as Record<string, unknown>)[k] ?? null
+      }
+      await journalWebAction(cfg, c, {
+        route: 'PATCH /api/sadhana/tasks/:id', kind: 'update', area: 'todo', targetType: 'todo',
+        targetId: task.id, before, summary: `To-do "${(body.title ?? task.title).trim()}" edited`,
+      })
+    }
     return isHx(c) ? c.html(boardZoneHtml(data, ctx)) : c.json({ ok: true })
   })
 
@@ -121,6 +139,14 @@ export function registerSadhanaTasks(app: import('hono').Hono<{ Variables: { use
       await cfg.db.execute('UPDATE sadhana_tasks SET done = 0, cleared_at = NULL, updated_at = ? WHERE id = ? AND user_id = ?', [now, task.id, ctx.user.id])
     }
     const data = await loadAll(cfg.db, ctx.user.id)
+    // V10 (§12.4): complete/uncomplete — the immediate archive (recurring loop) is an
+    // update of the task's own state.
+    await journalWebAction(cfg, c, {
+      route: done === 1 ? 'POST /api/sadhana/tasks/:id/complete' : 'POST /api/sadhana/tasks/:id/uncomplete',
+      kind: 'update', area: 'todo', targetType: 'todo', targetId: task.id,
+      before: { done: task.done, cleared_at: task.cleared_at }, after: { done },
+      summary: `To-do "${task.title}" ${done === 1 ? 'completed' : 'reopened'}`,
+    })
     return isHx(c) ? c.html(boardZoneHtml(data, ctx)) : c.json({ ok: true })
   }
   app.post('/tasks/:id/complete', async (c) => completeTask(c, c.req.param('id'), 1))
@@ -136,6 +162,12 @@ export function registerSadhanaTasks(app: import('hono').Hono<{ Variables: { use
       body.quadrant, new Date().toISOString(), task.id, ctx.user.id,
     ])
     const data = await loadAll(cfg.db, ctx.user.id)
+    // V10 (§12.4): the quadrant move.
+    await journalWebAction(cfg, c, {
+      route: 'POST /api/sadhana/tasks/:id/move', kind: 'move', area: 'todo', targetType: 'todo',
+      targetId: task.id, before: { quadrant: task.quadrant }, after: { quadrant: body.quadrant },
+      summary: `To-do "${task.title}" moved`,
+    })
     return isHx(c) ? c.html(boardZoneHtml(data, ctx)) : c.json({ ok: true })
   })
 
@@ -159,6 +191,11 @@ export function registerSadhanaTasks(app: import('hono').Hono<{ Variables: { use
       ])
     }
     const data = await loadAll(cfg.db, ctx.user.id)
+    // V10 (§12.4): the manual reorder is a move of the quadrant's set.
+    await journalWebAction(cfg, c, {
+      route: 'POST /api/sadhana/tasks/reorder', kind: 'move', area: 'todo', targetType: 'todo',
+      targetId: null, summary: `To-do list reordered (${body.ids.length} items)`,
+    })
     return isHx(c) ? c.html(boardZoneHtml(data, ctx)) : c.json({ ok: true })
   })
 
@@ -170,6 +207,12 @@ export function registerSadhanaTasks(app: import('hono').Hono<{ Variables: { use
     await cfg.db.execute('UPDATE sadhana_tasks SET deleted_at = ?, updated_at = ? WHERE id = ? AND user_id = ?', [
       now, now, task.id, ctx.user.id,
     ])
+    // V10 (§12.4): the 7-day trash path.
+    await journalWebAction(cfg, c, {
+      route: 'DELETE /api/sadhana/tasks/:id', kind: 'soft_delete', area: 'todo', targetType: 'todo',
+      targetId: task.id, before: { deleted_at: null }, after: { deleted_at: now },
+      summary: `To-do "${task.title}" moved to trash`,
+    })
     return c.json({ ok: true, id: task.id, soft: true })
   })
 
@@ -186,13 +229,20 @@ export function registerSadhanaTasks(app: import('hono').Hono<{ Variables: { use
       tx.sql('DELETE FROM sadhana_recur_history WHERE task_id = ?', [task.id])
       tx.sql('DELETE FROM sadhana_tasks WHERE id = ? AND user_id = ?', [task.id, ctx.user.id])
     })
+    // V10 (§12.4): the real erase — kind hard_delete with the full-row snapshot
+    // (the RECON note; user rows are attribution-only).
+    await journalWebAction(cfg, c, {
+      route: 'DELETE /api/sadhana/tasks/:id/hard', kind: 'hard_delete', area: 'todo', targetType: 'todo',
+      targetId: task.id, after: { ...(task as unknown as Record<string, unknown>) },
+      summary: `To-do "${task.title}" deleted forever`,
+    })
     return c.json({ ok: true, id: task.id })
   })
 
   app.post('/tasks/:id/restore', async (c) => {
     const ctx = ctxOf(c)
-    const rows = await cfg.db.query<{ id: string }>(
-      'SELECT id FROM sadhana_tasks WHERE id = ? AND user_id = ? AND deleted_at IS NOT NULL',
+    const rows = await cfg.db.query<{ id: string; title: string }>(
+      'SELECT id, title FROM sadhana_tasks WHERE id = ? AND user_id = ? AND deleted_at IS NOT NULL',
       [c.req.param('id'), ctx.user.id],
     )
     if (!rows.length) return errJson(c, ErrorCode.not_found)
@@ -200,6 +250,12 @@ export function registerSadhanaTasks(app: import('hono').Hono<{ Variables: { use
       new Date().toISOString(), rows[0].id, ctx.user.id,
     ])
     const data = await loadAll(cfg.db, ctx.user.id)
+    // V10 (§12.4): the trash restore.
+    await journalWebAction(cfg, c, {
+      route: 'POST /api/sadhana/tasks/:id/restore', kind: 'update', area: 'todo', targetType: 'todo',
+      targetId: rows[0].id, before: { deleted_at: 'trashed' }, after: { deleted_at: null },
+      summary: `To-do "${rows[0].title}" restored from trash`,
+    })
     return isHx(c) ? c.html(boardZoneHtml(data, ctx)) : c.json({ ok: true })
   })
 
@@ -208,12 +264,18 @@ export function registerSadhanaTasks(app: import('hono').Hono<{ Variables: { use
   // undefined on this Db abstraction ({changes, lastRowId}) — we report the real count.
   app.delete('/recur-history/:taskId', async (c) => {
     const ctx = ctxOf(c)
-    const rows = await cfg.db.query<{ id: string }>(
-      `SELECT st.id FROM sadhana_tasks st WHERE st.id = ? AND st.user_id = ?`,
+    const rows = await cfg.db.query<{ id: string; title: string }>(
+      `SELECT st.id, st.title FROM sadhana_tasks st WHERE st.id = ? AND st.user_id = ?`,
       [c.req.param('taskId'), ctx.user.id],
     )
     if (!rows.length) return errJson(c, ErrorCode.not_found)
     const out = await cfg.db.execute('DELETE FROM sadhana_recur_history WHERE task_id = ?', [rows[0].id])
+    // V10 (§12.4): the completion-log clear (the task itself is untouched).
+    await journalWebAction(cfg, c, {
+      route: 'DELETE /api/sadhana/recur-history/:taskId', kind: 'update', area: 'todo', targetType: 'todo',
+      targetId: rows[0].id, after: { cleared_log: Number(out.changes ?? 0) },
+      summary: `Completion log cleared on to-do "${rows[0].title}"`,
+    })
     return c.json({ ok: true, id: rows[0].id, removed: Number(out.changes ?? 0) })
   })
 }

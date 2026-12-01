@@ -35,6 +35,7 @@ import { errJson, ErrorCode } from '../lib/errors'
 // Re-export for backward compat (dashboard.ts, projects/helpers.ts, ics-export.ts import these)
 export { notebookHtml, archiveHtml, attachedTitles, type QuickNote, type NoteColor, type TaskItem } from './quicknotes-helpers'
 import { createStickyCore, patchStickyCore, deleteStickyCore, restoreStickyCore } from './quicknotes-cores'
+import { journalWebAction } from './userjournal'
 
 export function quickNotesRoutes(cfg: Config) {
   const app = new Hono<{ Variables: { user: UserRow } }>()
@@ -178,6 +179,16 @@ export function quickNotesRoutes(cfg: Config) {
     // Rule 10 + user request: an empty note/list must never be created — the client shows
     // “Write a note first” and the API agrees (defense for any direct caller).
     if (!out.ok) return errJson(c, out.reason === 'project' ? ErrorCode.project_not_found : ErrorCode.invalid_input)
+    // V10 (§12.4): the capture (note or list mode) — the composer's own text names it.
+    const snippet = (body.title || body.content || '').split(/\r?\n+/)[0].trim().slice(0, 60)
+    await journalWebAction(cfg, c, {
+      route: 'POST /api/notes', kind: 'create', area: 'sticky', targetType: 'sticky',
+      targetId: out.id, projectId: body.project_id ?? null,
+      after: { kind: body.kind, title: snippet },
+      summary: body.kind === 'list'
+        ? `Sticky list captured: "${snippet}"`
+        : `Sticky note captured: "${snippet}"`,
+    })
     const notes = await activeNotes(user.id)
     // Keep the composer in the mode that just created the note (list flow stays on List).
     return isHtmx(c) ? await widget(c, notes, body.kind, 201) : json(c, { ok: true, id: out.id }, 201)
@@ -194,6 +205,12 @@ export function quickNotesRoutes(cfg: Config) {
       noteDate: body.note_date, sticky: body.sticky, done: body.done,
     })
     if (!out.ok) return errJson(c, out.reason === 'project' ? ErrorCode.project_not_found : ErrorCode.not_found)
+    // V10 (§12.4): the edit/attach/detach (the title names it when the body sent one).
+    await journalWebAction(cfg, c, {
+      route: 'PATCH /api/notes/:id', kind: 'update', area: 'sticky', targetType: 'sticky',
+      targetId: c.req.param('id'), projectId: body.project_id ?? null,
+      summary: body.title !== undefined ? `Sticky note "${body.title.split(/\r?\n+/)[0].trim().slice(0, 60)}" edited` : 'Sticky note edited',
+    })
     const notes = await activeNotes(user.id)
     return isHtmx(c) ? await widget(c, notes, composerMode(c)) : json(c, { ok: true })
   })
@@ -251,6 +268,12 @@ export function quickNotesRoutes(cfg: Config) {
     await cfg.db.execute('UPDATE quick_notes SET content = ?, updated_at = ? WHERE id = ? AND user_id = ?', [
       JSON.stringify(items), now, n.id, user.id,
     ])
+    // V10 (§12.4): the list item add.
+    await journalWebAction(cfg, c, {
+      route: 'POST /api/notes/list/:id', kind: 'create', area: 'sticky', targetType: 'sticky',
+      targetId: n.id, projectId: n.project_id,
+      summary: n.title ? `Item added to sticky list "${n.title}"` : 'Item added to a sticky list',
+    })
     const notes = await activeNotes(user.id)
     return isHtmx(c) ? await widget(c, notes, composerMode(c)) : json(c, { ok: true })
   })
@@ -271,6 +294,13 @@ export function quickNotesRoutes(cfg: Config) {
     await cfg.db.execute('UPDATE quick_notes SET content = ?, updated_at = ? WHERE id = ? AND user_id = ?', [
       JSON.stringify(items), now, note.id, user.id,
     ])
+    // V10 (§12.4): the item toggle (the parsed item text names it — already loaded).
+    const toggled = parseItems(note.content).find((it) => it.id === c.req.param('itemId'))
+    await journalWebAction(cfg, c, {
+      route: 'PATCH /api/notes/list/:itemId', kind: 'update', area: 'sticky', targetType: 'sticky',
+      targetId: note.id, after: { item: toggled?.t, done: body.done },
+      summary: `Sticky list item ${body.done ? 'checked off' : 'unchecked'}: "${(toggled?.t ?? '').slice(0, 60)}"`,
+    })
     const notes = await activeNotes(user.id)
     return isHtmx(c) ? await widget(c, notes, composerMode(c)) : json(c, { ok: true })
   })
@@ -285,10 +315,17 @@ export function quickNotesRoutes(cfg: Config) {
     const note = rows.find((r) => parseItems(r.content).some((it) => it.id === c.req.param('itemId')))
     if (!note) return errJson(c, ErrorCode.not_found)
     const items = parseItems(note.content).filter((it) => it.id !== c.req.param('itemId'))
+    const removed = parseItems(note.content).find((it) => it.id === c.req.param('itemId'))
     const now = new Date().toISOString()
     await cfg.db.execute('UPDATE quick_notes SET content = ?, updated_at = ? WHERE id = ? AND user_id = ?', [
       JSON.stringify(items), now, note.id, user.id,
     ])
+    // V10 (§12.4): the item removal (the parsed item text names it — already loaded).
+    await journalWebAction(cfg, c, {
+      route: 'DELETE /api/notes/list/:itemId', kind: 'update', area: 'sticky', targetType: 'sticky',
+      targetId: note.id, before: { item: removed?.t },
+      summary: `Item removed from a sticky list: "${(removed?.t ?? '').slice(0, 60)}"`,
+    })
     const notes = await activeNotes(user.id)
     return isHtmx(c) ? await widget(c, notes) : json(c, { ok: true })
   })
@@ -300,6 +337,12 @@ export function quickNotesRoutes(cfg: Config) {
     const user = c.get('user')
     const ok = await deleteStickyCore(cfg, user.id, c.req.param('id'))
     if (!ok) return errJson(c, ErrorCode.not_found)
+    // V10 (§12.4): the 7-day trash path (the core answers boolean only — the row
+    // is not re-loaded for the summary; best-effort cheap per T7).
+    await journalWebAction(cfg, c, {
+      route: 'DELETE /api/notes/:id', kind: 'soft_delete', area: 'sticky', targetType: 'sticky',
+      targetId: c.req.param('id'), summary: 'Sticky note deleted',
+    })
     return c.json({ ok: true, id: c.req.param('id'), soft: true })
   })
 
@@ -334,6 +377,14 @@ export function quickNotesRoutes(cfg: Config) {
     }
     await cfg.db.execute('UPDATE quick_notes SET deleted_at = ?, updated_at = ? WHERE id = ? AND user_id = ?', [now, now, n.id, user.id])
     const notes = await activeNotes(user.id)
+    // V10 (§12.4): the capture found its home — the sticky leaves the notebook
+    // as a spark or a to-do (kind move per the §12.4 inventory).
+    await journalWebAction(cfg, c, {
+      route: 'POST /api/notes/:id/move', kind: 'move', area: 'sticky', targetType: 'sticky',
+      targetId: n.id, projectId: n.project_id,
+      after: { went_to: body.target },
+      summary: `Sticky note moved to ${body.target === 'idea' ? 'Ideas' : 'the to-do list'}`,
+    })
     return isHtmx(c) ? await widget(c, notes, composerMode(c)) : json(c, { ok: true, id: n.id, target: body.target })
   })
 
@@ -342,6 +393,11 @@ export function quickNotesRoutes(cfg: Config) {
     const user = c.get('user')
     const ok = await restoreStickyCore(cfg, user.id, c.req.param('id'))
     if (!ok) return errJson(c, ErrorCode.not_found)
+    // V10 (§12.4): the trash restore.
+    await journalWebAction(cfg, c, {
+      route: 'POST /api/notes/:id/restore', kind: 'update', area: 'sticky', targetType: 'sticky',
+      targetId: c.req.param('id'), after: { deleted_at: null }, summary: 'Sticky note restored',
+    })
     const notes = await activeNotes(user.id)
     return isHtmx(c) ? await widget(c, notes, composerMode(c)) : json(c, { ok: true })
   })
@@ -369,6 +425,11 @@ export function quickNotesRoutes(cfg: Config) {
       ])
     }
     const notes = await activeNotes(user.id)
+    // V10 (§12.4): the sticky-view reorder is a move of the whole set.
+    await journalWebAction(cfg, c, {
+      route: 'POST /api/notes/reorder', kind: 'move', area: 'sticky', targetType: 'sticky',
+      targetId: null, summary: `Sticky notes reordered (${body.ids.length} items)`,
+    })
     return isHtmx(c) ? await widget(c, notes, composerMode(c)) : json(c, { ok: true })
   })
 

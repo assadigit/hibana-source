@@ -5832,3 +5832,57 @@ fn-shape with two new allowlisted endpoint-flow rows · boundaries · sw parse).
 REPORT.md → the desktop island check.
 
 ---
+> **Rotation (HLTH-27):** sessions older than the newest 4 live in
+> `worklog-archive.md` (and verbatim in git history) — this file is the ACTIVE
+> tail only. Rotate with `node scripts/rotate/rotate.mjs --worklog`.
+
+## Session S271 — the E2E final rides after the D1 write-limit reset: Stage B 95/0/8, Stage C 17/0/0, REPORT.md shipped (2026-12-01)
+
+**The round:** the close of the MCP E2E tester's pass. The two final rides had been
+killed mid-run by the D1 free-tier daily row-write limit (the seed alone writes 900+
+rows); they relaunched after the midnight-UTC reset and both went GREEN first try —
+no code change needed between the fix rounds and these rides, which is itself the
+signal the earlier rounds did their job.
+
+**1. The final rides.** Orphans from the two dead rides purged first
+(cleanup-orphans dev + prod: e2e-te6pir4vu-* on dev, e2e-te6q27qnh-* on prod,
+residue ZERO both sides), then both rides in parallel through daemon-launch (the
+sandbox reaper kills plain background processes — the double-forked daemons
+survive). Stage B (dev worker, run z70rylqrg, 2635s): **95 PASS · 0 FAIL ·
+8 justified NOT RUN, exit 0** — every group A-M green including the once-flaky
+I9 (FA switch) and the full F-block security set. Stage C (prod smoke, run
+z70su8guq, 382s): **17 PASS · 0 FAIL · 0 NOT RUN, exit 0** — the §15 minimal
+set with the Time-Travel bookmark taken first, PS-R residue zero, and L1-L4
+cleanup green (both workers swept again after the rides: 0 orphans, ZERO
+residue). Per-grant tool counts pinned on the wire: T1=30, T2=14, T3=17, T4=18,
+T5=31, T6=10, T7=6, T10=2, T11=17, T12=8; T8/T9 rejected. Latency: local
+p50 6-8ms, worker p50 1.7-2.2s. Concurrency 50 parallel: zero cross-talk;
+local 50/50, worker 47/50 (three Cloudflare-edge 503s on the free plan —
+recorded honestly in the report's deviations, the app's own limiter answers
+429 not 503).
+
+**2. REPORT.md** (docs/mcp/e2e/REPORT.md, the spec §16 deliverable): plain
+language, verdict-first — safe-to-use list vs do-not-rely-yet list, the honest
+journey table (all rides with what each taught), the eleven Stage-A + three
+Stage-B product bugs with their regression pins, the harness-bug list, ten
+recorded deviations (calendar read-only, folder creation, the volume-pack
+notes/ideas half implemented at base-set size with the justification, the M-2
+edge 503s, G9-rides-G8, J1-J4 needing Ali's machine, K1-K3 being Stage A's
+lane), real numbers, Ali's two copy-paste manual steps (the H5 desktop sync
+check on his own account; the claude.ai connector walkthrough), and the full
+per-scenario tables for all three final rides generated straight from the
+runs' results.json (237 table rows).
+
+**3. No code change this session** — docs + evidence + the report only; the
+runtime stays at d42278b (deployed on both workers before the rides; both
+probed healthy, schema 71). The e2e lane is dev-only tooling (never in the
+production bundle). The desktop island needs nothing: AI Access lives in the
+unpinned settings.html and agent writes arrive through the board-sync ETag
+contract the rides re-proved (H1-H4).
+
+**Honest limits:** the Windows exe still cannot boot here (H5 stays Ali's
+manual step); no agent CLI exists in the sandbox (J1-J4 stay NOT RUN with the
+reason recorded); the M-2 edge 503s are a free-plan property, not fixable in
+the app.
+
+---

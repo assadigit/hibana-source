@@ -14,6 +14,7 @@ import { errJson, ErrorCode } from '../../lib/errors'
 import { createFolderSchema, patchFolderSchema, sanitizeIcon } from './helpers'
 import { now, ownedFolder, subtreeIds } from './ownership'
 import type { Config, UserRow, NoteFolderRow, VaultNoteRow } from '../../types'
+import { journalWebAction } from '../userjournal'
 
 export function registerVaultFolders(app: import('hono').Hono<{ Variables: { user: UserRow } }>, cfg: Config) {
   // Sidebar bootstrap: folders (flat — the client builds the tree) each with its live
@@ -111,6 +112,11 @@ export function registerVaultFolders(app: import('hono').Hono<{ Variables: { use
       [id, user.id, body.parentId ?? null, body.name.trim(), ts, ts],
     )
     const folder = await ownedFolder(cfg.db, user.id, id)
+    // V10 (§12.4): the folder create (folder ops journal as notes-area updates).
+    await journalWebAction(cfg, c, {
+      route: 'POST /api/vault/folders', kind: 'update', area: 'notes', targetType: 'folder',
+      targetId: id, after: { name: body.name.trim() }, summary: `Notes folder "${body.name.trim()}" created`,
+    })
     return c.json({ ok: true, folder }, 201)
   })
 
@@ -141,6 +147,12 @@ export function registerVaultFolders(app: import('hono').Hono<{ Variables: { use
       sets.push('updated_at = ?')
       params.push(now())
       await cfg.db.execute(`UPDATE note_folders SET ${sets.join(', ')} WHERE id = ? AND user_id = ?`, [...params, folder.id, user.id])
+      // V10 (§12.4): the rename/move (only when something was actually written).
+      await journalWebAction(cfg, c, {
+        route: 'PATCH /api/vault/folders/:id', kind: 'update', area: 'notes', targetType: 'folder',
+        targetId: folder.id, before: { name: folder.name }, after: { name: body.name ?? folder.name },
+        summary: `Notes folder renamed to "${body.name ?? folder.name}"`,
+      })
     }
     return c.json({ ok: true, folder: await ownedFolder(cfg.db, user.id, folder.id) })
   })
@@ -156,6 +168,12 @@ export function registerVaultFolders(app: import('hono').Hono<{ Variables: { use
     // AP-20: chunked — a deep folder tree can exceed 99 subtree ids (D1 param cap).
     await executeIn(cfg.db, 'UPDATE vault_notes SET folder_id = NULL, updated_at = ? WHERE user_id = ? AND folder_id IN {{IN}}', [now(), user.id], ids)
     await executeIn(cfg.db, 'DELETE FROM note_folders WHERE user_id = ? AND id IN {{IN}}', [user.id], ids)
+    // V10 (§12.4): the folder delete — notes in the subtree are UNFILED, never destroyed.
+    await journalWebAction(cfg, c, {
+      route: 'DELETE /api/vault/folders/:id', kind: 'update', area: 'notes', targetType: 'folder',
+      targetId: folder.id, before: { name: folder.name },
+      summary: `Notes folder "${folder.name}" deleted (${ids.length} unfiled, notes kept)`,
+    })
     return c.json({ ok: true, unfiled: ids.length })
   })
 }

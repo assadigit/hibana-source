@@ -14,6 +14,7 @@ import { errJson, ErrorCode } from '../../lib/errors'
 import { createNoteSchema, patchNoteSchema, reorderNotesSchema, sanitizeIcon, NOTE_TITLE_LIMIT, normalizeTags, toCard } from './helpers'
 import { now, ownedFolder, ownedNote } from './ownership'
 import type { Config, UserRow, VaultNoteRow } from '../../types'
+import { journalWebAction } from '../userjournal'
 
 const noteFilters = (c: Context, userId: string): { where: string; params: unknown[] } => {
   const q = c.req.query('q')?.trim() ?? ''
@@ -88,6 +89,12 @@ export function registerVaultNotes(app: import('hono').Hono<{ Variables: { user:
       'INSERT INTO vault_notes (id, user_id, folder_id, title, content, tags, starred, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?)',
       [id, user.id, body.folderId ?? null, (body.title ?? '').trim(), body.content ?? '', normalizeTags(body.tags), ts, ts],
     )
+    // V10 (§12.4): the vault create.
+    await journalWebAction(cfg, c, {
+      route: 'POST /api/vault/notes', kind: 'create', area: 'notes', targetType: 'note',
+      targetId: id, after: { title: (body.title ?? '').trim() },
+      summary: `Note "${(body.title ?? '').trim() || 'Untitled'}" created`,
+    })
     return c.json({ ok: true, note: await ownedNote(cfg.db, user.id, id) }, 201)
   })
 
@@ -111,6 +118,15 @@ export function registerVaultNotes(app: import('hono').Hono<{ Variables: { user:
       sets.push('updated_at = ?')
       params.push(now())
       await cfg.db.execute(`UPDATE vault_notes SET ${sets.join(', ')} WHERE id = ? AND user_id = ?`, [...params, n.id, user.id])
+      // V10 (§12.4): the autosave/edit (only when something was actually written).
+      const before: Record<string, unknown> = {}
+      for (const k of ['title', 'content', 'tags', 'folder_id', 'starred', 'icon']) {
+        if ((body as Record<string, unknown>)[k] !== undefined) before[k] = (n as unknown as Record<string, unknown>)[k] ?? null
+      }
+      await journalWebAction(cfg, c, {
+        route: 'PATCH /api/vault/notes/:id', kind: 'update', area: 'notes', targetType: 'note',
+        targetId: n.id, before, summary: `Note "${n.title || 'Untitled'}" edited`,
+      })
     }
     return c.json({ ok: true, note: await ownedNote(cfg.db, user.id, n.id) })
   })
@@ -127,6 +143,12 @@ export function registerVaultNotes(app: import('hono').Hono<{ Variables: { user:
       'INSERT INTO vault_notes (id, user_id, folder_id, title, content, tags, starred, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
       [id, user.id, n.folder_id, (n.title || 'Untitled').slice(0, NOTE_TITLE_LIMIT - 7) + ' (copy)', n.content, n.tags, n.starred, ts, ts],
     )
+    // V10 (§12.4): the kebab duplicate is a create of its own.
+    await journalWebAction(cfg, c, {
+      route: 'POST /api/vault/notes/:id/duplicate', kind: 'create', area: 'notes', targetType: 'note',
+      targetId: id, after: { title: `${(n.title || 'Untitled').slice(0, NOTE_TITLE_LIMIT - 7)} (copy)` },
+      summary: `Note "${n.title || 'Untitled'}" duplicated`,
+    })
     return c.json({ ok: true, note: await ownedNote(cfg.db, user.id, id) }, 201)
   })
 
@@ -165,6 +187,11 @@ export function registerVaultNotes(app: import('hono').Hono<{ Variables: { user:
     for (let i = 0; i < finalOrder.length; i++) {
       await cfg.db.execute('UPDATE vault_notes SET sort_order = ? WHERE id = ? AND user_id = ?', [i, finalOrder[i], user.id])
     }
+    // V10 (§12.4): the manual drag-reorder is a move of the view's set.
+    await journalWebAction(cfg, c, {
+      route: 'POST /api/vault/notes/reorder', kind: 'move', area: 'notes', targetType: 'note',
+      targetId: null, summary: `Notes reordered (${ordered.length} moved)`,
+    })
     return c.json({ ok: true, moved: ordered.length })
   })
 
@@ -175,6 +202,12 @@ export function registerVaultNotes(app: import('hono').Hono<{ Variables: { user:
     if (!n) return errJson(c, ErrorCode.not_found)
     const ts = now()
     await cfg.db.execute('UPDATE vault_notes SET deleted_at = ?, updated_at = ? WHERE id = ? AND user_id = ?', [ts, ts, n.id, user.id])
+    // V10 (§12.4): the only DELETE a live note ever gets — the Trash path.
+    await journalWebAction(cfg, c, {
+      route: 'DELETE /api/vault/notes/:id', kind: 'soft_delete', area: 'notes', targetType: 'note',
+      targetId: n.id, before: { deleted_at: null }, after: { deleted_at: ts },
+      summary: `Note "${n.title || 'Untitled'}" moved to trash`,
+    })
     return c.json({ ok: true, id: n.id, soft: true })
   })
 
@@ -183,6 +216,12 @@ export function registerVaultNotes(app: import('hono').Hono<{ Variables: { user:
     const n = await ownedNote(cfg.db, user.id, c.req.param('id'))
     if (!n || !n.deleted_at) return errJson(c, ErrorCode.not_found)
     await cfg.db.execute('UPDATE vault_notes SET deleted_at = NULL, updated_at = ? WHERE id = ? AND user_id = ?', [now(), n.id, user.id])
+    // V10 (§12.4): the Trash restore.
+    await journalWebAction(cfg, c, {
+      route: 'POST /api/vault/notes/:id/restore', kind: 'update', area: 'notes', targetType: 'note',
+      targetId: n.id, before: { deleted_at: n.deleted_at }, after: { deleted_at: null },
+      summary: `Note "${n.title || 'Untitled'}" restored from trash`,
+    })
     return c.json({ ok: true, note: await ownedNote(cfg.db, user.id, n.id) })
   })
 
@@ -193,6 +232,13 @@ export function registerVaultNotes(app: import('hono').Hono<{ Variables: { user:
     const n = await ownedNote(cfg.db, user.id, c.req.param('id'))
     if (!n || !n.deleted_at) return errJson(c, ErrorCode.not_found)
     await cfg.db.execute('DELETE FROM vault_notes WHERE id = ? AND user_id = ?', [n.id, user.id])
+    // V10 (§12.4): the ONLY information-destroying vault endpoint — kind hard_delete
+    // with the full-row snapshot (the RECON note; user rows are attribution-only).
+    await journalWebAction(cfg, c, {
+      route: 'POST /api/vault/notes/:id/purge', kind: 'hard_delete', area: 'notes', targetType: 'note',
+      targetId: n.id, after: { ...(n as unknown as Record<string, unknown>) },
+      summary: `Note "${n.title || 'Untitled'}" deleted forever`,
+    })
     return c.json({ ok: true })
   })
 

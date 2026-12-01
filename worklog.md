@@ -13,57 +13,6 @@
 > `worklog-archive.md` (and verbatim in git history) — this file is the ACTIVE
 > tail only. Rotate with `node scripts/rotate/rotate.mjs --worklog`.
 
-## Session S271 — the E2E final rides after the D1 write-limit reset: Stage B 95/0/8, Stage C 17/0/0, REPORT.md shipped (2026-12-01)
-
-**The round:** the close of the MCP E2E tester's pass. The two final rides had been
-killed mid-run by the D1 free-tier daily row-write limit (the seed alone writes 900+
-rows); they relaunched after the midnight-UTC reset and both went GREEN first try —
-no code change needed between the fix rounds and these rides, which is itself the
-signal the earlier rounds did their job.
-
-**1. The final rides.** Orphans from the two dead rides purged first
-(cleanup-orphans dev + prod: e2e-te6pir4vu-* on dev, e2e-te6q27qnh-* on prod,
-residue ZERO both sides), then both rides in parallel through daemon-launch (the
-sandbox reaper kills plain background processes — the double-forked daemons
-survive). Stage B (dev worker, run z70rylqrg, 2635s): **95 PASS · 0 FAIL ·
-8 justified NOT RUN, exit 0** — every group A-M green including the once-flaky
-I9 (FA switch) and the full F-block security set. Stage C (prod smoke, run
-z70su8guq, 382s): **17 PASS · 0 FAIL · 0 NOT RUN, exit 0** — the §15 minimal
-set with the Time-Travel bookmark taken first, PS-R residue zero, and L1-L4
-cleanup green (both workers swept again after the rides: 0 orphans, ZERO
-residue). Per-grant tool counts pinned on the wire: T1=30, T2=14, T3=17, T4=18,
-T5=31, T6=10, T7=6, T10=2, T11=17, T12=8; T8/T9 rejected. Latency: local
-p50 6-8ms, worker p50 1.7-2.2s. Concurrency 50 parallel: zero cross-talk;
-local 50/50, worker 47/50 (three Cloudflare-edge 503s on the free plan —
-recorded honestly in the report's deviations, the app's own limiter answers
-429 not 503).
-
-**2. REPORT.md** (docs/mcp/e2e/REPORT.md, the spec §16 deliverable): plain
-language, verdict-first — safe-to-use list vs do-not-rely-yet list, the honest
-journey table (all rides with what each taught), the eleven Stage-A + three
-Stage-B product bugs with their regression pins, the harness-bug list, ten
-recorded deviations (calendar read-only, folder creation, the volume-pack
-notes/ideas half implemented at base-set size with the justification, the M-2
-edge 503s, G9-rides-G8, J1-J4 needing Ali's machine, K1-K3 being Stage A's
-lane), real numbers, Ali's two copy-paste manual steps (the H5 desktop sync
-check on his own account; the claude.ai connector walkthrough), and the full
-per-scenario tables for all three final rides generated straight from the
-runs' results.json (237 table rows).
-
-**3. No code change this session** — docs + evidence + the report only; the
-runtime stays at d42278b (deployed on both workers before the rides; both
-probed healthy, schema 71). The e2e lane is dev-only tooling (never in the
-production bundle). The desktop island needs nothing: AI Access lives in the
-unpinned settings.html and agent writes arrive through the board-sync ETag
-contract the rides re-proved (H1-H4).
-
-**Honest limits:** the Windows exe still cannot boot here (H5 stays Ali's
-manual step); no agent CLI exists in the sandbox (J1-J4 stay NOT RUN with the
-reason recorded); the M-2 edge 503s are a free-plan property, not fixable in
-the app.
-
----
-
 ## Session S272 — the MCP v2 spec: written, clarified with Ali, cemented (2026-12-01)
 
 **Context:** the e2e job (S270/S271) closed green and pushed (ba6fcfc); Ali's
@@ -359,3 +308,101 @@ both workers onto the already-migrated schema 72 — no window); the zip ritual
 routes (V10, journalUser after success, the §12.4 inventory) + the admin API v2
 (the matrix editor endpoints, GET /activity merged timeline, POST /activity/:id/
 undo, /overview's reversibleNow) + their unit tests.
+
+---
+
+## Session S275 — MCP v2 Phase 3: user-action instrumentation + the admin API v2 (2026-12-01)
+
+**The round:** Phase 3 of HIBANA-MCP-TOKENS-SPEC.md §16 (baseline re-verified first:
+clean tree at 97d18732, tsc 0, eslint 0, vitest 1169/1169 — the S274 pin). The
+session delivered the whole Phase-3 slate: the V10 user-action instrumentation of
+the six areas' web routes (the RECON §12.4 inventory) + the admin API v2 (the
+verb-matrix grant endpoints, the merged /activity timeline, the undo endpoint,
+/overview's reversibleNow) + the 28-test matrix.
+
+**1. The V10 hook (src/routes/userjournal.ts):** journalWebAction — ONE
+journal.user() call per mutating web handler, fired after success, before the
+response branch. Attribution per §12.2: the X-Hibana-Client header wins, the
+Go-http-client UA fallback covers the currently-deployed desktop build, else
+"You (web)". Durable per the tools.ts precedent (ctx.waitUntil on Workers,
+awaited on Node — no floating promises, and the response never waits on the
+journal on Workers). journalUser's own swallow covers the failure contract; the
+test proves it with a DROP TABLE mcp_actions mid-harness (the route's exact
+response shape unchanged).
+
+**2. The inventory (all 55 mutating handlers, kinds per RECON §12.4):**
+projects/index.ts ×16 (spark creates journal into the ideas area as targetType
+'idea'; the force-delete arm journals kind hard_delete with the FULL row
+snapshot per the RECON note's principle — the table's one-cell "soft_delete"
+could not honestly cover the force arm; revive/archive/unarchive →
+status_change; the sparks folder/banner + logo ops → update), devboard/tasks.ts
+×10 (the WEB task delete is a plain DELETE FROM — kind hard_delete with the
+snapshot), sadhana/tasks.ts ×10 (incl. /hard with the snapshot; the restore +
+recur-history SELECTs gained `title` for the summaries — additive columns on
+the same row read), vault/notes.ts ×7 (purge with the snapshot),
+vault/folders.ts ×3 (folder ops → notes-area updates per RECON), quicknotes.ts
+×9 (list-item add/toggle/remove carry the item text in the summary — already
+parsed). Response shapes byte-identical everywhere; failures/no-ops (404/400,
+empty PATCHes, the offline-replay duplicate answer) journal nothing — pinned.
+
+**3. The admin API v2 (§12):** POST/PATCH /grants accept the sparse verb matrix
+(zod record<record<boolean>> — a non-boolean verb is a 400; unknown areas
+dropped; T1 dependencies, §7.3 availability and the V9 projects guard enforced
+by normalizeVerbs) and POST/PATCH + the list rows + /grants/:id/detail RETURN
+the full normalized matrix (the checkbox-grid shape); the legacy
+levels+preset input still derives (T2's both-columns contract — until the
+Phase-4 editor ships). GET /activity — the MERGED timeline: journal rows
+(agent + user, actor badges, undo state, parsed before/after) + audit rows
+(reads/denials, the grant name LEFT-JOINed), newest-first, 'createdAt|id'
+cursor pagination, filters actor/grantId/area/kind/result/from/to. A mutating
+tool's ok-audit-row NEVER double-counts: its journal row IS its timeline entry
+(the audit side keeps non-ok rows + read-tool ok rows; MUTATING_TOOLS =
+writeToolNames() minus list_todos/get_change_status). The denial test CAUGHT A
+REAL BUG here: the unfiltered audit side originally missed the
+`(a.result != 'ok' OR …)` wrapper, hiding every denial — fixed + pinned.
+POST /activity/:id/undo {force?} rides the Phase-2 undoAction core: 200
+restored (+undoActionId, the chained kind=undo row) · 409 conflict
+(+currentVersion +changed) or already-undone · 410 expired / not_undoable
+(user rows land here — T7's rejection) · 404 gone. GET /overview gains
+reversibleNow (open+conflicted rows inside their window — the undo badge;
+owner undo rows count too, they chain).
+
+**4. The matrix (28 tests, vitest 1169 → 1197):** mcp-user-actions.test.ts (17)
+— every inventory row per area with kinds + before/after + areas + target
+types, the desktop attribution (both signals), the swallow proof, the
+no-journal-on-failures pins; mcp-activity.test.ts (11) — the normalized matrix
+round-trip (V9/§7.3/T1 drops + the invalid-verb 400 + the legacy derivation),
+the merged timeline (dedup, badges, newest-first), the filters, the cursor
+walk, the undo statuses (the 200 round-trip through the core incl. the row
+flip + the chain row, the 409 + force, the 410 user/expired, the 404), and
+reversibleNow's counting.
+
+**Phase 3 ritual:** node --check sw · tsc 0 · eslint 0 · vitest **1197/1197** ·
+build · portability · fn-shape (5 pins re-keyed: quicknotes L101→L102 +
+vault folders L23→L24 (import shifts, bodies byte-identical), projects
+L413→L414 + L679→L721 (the journal blocks grew them 64→74 / 63→74), devboard
+archive-done @L330 NEW (57→63 by the mandated 6-line journal block — the
+recorded reason carries it)) · boundaries · escape-lint · i18n parity
+1823/1823 · cache-bust (no public/ change) · css-bundles — all green; secrets
+scan clean over the staged diff; MCP_SERVER_VERSION + package → 0.4.1.62; the
+zip ritual (hibana.0.4.1.62.zip → the upload folder, integrity OK).
+
+**Desktop island:** needs NOTHING this phase (RECON §12.3): desktop writes ride
+these same routes and journal as "You (desktop)" via the UA fallback; Phase 6
+adds the explicit X-Hibana-Client header to client.go + the i18n trio
+re-pin + the hard-delete-never-arrives probe.
+
+**Honest limits:** the /activity merged timeline's kind/area filters exclude
+audit rows by construction (audit rows carry no area/kind columns — the spec
+§12 filter surface is honored, the honest emptiness is by design); the Phase-2
+undo core's WHAT-CHANGED diff covers the action's own fields only (pinned, not
+re-litigated — the 409 test expects updated_at, the field the action itself
+stamps); e2e group N rides stay Phase 5's lane (D1 write budget — after the
+UTC-midnight reset, the v1 lesson).
+
+**Next (session 4):** Phase 4 — the web UI: the token-editor matrix (§13:
+animated T1 dependencies, the Protected-areas card, the live plain-language
+permission sentence, presets) + the Activity tab (filter chips, actor badges,
+the undo confirm sheet with the conflict flow, reversibleNow badge) + i18n
+EN/FA + RTL + mobile — public/js/mcp-settings.js + settings.html + mcp.css +
+the ?v= cache-bust ritual.

@@ -29,6 +29,7 @@ import {
 import { loadDetail, detailHtml } from './detail-helpers'
 import { errJson, ErrorCode } from '../../lib/errors'
 import type { Context } from 'hono'
+import { journalWebAction } from '../userjournal'
 
 // S257 (audit BE-16 — the Phase 6 devboard split's same-change dedups): the two
 // byte-identical upload-rate-limit bodies (folder banner + project logo) and the two
@@ -472,6 +473,16 @@ export function projectsRoutes(cfg: Config) {
       c.header('HX-Redirect', body.status === 'spark' ? `/spark.html?id=${id}` : `/project.html?id=${id}`)
       return c.html('')
     }
+    // V10 (§12.4): one journal.user() row per web create — a spark lands in the
+    // ideas area, a project in the projects area.
+    await journalWebAction(cfg, c, {
+      route: 'POST /api/projects', kind: 'create',
+      area: body.status === 'spark' ? 'ideas' : 'projects',
+      targetType: body.status === 'spark' ? 'idea' : 'project',
+      targetId: id, projectId: id,
+      after: { title: body.title, status: body.status, type: body.type },
+      summary: body.status === 'spark' ? `Spark "${body.title}" captured` : `Project "${body.title}" created`,
+    })
     return c.json({ ok: true, id }, 201)
   })
 
@@ -490,6 +501,11 @@ export function projectsRoutes(cfg: Config) {
           i, id, user.id, body.status,
         ])
       })
+    })
+    // V10 (§12.4): reorder is a move of the whole status group.
+    await journalWebAction(cfg, c, {
+      route: 'POST /api/projects/reorder', kind: 'move', area: 'projects', targetType: 'project',
+      targetId: null, summary: `Projects reordered in "${body.status}" (${body.ids.length} items)`,
     })
     if (isHtmx(c)) return c.html('')
     return c.json({ ok: true })
@@ -529,6 +545,11 @@ export function projectsRoutes(cfg: Config) {
       'INSERT INTO spark_folders (id, user_id, name, icon, color_fill, color_text, sort_order, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
       [id, user.id, body.name, body.icon ?? null, body.color_fill ?? null, body.color_text ?? null, (max[0]?.m ?? -1) + 1, now],
     )
+    // V10 (§12.4): spark-folder ops journal as ideas-area folder updates.
+    await journalWebAction(cfg, c, {
+      route: 'POST /api/projects/sparks/folders', kind: 'update', area: 'ideas', targetType: 'folder',
+      targetId: id, after: { name: body.name }, summary: `Idea folder "${body.name}" created`,
+    })
     return c.json({ folder: { id, name: body.name, icon: body.icon ?? null, n: 0 } }, 201)
   })
 
@@ -560,6 +581,11 @@ export function projectsRoutes(cfg: Config) {
       vals,
     )
     if (!res.changes) return errJson(c, ErrorCode.not_found)
+    // V10 (§12.4): the folder rename/move journal (icon/pair changes ride the summary).
+    await journalWebAction(cfg, c, {
+      route: 'PATCH /api/projects/sparks/folders/:id', kind: 'update', area: 'ideas', targetType: 'folder',
+      targetId: c.req.param('id'), after: { name: body.name }, summary: `Idea folder renamed to "${body.name}"`,
+    })
     return c.json({ ok: true })
   })
 
@@ -578,6 +604,12 @@ export function projectsRoutes(cfg: Config) {
       try { await shotStoreFor(cfg).deleteObject(folder[0].banner_path) } catch { /* already gone */ }
     }
     await cfg.db.execute('DELETE FROM spark_folders WHERE id = ? AND user_id = ?', [folder[0].id, user.id])
+    // V10 (§12.4): the folder delete — its ideas sweep back to UNFILED, never destroyed.
+    await journalWebAction(cfg, c, {
+      route: 'DELETE /api/projects/sparks/folders/:id', kind: 'update', area: 'ideas', targetType: 'folder',
+      targetId: folder[0].id, before: { name: folder[0].name },
+      summary: `Idea folder "${folder[0].name}" deleted (its ideas are now unfiled)`,
+    })
     return c.json({ ok: true })
   })
 
@@ -611,6 +643,11 @@ export function projectsRoutes(cfg: Config) {
     }
     await store.putObject(path, body.dataBase64, body.mimeType)
     await cfg.db.execute('UPDATE spark_folders SET banner_path = ? WHERE id = ?', [path, folder[0].id])
+    // V10 (§12.4): the banner swap (bytes live on the shared object store — summary only).
+    await journalWebAction(cfg, c, {
+      route: 'PUT /api/projects/sparks/folders/:id/banner', kind: 'update', area: 'ideas', targetType: 'folder',
+      targetId: folder[0].id, summary: 'Idea folder banner image set',
+    })
     return c.json({ ok: true, path })
   })
 
@@ -642,6 +679,11 @@ export function projectsRoutes(cfg: Config) {
       try { await shotStoreFor(cfg).deleteObject(folder[0].banner_path) } catch { /* may be gone */ }
     }
     await cfg.db.execute('UPDATE spark_folders SET banner_path = NULL WHERE id = ?', [folder[0].id])
+    // V10 (§12.4): the banner removal.
+    await journalWebAction(cfg, c, {
+      route: 'DELETE /api/projects/sparks/folders/:id/banner', kind: 'update', area: 'ideas', targetType: 'folder',
+      targetId: folder[0].id, summary: 'Idea folder banner removed',
+    })
     return c.json({ ok: true })
   })
 
@@ -736,6 +778,17 @@ export function projectsRoutes(cfg: Config) {
         [uuid(), p.id, body.latest_note, now],
       )
     }
+    // V10 (§12.4): the generic edit journals the changed fields' old+new values
+    // (best-effort cheap — the body's keys against the row the route loaded).
+    const changedBefore: Record<string, unknown> = {}
+    for (const k of Object.keys(body)) changedBefore[k] = (p as unknown as Record<string, unknown>)[k] ?? null
+    await journalWebAction(cfg, c, {
+      route: 'PATCH /api/projects/:id', kind: 'update',
+      area: p.status === 'spark' ? 'ideas' : 'projects',
+      targetType: p.status === 'spark' ? 'idea' : 'project',
+      targetId: p.id, projectId: p.id, before: changedBefore, after: { ...(body as Record<string, unknown>) },
+      summary: `${p.status === 'spark' ? 'Spark' : 'Project'} "${p.title}" edited`,
+    })
     if (isHtmx(c)) return c.html(toastHtml(t('Saved', 'ذخیره شد'), lang, undefined, 'ok'))
     return c.json({ ok: true })
   })
@@ -764,11 +817,28 @@ export function projectsRoutes(cfg: Config) {
       // the Changelogs row; the pre-0067 orphan rows were cleaned once (§9 record).
       await cfg.db.execute('DELETE FROM project_archives WHERE project_id = ?', [p.id])
       await cfg.db.execute('DELETE FROM projects WHERE id = ? AND user_id = ?', [p.id, user.id])
+      // V10 (§12.4): the force arm is a REAL row destruction — it journals kind
+      // hard_delete with the full-row snapshot (the RECON note's principle), not
+      // the soft_delete the default arm carries.
+      await journalWebAction(cfg, c, {
+        route: 'DELETE /api/projects/:id', kind: 'hard_delete', area: 'ideas', targetType: 'idea',
+        targetId: p.id, projectId: p.id, after: { ...(p as unknown as Record<string, unknown>) },
+        summary: `Spark "${p.title}" deleted forever`,
+      })
     } else {
       // Soft delete — undo-toast stays honest for 7 days (Q2 decision), then the cron purges.
+      const ts = new Date().toISOString()
       await cfg.db.execute('UPDATE projects SET deleted_at = ?, updated_at = ? WHERE id = ? AND user_id = ?', [
-        new Date().toISOString(), new Date().toISOString(), p.id, user.id,
+        ts, ts, p.id, user.id,
       ])
+      // V10 (§12.4): the default arm is the module trash path.
+      await journalWebAction(cfg, c, {
+        route: 'DELETE /api/projects/:id', kind: 'soft_delete',
+        area: p.status === 'spark' ? 'ideas' : 'projects',
+        targetType: p.status === 'spark' ? 'idea' : 'project',
+        targetId: p.id, projectId: p.id, before: { deleted_at: null }, after: { deleted_at: ts },
+        summary: `${p.status === 'spark' ? 'Spark' : 'Project'} "${p.title}" moved to trash`,
+      })
     }
     if (isHtmx(c)) {
       return c.html(toastHtml(t('Deleted "{title}".', '«{title}» حذف شد', { title: p.title }), lang, canHardDelete && force ? undefined : `/api/projects/${p.id}/restore`, 'ok'))
@@ -782,13 +852,24 @@ export function projectsRoutes(cfg: Config) {
     const user = c.get('user')
     // AP-31: a purged (hard-deleted) id used to return a false 200 + "Restored" toast.
     // Only a row actually IN trash is restorable — every sibling surface 404s.
-    const row = await cfg.db.query<{ deleted_at: string }>('SELECT deleted_at FROM projects WHERE id = ? AND user_id = ?', [
-      c.req.param('id'), user.id,
-    ])
+    const row = await cfg.db.query<{ deleted_at: string; title: string; status: string }>(
+      'SELECT deleted_at, title, status FROM projects WHERE id = ? AND user_id = ?',
+      [c.req.param('id'), user.id],
+    )
     if (row.length === 0 || row[0].deleted_at === null) return errJson(c, ErrorCode.not_found)
     await cfg.db.execute('UPDATE projects SET deleted_at = NULL, updated_at = ? WHERE id = ? AND user_id = ?', [
       new Date().toISOString(), c.req.param('id'), user.id,
     ])
+    // V10 (§12.4): the trash restore (status rides along so a trashed spark lands
+    // back in the ideas area).
+    await journalWebAction(cfg, c, {
+      route: 'POST /api/projects/:id/restore', kind: 'update',
+      area: row[0].status === 'spark' ? 'ideas' : 'projects',
+      targetType: row[0].status === 'spark' ? 'idea' : 'project',
+      targetId: c.req.param('id'), projectId: c.req.param('id'),
+      before: { deleted_at: row[0].deleted_at }, after: { deleted_at: null },
+      summary: `${row[0].status === 'spark' ? 'Spark' : 'Project'} "${row[0].title}" restored from trash`,
+    })
     if (isHtmx(c)) return c.html(toastHtml(t('Restored', 'بازگردانی شد'), lang, undefined, 'ok'))
     return c.json({ ok: true })
   })
@@ -807,6 +888,13 @@ export function projectsRoutes(cfg: Config) {
     await cfg.db.execute('INSERT INTO project_history_log (id, project_id, note, created_at) VALUES (?, ?, ?, ?)', [
       uuid(), p.id, `Revived → ${STATUS_LABEL[body.status]}`, now,
     ])
+    // V10 (§12.4): revive is a lifecycle transition.
+    await journalWebAction(cfg, c, {
+      route: 'POST /api/projects/:id/revive', kind: 'status_change', area: 'projects', targetType: 'project',
+      targetId: p.id, projectId: p.id, before: { status: p.status, archived_state: p.archived_state },
+      after: { status: body.status, archived_state: null },
+      summary: `Halted project "${p.title}" revived`,
+    })
     if (isHtmx(c)) {
       c.header('HX-Redirect', `/project.html?id=${p.id}`)
       return c.html('')
@@ -833,6 +921,12 @@ export function projectsRoutes(cfg: Config) {
     await cfg.db.execute('INSERT INTO project_history_log (id, project_id, note, created_at) VALUES (?, ?, ?, ?)', [
       uuid(), p.id, t('Archived — parked, not deleted', 'بایگانی شد — کنار گذاشته، نه حذف'), now,
     ])
+    // V10 (§12.4): archive is a lifecycle transition (parked, never deleted).
+    await journalWebAction(cfg, c, {
+      route: 'POST /api/projects/:id/archive', kind: 'status_change', area: 'projects', targetType: 'project',
+      targetId: p.id, projectId: p.id, before: { archived_state: p.archived_state }, after: { archived_state: 'offline' },
+      summary: `Project "${p.title}" archived (parked, not deleted)`,
+    })
     if (isHtmx(c)) return c.html(toastHtml(t('Archived "{title}". Find it under Archive.', '«{title}» بایگانی شد. در «آرشیو» پیدایش می‌کنی.', { title: p.title }), lang, `/api/projects/${p.id}/unarchive`, 'ok'))
     return c.json({ ok: true, archived: true })
   })
@@ -859,6 +953,12 @@ export function projectsRoutes(cfg: Config) {
       return c.html(archiveShelfHtml(rest, tagsMap, lang))
     }
     if (isHtmx(c)) return c.html(toastHtml(t('Restored "{title}"', '«{title}» بازگردانی شد', { title: p.title }), lang, undefined, 'ok'))
+    // V10 (§12.4): unarchive is a lifecycle transition back onto the working surfaces.
+    await journalWebAction(cfg, c, {
+      route: 'POST /api/projects/:id/unarchive', kind: 'status_change', area: 'projects', targetType: 'project',
+      targetId: p.id, projectId: p.id, before: { archived_state: p.archived_state }, after: { archived_state: 'online' },
+      summary: `Project "${p.title}" restored from archive`,
+    })
     return c.json({ ok: true, archived: false })
   })
 
@@ -882,6 +982,12 @@ export function projectsRoutes(cfg: Config) {
         uuid(), p.id, body.note, now,
       ])
     }
+    // V10 (§12.4): the where-left-off note (the projects area's write path).
+    await journalWebAction(cfg, c, {
+      route: 'POST /api/projects/:id/note', kind: 'update', area: 'projects', targetType: 'project',
+      targetId: p.id, projectId: p.id, before: { latest_note: p.latest_note }, after: { latest_note: body.note },
+      summary: `Progress note updated on "${p.title}"`,
+    })
     if (isHtmx(c)) return c.html(toastHtml(t('Note saved', 'یادداشت ذخیره شد'), lang, undefined, 'ok'))
     return c.json({ ok: true })
   })
@@ -917,6 +1023,11 @@ export function projectsRoutes(cfg: Config) {
     }
     await gh.pushFile(path, body.dataBase64, `Hibana project logo: ${p.title}`)
     await cfg.db.execute('UPDATE projects SET logo_path = ?, updated_at = ? WHERE id = ?', [path, new Date().toISOString(), p.id])
+    // V10 (§12.4): the logo swap (bytes live on the assets repo — summary only).
+    await journalWebAction(cfg, c, {
+      route: 'PUT /api/projects/:id/logo', kind: 'update', area: 'projects', targetType: 'project',
+      targetId: p.id, projectId: p.id, summary: `Project logo changed on "${p.title}"`,
+    })
     return c.json({ ok: true, path })
   })
 
@@ -954,6 +1065,12 @@ export function projectsRoutes(cfg: Config) {
       try { await gh.deleteFile(p.logo_path) } catch { /* may be gone */ }
     }
     await cfg.db.execute('UPDATE projects SET logo_path = NULL, updated_at = ? WHERE id = ?', [new Date().toISOString(), p.id])
+    // V10 (§12.4): the logo removal.
+    await journalWebAction(cfg, c, {
+      route: 'DELETE /api/projects/:id/logo', kind: 'update', area: 'projects', targetType: 'project',
+      targetId: p.id, projectId: p.id, before: { logo_path: p.logo_path }, after: { logo_path: null },
+      summary: `Project logo removed from "${p.title}"`,
+    })
     return c.json({ ok: true })
   })
 

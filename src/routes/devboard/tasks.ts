@@ -43,6 +43,7 @@ import {
   type TaskTagJoin, // S252 (BE-5a): the archive-done link fold's row shape
 } from '../devboard-helpers'
 import { foldTagSnapshots } from './archives'
+import { journalWebAction } from '../userjournal'
 import {
   createDevTaskSchema,
   updateDevTaskSchema,
@@ -235,6 +236,12 @@ export function taskRoutes(cfg: Config) {
         ? errJson(c, ErrorCode.sprint_completed, 400)
         : errJson(c, ErrorCode.invalid_input)
     }
+    // V10 (§12.4): the web create (the board UI + the desktop outbox both land here).
+    await journalWebAction(cfg, c, {
+      route: 'POST /api/projects/:projectId/devtasks', kind: 'create', area: 'tasks', targetType: 'task',
+      targetId: res.id, projectId: p.id, after: { title: body.title, status: body.status ?? 'idea' },
+      summary: `Kanban task "${body.title}" added`,
+    })
     return c.json({ ok: true, id: res.id, tags: res.tags }, 201)
   })
 
@@ -257,6 +264,11 @@ export function taskRoutes(cfg: Config) {
         tx.sql('UPDATE dev_tasks SET sort_order = ?, updated_at = ? WHERE id = ? AND project_id = ?', [i, now, id, p.id])
       })
     })
+    // V10 (§12.4): the lane reorder is a move of the whole set.
+    await journalWebAction(cfg, c, {
+      route: 'POST /api/projects/:projectId/devtasks/reorder', kind: 'move', area: 'tasks', targetType: 'task',
+      targetId: null, projectId: p.id, summary: `Kanban tasks reordered (${body.ids.length} cards)`,
+    })
     return c.json({ ok: true })
   })
 
@@ -275,6 +287,18 @@ export function taskRoutes(cfg: Config) {
         ? errJson(c, ErrorCode.sprint_completed, 400)
         : errJson(c, ErrorCode.invalid_input)
     }
+    // V10 (§12.4): the board edit (title/status/deadline/labels ride one row — the
+    // changed fields the route already loaded, best-effort cheap).
+    const before: Record<string, unknown> = {}
+    for (const k of ['title', 'status', 'priority', 'description', 'due_at']) {
+      if ((body as Record<string, unknown>)[k] !== undefined) before[k] = (task as unknown as Record<string, unknown>)[k] ?? null
+    }
+    await journalWebAction(cfg, c, {
+      route: 'PATCH /api/devtasks/:id', kind: 'update', area: 'tasks', targetType: 'task',
+      targetId: task.id, projectId: task.project_id, before,
+      after: { title: body.title ?? task.title, status: body.status ?? task.status },
+      summary: `Kanban task "${body.title ?? task.title}" edited`,
+    })
     return c.json({ ok: true, tags: res.tags })
   })
 
@@ -289,6 +313,14 @@ export function taskRoutes(cfg: Config) {
     await cfg.db.execute('DELETE FROM dev_tasks WHERE id = ?', [task.id])
     await refreshTagUsage(cfg, linked.map((r) => r.tag_id))
     await logHistory(cfg, task.project_id, t('Task removed: {title}', 'کار حذف شد: {title}', { title: task.title }))
+    // V10 (§12.4): the WEB task delete is a plain DELETE FROM — a REAL hard delete
+    // (the RECON note): kind hard_delete with the full-row snapshot for the
+    // timeline's before/after (user rows are attribution-only, no undo).
+    await journalWebAction(cfg, c, {
+      route: 'DELETE /api/devtasks/:id', kind: 'hard_delete', area: 'tasks', targetType: 'task',
+      targetId: task.id, projectId: task.project_id, after: { ...(task as unknown as Record<string, unknown>) },
+      summary: `Kanban task "${task.title}" deleted`,
+    })
     return c.json({ ok: true })
   })
 
@@ -350,6 +382,12 @@ export function taskRoutes(cfg: Config) {
     await refreshTagUsage(cfg, touchedTagIds)
     await touchProject(cfg, p.id, now) // S257 (BE-16): the one project-stamp helper
     await logHistory(cfg, p.id, t('{n} done tasks archived', '{n} کار انجام‌شده بایگانی شد', { n: String(tasks.length) }))
+    // V10 (§12.4): the done-lane sweep into the archive shelf.
+    await journalWebAction(cfg, c, {
+      route: 'POST /api/projects/:projectId/devtasks/archive-done', kind: 'update', area: 'tasks',
+      targetType: 'task', targetId: null, projectId: p.id,
+      summary: `${tasks.length} done Kanban tasks archived`,
+    })
     return c.json({ ok: true, archived: tasks.length })
   })
 
@@ -395,6 +433,12 @@ export function taskRoutes(cfg: Config) {
     await refreshTagUsage(cfg, links.map((r) => r.tag_id))
     await touchProject(cfg, p.id, now) // S257 (BE-16): the one project-stamp helper
     await logHistory(cfg, p.id, t('{n} done tasks deleted', '{n} کار انجام‌شده حذف شد', { n: String(tasks.length) }))
+    // V10 (§12.4): the done-lane hard clear (nothing snapshotted, nothing restorable).
+    await journalWebAction(cfg, c, {
+      route: 'POST /api/projects/:projectId/devtasks/clear-done', kind: 'update', area: 'tasks',
+      targetType: 'task', targetId: null, projectId: p.id,
+      summary: `${tasks.length} done Kanban tasks deleted`,
+    })
     return c.json({ ok: true, deleted: tasks.length })
   })
 
@@ -415,6 +459,12 @@ export function taskRoutes(cfg: Config) {
     // S30 (B2 + B3): keep usage honest + the FTS text in step with the new link.
     await refreshTagUsage(cfg, [tagId])
     await syncTaskSearchTags(cfg, task.id)
+    // V10 (§12.4): the label link.
+    await journalWebAction(cfg, c, {
+      route: 'POST /api/devtasks/:id/tags', kind: 'update', area: 'tasks', targetType: 'task',
+      targetId: task.id, projectId: task.project_id, after: { label: body.name },
+      summary: `Label "${body.name}" added to task "${task.title}"`,
+    })
     return c.json({ ok: true, id: tagId }, 201)
   })
 
@@ -426,6 +476,12 @@ export function taskRoutes(cfg: Config) {
     // S30 (B2 + B3): the link went away — usage and the FTS text follow.
     await refreshTagUsage(cfg, [c.req.param('tagId')])
     await syncTaskSearchTags(cfg, task.id)
+    // V10 (§12.4): the label unlink.
+    await journalWebAction(cfg, c, {
+      route: 'DELETE /api/devtasks/:id/tags/:tagId', kind: 'update', area: 'tasks', targetType: 'task',
+      targetId: task.id, projectId: task.project_id,
+      summary: `Label removed from task "${task.title}"`,
+    })
     return c.json({ ok: true })
   })
 
@@ -471,6 +527,12 @@ export function taskRoutes(cfg: Config) {
     await cfg.db.execute('INSERT INTO dev_task_deps (blocker_task_id, blocked_task_id, created_at) VALUES (?, ?, ?)', [
       body.blocker_id, task.id, new Date().toISOString(),
     ])
+    // V10 (§12.4): the dependency edge.
+    await journalWebAction(cfg, c, {
+      route: 'POST /api/devtasks/:id/deps', kind: 'update', area: 'tasks', targetType: 'task',
+      targetId: task.id, projectId: task.project_id, after: { blocked_by: body.blocker_id },
+      summary: `Dependency added to task "${task.title}"`,
+    })
     return c.json({ ok: true }, 201)
   })
 
@@ -482,6 +544,12 @@ export function taskRoutes(cfg: Config) {
     await cfg.db.execute('DELETE FROM dev_task_deps WHERE blocker_task_id = ? AND blocked_task_id = ?', [
       c.req.param('blockerId'), task.id,
     ])
+    // V10 (§12.4): the dependency edge removal.
+    await journalWebAction(cfg, c, {
+      route: 'DELETE /api/devtasks/:id/deps/:blockerId', kind: 'update', area: 'tasks', targetType: 'task',
+      targetId: task.id, projectId: task.project_id,
+      summary: `Dependency removed from task "${task.title}"`,
+    })
     return c.json({ ok: true })
   })
 

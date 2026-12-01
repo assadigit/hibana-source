@@ -42,7 +42,7 @@ import { listEvents, listIdeas, listNotes, readNote, scopedIdea, wordCount } fro
 import { listSticky, readSticky, stickyItems } from '../quicknotes-cores'
 import { decodeCursor } from './reads'
 
-export const MCP_SERVER_VERSION = '0.4.1.61'
+export const MCP_SERVER_VERSION = '0.4.1.62'
 
 /** Durable background write: on Workers a floating `void p` is cancelled once the
  *  response returns (the E2E dev run proved it live — audit rows silently lost);

@@ -1,0 +1,33 @@
+{
+  "id": "E2E-U2",
+  "what": "The owner starts with the master switch OFF and zero tokens",
+  "expected": "enabled=false, grants=0",
+  "actual": "enabled=false, grants=0",
+  "status": "PASS",
+  "reason": null,
+  "target": "prod-smoke",
+  "runId": "a9takkgse",
+  "captured": [
+    {
+      "at": "2026-12-01T22:44:30.399Z",
+      "direction": "http",
+      "detail": {
+        "method": "GET",
+        "path": "/api/mcp-settings/overview",
+        "status": 200,
+        "location": null,
+        "response": {
+          "enabled": false,
+          "url": "https://hibana.ir/mcp",
+          "serverVersion": "0.4.1.63",
+          "activeTokens": 0,
+          "connectedApps": 0,
+          "pendingApprovals": 0,
+          "reversibleNow": 0,
+          "grants": 0,
+          "apps": []
+        }
+      }
+    }
+  ]
+}

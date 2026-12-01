@@ -1,0 +1,54 @@
+{
+  "id": "E2E-U1b",
+  "what": "The isolation user logs in",
+  "expected": "200 + session cookie",
+  "actual": "session established",
+  "status": "PASS",
+  "reason": null,
+  "target": "prod-smoke",
+  "runId": "a9takkgse",
+  "captured": [
+    {
+      "at": "2026-12-01T22:44:27.089Z",
+      "direction": "http",
+      "detail": {
+        "method": "POST",
+        "path": "/api/auth/login",
+        "status": 200,
+        "location": null,
+        "requestBody": {
+          "login": "e2e-a9takkgse-prod-other@e2e.hibana.local",
+          "password": "password****6e1t"
+        },
+        "response": {
+          "ok": true,
+          "user": {
+            "id": "59fe4832-e348-49be-8fa2-9fb9a507acbd",
+            "username": "e2e-a9takkgse-prod-other",
+            "email": "e2e-a9takkgse-prod-other@e2e.hibana.local",
+            "role": "owner",
+            "avatar_path": null
+          }
+        }
+      }
+    },
+    {
+      "at": "2026-12-01T22:44:27.089Z",
+      "direction": "login",
+      "detail": {
+        "login": "e2e-a9takkgse-prod-other@e2e.hibana.local",
+        "status": 200,
+        "body": {
+          "ok": true,
+          "user": {
+            "id": "59fe4832-e348-49be-8fa2-9fb9a507acbd",
+            "username": "e2e-a9takkgse-prod-other",
+            "email": "e2e-a9takkgse-prod-other@e2e.hibana.local",
+            "role": "owner",
+            "avatar_path": null
+          }
+        }
+      }
+    }
+  ]
+}

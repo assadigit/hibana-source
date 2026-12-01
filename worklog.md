@@ -213,8 +213,9 @@ multiple sessions, synced to both islands.
 2. `HIBANA-MCP-TOKENS-SPEC.md` written against those facts (root, next to the
    v1 spec; v1 stays valid, v2 wins where they disagree).
 3. All six clarifying questions answered by Ali and folded in as decisions
-   V7–V12: sticky = quick-notebook with full verbs; HARD DELETE IS
-   APPROVAL-GATED ALWAYS (even direct-mode tokens pend) + 7-day log recovery;
+   V7–V12: sticky = quick-notebook with full verbs; hard delete is
+   IMMEDIATE + 7-day log recovery while soft delete is approval-gated
+   (corrected below);
    projects never hard-deleted + the Protected-areas card + amber nudges; the
    journal records BOTH agents and the user's own web/desktop actions
    (attributed); folders yes / tags read-only / calendar stays derived; IP
@@ -228,3 +229,17 @@ daily-use journal rows (D1 math noted in §9).
 **Next:** Phase 0 RECON v2 (spec-vs-repo drift, desktop-request
 identification, the web-route inventory for user-action journaling), then
 Phase 1 (migration 0073 + engine v2).
+
+**Correction (same session, Ali's second message):** V8 was initially recorded
+backwards — I had hard delete approval-gated. Ali's correction, verbatim:
+"Hard delete means it will be deleted, but recoverable if went wrong. only
+soft delete needs approval." The spec (§3 V8, §4 Q2, T5, §6, §7.3, §7.4, §7.5,
+§10, §11, §12, §13, §15 N2, §16 Phase 2), Changelogs row 272 + the §1 body,
+the AGENTS.md doc-map line, and this entry now record it the right way round:
+**hard delete applies immediately on ANY grant mode and journals the full-row
+snapshot — that 7-day log snapshot is the recovery, not approval; soft delete
+(delete_item → trash) ALWAYS pends for Ali's approval, even on direct-mode
+grants** (the one deliberate v1 behavior change; the approval inbox gains
+direct-mode soft-delete proposals, and get_change_status widens its
+visibility). No code existed yet — the correction landed before Phase 0, so
+nothing had to be rebuilt.

@@ -56,7 +56,7 @@ Hibana's MCP access (v1) protects the agent behind six coarse areas with none/re
 | V5 | Multi-session implementation: spec → cement → phased build. |
 | V6 | Everything ships to BOTH `hibana-source` (web) and `hibana-desktop`. |
 | V7 | Sticky notes = the dashboard quick-notebook; agents get full read/write/soft-delete/hard-delete on it. |
-| V8 | **Hard delete is approval-gated, always.** Even on a direct-mode token, a hard-delete request becomes a PENDING change — Ali approves or rejects it. Once approved, the item is deleted from every screen (no trash entry), but the full snapshot sits in the activity log and is recoverable for the 7-day window. |
+| V8 | **Hard delete is immediate and log-recoverable; SOFT delete is the approval-gated path.** When an agent holding the hard-delete verb calls `hard_delete_item`, the item is deleted AT ONCE — no approval step, on ANY grant mode (the verb checkbox is the explicit trust grant; the V9 amber warnings frame exactly that). The full-row snapshot is journaled in the same operation, and that snapshot — recoverable from the activity log for the 7-day window — is the safety net, not approval. Soft delete (`delete_item`, item → module trash) ALWAYS becomes a pending change Ali must approve, even on direct-mode grants: approve moves the item to trash (its own 7-day recovery + the journal's undo), reject leaves everything untouched. *(Corrected 2026-12-01 per Ali's second message — the first phrasing had this exactly backwards; fixed before any code existed.)* |
 | V9 | Projects are never hard-deleted (checkbox disabled). The editor carries a "Protected areas" explainer, and the UI actively nudges users away from granting hard delete anywhere (amber warning state on those checkboxes). |
 | V10 | The activity log records BOTH agent actions AND the user's own web/desktop actions, clearly attributed — it must always be obvious who did what. |
 | V11 | Folder management (notes + ideas) opens via the write verb; tags/categories open read-only; calendar stays a derived read-only view. |
@@ -69,7 +69,7 @@ Asked 2026-11-30, answered 2026-12-01. The answers became decisions V7–V12 abo
 | # | Question | Ali's answer |
 |---|---|---|
 | Q1 | "Sticky notes" = the dashboard quick-notebook? | Yes — agents can add/delete those. |
-| Q2 | Hard delete recoverable from the log, or instantly irreversible? | Recoverable for the 7-day window — AND hard deletes need Ali's approval first (V8). |
+| Q2 | Hard delete recoverable from the log, or instantly irreversible? | Hard delete deletes immediately and is recoverable from the log for the 7-day window; ONLY soft delete needs approval (Ali's correction, second message — supersedes the first phrasing this table originally recorded). |
 | Q3 | Keep the projects-never-hard-deleted guardrail? | Keep it; UI must show protected areas and nudge users away from hard-delete grants (V9). |
 | Q4 | Log agents only, or also the user's own actions? | Both — attribution must distinguish agent vs user (V10). |
 | Q5 | Open folders / tags / calendar-write in v2? | As recommended: folders yes, tags read-only yes, calendar write no (V11). |
@@ -85,7 +85,7 @@ Asked 2026-11-30, answered 2026-12-01. The answers became decisions V7–V12 abo
 | T2 | Legacy grants migrate by derivation, not by data rewrite: `verbs_json` is NULL on old rows and the engine derives the v2 matrix from `areas_json` + the v1 flags (read → read; write → read+write; `allow_delete=1` → soft_delete on write-areas; `allow_status_change=1` → projects.status_change). Every grant EDIT writes the new shape (both columns stay in sync). | Zero-migration-risk, additive-only, old readers keep working, and the quirk "v1 allowed delete at read level" is deliberately dropped (fail closed; no live token relied on it — verified: prod grants were all revoked in the e2e cleanup). |
 | T3 | The undo window is **7 days (168h), hard**, per action, stamped `undo_expires_at` at action time. After expiry the entry's snapshots are PRUNED (JSONs nulled) and the row keeps only its summary for the 90-day audit view. | Matches your "up to 1 week" exactly; keeps D1 rows lean after the window. |
 | T4 | Undo is version-checked like the approval inbox: each journal row stores `after_version` (the target's `updated_at` at action time). If the item changed since, undo returns a conflict with what changed, and you can force-restore — the force first journals the CURRENT state, so even a force-undo is itself undoable. | Same conflict pattern Ali's approval inbox already uses; nothing destructive is ever silent. |
-| T5 | `delete_item` keeps its name and stays the SOFT delete (backward compatible for connected agents). A new `hard_delete_item` tool appears only when the verb is granted — and per V8 its calls ALWAYS become pending changes (even on direct-mode grants); approve applies the delete + journals the full snapshot, reject journals the rejection. | Agents in the wild keep working; the one irreversible-ish verb never auto-applies, and is still recoverable. |
+| T5 | `delete_item` keeps its name and stays the SOFT delete (backward compatible for connected agents) — and per V8 it ALWAYS pends for Ali's approval, even on direct-mode grants (approve → the module trash path exactly as today; reject → nothing; the response carries `{ status: "pending_approval", change_id }`). A new `hard_delete_item` tool appears only when the verb is granted and applies IMMEDIATELY on any grant mode, journaling the full-row snapshot for the 7-day log recovery. | Agents in the wild keep working; the routine delete is supervised, the destructive one is explicit-trust + log-recoverable. |
 | T6 | Journal snapshots are capped at 256 KB per entry (notes are ≤200 KB by `NOTE_BODY_LIMIT`, so everything fits today). Oversized (future) entries are marked `not_undoable` with the reason in the log. | D1 row safety; honest degradation. |
 | T7 | The journal records state-mutating actions of BOTH actors (V10): agent actions (direct OR approval-applied) with full before/after + undo; user actions (web UI + desktop sync) with attribution and a light summary — before/after for user rows is best-effort cheap (whatever the route already loaded), because user rows are NOT undoable in v2 (their module trash views cover recovery). Reads, denials, and errors stay in the lightweight `mcp_audit_log` (as today). The Activity view MERGES everything into one attributed timeline. | The heavy snapshot machinery exists only where undo needs it; attribution exists for everything. |
 | T8 | The activity timeline keeps the plain-language house style: "Kanban card 'Fix login' moved from In Progress to Implemented — by Claude (agent) · 2 hours ago · Undo" / "Note 'Spec draft' edited — by you (web) · yesterday". Dual calendar (Gregorian + Shamsi), EN + FA, RTL logical properties. | Ali is not technical; the log must read like a sentence, not a diff. The agent/user badge is the whole point of V10. |
@@ -98,7 +98,7 @@ Everything in `HIBANA-MCP-SPEC.md` §4 remains binding: additive-only schema cha
 - The verb matrix is validated server-side on every read (engine normalization, T1/T2) — a corrupt or hand-edited `verbs_json` must degrade to the LEAST privilege, never to more.
 - The journal NEVER stores token secrets; snapshots contain user data only (they live behind the same session-auth as the rest of the admin API).
 - Undo runs through the SAME cores the tools use (never raw table writes), so validation, ownership checks, and histories stay identical.
-- Hard delete is only ever reachable through the verb-gated tool — never through soft-delete fallbacks — and it NEVER auto-applies: approval first, always (V8), no matter the grant's mode.
+- Hard delete is only ever reachable through the verb-gated tool — never through soft-delete fallbacks. It applies IMMEDIATELY by design (V8) and MUST journal the full-row snapshot in the same operation — the snapshot is the recovery contract. Soft delete never auto-applies: it always pends for Ali's approval (V8).
 - User-action journaling is additive and mechanical: one `journal.user()` call per mutating web handler, in the six MCP areas only. It must never change a route's response, status, or timing behavior (fire after success; failures of the journal itself are logged and swallowed — a broken activity row must never break the user's action).
 
 ---
@@ -144,12 +144,12 @@ A grant's `verbs_json`:
 
 | Area | read | write | soft delete | hard delete | Notes |
 |---|---|---|---|---|---|
-| projects | ✓ | ✓ | via archive/trash lifecycle (v1 `deleteProjectCore` soft-deletes to trash) | **✗ (V9)** — checkbox rendered disabled inside the Protected-areas card | status_change extra flag |
-| tasks | ✓ | ✓ | ✓ → project_archives shelf | ✓ (V8: always approval-gated) | hard delete skips the archive shelf |
-| todo | ✓ | ✓ | ✓ → trash 7d | ✓ (V8) | |
-| ideas | ✓ | ✓ | ✓ | ✓ (V8) | |
-| notes | ✓ | ✓ | ✓ → vault trash | ✓ (V8) (= the vault "delete forever") | folders: create/rename via write verb (V11) |
-| sticky | ✓ | ✓ | ✓ → trash | ✓ (V8) | NEW (V7) |
+| projects | ✓ | ✓ | ✓ → approval → trash (v1 lifecycle) | **✗ (V9)** — checkbox rendered disabled inside the Protected-areas card | status_change extra flag |
+| tasks | ✓ | ✓ | ✓ → approval → project_archives shelf | ✓ immediate (V8) | hard delete skips the archive shelf |
+| todo | ✓ | ✓ | ✓ → approval → trash 7d | ✓ immediate (V8) | |
+| ideas | ✓ | ✓ | ✓ → approval | ✓ immediate (V8) | |
+| notes | ✓ | ✓ | ✓ → approval → vault trash | ✓ immediate (V8) (= the vault "delete forever") | folders: create/rename via write verb (V11) |
+| sticky | ✓ | ✓ | ✓ → approval → trash | ✓ immediate (V8) | NEW (V7) |
 | calendar | ✓ | — | — | — | derived (C11, V11) |
 | tags | ✓ | — | — | — | read-only (V11) |
 
@@ -181,7 +181,7 @@ One row per mutating action, whatever the actor:
 | update | restore the `before_json` field values (only the fields the agent touched) | version check |
 | move | restore previous column + order | version check |
 | soft_delete | restore (`deleted_at = NULL`) — same as the module trash restore | version check |
-| hard_delete | re-insert from the full snapshot (V8: the delete itself only ever ran after Ali's approval) | none (row is gone; re-insert wins) |
+| hard_delete | re-insert from the full snapshot (V8: the delete applied immediately; the snapshot IS the recovery) | none (row is gone; re-insert wins) |
 | status_change | restore previous status (lifecycle guards re-checked) | version check |
 | undo | journaled as kind=`undo` with its own before/after — restorable the same way | version check |
 
@@ -189,7 +189,9 @@ One row per mutating action, whatever the actor:
 
 ### 7.5 What does NOT change
 
-Project scope (all/selected, `NOT_FOUND` for out-of-scope), approval mode (direct/needs-approval — approved writes journal at APPLY time), expiry choices, master switch, token format/security model, OAuth consent flow (the consent screen renders the v2 matrix), Test connectivity, idempotency keys, the local bridge, rate limits.
+Project scope (all/selected, `NOT_FOUND` for out-of-scope), expiry choices, master switch, token format/security model, OAuth consent flow (the consent screen renders the v2 matrix), Test connectivity, idempotency keys, the local bridge, rate limits.
+
+**Approval semantics after V8 (the one deliberate v1 behavior change, ordered by Ali):** approval mode (direct/needs-approval) keeps governing create/update/move/status writes exactly as in v1 (approved writes journal at APPLY time). The DELETE verbs carry their own FIXED semantics instead: soft delete always pends (even on direct grants — a v1 change), hard delete never pends (even on approval-mode grants — the checkbox is the trust grant). Consequences the build must honor: the approval inbox now also receives soft-delete proposals from direct-mode grants (each marked with its grant name + mode), and `get_change_status` becomes listable whenever the grant holds ANY delete verb, not only in approval mode. Ali's own UNDO actions are never approval-gated (they are the owner's, applied directly through the cores).
 
 ---
 
@@ -234,17 +236,17 @@ No new Worker, no new binding, no new package. The journal is tables + a service
 - `McpActionKind` becomes `read | write | soft_delete | hard_delete | status_change`.
 - `normalizeVerbs(grant)` — pure: parses `verbs_json`, drops unknown areas/verbs, enforces T1 dependencies (down, never up), enforces §7.3 availability (drops hard_delete for projects, write for calendar/tags), falls back to v1 derivation when `verbs_json` is NULL. Unit-tested to death; property: output is never MORE permissive than input.
 - `authorize()` — same signature/order as v1 (switch → liveness → verb+area → scope → approval mode). New error code `HARD_DELETE_NOT_ALLOWED` (kept separate from `DELETE_NOT_ALLOWED` for honest logs).
-- `toolVisible()` — verb-gated: `delete_item` needs soft_delete on the area; `hard_delete_item` needs hard_delete; folder tools need notes/ideas write; sticky tools need the sticky area.
+- `toolVisible()` — verb-gated: `delete_item` needs soft_delete on the area; `hard_delete_item` needs hard_delete; folder tools need notes/ideas write; sticky tools need the sticky area; `get_change_status` is listable for approval-mode grants AND for any grant holding a delete verb (direct grants now produce pending soft deletes — V8).
 - Full unit matrix re-run: every area × verb × scope × legacy-derived grant.
 
 ## 11. MCP tools v2 (`src/routes/mcp/tools.ts`)
 
 Carried 30-tool set unchanged in name/shape, plus:
-- `hard_delete_item(target_type, target_id)` — mirrors `delete_item`; no trash, no archive shelf; **always returns `pending_approval` (V8)** — the request lands in the approval inbox with a plain summary ("Hard delete: note 'Spec draft'"), approve applies it + journals the full snapshot, reject journals the rejection. On approval-mode grants it rides the same pending path. The tool needs the `hard_delete` verb to be listed/callable at all.
+- `hard_delete_item(target_type, target_id)` — mirrors `delete_item`; no trash, no archive shelf; **applies IMMEDIATELY (V8)** — the item is deleted in the same call on any grant mode, and the FULL row snapshot is journaled with it (the 7-day log recovery is the safety net, not approval). The tool needs the `hard_delete` verb to be listed/callable at all.
 - `sticky` area: `list_sticky_notes`, `get_sticky_note`, `create_sticky_note(mode, text|items, project_id?)`, `update_sticky_note`, (delete rides `delete_item` with `target_type: 'sticky'`) — the same `/api/notes` cores the dashboard widget uses. Full verb set per V7.
 - (V11) `create_folder(area: notes|ideas, name)`, `rename_folder` — the recorded v1 gap.
-- `delete_item` gains `target_type: 'sticky'`.
-- Every mutating tool success path calls `journal.agent(...)` — one place, in the dispatch layer where audit already hooks, so approval-applied writes journal at APPLY time (and a hard-delete approval journals at its apply moment with the full snapshot).
+- `delete_item` gains `target_type: 'sticky'`; per V8 it now ALWAYS pends for approval — even on direct-mode grants the response is `{ status: "pending_approval", change_id }`, approve routes to the module trash exactly as today, reject changes nothing (the v1 direct-mode instant-trash behavior is deliberately superseded).
+- Every mutating tool success path calls `journal.agent(...)` — one place, in the dispatch layer where audit already hooks, so approval-applied writes journal at APPLY time (a soft-delete approval journals at its apply moment; a hard delete journals at call time with the full snapshot).
 - `DATA_RULE` prompt-injection text carried onto every new tool description.
 
 ## 12. Admin API v2 (`/api/mcp-settings/*`, session-authed)
@@ -256,6 +258,8 @@ Carried 30-tool set unchanged in name/shape, plus:
 | `POST /activity/:id/undo` `{ force?: boolean }` | agent rows only (rejected for user rows): `200` restored (+ what happened) · `409` conflict (+ current version + what changed since) · `410` expired/not_undoable · runs through cores, journals the undo itself |
 | `GET /overview` | gains `reversibleNow` count (the undo badge) |
 | Consent screen model | renders the v2 matrix (plain-language rows per area) |
+
+The approval inbox (`GET /pending`) now also lists soft-delete proposals from DIRECT-mode grants (V8) — each row marked with its grant name + mode so Ali always knows which token is asking.
 
 ## 13. Settings UI v2 (`public/js/mcp-settings.js` + the settings page fragment)
 
@@ -279,7 +283,8 @@ Carried 30-tool set unchanged in name/shape, plus:
 ```
 
 - Checkbox dependencies animate (T1): checking Write checks Read; unchecking Read clears Write+deletes.
-- **Protected areas card (V9):** a distinct callout above or beside the matrix — "Protected areas: Projects are the spine of Hibana — agents can never hard-delete them (they archive instead). We recommend keeping hard delete off everywhere: soft-deleted items are always recoverable from trash, and hard-deleted ones only from this activity log for 7 days." The Projects hard-delete cell renders disabled inside this framing; every ENABLED hard-delete checkbox (tasks/todo/ideas/notes/sticky) carries an amber warning tone + the same nudge on hover/tap, and checking any of them adds one explicit line to the live summary: "⚠ Hard delete skips the trash — it always needs your approval first, and stays recoverable for 7 days only from this log." (plain language, EN+FA).
+- **Protected areas card (V9):** a distinct callout above or beside the matrix — "Protected areas: Projects are the spine of Hibana — agents can never hard-delete them (they archive instead). We recommend keeping hard delete off everywhere: soft-deleted items are always recoverable from trash, and hard-deleted ones only from this activity log for 7 days." The Projects hard-delete cell renders disabled inside this framing; every ENABLED hard-delete checkbox (tasks/todo/ideas/notes/sticky) carries an amber warning tone + the same nudge on hover/tap, and checking any of them adds one explicit line to the live summary: "⚠ Hard delete skips the trash and applies immediately — no approval step. Recoverable for 7 days only from this log. Grant it only to agents you fully trust." (plain language, EN+FA).
+- The two delete columns explain themselves in one line each (visible on the column headers, EN+FA): Soft delete — "the agent asks you first; when you approve, the item goes to trash (recoverable)". Hard delete — "deleted immediately; recoverable 7 days only from the activity log".
 - A live plain-language summary under the matrix: "This token can read Projects and Kanban, move cards, and delete tasks (recoverable). It cannot touch Notes or change project status." — the GitHub-style effective-permission sentence, extended with the hard-delete warning line whenever a hard-delete box is checked.
 - Presets (T9) fill the matrix; Custom = any manual change.
 
@@ -300,13 +305,13 @@ Carried 30-tool set unchanged in name/shape, plus:
 ## 15. Tests and acceptance
 
 **Unit (vitest, local SQLite):**
-- Engine v2: full verb matrix × areas × scopes; legacy derivation table; normalization property (never more permissive); fail-closed on corrupt JSON; hard-delete actions ALWAYS pending (V8) even on direct grants.
+- Engine v2: full verb matrix × areas × scopes; legacy derivation table; normalization property (never more permissive); fail-closed on corrupt JSON; **V8 semantics pinned: soft-delete actions ALWAYS `needsApproval` (any grant mode), hard-delete actions NEVER pend (immediate, any grant mode)**.
 - Journal: record on every mutating path; undo round-trips per kind (create→undo→row in trash; update→undo→fields restored; move→undo→column+order back; soft_delete→undo→restored; hard_delete→undo→re-inserted; status→undo→status back); conflict detection + force flow (force journals current state); expiry sweep prunes JSONs; undo-of-undo chain; **user-action rows (V10):** web-route mutation → `actor_type='user'`, no undo endpoint acceptance, journal failure swallowed (route response unchanged).
 - Admin API: matrix validation; activity merge order + pagination + actor filter; undo status codes.
 
 **E2E (extend `e2e/mcp`, new group N — verb matrix & journal):**
 - N1 editor: save/load a least-privilege matrix (kanban read-only token → exactly the read tools listed, per `tools/list`).
-- N2 hard-delete tool hidden without the verb; with it: the call PENDS even on a direct-mode grant (V8); approve → journal row `hard_delete` with full snapshot → gone from every screen; undo restores; reject → nothing deleted.
+- N2 hard-delete tool hidden without the verb; with it (on a DIRECT-mode grant): the call APPLIES immediately (V8) → journal row `hard_delete` with the full snapshot → gone from every screen → undo re-inserts; `delete_item` on the SAME direct grant PENDS instead (approve → trash; reject → nothing deleted) — both directions of V8 proven on the wire.
 - N3 sticky area: create/list/update/delete through a sticky-scoped token; isolation (notes token can't see sticky).
 - N4 activity: filters (incl. the who filter), merged timeline with agent + user rows, undo from the UI, conflict flow (touch the item after the agent write → 409 path in the sheet); a user web-UI mutation appears as a "you (web)" row with no undo button (V10).
 - N5 legacy grant: a v1-shaped grant derives correctly on the wire (write→read+write; allow_delete→soft_delete).
@@ -322,7 +327,7 @@ Carried 30-tool set unchanged in name/shape, plus:
 |---|---|---|---|
 | 0 | 0.5 | RECON v2 (spec vs repo drift; desktop island state; desktop-request identification; web-route inventory for user-action journaling) | RECON.md v2 section |
 | 1 | 1 | Migration 0073 + engine v2 + normalization + full unit matrix | vitest green, commit+push |
-| 2 | 1 | Journal service + undo cores + agent instrumentation of every mutating tool + sticky tools + folder tools + `hard_delete_item` (V8 pending path) | local e2e smoke, commit+push |
+| 2 | 1 | Journal service + undo cores + agent instrumentation of every mutating tool + sticky tools + folder tools + `hard_delete_item` (V8: immediate + snapshot) and the always-pending soft-delete path + the inbox/get_change_status V8 changes | local e2e smoke, commit+push |
 | 3 | 1 | User-action instrumentation (six areas' web routes, V10) + admin API v2 (matrix, activity, undo) + unit tests | commit+push |
 | 4 | 1 | Web UI (editor matrix + activity + undo) + i18n EN/FA + RTL | manual pass + commit+push |
 | 5 | 1 | E2E group N + full dev ride + prod smoke | REPORT v2 section |

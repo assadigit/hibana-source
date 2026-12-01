@@ -478,6 +478,11 @@ delivery status · `always-https.mjs --on` zone toggle · `zone.mjs` / `custom-d
   rules file), `RECON.md` (the Phase-0 spec-to-code map). Built per `HIBANA-MCP-SPEC.md`,
   proven by the E2E suite: `E2E_TARGET=local|dev|prod-smoke npm run e2e:mcp` (throwaway
   `e2e-` users only, evidence + `REPORT.md` in `docs/mcp/e2e/`).
+- `HIBANA-MCP-TOKENS-SPEC.md` (repo root) — the CEMENTED v2 spec: the per-area verb
+  matrix (read/write/soft-delete/hard-delete), the approval-gated hard delete (V8), and
+  the action journal with 7-day undo recording BOTH agents and the user (V10). The v2
+  build (phases 0–6) follows THIS file; the v1 spec above stays valid for shipped
+  behavior.
 - `credentials.md` — live credentials (local-only, gitignored, never committed).
 - All other prior .md files are deleted; recover verbatim via `git show <sha>:<file>`.
 - Registration state is INVITE-ONLY today (OPEN_REGISTRATION is NOT set in wrangler.toml).

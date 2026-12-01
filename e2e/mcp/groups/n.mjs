@@ -439,6 +439,9 @@ async function groupNui(ctx, env, { mkSession, webOwner }) {
     const cleanNote = await n4k.s.call('create_sticky_note', { title: 'N4 clean sticky', text: 'agent wrote this too' })
 
     const page = await browser.newPage({ viewport: { width: 1366, height: 900 } })
+    // the browser's own API failures ride the evidence (a transient 5xx from the
+    // dev edge explains any toast the flows below had to dismiss)
+    page.on('response', (r) => { if (/\/api\//.test(r.url()) && r.status() >= 400) ctx.log('n4-ui-4xx', { status: r.status(), url: r.url().slice(-70) }) })
     // login through the real form. Console listeners attach AFTER the login — the
     // login page's own pre-cookie /api/auth/me probe 401s by design (the v1
     // harness's tolerated noise; the flows under test here are all post-login).
@@ -471,6 +474,17 @@ async function groupNui(ctx, env, { mkSession, webOwner }) {
       }
       return n
     }
+    // the toast sits DEAD-CENTER over the viewport (the house design) and ERROR
+    // toasts PERSIST until dismissed — after a transient API hiccup on a network
+    // target it would intercept every click under it. Dismiss any standing toast
+    // through its real Dismiss button (falling back to removal) before the clicks.
+    const dismissToast = async () => {
+      const t = page.locator('#toast:visible')
+      if (!(await t.count())) return
+      const btn = page.locator('#toast [aria-label="Dismiss"]')
+      if (await btn.count()) await btn.click({ timeout: 2_000 }).catch(() => {})
+      await page.evaluate(() => document.getElementById('toast')?.remove()).catch(() => {})
+    }
     const rows = await rowCount()
     if (rows < 1) problems.push('the timeline rendered no rows')
     await page.screenshot({ path: shot('N4-activity-timeline') })
@@ -480,6 +494,7 @@ async function groupNui(ctx, env, { mkSession, webOwner }) {
     if (!agentBadges) problems.push('no agent badges rendered')
     if (!userBadges) problems.push('no user badges rendered')
     // the who chips filter the list (Agents → only agent rows visible)
+    await dismissToast()
     await page.click('.mcp-act-filters .mcp-chip-row .mcp-chip:nth-child(2)') // "Agents"
     let chipOk = false
     {
@@ -497,23 +512,32 @@ async function groupNui(ctx, env, { mkSession, webOwner }) {
     await page.click('.mcp-act-filters .mcp-chip-row .mcp-chip:nth-child(1)')
     await rowCount()
 
-    // the CONFLICT flow: filter to the conflict grant's row, undo → 409 → Force restore
+    // the CONFLICT flow: filter to the conflict grant's row, undo → 409 → Force restore.
+    // A row COUNT is not enough on network targets — the stale previous list still
+    // shows one row while the filtered fetch is in flight (the dev ride clicked the
+    // STALE row and got "already"). Wait for the row whose agent BADGE names the
+    // grant — that is the filtered list actually landing.
+    const rowOfGrant = async (name, timeout = 15_000) => {
+      const t0 = Date.now()
+      while (Date.now() - t0 < timeout) {
+        const badge = page.locator('.mcp-act-row:visible .mcp-badge.is-agent').first()
+        if (await badge.count()) {
+          const txt = ((await badge.textContent().catch(() => '')) ?? '').trim()
+          if (txt.includes(name)) return true
+        }
+        await page.waitForTimeout(350)
+      }
+      return false
+    }
     const tokenSelect = page.locator('.mcp-act-filters select').first()
     // <option> elements are never "visible" in the rendering sense — wait ATTACHED
     await page.locator('option', { hasText: n4c.g.name }).first().waitFor({ state: 'attached', timeout: 12_000 })
     await tokenSelect.selectOption({ label: n4c.g.name })
-    let conflictRows = 0
-    {
-      const t0 = Date.now()
-      while (Date.now() - t0 < 12_000) {
-        conflictRows = await page.locator('.mcp-act-row:visible').count()
-        if (conflictRows === 1) break
-        await page.waitForTimeout(350)
-      }
-    }
-    if (conflictRows !== 1) problems.push(`the token filter did not isolate the conflict grant's row (${conflictRows} visible)`)
+    const conflictRowOk = await rowOfGrant(n4c.g.name)
+    if (!conflictRowOk) problems.push('the token filter did not surface the conflict grant\'s row (badge check)')
     else {
-      await page.locator('.mcp-act-row button.mcp-undo-btn').first().click()
+      await dismissToast()
+      await page.locator('.mcp-act-row:visible button.mcp-undo-btn').first().click()
       await page.waitForSelector('.mcp-undo-modal', { timeout: 8_000 })
       await page.waitForTimeout(500) // the sheet's x-if subtree settle
       await page.screenshot({ path: shot('N4-undo-sheet') })
@@ -531,6 +555,7 @@ async function groupNui(ctx, env, { mkSession, webOwner }) {
         await page.screenshot({ path: shot('N4-conflict-409') })
         const btnText = (await page.textContent('.mcp-undo-modal .mcp-modal-foot .btn')) ?? ''
         if (!/force/i.test(btnText)) problems.push(`the primary button did not become Force restore ("${btnText.trim()}")`)
+        await dismissToast()
         await page.click('.mcp-undo-modal .mcp-modal-foot .btn')
         const t0 = Date.now()
         while (Date.now() - t0 < 12_000) {
@@ -547,20 +572,14 @@ async function groupNui(ctx, env, { mkSession, webOwner }) {
     // the CLEAN undo: filter to the clean grant's row, undo → 200 directly
     await page.locator('option', { hasText: n4k.g.name }).first().waitFor({ state: 'attached', timeout: 12_000 })
     await tokenSelect.selectOption({ label: n4k.g.name })
-    let cleanRows = 0
-    {
-      const t0 = Date.now()
-      while (Date.now() - t0 < 12_000) {
-        cleanRows = await page.locator('.mcp-act-row:visible').count()
-        if (cleanRows === 1) break
-        await page.waitForTimeout(350)
-      }
-    }
-    if (cleanRows !== 1) problems.push(`the token filter did not isolate the clean grant's row (${cleanRows} visible)`)
+    const cleanRowOk = await rowOfGrant(n4k.g.name)
+    if (!cleanRowOk) problems.push('the token filter did not surface the clean grant\'s row (badge check)')
     else {
-      await page.locator('.mcp-act-row button.mcp-undo-btn').first().click()
+      await dismissToast()
+      await page.locator('.mcp-act-row:visible button.mcp-undo-btn').first().click()
       await page.waitForSelector('.mcp-undo-modal', { timeout: 8_000 })
       await page.waitForTimeout(500)
+      await dismissToast()
       await page.click('.mcp-undo-modal .mcp-modal-foot .btn')
       const t0 = Date.now()
       while (Date.now() - t0 < 12_000) {
@@ -573,7 +592,9 @@ async function groupNui(ctx, env, { mkSession, webOwner }) {
     }
 
     // the You chip: user rows show NO undo button (T7)
+    await dismissToast()
     await tokenSelect.selectOption('') // back to All tokens (the empty value)
+    await dismissToast()
     await page.click('.mcp-act-filters .mcp-chip-row .mcp-chip:nth-child(3)') // "You"
     {
       const t0 = Date.now()

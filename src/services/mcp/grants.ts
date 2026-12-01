@@ -17,6 +17,7 @@ import type { Db } from '../../db/types'
 import type { McpArea, McpAreaLevel, McpGrant, McpGrantRow, McpVerbs, ProjectScope, ApprovalMode, VerbInput } from './types'
 import { MCP_AREAS } from './types'
 import { areasViewOf, matrixOf, normalizeVerbs, serializeVerbs } from './engine'
+import { pruneJournal } from './journal'
 
 export interface GrantInput {
   name: string
@@ -230,8 +231,11 @@ export async function auditMcp(db: Db, entry: AuditInput): Promise<void> {
 
 /** The 90-day retention sweep (spec §7.6) — cheap idempotent DELETEs, run lazily
  *  from the cron tick. Also flips pending approvals whose own 7-day expires_at has
- *  passed (the 7 days are stamped into expires_at at proposal time — §7.5). */
-export async function mcpSweep(db: Db, now: Date = new Date()): Promise<{ auditDeleted: number; idemDeleted: number; pendingExpired: number; pendingDeleted: number }> {
+ *  passed (the 7 days are stamped into expires_at at proposal time — §7.5).
+ *  v2 (§9/T3): the JOURNAL rides the same tick — pruneJournal flips expired undo
+ *  windows, nulls their snapshots (the row keeps its summary for the 90-day audit
+ *  view) and deletes rows past the 90-day retention. */
+export async function mcpSweep(db: Db, now: Date = new Date()): Promise<{ auditDeleted: number; idemDeleted: number; pendingExpired: number; pendingDeleted: number; journalExpired: number; journalPruned: number; journalDeleted: number }> {
   const auditCutoff = new Date(now.getTime() - 90 * 24 * 60 * 60 * 1000).toISOString()
   const audit = await db.execute('DELETE FROM mcp_audit_log WHERE created_at < ?', [auditCutoff])
   const idem = await db.execute('DELETE FROM mcp_idempotency WHERE created_at < ?', [auditCutoff])
@@ -245,7 +249,8 @@ export async function mcpSweep(db: Db, now: Date = new Date()): Promise<{ auditD
   const purged = await db.execute(
     "UPDATE mcp_pending_changes SET proposed_json = '{}' WHERE status IN ('approved','rejected','expired') AND proposed_json != '{}'",
   )
-  return { auditDeleted: audit.changes, idemDeleted: idem.changes, pendingExpired: expired.changes, pendingDeleted: purged.changes }
+  const journal = await pruneJournal(db, now)
+  return { auditDeleted: audit.changes, idemDeleted: idem.changes, pendingExpired: expired.changes, pendingDeleted: purged.changes, ...journal }
 }
 
 /** Hash helper shared with the OAuth tables (Phase 3): SHA-256 hex. */

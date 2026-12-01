@@ -30,11 +30,21 @@ export interface PendingRow {
   created_at: string
   expires_at: string
   decided_at: string | null
+  /** v2 (§12/§7.5): the inbox markings — each proposal carries its grant's NAME
+   *  and MODE so Ali always knows which token is asking. Under V8 DIRECT-mode
+   *  grants now produce soft-delete proposals too, so the mode badge is the
+   *  tell (left JOIN: a deleted grant keeps its snapshot name null-safe). */
+  grant_name?: string | null
+  approval_mode?: string | null
 }
 
 export async function listPending(db: Db, userId: string): Promise<PendingRow[]> {
   return db.query<PendingRow>(
-    "SELECT id, grant_id, tool, target_type, target_id, target_title, project_id, proposed_json, before_version, summary, status, created_at, expires_at, decided_at FROM mcp_pending_changes WHERE user_id = ? AND status = 'pending' ORDER BY created_at DESC LIMIT 100",
+    `SELECT p.id, p.grant_id, p.tool, p.target_type, p.target_id, p.target_title, p.project_id, p.proposed_json,
+            p.before_version, p.summary, p.status, p.created_at, p.expires_at, p.decided_at,
+            g.name AS grant_name, g.approval_mode AS approval_mode
+     FROM mcp_pending_changes p LEFT JOIN mcp_grants g ON g.id = p.grant_id
+     WHERE p.user_id = ? AND p.status = 'pending' ORDER BY p.created_at DESC LIMIT 100`,
     [userId],
   )
 }

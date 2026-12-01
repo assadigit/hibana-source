@@ -350,20 +350,22 @@ export function anyHardDelete(grant: McpGrant): boolean {
 /** The tools/list filter (spec §6.1 v2 §10): a tool appears only when its
  * area + verb are allowed. `delete` (delete_item) needs a soft_delete verb
  * somewhere; the new `hard_delete` kind (hard_delete_item) needs a
- * hard_delete verb; folder tools need notes/ideas write (they ride the plain
- * write kind with their area); sticky tools need the sticky area's verbs;
+ * hard_delete verb; folder tools (create_folder/rename_folder) need the write
+ * verb on notes OR ideas (V11 — their area rides the args, so the list gate
+ * accepts either); sticky tools need the sticky area's verbs;
  * get_change_status ('approvals') is listable for approval-mode grants AND
  * for any grant holding a delete verb (V8: direct grants now produce pending
  * soft deletes). */
 export function toolVisible(
   grant: McpGrant,
-  tool: { area: McpArea | null; kind: McpActionKind | 'hard_delete' | 'status' | 'approvals' | 'always' },
+  tool: { area: McpArea | null; kind: McpActionKind | 'hard_delete' | 'status' | 'approvals' | 'always' | 'folders' },
 ): boolean {
   if (tool.kind === 'always') return true
   if (tool.kind === 'approvals') return grant.approval === 'approval' || anySoftDelete(grant) || anyHardDelete(grant)
   if (tool.kind === 'status') return verbsOf(grant, 'projects').status_change
   if (tool.kind === 'soft_delete') return anySoftDelete(grant)
   if (tool.kind === 'hard_delete') return anyHardDelete(grant)
+  if (tool.kind === 'folders') return verbsOf(grant, 'notes').write || verbsOf(grant, 'ideas').write
   const area = tool.area
   if (!area) return false
   const verbs = verbsOf(grant, area)

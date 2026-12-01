@@ -45,7 +45,7 @@
 | `src/routes/projects/index.ts:<anon>@L413` | 64 | [barely-over] PATCH project (history + progress freeze rules). Pin key re-anchored L402→L413 by the S257 devboard split (the BE-16 local dedup helpers at the file head). |
 | `src/routes/projects/index.ts:<anon>@L679` | 63 | [barely-over] archive/unarchive state machine (409 guards + history). Pin key re-anchored L668→L679 by the S257 devboard split (the BE-16 local dedup helpers at the file head). |
 | `src/routes/quicknotes-helpers.ts:notebookHtml` | 125 | [endpoint-flow] one template block (the notebook page); Phase 4 frontend module. |
-| `src/routes/quicknotes.ts:<anon>@L107` | 65 | [barely-over] quicknote reorder. |
+| `src/routes/quicknotes.ts:<anon>@L101` | 65 | [barely-over] quicknote reorder. (v2 Phase 2: the same /archive handler, moved up 6 lines by the quicknotes-cores extraction — body byte-identical.) |
 | `src/routes/rail.ts:<anon>@L72` | 101 | [endpoint-flow] the nav rail aggregate (projects + sparks + counts; AP-28 parked filter pinned here). |
 | `src/routes/registration.ts:<anon>@L61` | 134 | [endpoint-flow] register: captcha → invite burn → user create → verify email → rollback (7 pinned tests). Pin key re-anchored L60→L61 by the S267 M1 invites round (the trFor import). |
 | `src/routes/reports.ts:<anon>@L48` | 85 | [endpoint-flow] activity report (AP-24 bucket ranges pinned here). |

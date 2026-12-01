@@ -39,8 +39,10 @@ import {
   whereLeftOff,
 } from './reads'
 import { listEvents, listIdeas, listNotes, readNote, scopedIdea, wordCount } from './areas'
+import { listSticky, readSticky, stickyItems } from '../quicknotes-cores'
+import { decodeCursor } from './reads'
 
-export const MCP_SERVER_VERSION = '0.4.1.60'
+export const MCP_SERVER_VERSION = '0.4.1.61'
 
 /** Durable background write: on Workers a floating `void p` is cancelled once the
  *  response returns (the E2E dev run proved it live — audit rows silently lost);
@@ -81,9 +83,10 @@ interface ToolDef {
   annotations: { readOnlyHint?: boolean; destructiveHint?: boolean; idempotentHint?: boolean }
   area: McpArea | null
   /** v2 (§10): the visibility/authorization kind. delete_item is 'soft_delete'
-   *  (V8: it ALWAYS pends for approval now); hard_delete_item (Phase 2) rides
-   *  'hard_delete' (V8: immediate on any grant mode). */
-  kind: 'read' | 'write' | 'soft_delete' | 'hard_delete' | 'status' | 'approvals' | 'always'
+   *  (V8: it ALWAYS pends for approval now); hard_delete_item rides 'hard_delete'
+   *  (V8: immediate on any grant mode); 'folders' = create_folder/rename_folder
+   *  (V11: visible with notes OR ideas write). */
+  kind: 'read' | 'write' | 'soft_delete' | 'hard_delete' | 'status' | 'approvals' | 'always' | 'folders'
   fn: ToolFn
 }
 
@@ -235,9 +238,9 @@ function tool(
         // can read (possibly none: zero hits).
         verdict = enabled && auth.userActive ? { ok: true, needsApproval: false } : { ok: false, code: enabled ? 'UNAUTHENTICATED' : 'MCP_DISABLED' }
       } else if (single) {
-        verdict = authorize(auth.grant, enabled, auth.userActive, { kind: rest.kind === 'status' ? 'status_change' : rest.kind === 'approvals' ? 'read' : rest.kind, area: rest.area ?? 'projects' }, target, new Date())
+        verdict = authorize(auth.grant, enabled, auth.userActive, { kind: rest.kind === 'status' ? 'status_change' : rest.kind === 'approvals' ? 'read' : rest.kind === 'folders' ? 'write' : rest.kind, area: rest.area ?? 'projects' }, target, new Date())
       } else {
-        verdict = authorizeCollection(auth.grant, enabled, auth.userActive, { kind: rest.kind === 'status' ? 'status_change' : rest.kind === 'approvals' ? 'read' : rest.kind, area: rest.area ?? 'projects' }, new Date())
+        verdict = authorizeCollection(auth.grant, enabled, auth.userActive, { kind: rest.kind === 'status' ? 'status_change' : rest.kind === 'approvals' ? 'read' : rest.kind === 'folders' ? 'write' : rest.kind, area: rest.area ?? 'projects' }, new Date())
       }
     } catch {
       return { result: { code: 'SERVER_ERROR', message: 'Permission check failed — denied.' }, summary: 'Permission check failed — denied.', audit: { result: 'denied', summary: 'authorize() threw (fail closed)' } }
@@ -273,6 +276,10 @@ function coreTools(cfg: Config, auth: McpAuth): ToolDef[] {
           token: g.name,
           access: grantSummary(g),
           areas: g.areas,
+          // v2 (§11, additive — the RECON §12.1 pin: old keys stay, the verb
+          // matrix joins): the full normalized per-area verb set, the truth the
+          // engine gates on. Connected clients keep reading the v1 keys above.
+          verbs: g.verbs,
           mode: g.approval === 'approval' ? 'needs_approval' : 'direct',
           can_delete: g.allowDelete,
           can_change_project_status: g.allowStatusChange,
@@ -616,23 +623,34 @@ function todoWire(): Array<{
   ]
 }
 
-/** The flag-gated + approval tools metadata. */
+/** The flag-gated + approval tools metadata (v2: the delete family + sticky +
+ *  folders — their areas route per call in the dispatcher; the list gate reads
+ *  the verb kinds: soft_delete → any soft-delete verb, hard_delete → any
+ *  hard-delete verb, folders → notes OR ideas write, sticky → the sticky verb). */
 function guardWire(): Array<{
   name: string
   description: string
   inputSchema: z.ZodType<unknown>
   annotations: { readOnlyHint?: boolean; destructiveHint?: boolean; idempotentHint?: boolean }
-  area: 'projects' | 'tasks' | 'todo' | null
-  kind: 'write' | 'soft_delete' | 'status' | 'approvals'
+  area: 'projects' | 'tasks' | 'todo' | 'notes' | 'ideas' | 'sticky' | null
+  kind: 'write' | 'soft_delete' | 'hard_delete' | 'folders' | 'status' | 'approvals'
 }> {
   return [
     {
       name: 'delete_item',
-      description: 'Delete a project, task, to-do, note or idea — the SOFT path: the request goes to the owner for approval first; when approved, projects/ideas/notes/to-dos move to trash and tasks to the restorable archive. Never a hard delete. Only listed when this token holds the soft-delete verb on the target area.',
-      inputSchema: z.object({ type: z.enum(['project', 'task', 'todo', 'note', 'idea']), id: z.string().uuid(), dry_run: z.boolean().optional() }),
+      description: 'Delete a project, task, to-do, note, idea or sticky note — the SOFT path: the request goes to the owner for approval FIRST; when approved, projects/ideas/notes/to-dos/sticky notes move to trash and tasks to the restorable archive. Never a hard delete. Only listed when this token holds the soft-delete verb on the target area.',
+      inputSchema: z.object({ type: z.enum(['project', 'task', 'todo', 'note', 'idea', 'sticky']), id: z.string().uuid(), dry_run: z.boolean().optional() }),
       annotations: { readOnlyHint: false, destructiveHint: true },
       area: null,
       kind: 'soft_delete',
+    },
+    {
+      name: 'hard_delete_item',
+      description: `Permanently delete a task, to-do, note, idea or sticky note RIGHT NOW — no approval step, no trash, no archive (projects are protected and can never be hard-deleted). The full row snapshot is journaled in the same operation and stays recoverable for 7 days from the activity log; after that it is gone for good. Grant this only to agents you fully trust. ${DATA_RULE}`,
+      inputSchema: z.object({ type: z.enum(['task', 'todo', 'note', 'idea', 'sticky']), id: z.string().uuid(), dry_run: z.boolean().optional() }),
+      annotations: { readOnlyHint: false, destructiveHint: true },
+      area: null,
+      kind: 'hard_delete',
     },
     {
       name: 'get_change_status',
@@ -641,6 +659,66 @@ function guardWire(): Array<{
       annotations: { readOnlyHint: true, idempotentHint: true },
       area: null,
       kind: 'approvals',
+    },
+  ]
+}
+
+/** The sticky area's write-tool metadata (V7). The read pair (list/get) is a
+ *  ToolDef below — same file, same pattern as the notes area. */
+function stickyWire(): Array<{
+  name: string
+  description: string
+  inputSchema: z.ZodType<unknown>
+  annotations: { readOnlyHint?: boolean; destructiveHint?: boolean; idempotentHint?: boolean }
+  area: 'sticky' | null
+  kind: 'write'
+}> {
+  return [
+    {
+      name: 'create_sticky_note',
+      description: `Create a dashboard sticky note. mode "note" takes free text; mode "list" takes one task per line (checkboxes). color: yellow|green|pink|blue. note_date pins it to a day; sticky marks the colored day-sticky. Deleting rides delete_item with type "sticky". ${DATA_RULE}`,
+      inputSchema: z.object({ mode: z.enum(['note', 'list']).optional(), text: z.string().min(1).max(20_000), title: z.string().max(120).optional(), project_id: z.string().uuid().optional(), color: z.enum(['yellow', 'green', 'pink', 'blue']).optional(), note_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(), sticky: z.boolean().optional(), idempotency_key: z.string().max(200).optional(), dry_run: z.boolean().optional() }),
+      annotations: { readOnlyHint: false },
+      area: 'sticky',
+      kind: 'write',
+    },
+    {
+      name: 'update_sticky_note',
+      description: `Change a sticky note's title, text, color, day, project link or flags. For a list note, text is its items JSON — read it with get_sticky_note first (it returns the parsed items). Deleting rides delete_item with type "sticky". ${DATA_RULE}`,
+      inputSchema: z.object({ note_id: z.string().uuid(), title: z.string().max(120).optional(), text: z.string().max(20_000).optional(), color: z.enum(['yellow', 'green', 'pink', 'blue']).optional(), note_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(), sticky: z.boolean().optional(), done: z.boolean().optional(), project_id: z.string().uuid().optional(), expected_updated_at: z.string().optional(), dry_run: z.boolean().optional() }),
+      annotations: { readOnlyHint: false },
+      area: 'sticky',
+      kind: 'write',
+    },
+  ]
+}
+
+/** The folder tools (V11 — the recorded v1 gap): notes and ideas, gated by the
+ *  area's write verb (either side lists them; the call routes to the area). */
+function folderWire(): Array<{
+  name: string
+  description: string
+  inputSchema: z.ZodType<unknown>
+  annotations: { readOnlyHint?: boolean; destructiveHint?: boolean; idempotentHint?: boolean }
+  area: null
+  kind: 'folders'
+}> {
+  return [
+    {
+      name: 'create_folder',
+      description: `Create a folder in the notes vault (area "notes", parent_id optional) or on the ideas shelf (area "ideas", no nesting). Folders file what the owner files in them — never delete data. ${DATA_RULE}`,
+      inputSchema: z.object({ area: z.enum(['notes', 'ideas']), name: z.string().min(1).max(80), parent_id: z.string().uuid().optional(), idempotency_key: z.string().max(200).optional(), dry_run: z.boolean().optional() }),
+      annotations: { readOnlyHint: false },
+      area: null,
+      kind: 'folders',
+    },
+    {
+      name: 'rename_folder',
+      description: `Rename an existing notes or ideas folder. ${DATA_RULE}`,
+      inputSchema: z.object({ area: z.enum(['notes', 'ideas']), folder_id: z.string().uuid(), name: z.string().min(1).max(80), dry_run: z.boolean().optional() }),
+      annotations: { readOnlyHint: false },
+      area: null,
+      kind: 'folders',
     },
   ]
 }
@@ -693,7 +771,7 @@ function areaWire(): Array<{
 /** The write tools' wire metadata (§8.2): schemas, descriptions, annotations.
  *  The bodies live in dispatch.ts (ONE dispatcher); this is the /mcp face. */
 function writeToolWire() {
-  return [...projectWire(), ...taskWire(), ...todoWire(), ...guardWire(), ...areaWire()]
+  return [...projectWire(), ...taskWire(), ...todoWire(), ...guardWire(), ...areaWire(), ...stickyWire(), ...folderWire()]
 }
 
 /** The Phase 5 note tools (vault). */
@@ -794,7 +872,45 @@ function calendarAreaTool(cfg: Config, auth: McpAuth): ToolDef[] {
   ]
 }
 
+/** The sticky area's READ tools (V7): list + get, cursor-paginated, the same
+ *  stickyCards the MCP write tools read. */
+function stickyAreaTools(cfg: Config, auth: McpAuth): ToolDef[] {
+  const t = (def: Parameters<typeof tool>[2]) => tool(cfg, auth, def)
+  const u = auth.grant.userId
+  const db = cfg.db
+  return [
+    t({
+      name: 'list_sticky_notes',
+      description: `List the dashboard sticky notes this token can see (notes and task lists, newest first). ${DATA_RULE}`,
+      inputSchema: z.object({ limit: z.number().int().min(1).max(100).optional(), cursor: z.string().max(200).optional() }),
+      annotations: { readOnlyHint: true },
+      area: 'sticky',
+      kind: 'read',
+      body: async (args) => {
+        const a = parseArgs(z.object({ limit: z.number().int().min(1).max(100).optional(), cursor: z.string().max(200).optional() }), args)
+        const rows = await listSticky(db, u, { limit: a.limit, cursor: a.cursor ? decodeCursor(a.cursor, McpToolError) : null })
+        return { result: { count: rows.length, next_cursor: rows.length === (a.limit ?? 25) ? encodeCursor(rows[rows.length - 1]) : null, notes: rows }, summary: `${rows.length} sticky note(s).`, audit: { result: 'ok', summary: `listed ${rows.length} sticky notes`, targetType: 'sticky' } }
+      },
+    }),
+    t({
+      name: 'get_sticky_note',
+      description: `Read one sticky note by id (content, color, day, project link; list notes carry their parsed items). Take updated_at for a later update_sticky_note. ${DATA_RULE}`,
+      inputSchema: z.object({ note_id: z.string().uuid() }),
+      annotations: { readOnlyHint: true, idempotentHint: true },
+      area: 'sticky',
+      kind: 'read',
+      body: async (args) => {
+        const a = parseArgs(z.object({ note_id: z.string().uuid() }), args)
+        const n = await readSticky(db, u, a.note_id)
+        if (!n) throw new McpToolError('NOT_FOUND', 'Not found.')
+        const out = { ...n, items: stickyItems(n) } as Record<string, unknown>
+        return { result: out, summary: `Sticky "${(n.title || n.content).slice(0, 40)}".`, audit: { result: 'ok', summary: `read sticky note "${(n.title || 'Untitled').slice(0, 40)}"`, targetType: 'sticky', targetId: n.id, targetTitle: (n.title || 'Untitled').slice(0, 80) } }
+      },
+    }),
+  ]
+}
+
 /** Every tool the grant may see, assembled from the per-area builders. */
 function buildToolDefs(cfg: Config, auth: McpAuth): ToolDef[] {
-  return [...coreTools(cfg, auth), ...projectTools(cfg, auth), ...taskTools(cfg, auth), ...columnTools(cfg, auth), ...noteAreaTools(cfg, auth), ...ideaAreaTools(cfg, auth), ...calendarAreaTool(cfg, auth)]
+  return [...coreTools(cfg, auth), ...projectTools(cfg, auth), ...taskTools(cfg, auth), ...columnTools(cfg, auth), ...noteAreaTools(cfg, auth), ...ideaAreaTools(cfg, auth), ...stickyAreaTools(cfg, auth), ...calendarAreaTool(cfg, auth)]
 }

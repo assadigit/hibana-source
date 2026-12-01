@@ -58,7 +58,7 @@ export async function addProgressNoteCore(
 
 // --- hurdles (the POST /api/projects/:projectId/hurdles + PATCH /api/hurdles/:id cores) ----
 
-export async function addHurdleCore(cfg: Config, p: ProjectRow, text: string): Promise<string> {
+export async function addHurdleCore(cfg: Config, p: ProjectRow, text: string): Promise<string[]> {
   const lines = text.split(/\r?\n+/).map((l) => l.trim()).filter(Boolean).slice(0, 50)
   if (!lines.length) throw new McpToolError('VALIDATION', 'The hurdle text is empty.')
   const sort = await cfg.db.query<{ n: number }>('SELECT COUNT(*) AS n FROM hurdles WHERE project_id = ?', [p.id])
@@ -75,7 +75,7 @@ export async function addHurdleCore(cfg: Config, p: ProjectRow, text: string): P
     }
     tx.sql('UPDATE projects SET updated_at = ? WHERE id = ?', [now, p.id])
   })
-  return ids[0]
+  return ids // v2 (§11): every created id — the journal's undo removes them all
 }
 
 export async function setHurdleStatusCore(cfg: Config, userId: string, hurdleId: string, status: 'open' | 'solved'): Promise<{ projectId: string } | null> {

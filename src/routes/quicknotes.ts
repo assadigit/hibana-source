@@ -34,6 +34,7 @@ import {
 import { errJson, ErrorCode } from '../lib/errors'
 // Re-export for backward compat (dashboard.ts, projects/helpers.ts, ics-export.ts import these)
 export { notebookHtml, archiveHtml, attachedTitles, type QuickNote, type NoteColor, type TaskItem } from './quicknotes-helpers'
+import { createStickyCore, patchStickyCore, deleteStickyCore, restoreStickyCore } from './quicknotes-cores'
 
 export function quickNotesRoutes(cfg: Config) {
   const app = new Hono<{ Variables: { user: UserRow } }>()
@@ -78,15 +79,8 @@ export function quickNotesRoutes(cfg: Config) {
   }
   const json = (c: Ctx, body: unknown, status?: ContentfulStatusCode) => c.json(body, status)
 
-  // Rule 1: an attach target must be the user's own live project — never someone else's.
-  const ensureOwnProject = async (userId: string, projectId: string | null): Promise<boolean> => {
-    if (!projectId) return true // detach
-    const rows = await cfg.db.query(
-      'SELECT id FROM projects WHERE id = ? AND user_id = ? AND deleted_at IS NULL',
-      [projectId, userId],
-    )
-    return rows.length > 0
-  }
+  // (Rule 1's ownership guard for note attach now lives in quicknotes-cores.ts —
+  // ownProject — shared with the MCP sticky tools; the widget handlers ride it.)
 
   // List the notebook (JSON for API consumers, widget html for htmx).
   app.get('/', async (c) => {
@@ -171,74 +165,35 @@ export function quickNotesRoutes(cfg: Config) {
   })
 
   // Create a note or a list (accepts an optional client id, like the quick-add flow).
+  // v2 Phase 2: the DB write rides the shared core (quicknotes-cores.ts) so the MCP
+  // sticky tools and this widget write through ONE data path — identical SQL/stamps.
   app.post('/', async (c) => {
     const body = await jsonBody<z.infer<typeof createNoteSchema>>(c, createNoteSchema)
     if (!body) return errJson(c, ErrorCode.invalid_input)
+    const user = c.get('user')
+    const out = await createStickyCore(cfg, user.id, {
+      id: body.id, kind: body.kind, title: body.title, content: body.content,
+      projectId: body.project_id, color: body.color, noteDate: body.note_date, sticky: body.sticky,
+    })
     // Rule 10 + user request: an empty note/list must never be created — the client shows
     // “Write a note first” and the API agrees (defense for any direct caller).
-    if (!body.content.trim()) return errJson(c, ErrorCode.invalid_input)
-    const user = c.get('user')
-    if (body.project_id && !(await ensureOwnProject(user.id, body.project_id))) return errJson(c, ErrorCode.project_not_found)
-    const now = new Date().toISOString()
-    const id = body.id ?? uuid()
-    // Append at the end of the user's order (sticky-view reorder can move it later).
-    const pos = (await cfg.db.query<{ n: number }>('SELECT COUNT(*) AS n FROM quick_notes WHERE user_id = ? AND deleted_at IS NULL', [user.id]))[0]?.n ?? 0
-    if (body.kind === 'list') {
-      // User-requested behavior: every Enter adds one task (each rendered with its own
-      // checkbox). Lines are split server-side too, so pasting a multi-line block still
-      // creates one item per line instead of one item with embedded newlines.
-      const items = body.content
-        .split(/\r?\n+/)
-        .map((l) => l.trim())
-        .filter(Boolean)
-        .map((t) => ({ id: uuid(), t: t.slice(0, 300), d: 0 as const }))
-      await cfg.db.execute(
-        'INSERT INTO quick_notes (id, user_id, kind, title, content, project_id, sort_order, note_date, sticky, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-        [id, user.id, 'list', body.title ?? '', JSON.stringify(items), body.project_id ?? null, pos, body.note_date ?? null, body.sticky ? 1 : 0, now, now],
-      )
-    } else {
-      await cfg.db.execute(
-        'INSERT INTO quick_notes (id, user_id, kind, title, content, project_id, sort_order, color, note_date, sticky, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-        [id, user.id, 'note', body.title ?? '', body.content.trim().slice(0, 20_000), body.project_id ?? null, pos, body.color ?? 'yellow', body.note_date ?? null, body.sticky ? 1 : 0, now, now],
-      )
-    }
+    if (!out.ok) return errJson(c, out.reason === 'project' ? ErrorCode.project_not_found : ErrorCode.invalid_input)
     const notes = await activeNotes(user.id)
     // Keep the composer in the mode that just created the note (list flow stays on List).
-    return isHtmx(c) ? await widget(c, notes, body.kind, 201) : json(c, { ok: true, id }, 201)
+    return isHtmx(c) ? await widget(c, notes, body.kind, 201) : json(c, { ok: true, id: out.id }, 201)
   })
 
   // Edit the title or the raw content of a note/list — or attach/detach it to a project.
+  // v2 Phase 2: rides the shared patchStickyCore (same validation order, same caps).
   app.patch('/:id', async (c) => {
     const body = await jsonBody<z.infer<typeof patchNoteSchema>>(c, patchNoteSchema)
     if (!body) return errJson(c, ErrorCode.invalid_input)
     const user = c.get('user')
-    const n = await owned(user.id, c.req.param('id'))
-    if (!n) return errJson(c, ErrorCode.not_found)
-    // Attach/detach (user request): uuid = relate the note to a project of the same user.
-    if (body.project_id !== undefined) {
-      if (!(await ensureOwnProject(user.id, body.project_id))) return errJson(c, ErrorCode.project_not_found)
-    }
-    const sets: string[] = []
-    const params: unknown[] = []
-    if (body.title !== undefined) { sets.push('title = ?'); params.push(body.title.slice(0, 120)) }
-    if (body.content !== undefined) {
-      sets.push('content = ?')
-      params.push(n.kind === 'list' ? body.content : body.content.trim().slice(0, 20_000))
-    }
-    if (body.project_id !== undefined) { sets.push('project_id = ?'); params.push(body.project_id) }
-    if (body.color !== undefined) { sets.push('color = ?'); params.push(body.color) }
-    if (body.note_date !== undefined) { sets.push('note_date = ?'); params.push(body.note_date) }
-    if (body.sticky !== undefined) { sets.push('sticky = ?'); params.push(body.sticky ? 1 : 0) }
-    // 0038 — only a project-linked note carries the done flag; free notes ignore it.
-    if (body.done !== undefined && n.project_id) {
-      sets.push('done = ?')
-      params.push(body.done ? 1 : 0)
-    }
-    if (sets.length) {
-      sets.push('updated_at = ?')
-      params.push(new Date().toISOString())
-      await cfg.db.execute(`UPDATE quick_notes SET ${sets.join(', ')} WHERE id = ? AND user_id = ?`, [...params, n.id, user.id])
-    }
+    const out = await patchStickyCore(cfg, user.id, c.req.param('id'), {
+      title: body.title, content: body.content, projectId: body.project_id, color: body.color,
+      noteDate: body.note_date, sticky: body.sticky, done: body.done,
+    })
+    if (!out.ok) return errJson(c, out.reason === 'project' ? ErrorCode.project_not_found : ErrorCode.not_found)
     const notes = await activeNotes(user.id)
     return isHtmx(c) ? await widget(c, notes, composerMode(c)) : json(c, { ok: true })
   })
@@ -339,16 +294,13 @@ export function quickNotesRoutes(cfg: Config) {
   })
 
   // Soft-delete the whole note — undo-toast stays honest for 7 days (Q2), then purged.
-  // The client (app.js) handles the toast + undo; this endpoint just marks the row.
+  // The client (app.js) handles the toast + undo; this endpoint (and the MCP path) ride
+  // the shared deleteStickyCore.
   app.delete('/:id', async (c) => {
     const user = c.get('user')
-    const n = await owned(user.id, c.req.param('id'))
-    if (!n) return errJson(c, ErrorCode.not_found)
-    const now = new Date().toISOString()
-    await cfg.db.execute('UPDATE quick_notes SET deleted_at = ?, updated_at = ? WHERE id = ? AND user_id = ?', [
-      now, now, n.id, user.id,
-    ])
-    return c.json({ ok: true, id: n.id, soft: true })
+    const ok = await deleteStickyCore(cfg, user.id, c.req.param('id'))
+    if (!ok) return errJson(c, ErrorCode.not_found)
+    return c.json({ ok: true, id: c.req.param('id'), soft: true })
   })
 
   // S179 (advisor block 9 — "Move to…"): a dashboard sticky's MOVE. Idea → a new
@@ -385,18 +337,11 @@ export function quickNotesRoutes(cfg: Config) {
     return isHtmx(c) ? await widget(c, notes, composerMode(c)) : json(c, { ok: true, id: n.id, target: body.target })
   })
 
-  // Undo delete (restores within the 7-day window).
+  // Undo delete (restores within the 7-day window) — shared restoreStickyCore.
   app.post('/:id/restore', async (c) => {
     const user = c.get('user')
-    const rows = await cfg.db.query<{ id: string }>(
-      'SELECT id FROM quick_notes WHERE id = ? AND user_id = ? AND deleted_at IS NOT NULL',
-      [c.req.param('id'), user.id],
-    )
-    if (!rows.length) return errJson(c, ErrorCode.not_found)
-    const now = new Date().toISOString()
-    await cfg.db.execute('UPDATE quick_notes SET deleted_at = NULL, updated_at = ? WHERE id = ? AND user_id = ?', [
-      now, rows[0].id, user.id,
-    ])
+    const ok = await restoreStickyCore(cfg, user.id, c.req.param('id'))
+    if (!ok) return errJson(c, ErrorCode.not_found)
     const notes = await activeNotes(user.id)
     return isHtmx(c) ? await widget(c, notes, composerMode(c)) : json(c, { ok: true })
   })

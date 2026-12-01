@@ -283,6 +283,10 @@ export function mcpSettingsRoutes(cfg: Config) {
         targetTitle: r.target_title, projectId: r.project_id, summary: r.summary,
         proposed: JSON.parse(r.proposed_json) as Record<string, unknown>,
         beforeVersion: r.before_version, createdAt: r.created_at, expiresAt: r.expires_at,
+        // v2 (§12): the inbox markings — grant name + mode on every proposal
+        // (V8: direct-mode grants now produce soft-delete proposals too, so the
+        // mode badge tells Ali which token is asking and under what trust).
+        grantName: r.grant_name ?? '', grantMode: r.approval_mode ?? 'direct',
       })),
     })
   })

@@ -70,7 +70,13 @@ if (existsSync(BUNDLES_PATH)) {
 // addition (mcp.css + mcp-settings.js on the precached settings.html + the 90
 // i18n dictionary keys the whole shell shares) — measured +16 KB over the old
 // ceiling. Deliberate growth, recorded here per the gate's own instruction.
-const BUDGET_BYTES = 2_375 * 1024
+// S276/MCP v2 Phase 4: 2375 → 2390 KB. The verb-matrix editor + the Activity
+// timeline (HIBANA-MCP-TOKENS-SPEC §13): mcp-settings.js v2→v9 (+~9 KB — the
+// matrix/T1 cascade/undo-sheet logic), mcp.css v1→v2 (+~4 KB), and the ~90 new
+// mcp.* i18n keys × BOTH dictionaries (+~12 KB shared by the whole shell) —
+// measured 2389 KB, +14 over the old ceiling. Deliberate feature growth per
+// the cemented spec, recorded here per the gate's own instruction.
+const BUDGET_BYTES = 2_390 * 1024
 
 if (!existsSync(SW_PATH)) {
   console.error('FAIL: public/sw.js not found.')

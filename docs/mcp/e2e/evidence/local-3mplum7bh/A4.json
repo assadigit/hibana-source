@@ -1,0 +1,363 @@
+{
+  "id": "A4",
+  "what": "Test connectivity shows red with plain what-to-do for expired/revoked/off",
+  "expected": "red results with actionable sentences",
+  "actual": "expired: \"This token has expired — rotate it for a fresh secret.\" / revoked red / switch-off red",
+  "status": "PASS",
+  "reason": null,
+  "target": "local",
+  "runId": "3mplum7bh",
+  "captured": [
+    {
+      "at": "2026-12-01T19:37:39.181Z",
+      "direction": "http",
+      "detail": {
+        "method": "POST",
+        "path": "/api/mcp-settings/test/7f8aea1a-af7b-45e5-be9d-072457e2ee62",
+        "status": 200,
+        "location": null,
+        "requestBody": {},
+        "response": {
+          "checks": [
+            {
+              "id": 1,
+              "name": "AI access is switched on",
+              "state": "pass",
+              "detail": "The master switch is on."
+            },
+            {
+              "id": 2,
+              "name": "The token is valid",
+              "state": "fail",
+              "detail": "This token has expired — rotate it for a fresh secret."
+            },
+            {
+              "id": 3,
+              "name": "The server answers from the outside",
+              "state": "pass",
+              "detail": "http://localhost:8891/mcp answered (HTTP 401, 1 ms).",
+              "ms": 1
+            },
+            {
+              "id": 4,
+              "name": "MCP handshake",
+              "state": "skip",
+              "detail": "Fix the failed checks above first."
+            },
+            {
+              "id": 5,
+              "name": "Read check",
+              "state": "skip",
+              "detail": "Fix the failed checks above first."
+            },
+            {
+              "id": 6,
+              "name": "Write check (dry-run)",
+              "state": "skip",
+              "detail": "Fix the failed checks above first."
+            },
+            {
+              "id": 7,
+              "name": "Isolation check",
+              "state": "skip",
+              "detail": "Fix the failed checks above first."
+            },
+            {
+              "id": 8,
+              "name": "Response time",
+              "state": "pass",
+              "detail": "1 ms",
+              "ms": 1
+            }
+          ],
+          "allOk": false
+        }
+      }
+    },
+    {
+      "at": "2026-12-01T19:37:39.184Z",
+      "direction": "http",
+      "detail": {
+        "method": "POST",
+        "path": "/api/mcp-settings/test/d9e17302-76c1-4c85-98ad-3c54144937a8",
+        "status": 200,
+        "location": null,
+        "requestBody": {},
+        "response": {
+          "checks": [
+            {
+              "id": 1,
+              "name": "AI access is switched on",
+              "state": "pass",
+              "detail": "The master switch is on."
+            },
+            {
+              "id": 2,
+              "name": "The token is valid",
+              "state": "fail",
+              "detail": "Its access was revoked."
+            },
+            {
+              "id": 3,
+              "name": "The server answers from the outside",
+              "state": "pass",
+              "detail": "http://localhost:8891/mcp answered (HTTP 401, 1 ms).",
+              "ms": 1
+            },
+            {
+              "id": 4,
+              "name": "MCP handshake",
+              "state": "skip",
+              "detail": "Fix the failed checks above first."
+            },
+            {
+              "id": 5,
+              "name": "Read check",
+              "state": "skip",
+              "detail": "Fix the failed checks above first."
+            },
+            {
+              "id": 6,
+              "name": "Write check (dry-run)",
+              "state": "skip",
+              "detail": "Fix the failed checks above first."
+            },
+            {
+              "id": 7,
+              "name": "Isolation check",
+              "state": "skip",
+              "detail": "Fix the failed checks above first."
+            },
+            {
+              "id": 8,
+              "name": "Response time",
+              "state": "pass",
+              "detail": "1 ms",
+              "ms": 1
+            }
+          ],
+          "allOk": false
+        }
+      }
+    },
+    {
+      "at": "2026-12-01T19:37:39.186Z",
+      "direction": "http",
+      "detail": {
+        "method": "PUT",
+        "path": "/api/mcp-settings/enabled",
+        "status": 200,
+        "location": null,
+        "requestBody": {
+          "enabled": false
+        },
+        "response": {
+          "ok": true,
+          "enabled": false
+        }
+      }
+    },
+    {
+      "at": "2026-12-01T19:37:39.189Z",
+      "direction": "http",
+      "detail": {
+        "method": "POST",
+        "path": "/api/mcp-settings/test/4e4a79f6-2af7-4aea-bac7-2d99560486bd",
+        "status": 200,
+        "location": null,
+        "requestBody": {},
+        "response": {
+          "checks": [
+            {
+              "id": 1,
+              "name": "AI access is switched on",
+              "state": "fail",
+              "detail": "Turn on “Let AI agents connect” at the top of this page."
+            },
+            {
+              "id": 2,
+              "name": "The token is valid",
+              "state": "pass",
+              "detail": "“E2E T1 full direct” — not expired, not revoked, account active."
+            },
+            {
+              "id": 3,
+              "name": "The server answers from the outside",
+              "state": "pass",
+              "detail": "http://localhost:8891/mcp answered (HTTP 401, 1 ms).",
+              "ms": 1
+            },
+            {
+              "id": 4,
+              "name": "MCP handshake",
+              "state": "skip",
+              "detail": "Fix the failed checks above first."
+            },
+            {
+              "id": 5,
+              "name": "Read check",
+              "state": "skip",
+              "detail": "Fix the failed checks above first."
+            },
+            {
+              "id": 6,
+              "name": "Write check (dry-run)",
+              "state": "skip",
+              "detail": "Fix the failed checks above first."
+            },
+            {
+              "id": 7,
+              "name": "Isolation check",
+              "state": "skip",
+              "detail": "Fix the failed checks above first."
+            },
+            {
+              "id": 8,
+              "name": "Response time",
+              "state": "pass",
+              "detail": "1 ms",
+              "ms": 1
+            }
+          ],
+          "allOk": false
+        }
+      }
+    },
+    {
+      "at": "2026-12-01T19:37:39.191Z",
+      "direction": "raw-rpc",
+      "detail": {
+        "url": "http://localhost:8891/mcp",
+        "method": "POST",
+        "status": 403,
+        "headers": {
+          "connection": "keep-alive",
+          "content-length": "82",
+          "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://cloudflareinsights.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+          "content-type": "application/json",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "date": "Tue, 01 Dec 2026 19:37:39 GMT",
+          "keep-alive": "timeout=5",
+          "permissions-policy": "camera=(), geolocation=(), payment=(), usb=()",
+          "referrer-policy": "strict-origin-when-cross-origin",
+          "strict-transport-security": "max-age=15552000; preload",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "SAMEORIGIN"
+        },
+        "requestBody": {
+          "jsonrpc": "2.0",
+          "id": 1,
+          "method": "tools/list"
+        },
+        "responseText": "{\"error\":\"MCP_DISABLED\",\"message\":\"AI access is switched off in Hibana Settings.\"}"
+      }
+    },
+    {
+      "at": "2026-12-01T19:37:39.193Z",
+      "direction": "http",
+      "detail": {
+        "method": "PUT",
+        "path": "/api/mcp-settings/enabled",
+        "status": 200,
+        "location": null,
+        "requestBody": {
+          "enabled": true
+        },
+        "response": {
+          "ok": true,
+          "enabled": true
+        }
+      }
+    },
+    {
+      "at": "2026-12-01T19:37:39.197Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T1",
+        "name": "whoami",
+        "args": {},
+        "isError": false,
+        "structured": {
+          "token": "E2E T1 full direct",
+          "access": "change projects, change Kanban, change to-do list, change ideas, change notes, read calendar · all projects",
+          "areas": {
+            "projects": "write",
+            "tasks": "write",
+            "todo": "write",
+            "ideas": "write",
+            "notes": "write",
+            "calendar": "read"
+          },
+          "verbs": {
+            "projects": {
+              "read": true,
+              "write": true,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "tasks": {
+              "read": true,
+              "write": true,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "todo": {
+              "read": true,
+              "write": true,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "ideas": {
+              "read": true,
+              "write": true,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "notes": {
+              "read": true,
+              "write": true,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "sticky": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "calendar": {
+              "read": true,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "tags": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            }
+          },
+          "mode": "direct",
+          "can_delete": false,
+          "can_change_project_status": false,
+          "project_scope": "all_projects",
+          "expires_at": "2027-03-01T19:37:38.638Z",
+          "server_version": "0.4.1.63",
+          "server_time": "2026-12-01T19:37:39.196Z",
+          "healthy": true
+        },
+        "text": "Token \"E2E T1 full direct\" — change projects, change Kanban, change to-do list, change ideas, change notes, read calendar · all projects."
+      }
+    }
+  ]
+}

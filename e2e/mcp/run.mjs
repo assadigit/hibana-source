@@ -42,6 +42,7 @@ import { groupF } from './groups/f.mjs'
 import { groupG, groupH } from './groups/g.mjs'
 import { groupI, groupJ } from './groups/i.mjs'
 import { groupK, groupL, groupM } from './groups/kl.mjs'
+import { groupN } from './groups/n.mjs'
 
 // ── configuration ─────────────────────────────────────────────────────────────
 
@@ -267,6 +268,7 @@ if (target === 'prod-smoke') {
     ctx.notRun('K3', 'Migration integrity comparison', 'runs on Stage A (fresh local DB) + the dev ledger is compared there')
   }
   await run('Group M — volume and performance', groupM)()
+  await run('Group N — the v2 wire (verb matrix, V8 both directions, sticky, activity, legacy, sweep, attribution)', groupN)()
 }
 
 // ── step 4: cleanup (Group L) ─────────────────────────────────────────────────
@@ -390,5 +392,66 @@ async function prodSmoke(ctx, env) {
     const pr = await fetch(`${ctx.baseUrl}/.well-known/oauth-protected-resource`, { signal: AbortSignal.timeout(ctx.timeoutMs) })
     ctx.check('PS-G1', 'OAuth discovery answers in production (401 challenge + metadata)', 'RFC 9728 shapes',
       unauth.status === 401 && /resource_metadata/.test(www) && pr.status === 200, `401 + challenge; metadata ${pr.status}`)
+  }
+
+  // PS-N1 — the verb-matrix editor round-trip (v2 §15's N1, the prod-smoke cut)
+  {
+    const problems = []
+    const g = await env.webOwner.fetch('/api/mcp-settings/grants', {
+      method: 'POST',
+      body: { name: `E2E PS-N1 kanban read ${runId}`, verbs: { projects: { read: true }, tasks: { read: true } }, scope: 'all', approval: 'direct', expiryDays: 90 },
+    })
+    if (g.status !== 201) problems.push(`matrix grant create HTTP ${g.status}`)
+    else {
+      const v = g.body.verbs ?? {}
+      if (v.projects?.read !== true || v.tasks?.read !== true || v.projects?.write !== false) problems.push('normalized matrix wrong on create')
+      if (v.projects?.hard_delete !== false) problems.push('projects hard_delete not false (V9)')
+      const detail = await env.webOwner.fetch(`/api/mcp-settings/grants/${g.body.id}/detail`)
+      if ((detail.body.verbs ?? {}).tasks?.read !== true) problems.push('detail matrix mismatch')
+      const t = await env.webOwner.fetch(`/api/mcp-settings/grants/${g.body.id}/tokens`, { method: 'POST', body: {} })
+      const s = new McpSession(ctx, ctx.secret(t.body.secret, 'hib'), 'PS-N1')
+      const { names } = await s.listTools()
+      const expect = ['get_next_tasks', 'get_project', 'get_task', 'list_columns', 'list_projects', 'list_tasks', 'search', 'whoami'].sort()
+      const missing = expect.filter((x) => !names.includes(x))
+      const extra = names.filter((x) => !expect.includes(x))
+      if (missing.length || extra.length) problems.push(`tools/list missing [${missing}] extra [${extra}]`)
+    }
+    ctx.check('PS-N1', 'The verb-matrix round-trip in production: a least-privilege kanban read-only matrix saves, loads normalized, and lists exactly the read tools',
+      'matrix + exact tools/list', problems.length === 0, problems.length ? problems.join(' | ') : '8×5 normalized matrix on create + detail; tools/list exactly the read tools')
+  }
+
+  // PS-N4 — the Activity timeline smoke (v2 §15's N4, the prod-smoke cut: the
+  // merged feed + the who filter + one undo round-trip through the endpoint —
+  // the full browser pass with the sheet + conflict flow rides the dev/local lanes)
+  {
+    const problems = []
+    const web = env.webOwner
+    const act = await web.fetch('/api/mcp-settings/activity?limit=50')
+    const entries = act.body.entries ?? []
+    if (act.status !== 200 || !entries.length) problems.push(`activity HTTP ${act.status}, ${entries.length} rows`)
+    if (!entries.some((e) => e.actorType === 'user')) problems.push('no user rows on the merged timeline (the seed\'s writes)')
+    if (!entries.some((e) => e.actorType === 'agent')) problems.push('no agent rows (this ride\'s own calls)')
+    const agentsOnly = (await web.fetch('/api/mcp-settings/activity?actor=agent&limit=50')).body.entries ?? []
+    if (agentsOnly.some((e) => e.actorType !== 'agent')) problems.push('actor=agent leaked a user row')
+    const userRow = entries.find((e) => e.actorType === 'user')
+    if (userRow) {
+      const u410 = await web.fetch(`/api/mcp-settings/activity/${userRow.id}/undo`, { method: 'POST', body: {} })
+      if (u410.status !== 410) problems.push(`undo on a user row → HTTP ${u410.status} (expected 410)`) 
+    }
+    // one real undo round-trip: this ride's C1 move left an open agent journal row
+    const move = await T1.call('move_task', { task_id: manifest.owner.alphaTasks.idea, to_column: 'bug' })
+    if (move.isError) problems.push(`move_task failed: ${move.code}`)
+    else {
+      const jr = (await ctx.db.sql([{ sql: `SELECT id FROM mcp_actions WHERE target_id = '${manifest.owner.alphaTasks.idea}' AND kind = 'move' ORDER BY created_at DESC LIMIT 1` }], { fetchRows: true }))[0]
+      if (!jr) problems.push('no move journal row')
+      else {
+        const undo = await web.fetch(`/api/mcp-settings/activity/${jr.id}/undo`, { method: 'POST', body: { force: false } })
+        if (undo.status !== 200) problems.push(`undo HTTP ${undo.status}: ${JSON.stringify(undo.body).slice(0, 120)}`)
+        const row = (await ctx.db.sql([{ sql: `SELECT status FROM dev_tasks WHERE id = '${manifest.owner.alphaTasks.idea}'` }], { fetchRows: true }))[0]
+        if (row?.status !== 'idea') problems.push(`the undone move did not restore the column (${row?.status})`)
+      }
+    }
+    ctx.check('PS-N4', 'The merged Activity timeline in production: agent + user rows, the who filter, user rows not undoable, one agent undo round-trip',
+      'timeline + filters + one undo restored', problems.length === 0, problems.length ? problems.join(' | ') : 'merged feed live; actor filter exact; user row → 410; the agent move undone → column restored')
   }
 }

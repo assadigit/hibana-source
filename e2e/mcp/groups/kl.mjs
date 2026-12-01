@@ -60,23 +60,36 @@ export async function groupM(ctx, env) {
   const P = env.manifest.owner.projects
   const T1 = ctx.sessions.T1
 
-  // M-1 — volume reads: limits, pagination, latency (p50/p95)
+  // M-1 — volume reads: limits, pagination, latency (p50/p95). A transient
+  // client-side transport blip ("fetch failed" — a dropped keep-alive socket on
+  // the local server) gets ONE retry, the way a real agent would; a second
+  // failure is a real problem.
   {
     const problems = []
     const lat = { list_tasks: [], search: [], list_notes: [], get_project: [] }
+    const callRetry = async (name, args) => {
+      let r = await T1.call(name, args)
+      if (r.code === 'TRANSPORT') {
+        ctx.log('m1-retry', { name, transportError: r.structured?.message ?? '' })
+        await new Promise((res) => setTimeout(res, 400))
+        r = await T1.call(name, args)
+      }
+      return r
+    }
     for (let i = 0; i < 12; i++) {
-      let t0 = Date.now(); const a = await T1.call('list_tasks', { project_id: P.perf, limit: 100 }); lat.list_tasks.push(Date.now() - t0)
+      let t0 = Date.now(); const a = await callRetry('list_tasks', { project_id: P.perf, limit: 100 }); lat.list_tasks.push(Date.now() - t0)
       if (a.isError) problems.push(`list_tasks: ${a.code}`)
-      t0 = Date.now(); const b = await T1.call('search', { q: 'Perf task' }); lat.search.push(Date.now() - t0)
-      t0 = Date.now(); const c = await T1.call('list_notes', { limit: 100 }); lat.list_notes.push(Date.now() - t0)
+      t0 = Date.now(); const b = await callRetry('search', { q: 'Perf task' }); lat.search.push(Date.now() - t0)
+      if (b.isError) problems.push(`search: ${b.code}`)
+      t0 = Date.now(); const c = await callRetry('list_notes', { limit: 100 }); lat.list_notes.push(Date.now() - t0)
       if (c.isError) problems.push(`list_notes: ${c.code}`)
-      t0 = Date.now(); const d = await T1.call('get_project', { project_id: P.perf }); lat.get_project.push(Date.now() - t0)
+      t0 = Date.now(); const d = await callRetry('get_project', { project_id: P.perf }); lat.get_project.push(Date.now() - t0)
       if (d.isError) problems.push(`get_project: ${d.code}`)
     }
     const p = (arr, q) => { const s = [...arr].sort((x, y) => x - y); return s[Math.min(s.length - 1, Math.floor(s.length * q))] }
     const stats = Object.fromEntries(Object.entries(lat).map(([k, v]) => [k, { p50: p(v, 0.5), p95: p(v, 0.95) }]))
     // response size caps: the biggest list must stay bounded (≤ 100 items)
-    const big = await T1.call('list_tasks', { project_id: P.perf, limit: 100 })
+    const big = await callRetry('list_tasks', { project_id: P.perf, limit: 100 })
     if ((big.structured.tasks ?? []).length > 100) problems.push('cap exceeded')
     ctx.state.latency = stats
     ctx.check('M-1', 'Volume reads: limits + pagination hold on the 500-task project; latency reported (p50/p95)',

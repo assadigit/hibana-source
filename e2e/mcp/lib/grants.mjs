@@ -29,15 +29,25 @@ const AREA_WRITE = {
   calendar: [],
 }
 
-export function expectedTools(areas, { allowDelete = false, allowStatusChange = false, approval = 'direct' } = {}) {
+export function expectedTools(areas, { allowDelete = false, allowStatusChange = false, approval = 'direct', scope = 'all' } = {}) {
+  const canWrite = (a) => areas[a] === 'write'
+  const canRead = (a) => areas[a] === 'read' || areas[a] === 'write'
+  // T2's legacy derivation (the server-side truth): allowDelete → soft_delete on
+  // every WRITE area; the engine's verb-gated toolVisible then decides the list.
+  const anySoft = ['projects', 'tasks', 'todo', 'ideas', 'notes', 'sticky'].some((a) => canWrite(a) && allowDelete)
   const names = new Set(['whoami', 'search'])
   for (const [area, level] of Object.entries(areas)) {
     if (level === 'read' || level === 'write') for (const t of AREA_READ[area] ?? []) names.add(t)
     if (level === 'write') for (const t of AREA_WRITE[area] ?? []) names.add(t)
   }
-  if (allowDelete) names.add('delete_item')
-  if (allowStatusChange && (areas.projects ?? 'none') !== 'none') names.add('set_project_status')
-  if (approval === 'approval') names.add('get_change_status')
+  if (scope !== 'all') names.delete('create_project') // §8.2: all-projects write only
+  if (anySoft) names.add('delete_item')
+  if (allowStatusChange && canRead('projects')) names.add('set_project_status')
+  // v2 widening (V8): get_change_status lists for approval-mode grants AND any
+  // grant holding a delete verb (direct-mode soft deletes pend now too).
+  if (approval === 'approval' || anySoft) names.add('get_change_status')
+  // V11: the folder tools list when notes OR ideas carry the write verb.
+  if (canWrite('notes') || canWrite('ideas')) { names.add('create_folder'); names.add('rename_folder') }
   return [...names].sort()
 }
 

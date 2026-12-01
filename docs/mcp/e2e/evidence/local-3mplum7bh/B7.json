@@ -1,0 +1,56 @@
+{
+  "id": "B7",
+  "what": "Unicode round trip: Farsi, emoji, quotes come back byte-identical",
+  "expected": "created note reads back identical",
+  "actual": "byte-identical",
+  "status": "PASS",
+  "reason": null,
+  "target": "local",
+  "runId": "3mplum7bh",
+  "captured": [
+    {
+      "at": "2026-12-01T19:37:39.680Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T1",
+        "name": "create_note",
+        "args": {
+          "title": "E2E unicode 3mplum7bh",
+          "content": "یادداشت فارسی — با «گیومه» و متن طولانی \n✨🚀🐛 — test ✅\n\"double\" 'single' `tick` \\backslash",
+          "tags": "e2e unicode"
+        },
+        "isError": false,
+        "structured": {
+          "ok": true,
+          "id": "074a9783-87f2-4c8d-a9ac-2f5d9881e4c3"
+        },
+        "text": "Note \"E2E unicode 3mplum7bh\" created."
+      }
+    },
+    {
+      "at": "2026-12-01T19:37:39.684Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T1",
+        "name": "read_note",
+        "args": {
+          "note_id": "074a9783-87f2-4c8d-a9ac-2f5d9881e4c3"
+        },
+        "isError": false,
+        "structured": {
+          "id": "074a9783-87f2-4c8d-a9ac-2f5d9881e4c3",
+          "title": "E2E unicode 3mplum7bh",
+          "content": "یادداشت فارسی — با «گیومه» و متن طولانی \n✨🚀🐛 — test ✅\n\"double\" 'single' `tick` \\backslash",
+          "tags": [
+            "e2e",
+            "unicode"
+          ],
+          "starred": false,
+          "created_at": "2026-12-01T19:37:39.679Z",
+          "updated_at": "2026-12-01T19:37:39.679Z"
+        },
+        "text": "Note \"E2E unicode 3mplum7bh\" (16 words)."
+      }
+    }
+  ]
+}

@@ -328,6 +328,7 @@ export async function purgeUsers(target, userIds) {
     `DELETE FROM password_resets WHERE user_id IN (${ids})`,
     // mcp surface
     `DELETE FROM mcp_audit_log WHERE user_id IN (${ids})`,
+    `DELETE FROM mcp_actions WHERE user_id IN (${ids})`,
     `DELETE FROM mcp_pending_changes WHERE user_id IN (${ids})`,
     `DELETE FROM mcp_idempotency WHERE user_id IN (${ids})`,
     `DELETE FROM mcp_tokens WHERE user_id IN (${ids})`,

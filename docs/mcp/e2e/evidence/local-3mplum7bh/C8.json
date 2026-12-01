@@ -1,0 +1,128 @@
+{
+  "id": "C8",
+  "what": "create_project: T1 creates; T3 (single project) denied or cannot see it",
+  "expected": "T1 creates; T3 denied",
+  "actual": "create_project tool EXISTS for T1; T3 denied (T1 created 0550a5f6-b83d-419c-8ad5-00780c30ced2)",
+  "status": "PASS",
+  "reason": null,
+  "target": "local",
+  "runId": "3mplum7bh",
+  "captured": [
+    {
+      "at": "2026-12-01T19:37:40.029Z",
+      "direction": "http",
+      "detail": {
+        "method": "PATCH",
+        "path": "/api/devtasks/55a1d8d6-3e5f-4739-a73b-83e506c2020f",
+        "status": 200,
+        "location": null,
+        "requestBody": {
+          "title": "Alpha in-progress task"
+        },
+        "response": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "at": "2026-12-01T19:37:40.033Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T1",
+        "name": "create_project",
+        "args": {
+          "title": "C8 agent project",
+          "status": "planning"
+        },
+        "isError": false,
+        "structured": {
+          "ok": true,
+          "id": "0550a5f6-b83d-419c-8ad5-00780c30ced2",
+          "status": "planning"
+        },
+        "text": "Project \"C8 agent project\" created."
+      }
+    },
+    {
+      "at": "2026-12-01T19:37:40.039Z",
+      "direction": "tools/list",
+      "detail": {
+        "label": "T1",
+        "count": 32,
+        "tools": [
+          "add_hurdle",
+          "add_progress_note",
+          "complete_task",
+          "complete_todo",
+          "create_folder",
+          "create_idea",
+          "create_note",
+          "create_project",
+          "create_task",
+          "create_todo",
+          "get_idea",
+          "get_next_tasks",
+          "get_project",
+          "get_task",
+          "list_columns",
+          "list_events",
+          "list_ideas",
+          "list_notes",
+          "list_projects",
+          "list_tasks",
+          "list_todos",
+          "move_task",
+          "read_note",
+          "rename_folder",
+          "resolve_hurdle",
+          "search",
+          "update_idea",
+          "update_note",
+          "update_project",
+          "update_task",
+          "update_todo",
+          "whoami"
+        ]
+      }
+    },
+    {
+      "at": "2026-12-01T19:37:40.044Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T3",
+        "name": "create_project",
+        "args": {
+          "title": "C8 should fail",
+          "status": "planning"
+        },
+        "transportError": "Tool create_project not found"
+      }
+    },
+    {
+      "at": "2026-12-01T19:37:40.068Z",
+      "direction": "tools/list",
+      "detail": {
+        "label": "T3",
+        "count": 16,
+        "tools": [
+          "add_hurdle",
+          "add_progress_note",
+          "complete_task",
+          "create_task",
+          "get_next_tasks",
+          "get_project",
+          "get_task",
+          "list_columns",
+          "list_projects",
+          "list_tasks",
+          "move_task",
+          "resolve_hurdle",
+          "search",
+          "update_project",
+          "update_task",
+          "whoami"
+        ]
+      }
+    }
+  ]
+}

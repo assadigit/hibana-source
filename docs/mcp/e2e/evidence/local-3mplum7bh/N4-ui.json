@@ -1,0 +1,308 @@
+{
+  "id": "N4-ui",
+  "what": "The Activity tab in a real browser: badges render, the who chips and the token filter work, the undo sheet round-trips (200), the 409 conflict flow shows what changed + Force restores, user rows carry no undo",
+  "expected": "timeline + chips + both undo flows clean, zero console errors",
+  "actual": "rows rendered (agent+user badges); Agents/You chips filter; token filter isolates; conflict → 409 block → Force restore → trashed; clean undo → 200 → trashed; screenshots saved; console clean",
+  "status": "PASS",
+  "reason": null,
+  "target": "local",
+  "runId": "3mplum7bh",
+  "captured": [
+    {
+      "at": "2026-12-01T19:41:05.329Z",
+      "direction": "http",
+      "detail": {
+        "method": "PATCH",
+        "path": "/api/settings",
+        "status": 200,
+        "location": null,
+        "requestBody": {
+          "language_pref": "en"
+        },
+        "response": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "at": "2026-12-01T19:41:05.332Z",
+      "direction": "http",
+      "detail": {
+        "method": "POST",
+        "path": "/api/mcp-settings/grants",
+        "status": 201,
+        "location": null,
+        "requestBody": {
+          "name": "E2E N4 conflict 3mplum7bh",
+          "verbs": {
+            "sticky": {
+              "read": true,
+              "write": true
+            }
+          },
+          "scope": "all",
+          "approval": "direct",
+          "expiryDays": 90
+        },
+        "response": {
+          "ok": true,
+          "id": "dc8047b3-5948-4ff4-9e66-cdbdf56a476b",
+          "verbs": {
+            "projects": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "tasks": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "todo": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "ideas": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "notes": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "sticky": {
+              "read": true,
+              "write": true,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "calendar": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "tags": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            }
+          }
+        }
+      }
+    },
+    {
+      "at": "2026-12-01T19:41:05.334Z",
+      "direction": "http",
+      "detail": {
+        "method": "POST",
+        "path": "/api/mcp-settings/grants/dc8047b3-5948-4ff4-9e66-cdbdf56a476b/tokens",
+        "status": 201,
+        "location": null,
+        "requestBody": {},
+        "response": {
+          "ok": true,
+          "secret": "hib****pOmM",
+          "prefix": "hib_ALjV",
+          "last4": "pOmM"
+        }
+      }
+    },
+    {
+      "at": "2026-12-01T19:41:05.344Z",
+      "direction": "mcp-connect",
+      "detail": {
+        "label": "N4c",
+        "url": "http://localhost:8891/mcp"
+      }
+    },
+    {
+      "at": "2026-12-01T19:41:05.352Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "N4c",
+        "name": "create_sticky_note",
+        "args": {
+          "title": "N4 conflict sticky",
+          "text": "agent wrote this"
+        },
+        "isError": false,
+        "structured": {
+          "ok": true,
+          "id": "9118a638-b2bd-4a27-aa60-e921d1b2d814",
+          "mode": "note"
+        },
+        "text": "Sticky note created."
+      }
+    },
+    {
+      "at": "2026-12-01T19:41:05.356Z",
+      "direction": "http",
+      "detail": {
+        "method": "PATCH",
+        "path": "/api/notes/9118a638-b2bd-4a27-aa60-e921d1b2d814",
+        "status": 200,
+        "location": null,
+        "requestBody": {
+          "title": "N4 conflict sticky (owner edited)"
+        },
+        "response": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "at": "2026-12-01T19:41:05.358Z",
+      "direction": "http",
+      "detail": {
+        "method": "POST",
+        "path": "/api/mcp-settings/grants",
+        "status": 201,
+        "location": null,
+        "requestBody": {
+          "name": "E2E N4 clean 3mplum7bh",
+          "verbs": {
+            "sticky": {
+              "read": true,
+              "write": true
+            }
+          },
+          "scope": "all",
+          "approval": "direct",
+          "expiryDays": 90
+        },
+        "response": {
+          "ok": true,
+          "id": "191f3efd-42fa-4050-ba02-32d756aa4d3d",
+          "verbs": {
+            "projects": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "tasks": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "todo": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "ideas": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "notes": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "sticky": {
+              "read": true,
+              "write": true,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "calendar": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "tags": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            }
+          }
+        }
+      }
+    },
+    {
+      "at": "2026-12-01T19:41:05.361Z",
+      "direction": "http",
+      "detail": {
+        "method": "POST",
+        "path": "/api/mcp-settings/grants/191f3efd-42fa-4050-ba02-32d756aa4d3d/tokens",
+        "status": 201,
+        "location": null,
+        "requestBody": {},
+        "response": {
+          "ok": true,
+          "secret": "hib****zK8U",
+          "prefix": "hib_okNL",
+          "last4": "zK8U"
+        }
+      }
+    },
+    {
+      "at": "2026-12-01T19:41:05.369Z",
+      "direction": "mcp-connect",
+      "detail": {
+        "label": "N4k",
+        "url": "http://localhost:8891/mcp"
+      }
+    },
+    {
+      "at": "2026-12-01T19:41:05.376Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "N4k",
+        "name": "create_sticky_note",
+        "args": {
+          "title": "N4 clean sticky",
+          "text": "agent wrote this too"
+        },
+        "isError": false,
+        "structured": {
+          "ok": true,
+          "id": "abcfa3f3-abd8-4eff-9971-8a163e040a66",
+          "mode": "note"
+        },
+        "text": "Sticky note created."
+      }
+    },
+    {
+      "at": "2026-12-01T19:41:13.330Z",
+      "direction": "n4-ui-problems",
+      "detail": {
+        "problems": [],
+        "consoleErrors": []
+      }
+    }
+  ]
+}

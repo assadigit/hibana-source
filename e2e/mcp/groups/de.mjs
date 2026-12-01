@@ -215,13 +215,24 @@ export async function groupE(ctx, env) {
       `listed=${listed}; direct call → ${r.code ?? 'unknown-tool'} "${(r.structured.message ?? r.text).slice(0, 80)}"`)
   }
 
-  // E2 — T5 (delete ON): delete task, todo, note, idea → trash/archive + restore
+  // E2 — T5 (delete ON): delete task, todo, note, idea → trash/archive + restore.
+  // v2/V8: delete_item ALWAYS pends (even on direct grants) — each delete below is
+  // APPROVED through the owner's inbox before the trash/archive state is verified.
   {
     const problems = []
+    const approveDel = async (r) => {
+      if (r.structured?.change_id) {
+        const a = await env.webOwner.fetch(`/api/mcp-settings/pending/${r.structured.change_id}/approve`, { method: 'POST', body: {} })
+        if (a.status !== 200) problems.push(`approve HTTP ${a.status}`)
+      } else {
+        problems.push(`delete did not pend (V8): ${r.structured?.status ?? r.code}`)
+      }
+    }
     // a task → project_archives (the restorable shelf)
     const t = await T5.call('create_task', { project_id: P.alpha, title: 'E2 doomed task' })
     const delTask = await T5.call('delete_item', { type: 'task', id: t.structured.id })
     if (delTask.isError) problems.push(`task delete: ${delTask.code}`)
+    await approveDel(delTask)
     const tRow = (await ctx.db.sql([{ sql: `SELECT COUNT(*) AS n FROM project_archives WHERE title = 'E2 doomed task'` }], { fetchRows: true }))[0]
     if (tRow.n !== 1) problems.push('task not in the archive shelf')
     const tLive = (await ctx.db.sql([{ sql: `SELECT COUNT(*) AS n FROM dev_tasks WHERE id = '${t.structured.id}'` }], { fetchRows: true }))[0]
@@ -242,6 +253,7 @@ export async function groupE(ctx, env) {
     const td = await T5.call('create_todo', { title: 'E2 doomed todo' })
     const delTodo = await T5.call('delete_item', { type: 'todo', id: td.structured.id })
     if (delTodo.isError) problems.push(`todo delete: ${delTodo.code}`)
+    await approveDel(delTodo)
     const tdRow = (await ctx.db.sql([{ sql: `SELECT deleted_at IS NOT NULL AS d FROM sadhana_tasks WHERE id = '${td.structured.id}'` }], { fetchRows: true }))[0]
     if (!tdRow?.d) problems.push('todo not soft-deleted')
     const tdRestore = await env.webOwner.fetch(`/api/sadhana/tasks/${td.structured.id}/restore`, { method: 'POST', body: {} })
@@ -250,6 +262,7 @@ export async function groupE(ctx, env) {
     const nt = await T5.call('create_note', { title: 'E2 doomed note', content: 'x' })
     const delNote = await T5.call('delete_item', { type: 'note', id: nt.structured.id })
     if (delNote.isError) problems.push(`note delete: ${delNote.code}`)
+    await approveDel(delNote)
     const nRow = (await ctx.db.sql([{ sql: `SELECT deleted_at IS NOT NULL AS d FROM vault_notes WHERE id = '${nt.structured.id}'` }], { fetchRows: true }))[0]
     if (!nRow?.d) problems.push('note not in trash')
     const nRestore = await env.webOwner.fetch(`/api/vault/notes/${nt.structured.id}/restore`, { method: 'POST', body: {} })
@@ -258,31 +271,38 @@ export async function groupE(ctx, env) {
     const idea = await T5.call('create_idea', { title: 'E2 doomed idea' })
     const delIdea = await T5.call('delete_item', { type: 'idea', id: idea.structured.id })
     if (delIdea.isError) problems.push(`idea delete: ${delIdea.code} ${delIdea.structured.message ?? ''}`)
+    await approveDel(delIdea)
     const iRow = (await ctx.db.sql([{ sql: `SELECT deleted_at IS NOT NULL AS d FROM projects WHERE id = '${idea.structured.id}'` }], { fetchRows: true }))[0]
     if (!iRow?.d) problems.push('idea not soft-deleted')
-    ctx.check('E2', 'T5 deletes land in the app\'s own trash/archive and restore through the UI works',
+    ctx.check('E2', 'T5 deletes pend for approval (V8), land in the app\'s own trash/archive on approve, and restore through the UI works',
       'task → archive shelf (restorable); todo/note/idea → trash (restorable)',
-      problems.length === 0, problems.length ? problems.join(' | ') : 'all four deleted safely; restores verified through the app\'s own endpoints')
+      problems.length === 0, problems.length ? problems.join(' | ') : 'all four deletes pended → approved → task on the archive shelf, todo/note/idea in trash; restores verified through the app\'s own endpoints')
   }
 
-  // E3 — T5 tries to delete active/archived projects: never hard-deleted
+  // E3 — T5 tries to delete active/archived projects: never hard-deleted.
+  // v2/V8: project deletes PEND too — the check asserts the rows are never gone,
+  // then REJECTS the proposals (nothing deleted without the owner's say-so).
   {
     const problems = []
+    const proposals = []
     for (const [label, pid] of [['developing (Alpha)', P.alpha], ['operational (Beta)', P.beta], ['archived (Delta)', P.delta]]) {
       const r = await T5.call('delete_item', { type: 'project', id: pid })
+      if (r.structured?.change_id) proposals.push(r.structured.change_id)
       if (r.isError) {
         // refused — also fine per lifecycle rules
         continue
       }
       const row = (await ctx.db.sql([{ sql: `SELECT deleted_at, archived_state FROM projects WHERE id = '${pid}'` }], { fetchRows: true }))[0]
-      if (row.deleted_at != null) problems.push(`${label}: soft-deleted (expected trash is allowed?) — flagged for review`)
+      if (row.deleted_at != null) problems.push(`${label}: soft-deleted before approval — flagged for review`)
       // per S4: Building/Working/Archived are never hard-deleted; soft-delete to trash IS the mechanism
     }
     const alive = (await ctx.db.sql([{ sql: `SELECT COUNT(*) AS n FROM projects WHERE id IN ('${P.alpha}','${P.beta}','${P.delta}') AND deleted_at IS NULL` }], { fetchRows: true }))[0]
     const hardGone = (await ctx.db.sql([{ sql: `SELECT COUNT(*) AS n FROM projects WHERE id IN ('${P.alpha}','${P.beta}','${P.delta}')` }], { fetchRows: true }))[0]
-    ctx.check('E3', 'T5 deleting active/archived projects: refused or safe; NEVER hard-deleted',
-      'rows still exist (trash at most); nothing gone forever',
-      hardGone.n === 3, `3/3 rows still exist; alive (not trashed): ${alive.n}; responses: ${problems.length ? problems.join('; ') : 'refused or trashed per lifecycle'}`)
+    // reject every pending project-delete proposal (the inbox stays clean; nothing applies)
+    for (const cid of proposals) await env.webOwner.fetch(`/api/mcp-settings/pending/${cid}/reject`, { method: 'POST', body: {} })
+    ctx.check('E3', 'T5 deleting active/archived projects: pends or is refused; NEVER deleted; rejecting applies nothing',
+      'rows still exist; nothing gone forever; proposals rejected cleanly',
+      hardGone.n === 3 && alive.n === 3, `3/3 rows still exist and alive; ${proposals.length} proposal(s) queued then rejected; notes: ${problems.length ? problems.join('; ') : 'none'}`)
     // restore anything that got trashed
     for (const pid of [P.alpha, P.beta, P.delta]) {
       const tr = (await ctx.db.sql([{ sql: `SELECT deleted_at FROM projects WHERE id = '${pid}'` }], { fetchRows: true }))[0]
@@ -290,26 +310,33 @@ export async function groupE(ctx, env) {
     }
   }
 
-  // E4 — delete_item routing: type confusion
+  // E4 — delete_item routing: type confusion. v2/V8: a soft delete queues for
+  // approval BEFORE the target resolves (both todo→project-id and task→todo-id
+  // pend; the ids are only resolved at apply time) — the safe outcome is
+  // "queued, nothing deleted"; the bogus proposals are rejected right after.
   {
     const problems = []
+    const pendOrRefuse = (r) => r.isError || (r.structured?.status === 'pending_approval' && r.structured?.change_id)
     // type todo with a PROJECT id — must not delete the project
     const r1 = await T5.call('delete_item', { type: 'todo', id: P.gamma })
     const g = (await ctx.db.sql([{ sql: `SELECT deleted_at FROM projects WHERE id = '${P.gamma}'` }], { fetchRows: true }))[0]
     if (g.deleted_at != null) problems.push('type confusion deleted a project')
-    if (!r1.isError) problems.push('todo-delete of a project id was accepted')
+    if (!pendOrRefuse(r1)) problems.push('todo-delete of a project id applied outright')
+    if (r1.structured?.change_id) await env.webOwner.fetch(`/api/mcp-settings/pending/${r1.structured.change_id}/reject`, { method: 'POST', body: {} })
     // type task with a todo id
     const td = manifest.owner.todos.t2
     const r2 = await T5.call('delete_item', { type: 'task', id: td })
     const t = (await ctx.db.sql([{ sql: `SELECT deleted_at FROM sadhana_tasks WHERE id = '${td}'` }], { fetchRows: true }))[0]
     if (t.deleted_at != null) problems.push('task-delete trashed a todo')
+    if (!pendOrRefuse(r2)) problems.push('task-delete of a todo id applied outright')
+    if (r2.structured?.change_id) await env.webOwner.fetch(`/api/mcp-settings/pending/${r2.structured.change_id}/reject`, { method: 'POST', body: {} })
     // wrong types (not in enum) → VALIDATION
     const r3 = await T5.call('delete_item', { type: 'user', id: ctx.users.owner.id })
     if (!r3.isError) problems.push('type user accepted')
     else if (r3.code !== 'VALIDATION' && !/invalid|enum|allowed/i.test(`${r3.structured.message ?? ''} ${r3.text}`)) problems.push(`type user → ${r3.code} (unclean)`)
-    ctx.check('E4', 'delete_item routing: type confusion answered safely; nothing deleted',
-      'NOT_FOUND/VALIDATION; no cross-type deletes', problems.length === 0,
-      problems.length ? problems.join(' | ') : 'todo↔project and task↔todo confusion refused; unknown type → VALIDATION')
+    ctx.check('E4', 'delete_item routing: type confusion answered safely (queued for approval or refused, nothing applied); unknown type → VALIDATION',
+      'no cross-type deletes; bogus proposals rejected', problems.length === 0,
+      problems.length ? problems.join(' | ') : 'todo↔project and task↔todo confusion queued (V8) then rejected — nothing deleted; type user → VALIDATION')
   }
 
   // E5 — scoped delete: T3-delete-variant tries an item from Beta

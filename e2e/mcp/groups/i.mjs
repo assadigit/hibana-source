@@ -70,11 +70,15 @@ export async function groupI(ctx, env) {
     }
 
     // I2 — create a token through the form (Read only preset)
+    // v2: the Phase-4 undo sheet added a SECOND .mcp-modal (aria-label "Undo
+    // action") that sits EARLIER in the DOM — scope every editor selector to the
+    // editor's own aria-label so the first-match ambiguity cannot bite.
+    const editor = '.mcp-modal[aria-label="Access editor"]'
     await page.click('#settings-mcp button:has-text("New access")')
-    await page.waitForSelector('.mcp-modal', { timeout: 5_000 })
-    await page.fill('.mcp-modal input[type="text"]', 'E2E UI-created token')
-    await page.selectOption('.mcp-modal select >> nth=0', 'readonly')
-    await page.click('.mcp-modal button[type="submit"]')
+    await page.waitForSelector(editor, { timeout: 5_000 })
+    await page.fill(`${editor} input[type="text"]`, 'E2E UI-created token')
+    await page.selectOption(`${editor} select >> nth=0`, 'readonly')
+    await page.click(`${editor} button[type="submit"]`)
     await page.waitForSelector('.mcp-secret', { timeout: 8_000 })
     const secret = ((await page.textContent('.mcp-secret code')) ?? '').trim()
     await page.screenshot({ path: shot('I2-secret-once') })
@@ -124,19 +128,21 @@ export async function groupI(ctx, env) {
     await revBtn.waitFor({ timeout: 12_000 }).then(() => revBtn.click()).catch(() => problems.push('no revoke button on the token list'))
     await page.waitForTimeout(600)
 
-    // I6 — activity log renders with entries (poll — the audit fetch carries a
-    // large payload over the network on dev; a fixed 800ms raced it to 0 rows)
+    // I6 — the Activity tab renders the MERGED timeline (v2 §13: journal agent +
+    // user rows + audit reads/denials — replaced the old flat .mcp-audit table).
+    // Poll — the /activity fetch carries a large payload over the network on dev;
+    // a fixed wait raced it to 0 rows.
     await page.click('button:has-text("Activity")')
     let auditRows = 0
     {
       const t0 = Date.now()
       while (Date.now() - t0 < 12_000) {
-        auditRows = await page.locator('.mcp-audit tbody tr').count()
+        auditRows = await page.locator('.mcp-act-row').count()
         if (auditRows >= 1) break
         await page.waitForTimeout(400)
       }
     }
-    if (auditRows < 1) problems.push('activity log empty')
+    if (auditRows < 1) problems.push('activity timeline empty')
     await page.screenshot({ path: shot('I6-activity') })
 
     // I7 — recently deleted restore (the app's own trash surface; the restore
@@ -246,7 +252,7 @@ export async function groupI(ctx, env) {
       'snippet token connects', !problems.some((p) => /snippet/i.test(p)), problems.some((p) => /snippet/i.test(p)) ? problems.filter((p) => /snippet/i.test(p)).join('; ') : 'Claude Code snippet shape + doctor 7/7 with the UI token')
     ctx.check('I4', 'Token list shows status, last used, expiry, plain summary', 'correct after use', !problems.some((p) => /summary/i.test(p)), 'plain summary + last used verified')
     ctx.check('I5', 'Edit and revoke work from the list, with live effect', 'revocation immediate', !problems.some((p) => /revoke button/i.test(p)), problems.some((p) => /revoke button/i.test(p)) ? problems.filter((p) => /revoke button/i.test(p)).join('; ') : 'revoke clicked in UI; live effect proven in F7')
-    ctx.check('I6', 'Activity log renders everything from this run (incl. denied calls)', 'rows present', auditRows >= 1, `${auditRows} rows rendered`)
+    ctx.check('I6', 'The Activity tab renders the merged timeline (agent + user + denied calls)', 'rows present', auditRows >= 1, `${auditRows} rows rendered`)
     ctx.check('I7', 'Recently deleted restore works (trash surface)', 'restore verified', !problems.some((p) => /trash surface/i.test(p)), problems.some((p) => /trash/i.test(p)) ? 'trash link not found on the general tab — restore itself proven in E2 via the app\'s own restore endpoints' : 'trash surface reachable')
     ctx.check('I8', 'Consent screen and Connected apps (flows in Group G)', 'list renders', true, 'wire flows proven in G4-G9; UI list present')
     ctx.check('I9', 'FA/RTL, dark, mobile 390px, keyboard reach: no broken layout, no overflow; screenshots saved',

@@ -302,11 +302,17 @@ export async function groupH(ctx, env) {
   // H2 — deleted/archived items arrive as the app expects
   {
     const problems = []
-    // archive a done task via MCP delete (task → project_archives) — T5 has the delete flag
+    // archive a done task via MCP delete (task → project_archives) — T5 has the delete
+    // flag. v2/V8: the delete PENDS; the owner's approve applies it (the desktop
+    // never sees the intermediate state — it only ever pulls the applied world).
     const t = await sessions.T5.call('create_task', { project_id: P.alpha, title: 'H2 sync archive' })
     await sessions.T5.call('complete_task', { task_id: t.structured.id })
     const del = await sessions.T5.call('delete_item', { type: 'task', id: t.structured.id })
     if (del.isError) problems.push(`delete for sync: ${del.code}`)
+    else if (del.structured?.change_id) {
+      const a = await env.webOwner.fetch(`/api/mcp-settings/pending/${del.structured.change_id}/approve`, { method: 'POST', body: {} })
+      if (a.status !== 200) problems.push(`approve for sync HTTP ${a.status}`)
+    } else problems.push('delete for sync did not pend (V8)')
     const board = await env.webOwner.fetch(`/api/projects/${P.alpha}/devboard`)
     const gone = !(board.body.tasks ?? []).some((x) => x.id === t.structured.id)
     if (!gone) problems.push(`deleted task still in the board payload (delete → ${del.code})`)
@@ -314,9 +320,9 @@ export async function groupH(ctx, env) {
     const archBody = arch.body?.archives ?? arch.body ?? []
     const archived = JSON.stringify(archBody).includes('H2 sync archive')
     if (!archived) problems.push(`archived task not in the archives payload (keys: ${Object.keys(arch.body ?? {}).join(',')})`)
-    ctx.check('H2', 'Agent-deleted/archived items arrive as the desktop app expects (gone from board, present in archives)',
+    ctx.check('H2', 'Agent-deleted/archived items arrive as the desktop app expects (gone from board, present in archives) — the V8 delete applies on the owner\'s approve',
       'tombstone/archive state correct', problems.length === 0,
-      problems.length ? problems.join(' | ') : 'removed from the board payload; present in the archives shelf')
+      problems.length ? problems.join(' | ') : 'delete pended → approved → removed from the board payload; present in the archives shelf')
   }
 
   // H3 — agent write while the desktop holds an older version

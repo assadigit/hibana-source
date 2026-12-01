@@ -1,0 +1,83 @@
+{
+  "id": "D2",
+  "what": "Approval inbox shows queued items with plain sentences, project, token, timestamps",
+  "expected": "3 items with summary + project + timestamps + proposal payload",
+  "actual": "3 items; move summary: \"Move a task to planned\"; targetTitle carried: \"Second in-progress task\"",
+  "status": "PASS",
+  "reason": null,
+  "target": "local",
+  "runId": "3mplum7bh",
+  "captured": [
+    {
+      "at": "2026-12-01T19:37:40.236Z",
+      "direction": "http",
+      "detail": {
+        "method": "GET",
+        "path": "/api/mcp-settings/pending",
+        "status": 200,
+        "location": null,
+        "response": {
+          "pending": [
+            {
+              "id": "1ae0a92f-13c4-4e3e-8262-1d2cf69e4a33",
+              "grantId": "ee78f7b0-86ce-443f-82dd-6215331b805e",
+              "tool": "create_task",
+              "targetType": "task",
+              "targetId": "",
+              "targetTitle": "D1 queued task",
+              "projectId": "c51e3140-d208-46e1-bae0-be97d5d45ce5",
+              "summary": "Create a task \"D1 queued task\"",
+              "proposed": {
+                "project_id": "c51e3140-d208-46e1-bae0-be97d5d45ce5",
+                "title": "D1 queued task"
+              },
+              "beforeVersion": null,
+              "createdAt": "2026-12-01T19:37:40.232Z",
+              "expiresAt": "2026-12-08T19:37:40.232Z",
+              "grantName": "E2E T4 kanban Alpha approval",
+              "grantMode": "approval"
+            },
+            {
+              "id": "7ac9eb01-5599-410b-a56d-c5a93b2acd87",
+              "grantId": "ee78f7b0-86ce-443f-82dd-6215331b805e",
+              "tool": "add_progress_note",
+              "targetType": "project",
+              "targetId": "c51e3140-d208-46e1-bae0-be97d5d45ce5",
+              "targetTitle": "",
+              "projectId": "c51e3140-d208-46e1-bae0-be97d5d45ce5",
+              "summary": "Add a progress note",
+              "proposed": {
+                "project_id": "c51e3140-d208-46e1-bae0-be97d5d45ce5",
+                "note": "D1 approval note"
+              },
+              "beforeVersion": "2026-12-01T19:37:40.074Z",
+              "createdAt": "2026-12-01T19:37:40.228Z",
+              "expiresAt": "2026-12-08T19:37:40.228Z",
+              "grantName": "E2E T4 kanban Alpha approval",
+              "grantMode": "approval"
+            },
+            {
+              "id": "0a13f9df-2711-4a26-94e9-8f658c5e74ba",
+              "grantId": "ee78f7b0-86ce-443f-82dd-6215331b805e",
+              "tool": "move_task",
+              "targetType": "task",
+              "targetId": "efb0547d-52ff-4476-850d-22c934adfeb8",
+              "targetTitle": "Second in-progress task",
+              "projectId": "c51e3140-d208-46e1-bae0-be97d5d45ce5",
+              "summary": "Move a task to planned",
+              "proposed": {
+                "task_id": "efb0547d-52ff-4476-850d-22c934adfeb8",
+                "to_column": "planned"
+              },
+              "beforeVersion": "2026-12-01T19:37:37.372Z",
+              "createdAt": "2026-12-01T19:37:40.224Z",
+              "expiresAt": "2026-12-08T19:37:40.224Z",
+              "grantName": "E2E T4 kanban Alpha approval",
+              "grantMode": "approval"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

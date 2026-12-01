@@ -178,6 +178,14 @@ export async function groupA(ctx, env) {
 
 // helpers ---------------------------------------------------------------------
 
+// The v2 wire's expected tool list. Mirrors the server exactly: the v1 grant
+// shape derives the verb matrix first (T2: write→read+write, allowDelete→
+// soft_delete on write areas, allowStatusChange→projects.status_change), then
+// the verb-gated toolVisible decides (engine.ts): delete_item needs a
+// soft_delete verb, hard_delete_item a hard_delete verb (never derived from
+// v1 shapes), get_change_status for approval-mode OR any delete verb (the V8
+// widening), the folder tools for notes OR ideas write, sticky tools for the
+// sticky area's verbs.
 function expectedFor(def) {
   const read = {
     projects: ['list_projects', 'get_project'],
@@ -185,6 +193,7 @@ function expectedFor(def) {
     todo: ['list_todos'],
     ideas: ['list_ideas', 'get_idea'],
     notes: ['list_notes', 'read_note'],
+    sticky: ['list_sticky_notes', 'get_sticky_note'],
     calendar: ['list_events'],
   }
   const write = {
@@ -193,18 +202,25 @@ function expectedFor(def) {
     todo: ['create_todo', 'update_todo', 'complete_todo'],
     ideas: ['create_idea', 'update_idea'],
     notes: ['create_note', 'update_note'],
+    sticky: ['create_sticky_note', 'update_sticky_note'],
     calendar: [],
   }
+  // the derived verb matrix (T2's legacy derivation, engine-side truth)
+  const areas = def.areas ?? {}
+  const can = (area) => areas[area] === 'read' || areas[area] === 'write'
+  const canWrite = (area) => areas[area] === 'write'
+  const anySoft = ['projects', 'tasks', 'todo', 'ideas', 'notes', 'sticky'].some((a) => canWrite(a) && def.allowDelete)
   const names = new Set(['whoami', 'search'])
-  for (const [area, level] of Object.entries(def.areas ?? {})) {
+  for (const [area, level] of Object.entries(areas)) {
     if (level !== 'none') for (const t of read[area] ?? []) names.add(t)
     if (level === 'write') for (const t of write[area] ?? []) names.add(t)
   }
   // §8.2: create_project exists only for ALL-PROJECTS write access
   if (def.scope !== 'all') names.delete('create_project')
-  if (def.allowDelete) names.add('delete_item')
-  if (def.allowStatusChange) names.add('set_project_status')
-  if (def.approval === 'approval') names.add('get_change_status')
+  if (anySoft) names.add('delete_item')
+  if (def.allowStatusChange && can('projects')) names.add('set_project_status')
+  if (def.approval === 'approval' || anySoft) names.add('get_change_status')
+  if (canWrite('notes') || canWrite('ideas')) { names.add('create_folder'); names.add('rename_folder') }
   return [...names].sort()
 }
 

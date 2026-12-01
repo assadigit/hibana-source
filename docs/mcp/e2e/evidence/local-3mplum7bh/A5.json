@@ -1,0 +1,38 @@
+{
+  "id": "A5",
+  "what": "The endpoint answers from the outside (health + the connectivity check 3)",
+  "expected": "green",
+  "actual": "health 200; connectivity check 3 verified in A3",
+  "status": "PASS",
+  "reason": null,
+  "target": "local",
+  "runId": "3mplum7bh",
+  "captured": [
+    {
+      "at": "2026-12-01T19:37:39.198Z",
+      "direction": "raw-rpc",
+      "detail": {
+        "url": "http://localhost:8891/api/health",
+        "method": "GET",
+        "status": 200,
+        "headers": {
+          "cache-control": "no-store",
+          "connection": "keep-alive",
+          "content-length": "136",
+          "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://cloudflareinsights.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+          "content-type": "application/json",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "date": "Tue, 01 Dec 2026 19:37:39 GMT",
+          "keep-alive": "timeout=5",
+          "permissions-policy": "camera=(), geolocation=(), payment=(), usb=()",
+          "referrer-policy": "strict-origin-when-cross-origin",
+          "strict-transport-security": "max-age=15552000; preload",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "SAMEORIGIN"
+        },
+        "responseText": "{\"ok\":true,\"service\":\"hibana\",\"environment\":\"prod\",\"db\":\"up\",\"schema_version\":\"72\",\"storage\":\"github\",\"time\":\"2026-12-01T19:37:39.198Z\"}"
+      }
+    }
+  ]
+}

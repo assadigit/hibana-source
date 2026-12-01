@@ -243,3 +243,57 @@ grants** (the one deliberate v1 behavior change; the approval inbox gains
 direct-mode soft-delete proposals, and get_change_status widens its
 visibility). No code existed yet — the correction landed before Phase 0, so
 nothing had to be rebuilt.
+
+---
+
+## Session S273 — MCP v2 Phase 0: RECON v2 shipped (2026-12-01)
+
+**The round:** the first build session of the v2 pass (HIBANA-MCP-TOKENS-SPEC.md
+@ 7484fdc, CEMENTED). Phase 0 only, exactly per §16: no product code, the
+spec-to-repo recon + the four deliverables (drift, desktop-request
+identification, desktop island state, the user-journaling route inventory).
+
+**Done this session:**
+
+1. **Baseline re-verified before any v2 code:** clean tree at 7484fdc8, node
+   --check sw.js clean, tsc 0, eslint 0, vitest **1124/1124** (matches the
+   Changelogs §1 pin). Migration 0072 is the last on disk → 0073 free, named
+   exactly as the spec requires. Both live workers untouched (schema 71,
+   runtime d42278b — no deploy in Phase 0).
+2. **docs/mcp/RECON.md §12 (the RECON v2 section):**
+   - §12.1 the §2-baseline drift list — all v1 facts hold; three cosmetic
+     points pinned (the Kanban enum is FIVE lanes incl. 'bug' — the v1 RECON's
+     "four" was stale; MCP_SERVER_VERSION lagged at 0.4.1.57 and rides the
+     first v2 code commit; whoami's v1 keys stay, v2 keys join additively).
+   - §12.2 desktop-request identification: the desktop's Go client sends NO
+     identifying header today (only Go's default UA + the T6 Origin). Decision:
+     journal attribution reads `X-Hibana-Client: desktop` (Phase 6 adds the
+     one-line header to client.go) with a `^Go-http-client/` UA fallback for
+     the interim deployed build.
+   - §12.3 desktop island state: NO settings.html exists in the island and v1
+     shipped AI Access web-only on purpose; the honest reading of spec §14 is
+     the v1 sync pattern (pinned i18n trio gains the v2 keys via one re-pin in
+     Phase 6; the X-Hibana-Client header is the functional desktop change; the
+     hard-deleted-task-never-arrives probe rides Phase 6). A desktop-native
+     matrix editor would be a NEW surface — not built unless Ali asks.
+   - §12.4 the six areas' mutating-handler inventory (projects+ideas,
+     devboard tasks, sadhana, vault notes+folders, quicknotes) with the
+     journal kind per route — including the honest asymmetry: the WEB task
+     delete / vault purge / sadhana hard-delete are real hard deletes, so
+     their user rows journal kind hard_delete with a row snapshot.
+   - §12.5 the load-bearing facts for Phases 1–6 (quick_notes' full column
+     set; SELECT *-based snapshot/re-insert rule; the 256KB cap vs
+     NOTE_BODY_LIMIT; the mcpSweep extension point; the engine v2 shape; the
+     dispatch-layer journal seam; the dev-D1-first migration discipline).
+3. **Ritual:** worklog S273 + Changelogs row 273 + §1 rotation (S269's block
+   rotated out), commit + push. No code change — docs only; runtime stays at
+   d42278b; the desktop island untouched.
+
+**Next:** Phase 1 — migration 0073_mcp_verbs_actions.sql + engine v2 (verb
+matrix, normalizeVerbs, HARD_DELETE_NOT_ALLOWED, toolVisible v2) + the full
+unit matrix, vitest/tsc/eslint green, commit+push.
+
+**Honest limits:** the desktop claims in §12.2/§12.3 come from reading
+hibana-desktop @ main's client.go + island script (not from booting the
+Windows app — the documented sandbox limit); the D1-write-budget e2e rides
+are Phase 5's lane, scheduled after the UTC-midnight reset per the v1 lesson.

@@ -293,3 +293,168 @@ Objects, no paid features, no new services. The Workers AI binding is untouched.
 6. `whoami` + `search` are always-available tools (spec §8.2).
 
 No finding makes the spec impossible. Proceeding to Phase 1.
+
+---
+
+## 12. RECON v2 — Phase 0 of HIBANA-MCP-TOKENS-SPEC.md (2026-12-01)
+
+> Agents: read AGENTS.md in the repo root first, and follow it for this whole task.
+
+Spec under test: `HIBANA-MCP-TOKENS-SPEC.md` (root, CEMENTED at 7484fdc). Baseline
+verified before any v2 code: working tree clean at `7484fdc8`, `node --check sw.js`
+clean, `tsc --noEmit` 0, `eslint 0`, `vitest run` **1124/1124** (matches
+Changelogs §1's pinned count). Last migration on disk: `0072` — **0073 is free**
+and carries the spec's exact name `0073_mcp_verbs_actions.sql`. Both live workers
+sit at schema 71 / runtime d42278b (per S271; not touched in Phase 0).
+
+What this section is: the v1 recon's continuation for the v2 build — the four
+Phase-0 deliverables the spec names (§16 Phase 0: spec-vs-repo drift,
+desktop-request identification, desktop island state, the web-route inventory for
+user-action journaling) plus every load-bearing fact the later phases rely on.
+The repo wins for facts; the spec wins for behavior.
+
+### 12.1 Spec §2 baseline — re-verified, drift list
+
+Every v1-baseline fact in spec §2 was re-checked in code at 7484fdc8. All hold.
+Three cosmetic/adjacent drift points worth pinning (none changes v2 behavior):
+
+1. **The Kanban enum is FIVE lanes, not four.** v1 RECON §2's line said four
+   (`idea|planned|in_progress|done`); the real `KANBAN_COLUMNS` (types.ts:23) is
+   `idea, bug, planned, in_progress, done` — `bug` exists since migration 0034.
+   v2 touches nothing here (the columns ride `move_task` unchanged), but any v2
+   doc/example that says "four lanes" must say five.
+2. **`MCP_SERVER_VERSION` is stale** (`'0.4.1.57'` in tools.ts:43 vs package
+   `0.4.1.59`). It rides the first v2 code commit (Phase 1 bumps it with the
+   package version, house practice).
+3. **`whoami` still exposes the v1 shape** (`areas`, `can_delete`,
+   `can_change_project_status`). Phase 2 extends it with the v2 verb matrix (the
+   consent screen + agents read capabilities from it); keep old keys for
+   connected clients and add the new ones additively.
+
+Everything else checked clean: engine purity + order (`engine.ts`), the delete
+cores and their per-type area routing (`dispatch.ts` deleteWriteTool +
+`writes.ts`), the 7-day/90-day sweep shape (`grants.ts mcpSweep` — v2 adds the
+journal pruning as additional statements in the SAME function), the audit row's
+fire-and-swallow contract (`auditMcp`), idempotency (0071), OAuth + PAT token
+models, `/api/mcp-settings/*` session-authed admin surface, `mcp-settings.js`
+(Alpine, EN+FA keys present), `settings.html`'s `#settings-mcp` tab +
+`mcp.css` + `?v=` bumps, and `get_change_status`'s current approval-mode-only
+gating (dispatch.ts:713 + toolVisible 'approvals' — the exact seams the spec's
+§7.5/§12 v2 changes widen).
+
+### 12.2 Desktop-request identification (spec §8 parenthetical — the V10 signal)
+
+**Finding:** the desktop's Go HTTP client (`hibana-desktop internal/api/client.go`,
+one `Request` path for every outbox/board write) sets `Accept`, `Content-Type`,
+`Origin` (the T6 CSRF gate) and `If-None-Match` — and **no** identifying header
+of its own. Go's `net/http` default UA (`Go-http-client/1.1`) is the only
+implicit signal on the wire today; no `X-Hibana-*` header exists anywhere in the
+desktop's request path.
+
+**Decision (cheap, reversible; per AGENTS.md §1 it goes to DECISIONS.md at the
+end of the phase-batch):** user-action attribution reads an explicit
+**`X-Hibana-Client: desktop`** request header when present → `actor_label`
+"You (desktop)"; absent → "You (web)". Phase 6's desktop change adds exactly
+one line to `client.go`'s request builder (`req.Header.Set("X-Hibana-Client",
+"desktop")`) so the signal is explicit and forward-stable; until that ships,
+`journal.user()` also treats UA `^Go-http-client/` as desktop (the interim
+fallback covers the current deployed desktop build; both rules are additive and
+cheap). Browsers never send that UA and the desktop is the only Go client, so
+misattribution risk is negligible. The header is NOT security-relevant (the
+session cookie remains the auth; the label is display-only attribution).
+
+### 12.3 Desktop island state (spec §14 first bullet — the honest reading)
+
+**Fact:** the island (`frontend/dist` + `scripts/sync-island.mjs`,
+PIN_REF `5a10b036` @ web v0.4.1.57) pins board-surface files only —
+`index.html`, `sprint.html`, their JS set (devboard.js, board-page.js, …) and
+the i18n trio (`i18n-en.js`/`i18n-fa.js` carried verbatim, MCP v1 keys
+wholesale). There is **no settings.html in the island** and no AI Access
+surface in the desktop's own settings sheet (desktop-settings.js is
+desktop-owned): v1 shipped exactly this way on purpose (S269: "AI Access lives
+in the unpinned settings.html, and agent writes reach the desktop through its
+existing board sync").
+
+**Reading of spec §14 line 1** ("The desktop's unpinned settings.html + its JS
+bundle receive the same editor matrix and activity tab — same assets pattern as
+the v1 AI Access sync"): the v1 AI Access sync pattern WAS "nothing pinned, the
+i18n keys ride the trio, the panel stays a web surface." Applying the same
+pattern to v2 means the desktop needs NO new panel surface; what it needs is:
+
+1. the pinned i18n trio re-pinned once at the end (Phase 6) so the new v2 keys
+   ride it (the safest kind of re-pin — files carried verbatim);
+2. the `X-Hibana-Client` header (§12.2) so desktop writes journal as
+   "You (desktop)" — the V10 functional change;
+3. the Phase-6 probe proving hard-deleted tasks never reach the desktop
+   (404-on-pull = the expected sync outcome, spec §14 line 2).
+
+A desktop-native AI Access panel (matrix editor inside the Wails settings
+sheet) would be a NEW desktop-owned surface v1 never had — out of the v2
+pattern unless Ali asks. Recorded here so Phase 4/6 don't invent one; if Ali
+wants token management inside the desktop app itself, that's a follow-up on
+top of the same admin API.
+
+### 12.4 Web-route inventory for user-action journaling (spec §6 v2 addition, V10)
+
+The six areas' mutating handlers, exact files (verified by grep at 7484fdc8).
+Phase 3 instruments each with ONE `journal.user()` call after success —
+additive, swallowed failures, zero response-shape change:
+
+| Area | File | Mutating handlers (route → journal kind) |
+|---|---|---|
+| projects + ideas | `src/routes/projects/index.ts` | `POST /` → create (also the spark/idea path); `POST /reorder` → move; `PATCH /:id` → update; `DELETE /:id` → soft_delete; `POST /:id/restore` → update (restore); `POST /:id/revive`, `/:id/archive`, `/:id/unarchive` → status_change; `POST /:id/note` → update; sparks folders `POST/PATCH/DELETE` + banner PUT/DELETE → update (folder ops, V11-adjacent); logo PUT/DELETE → update |
+| tasks (Kanban) | `src/routes/devboard/tasks.ts` | `POST devtasks` → create; `POST /reorder` → move; `PATCH /api/devtasks/:id` → update; `DELETE /api/devtasks/:id` → hard_delete (see the note below); `archive-done`/`clear-done` → update; tags/deps POST+DELETE → update |
+| todo | `src/routes/sadhana/tasks.ts` | `POST /tasks` → create; `PATCH /tasks/:id` → update; `complete`/`uncomplete` → update; `move`/`reorder` → move; `DELETE /tasks/:id` → soft_delete; `DELETE /tasks/:id/hard` → hard_delete; `restore` → update; `DELETE /recur-history/:taskId` → update |
+| notes | `src/routes/vault/notes.ts` | `POST /notes` → create; `PATCH /notes/:id` → update; `duplicate` → create; `reorder` → move; `DELETE /notes/:id` → soft_delete; `restore` → update; `purge` → hard_delete |
+| notes folders | `src/routes/vault/folders.ts` | `POST/PATCH/DELETE /folders*` → update (folder ops) |
+| sticky | `src/routes/quicknotes.ts` | `POST /` → create; `PATCH /:id` → update; `POST /list/:id` → create (item); `PATCH /list/:itemId` → update (toggle); `DELETE /list/:itemId` → update (item removed); `DELETE /:id` → soft_delete; `move`/`reorder` → move; `restore` → update |
+
+Note on `DELETE /api/devtasks/:id` → the app's own task delete is a plain
+`DELETE FROM dev_tasks` (hard) while MCP `delete_item` uses the
+`project_archives` shelf — the WEB route hard-deletes, so its user row
+journals kind `hard_delete` with the row snapshot (user rows are
+not_undoable in v2, but the snapshot is still recorded for the timeline's
+before→after). Same for vault `purge` and sadhana `/hard`.
+
+Desktop writes ride these same handlers (outbox → same REST endpoints), so
+they journal identically modulo the §12.2 label. Hono context carries the
+request headers at each handler — no plumbing needed.
+
+### 12.5 Load-bearing facts for Phases 1–6
+
+- **`quick_notes` full row** (0010 + 0017 + 0020 + 0021 + 0028 + 0038):
+  `id, user_id, kind, title, content, project_id, deleted_at, created_at,
+  updated_at, sort_order, color, note_date, sticky, done` — the hard-delete
+  snapshot/re-insert must use `SELECT *` + a column-name-built INSERT (never a
+  fixed column list) so later migrations can't silently break re-insertion.
+  Same pattern for every hard-deletable table.
+- **Snapshot cap (T6):** `NOTE_BODY_LIMIT = 200_000` chars
+  (`vault/helpers.ts:16`) — a full vault-note row fits under 256 KB; every
+  other area's rows are tiny. Oversized future payloads degrade to
+  `not_undoable` with the reason.
+- **Sweep extension point:** `mcpSweep()` in `services/mcp/grants.ts` is the
+  one retention home — v2 adds journal JSON pruning at `undo_expires_at` and
+  the 90-day row delete there (same cron wiring: `sweepMcpDaily`/`sweepMcpLazy`).
+- **Engine v2 shape (spec §10):** `McpActionKind` widens to
+  `read|write|soft_delete|hard_delete|status_change`; new error code
+  `HARD_DELETE_NOT_ALLOWED` joins `McpErrorCode`; `McpGrant` gains
+  `verbs: Record<McpArea, VerbSet>` with the v1 `areas` kept in sync for old
+  readers (T2's both-columns contract); `normalizeVerbs` must be pure and its
+  output never more permissive than input.
+- **Journal insert point (spec §11 "one place, the dispatch layer"):**
+  `dispatchTool`'s post-run seam + the approve path in `approvals.ts`
+  (approved writes journal at APPLY time) — the same seam the audit row uses
+  in `tools.ts` registerWriteTools (the durable `waitUntil` lesson applies to
+  journal writes too: never floating promises on Workers).
+- **Migration 0073 must be additive-only SQL** reviewable by hand:
+  `ALTER TABLE mcp_grants ADD COLUMN verbs_json TEXT;` + `CREATE TABLE
+  mcp_actions …` + the four §9.2 indexes; no triggers, no data rewrites, and
+  the dev D1 gets it first (`node scripts/d1-migrate.mjs --db pm-app-dev
+  --name 0073_...`) — never prod by hand.
+
+### 12.6 Verdict
+
+No spec assumption is impossible or contradicted by the repo; the three
+drift points are cosmetic and the two open interpretation points (desktop
+attribution signal, desktop island surface) have recorded defaults. Proceeding
+to Phase 1 (migration 0073 + engine v2 + full unit matrix).

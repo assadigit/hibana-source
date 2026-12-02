@@ -166,6 +166,7 @@
       activity: [],
       activityLoaded: false,
       actBusy: false,
+      actSeq: 0,            // the stale-response guard: the latest issued request wins (v10)
       actCursor: null,
       actMore: false,
       filters: { actor: '', grantId: '', area: '', kind: '', result: '', from: '', to: '' },
@@ -505,8 +506,16 @@
         return Number.isNaN(parsed.getTime()) ? null : parsed.toISOString()
       },
       async loadActivity(reset) {
+        const seq = ++this.actSeq
         this.actBusy = true
         const res = await api('/activity?' + this.activityQuery(reset))
+        // The stale-response guard (v10 — the dev ride 8e8poc5ko → dff6nlb9d race class):
+        // two overlapping filter changes (the token select's @change + the who chip's
+        // @click) fire two loadActivity(true) calls ~200ms apart; on worker latency the
+        // EARLIER response can land LAST, and a last-write-wins overwrite re-rendered
+        // agent rows onto the freshly-filtered user-only list. A superseded response is
+        // dropped, never rendered.
+        if (seq !== this.actSeq) return
         this.actBusy = false
         if (!res.ok) {
           window.hibana?.toast(t('mcp.errGeneric', 'Something went wrong — try again'), 'err')

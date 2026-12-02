@@ -182,9 +182,9 @@ describe('S238 wiring — the DOM half (the island-style tripwires)', () => {
     expect(readPublic('js/i18n.js').includes('/js/i18n-fa.js?v=112')).toBe(true)
   })
 
-  it('sw.js is at hibana-v471 and the round notes the carrier bumps (S276/MCP v2 Phase 4 moved the ladder — the web-UI round; the pin intent is preserved)', () => {
+  it('sw.js is at hibana-v472 and the round notes the carrier bumps (S276/MCP v2 Phase 4 moved the ladder — the web-UI round; the pin intent is preserved)', () => {
     const sw = readPublic('sw.js')
-    expect(sw.includes('const VERSION = "hibana-v471"')).toBe(true)
+    expect(sw.includes('const VERSION = "hibana-v472"')).toBe(true)
     expect(sw.includes('// v468 (S267/M1 — the invites polish round)')).toBe(true)
     // the S238 note stays in the history block (the discipline: every prior entry
     // is recoverable; the history block carries the last rounds)

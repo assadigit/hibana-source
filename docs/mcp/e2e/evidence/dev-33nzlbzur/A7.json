@@ -1,0 +1,152 @@
+{
+  "id": "A7",
+  "what": "No/bad/expired/revoked token → 401 with correct challenge, no data, no stack trace",
+  "expected": "four rejections, clean bodies",
+  "actual": "noTok=401, bad=401, expired=401, revoked=401; WWW-Authenticate present",
+  "status": "PASS",
+  "reason": null,
+  "target": "dev",
+  "runId": "33nzlbzur",
+  "captured": [
+    {
+      "at": "2026-12-02T12:36:52.918Z",
+      "direction": "raw-rpc",
+      "detail": {
+        "url": "https://hibana.aliassadi.workers.dev/mcp",
+        "method": "POST",
+        "status": 401,
+        "headers": {
+          "alt-svc": "h3=\":443\"; ma=86400",
+          "cf-ray": "a63a613669779b47-HKG",
+          "connection": "keep-alive",
+          "content-length": "27",
+          "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://cloudflareinsights.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+          "content-type": "application/json",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "date": "Wed, 02 Dec 2026 12:36:52 GMT",
+          "nel": "{\"report_to\":\"cf-nel\",\"success_fraction\":0.0,\"max_age\":604800}",
+          "permissions-policy": "camera=(), geolocation=(), payment=(), usb=()",
+          "referrer-policy": "strict-origin-when-cross-origin",
+          "report-to": "{\"group\":\"cf-nel\",\"max_age\":604800,\"endpoints\":[{\"url\":\"https://a.nel.cloudflare.com/report/v4?s=63bk3CllEw8h5CbFj290rUlV1n2TKRBleIbs1r%2BLcq1RdaQBUZgh2twfo3tjWqSVXFc8Kbe23ot%2FY25oy2OBNYC0uTClzkZMl59BVbGcseZIHb3BUY6GTE8O2Lf%2B21KhB3m3PfIZWAqYdFfInOzn\"}]}",
+          "server": "cloudflare",
+          "strict-transport-security": "max-age=15552000; preload",
+          "www-authenticate": "Bearer resource_metadata=\"https://hibana.aliassadi.workers.dev/.well-known/oauth-protected-resource\"",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "SAMEORIGIN"
+        },
+        "requestBody": {
+          "jsonrpc": "2.0",
+          "id": 1,
+          "method": "tools/list"
+        },
+        "responseText": "{\"error\":\"unauthenticated\"}"
+      }
+    },
+    {
+      "at": "2026-12-02T12:36:53.062Z",
+      "direction": "raw-rpc",
+      "detail": {
+        "url": "https://hibana.aliassadi.workers.dev/mcp",
+        "method": "POST",
+        "status": 401,
+        "headers": {
+          "alt-svc": "h3=\":443\"; ma=86400",
+          "cf-ray": "a63a6136fd9bd76d-HKG",
+          "connection": "keep-alive",
+          "content-length": "27",
+          "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://cloudflareinsights.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+          "content-type": "application/json",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "date": "Wed, 02 Dec 2026 12:36:53 GMT",
+          "nel": "{\"report_to\":\"cf-nel\",\"success_fraction\":0.0,\"max_age\":604800}",
+          "permissions-policy": "camera=(), geolocation=(), payment=(), usb=()",
+          "referrer-policy": "strict-origin-when-cross-origin",
+          "report-to": "{\"group\":\"cf-nel\",\"max_age\":604800,\"endpoints\":[{\"url\":\"https://a.nel.cloudflare.com/report/v4?s=vDFgqR7vtI1Vio2i%2BzAwPeIOnoNfgUKZvp744UWR6oT12xhcFI9qe0dLVEGdmIXTmwtXyVxJMxyIqKQqZnSWtukEA2fJFur2yQQ%2FKd7v9UR%2FeZMaimPYJ1tv6oSv1PYaBOo3mrnDVtSW0RRgDPYz\"}]}",
+          "server": "cloudflare",
+          "strict-transport-security": "max-age=15552000; preload",
+          "www-authenticate": "Bearer resource_metadata=\"https://hibana.aliassadi.workers.dev/.well-known/oauth-protected-resource\"",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "SAMEORIGIN"
+        },
+        "requestBody": {
+          "jsonrpc": "2.0",
+          "id": 1,
+          "method": "tools/list"
+        },
+        "responseText": "{\"error\":\"unauthenticated\"}"
+      }
+    },
+    {
+      "at": "2026-12-02T12:36:53.777Z",
+      "direction": "raw-rpc",
+      "detail": {
+        "url": "https://hibana.aliassadi.workers.dev/mcp",
+        "method": "POST",
+        "status": 401,
+        "headers": {
+          "alt-svc": "h3=\":443\"; ma=86400",
+          "cf-ray": "a63a6137baa89b47-HKG",
+          "connection": "keep-alive",
+          "content-length": "27",
+          "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://cloudflareinsights.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+          "content-type": "application/json",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "date": "Wed, 02 Dec 2026 12:36:53 GMT",
+          "nel": "{\"report_to\":\"cf-nel\",\"success_fraction\":0.0,\"max_age\":604800}",
+          "permissions-policy": "camera=(), geolocation=(), payment=(), usb=()",
+          "referrer-policy": "strict-origin-when-cross-origin",
+          "report-to": "{\"group\":\"cf-nel\",\"max_age\":604800,\"endpoints\":[{\"url\":\"https://a.nel.cloudflare.com/report/v4?s=rRV6Ddcc7KmC0AYm55P%2FN587r1PPVvGTm1uG1aYRfmABZDqkViJbf6x94xL6w8qPtHPsCX%2BIYufNGhEXCzgbJNL6P9iWixF3HFYwr7PzEBk8y2rIrKShc1oqEIazHFx6ww%2F6tGtykb0qa7%2BT5ZBx\"}]}",
+          "server": "cloudflare",
+          "strict-transport-security": "max-age=15552000; preload",
+          "www-authenticate": "Bearer resource_metadata=\"https://hibana.aliassadi.workers.dev/.well-known/oauth-protected-resource\"",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "SAMEORIGIN"
+        },
+        "requestBody": {
+          "jsonrpc": "2.0",
+          "id": 1,
+          "method": "tools/list"
+        },
+        "responseText": "{\"error\":\"unauthenticated\"}"
+      }
+    },
+    {
+      "at": "2026-12-02T12:36:54.494Z",
+      "direction": "raw-rpc",
+      "detail": {
+        "url": "https://hibana.aliassadi.workers.dev/mcp",
+        "method": "POST",
+        "status": 401,
+        "headers": {
+          "alt-svc": "h3=\":443\"; ma=86400",
+          "cf-ray": "a63a613c2fd2d76d-HKG",
+          "connection": "keep-alive",
+          "content-length": "27",
+          "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://cloudflareinsights.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+          "content-type": "application/json",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "date": "Wed, 02 Dec 2026 12:36:54 GMT",
+          "nel": "{\"report_to\":\"cf-nel\",\"success_fraction\":0.0,\"max_age\":604800}",
+          "permissions-policy": "camera=(), geolocation=(), payment=(), usb=()",
+          "referrer-policy": "strict-origin-when-cross-origin",
+          "report-to": "{\"group\":\"cf-nel\",\"max_age\":604800,\"endpoints\":[{\"url\":\"https://a.nel.cloudflare.com/report/v4?s=0JfoXjbhA8NCNIRW7UVM%2Fwmsn81mEN1IonO5CGsJjjOSgd0bwkNpF8yPlLnPntPgsDFYQwGkE%2B%2FCkweJ2RNv2W%2BmBX0rzibYrcsm%2FIF%2Bi6LHaXg%2Fc2xgmQT8X1g0AU%2FnKO2N0JlNrjJ2SWtAoU2s\"}]}",
+          "server": "cloudflare",
+          "strict-transport-security": "max-age=15552000; preload",
+          "www-authenticate": "Bearer resource_metadata=\"https://hibana.aliassadi.workers.dev/.well-known/oauth-protected-resource\"",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "SAMEORIGIN"
+        },
+        "requestBody": {
+          "jsonrpc": "2.0",
+          "id": 1,
+          "method": "tools/list"
+        },
+        "responseText": "{\"error\":\"unauthenticated\"}"
+      }
+    }
+  ]
+}

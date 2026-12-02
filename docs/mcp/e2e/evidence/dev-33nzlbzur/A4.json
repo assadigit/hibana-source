@@ -1,0 +1,368 @@
+{
+  "id": "A4",
+  "what": "Test connectivity shows red with plain what-to-do for expired/revoked/off",
+  "expected": "red results with actionable sentences",
+  "actual": "expired: \"This token has expired — rotate it for a fresh secret.\" / revoked red / switch-off red",
+  "status": "PASS",
+  "reason": null,
+  "target": "dev",
+  "runId": "33nzlbzur",
+  "captured": [
+    {
+      "at": "2026-12-02T12:36:33.550Z",
+      "direction": "http",
+      "detail": {
+        "method": "POST",
+        "path": "/api/mcp-settings/test/40339ed2-07fa-4f24-8a1a-52504b0c2bbd",
+        "status": 200,
+        "location": null,
+        "requestBody": {},
+        "response": {
+          "checks": [
+            {
+              "id": 1,
+              "name": "AI access is switched on",
+              "state": "pass",
+              "detail": "The master switch is on."
+            },
+            {
+              "id": 2,
+              "name": "The token is valid",
+              "state": "fail",
+              "detail": "This token has expired — rotate it for a fresh secret."
+            },
+            {
+              "id": 3,
+              "name": "The server answers from the outside",
+              "state": "pass",
+              "detail": "https://hibana.aliassadi.workers.dev/mcp answered (HTTP 401, 228 ms).",
+              "ms": 228
+            },
+            {
+              "id": 4,
+              "name": "MCP handshake",
+              "state": "skip",
+              "detail": "Fix the failed checks above first."
+            },
+            {
+              "id": 5,
+              "name": "Read check",
+              "state": "skip",
+              "detail": "Fix the failed checks above first."
+            },
+            {
+              "id": 6,
+              "name": "Write check (dry-run)",
+              "state": "skip",
+              "detail": "Fix the failed checks above first."
+            },
+            {
+              "id": 7,
+              "name": "Isolation check",
+              "state": "skip",
+              "detail": "Fix the failed checks above first."
+            },
+            {
+              "id": 8,
+              "name": "Response time",
+              "state": "pass",
+              "detail": "228 ms",
+              "ms": 228
+            }
+          ],
+          "allOk": false
+        }
+      }
+    },
+    {
+      "at": "2026-12-02T12:36:36.139Z",
+      "direction": "http",
+      "detail": {
+        "method": "POST",
+        "path": "/api/mcp-settings/test/388a9e0a-f3dd-4b38-becb-2f6872fc9644",
+        "status": 200,
+        "location": null,
+        "requestBody": {},
+        "response": {
+          "checks": [
+            {
+              "id": 1,
+              "name": "AI access is switched on",
+              "state": "pass",
+              "detail": "The master switch is on."
+            },
+            {
+              "id": 2,
+              "name": "The token is valid",
+              "state": "fail",
+              "detail": "Its access was revoked."
+            },
+            {
+              "id": 3,
+              "name": "The server answers from the outside",
+              "state": "pass",
+              "detail": "https://hibana.aliassadi.workers.dev/mcp answered (HTTP 401, 227 ms).",
+              "ms": 227
+            },
+            {
+              "id": 4,
+              "name": "MCP handshake",
+              "state": "skip",
+              "detail": "Fix the failed checks above first."
+            },
+            {
+              "id": 5,
+              "name": "Read check",
+              "state": "skip",
+              "detail": "Fix the failed checks above first."
+            },
+            {
+              "id": 6,
+              "name": "Write check (dry-run)",
+              "state": "skip",
+              "detail": "Fix the failed checks above first."
+            },
+            {
+              "id": 7,
+              "name": "Isolation check",
+              "state": "skip",
+              "detail": "Fix the failed checks above first."
+            },
+            {
+              "id": 8,
+              "name": "Response time",
+              "state": "pass",
+              "detail": "227 ms",
+              "ms": 227
+            }
+          ],
+          "allOk": false
+        }
+      }
+    },
+    {
+      "at": "2026-12-02T12:36:37.619Z",
+      "direction": "http",
+      "detail": {
+        "method": "PUT",
+        "path": "/api/mcp-settings/enabled",
+        "status": 200,
+        "location": null,
+        "requestBody": {
+          "enabled": false
+        },
+        "response": {
+          "ok": true,
+          "enabled": false
+        }
+      }
+    },
+    {
+      "at": "2026-12-02T12:36:40.495Z",
+      "direction": "http",
+      "detail": {
+        "method": "POST",
+        "path": "/api/mcp-settings/test/bf3785ad-b335-44b1-87d7-0038416da401",
+        "status": 200,
+        "location": null,
+        "requestBody": {},
+        "response": {
+          "checks": [
+            {
+              "id": 1,
+              "name": "AI access is switched on",
+              "state": "fail",
+              "detail": "Turn on “Let AI agents connect” at the top of this page."
+            },
+            {
+              "id": 2,
+              "name": "The token is valid",
+              "state": "pass",
+              "detail": "“E2E T1 full direct” — not expired, not revoked, account active."
+            },
+            {
+              "id": 3,
+              "name": "The server answers from the outside",
+              "state": "pass",
+              "detail": "https://hibana.aliassadi.workers.dev/mcp answered (HTTP 401, 217 ms).",
+              "ms": 217
+            },
+            {
+              "id": 4,
+              "name": "MCP handshake",
+              "state": "skip",
+              "detail": "Fix the failed checks above first."
+            },
+            {
+              "id": 5,
+              "name": "Read check",
+              "state": "skip",
+              "detail": "Fix the failed checks above first."
+            },
+            {
+              "id": 6,
+              "name": "Write check (dry-run)",
+              "state": "skip",
+              "detail": "Fix the failed checks above first."
+            },
+            {
+              "id": 7,
+              "name": "Isolation check",
+              "state": "skip",
+              "detail": "Fix the failed checks above first."
+            },
+            {
+              "id": 8,
+              "name": "Response time",
+              "state": "pass",
+              "detail": "217 ms",
+              "ms": 217
+            }
+          ],
+          "allOk": false
+        }
+      }
+    },
+    {
+      "at": "2026-12-02T12:36:41.691Z",
+      "direction": "raw-rpc",
+      "detail": {
+        "url": "https://hibana.aliassadi.workers.dev/mcp",
+        "method": "POST",
+        "status": 403,
+        "headers": {
+          "alt-svc": "h3=\":443\"; ma=86400",
+          "cf-ray": "a63a60e92acf0460-HKG",
+          "connection": "keep-alive",
+          "content-encoding": "br",
+          "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://cloudflareinsights.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+          "content-type": "application/json",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "date": "Wed, 02 Dec 2026 12:36:41 GMT",
+          "nel": "{\"report_to\":\"cf-nel\",\"success_fraction\":0.0,\"max_age\":604800}",
+          "permissions-policy": "camera=(), geolocation=(), payment=(), usb=()",
+          "referrer-policy": "strict-origin-when-cross-origin",
+          "report-to": "{\"group\":\"cf-nel\",\"max_age\":604800,\"endpoints\":[{\"url\":\"https://a.nel.cloudflare.com/report/v4?s=RKwsIrtAT8uhFoDxbYnljo7J1RAkSY9rEk0dVEVa3EMR2MP07%2FWcHdeQGUgpwOR0fAbswskKktTscWai9iK4swfwZ4LG97DyO1XEWwBvfFd7GNsIHmQ7hH%2BIKeuxtZ91v8AMzk7S5tdk%2FzGlfzN7\"}]}",
+          "server": "cloudflare",
+          "strict-transport-security": "max-age=15552000; preload",
+          "transfer-encoding": "chunked",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "SAMEORIGIN"
+        },
+        "requestBody": {
+          "jsonrpc": "2.0",
+          "id": 1,
+          "method": "tools/list"
+        },
+        "responseText": "{\"error\":\"MCP_DISABLED\",\"message\":\"AI access is switched off in Hibana Settings.\"}"
+      }
+    },
+    {
+      "at": "2026-12-02T12:36:43.124Z",
+      "direction": "http",
+      "detail": {
+        "method": "PUT",
+        "path": "/api/mcp-settings/enabled",
+        "status": 200,
+        "location": null,
+        "requestBody": {
+          "enabled": true
+        },
+        "response": {
+          "ok": true,
+          "enabled": true
+        }
+      }
+    },
+    {
+      "at": "2026-12-02T12:36:44.747Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T1",
+        "name": "whoami",
+        "args": {},
+        "isError": false,
+        "structured": {
+          "token": "E2E T1 full direct",
+          "access": "change projects, change Kanban, change to-do list, change ideas, change notes, read calendar · all projects",
+          "areas": {
+            "projects": "write",
+            "tasks": "write",
+            "todo": "write",
+            "ideas": "write",
+            "notes": "write",
+            "calendar": "read"
+          },
+          "verbs": {
+            "projects": {
+              "read": true,
+              "write": true,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "tasks": {
+              "read": true,
+              "write": true,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "todo": {
+              "read": true,
+              "write": true,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "ideas": {
+              "read": true,
+              "write": true,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "notes": {
+              "read": true,
+              "write": true,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "sticky": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "calendar": {
+              "read": true,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "tags": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            }
+          },
+          "mode": "direct",
+          "can_delete": false,
+          "can_change_project_status": false,
+          "project_scope": "all_projects",
+          "expires_at": "2027-03-02T12:33:17.639Z",
+          "server_version": "0.4.1.63",
+          "server_time": "2026-12-02T12:36:44.685Z",
+          "healthy": true
+        },
+        "text": "Token \"E2E T1 full direct\" — change projects, change Kanban, change to-do list, change ideas, change notes, read calendar · all projects."
+      }
+    }
+  ]
+}

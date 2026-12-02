@@ -1,0 +1,54 @@
+{
+  "id": "E2E-U1b",
+  "what": "The second user logs in too",
+  "expected": "200 + session cookie",
+  "actual": "session established",
+  "status": "PASS",
+  "reason": null,
+  "target": "dev",
+  "runId": "33nzlbzur",
+  "captured": [
+    {
+      "at": "2026-12-02T12:11:21.296Z",
+      "direction": "http",
+      "detail": {
+        "method": "POST",
+        "path": "/api/auth/login",
+        "status": 200,
+        "location": null,
+        "requestBody": {
+          "login": "e2e-33nzlbzur-other@e2e.hibana.local",
+          "password": "password****036r"
+        },
+        "response": {
+          "ok": true,
+          "user": {
+            "id": "df840e82-cfac-4699-850b-7557d6555f3e",
+            "username": "e2e-33nzlbzur-other",
+            "email": "e2e-33nzlbzur-other@e2e.hibana.local",
+            "role": "owner",
+            "avatar_path": null
+          }
+        }
+      }
+    },
+    {
+      "at": "2026-12-02T12:11:21.296Z",
+      "direction": "login",
+      "detail": {
+        "login": "e2e-33nzlbzur-other@e2e.hibana.local",
+        "status": 200,
+        "body": {
+          "ok": true,
+          "user": {
+            "id": "df840e82-cfac-4699-850b-7557d6555f3e",
+            "username": "e2e-33nzlbzur-other",
+            "email": "e2e-33nzlbzur-other@e2e.hibana.local",
+            "role": "owner",
+            "avatar_path": null
+          }
+        }
+      }
+    }
+  ]
+}

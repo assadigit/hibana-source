@@ -40,20 +40,25 @@ export class McpSession {
     this.calls.push(Date.now())
   }
 
-  /** ONE reconnect+retry for a transient edge blip — the M-1/L2 precedent at the
-   *  session layer. The free-plan dev worker can answer a single request with a
-   *  Cloudflare 503 (error 1102 "Worker exceeded resource limits", ride
-   *  h39htwm4a: it killed N2's fresh-session connect and crashed the whole
-   *  group) while the same request passed minutes earlier. A real agent
-   *  reconnects and retries once; a second failure is a real problem. */
+  /** A transient edge blip gets retried with backoff — the M-1/L2 precedent at
+   *  the session layer. The free-plan dev worker answers occasional requests with
+   *  a Cloudflare 503 (error 1102 "Worker exceeded resource limits"); the episodes
+   *  are bursty — ride 33nzlbzur saw four inside 16 minutes (12:43→12:59) — and
+   *  the first cut of this retry (ONE retry after 1.2s) was outlasted twice while
+   *  rescuing seven other calls. A real agent retries with backoff: 3 retries at
+   *  2s/8s/20s (~30s total window), each logged; a genuine outage still fails
+   *  through honestly. */
   async _withOneRetry(op, fn) {
-    try {
-      return await fn()
-    } catch (err) {
-      this.ctx.log('session-retry', { label: this.label, op, error: String(err?.message ?? err).slice(0, 300) })
-      await this.close() // force a fresh handshake on the retry
-      await new Promise((r) => setTimeout(r, 1200))
-      return await fn()
+    const backoff = [2_000, 8_000, 20_000]
+    for (let attempt = 0; ; attempt++) {
+      try {
+        return await fn()
+      } catch (err) {
+        if (attempt >= backoff.length) throw err
+        this.ctx.log('session-retry', { label: this.label, op, attempt: attempt + 1, waitMs: backoff[attempt], error: String(err?.message ?? err).slice(0, 300) })
+        await this.close() // force a fresh handshake on the retry
+        await new Promise((r) => setTimeout(r, backoff[attempt]))
+      }
     }
   }
 

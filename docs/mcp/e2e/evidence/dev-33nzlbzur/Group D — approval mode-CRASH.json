@@ -1,0 +1,25 @@
+{
+  "id": "Group D — approval mode-CRASH",
+  "what": "Group D — approval mode",
+  "expected": "no crash",
+  "actual": "Cannot read properties of undefined (reading 'id')",
+  "status": "FAIL",
+  "reason": "unhandled error in group",
+  "target": "dev",
+  "runId": "33nzlbzur",
+  "captured": [
+    {
+      "at": "2026-12-02T12:43:56.602Z",
+      "direction": "http",
+      "detail": {
+        "method": "GET",
+        "path": "/api/mcp-settings/pending",
+        "status": 200,
+        "location": null,
+        "response": {
+          "pending": []
+        }
+      }
+    }
+  ]
+}

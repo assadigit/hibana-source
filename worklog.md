@@ -447,3 +447,71 @@ nested copy AND miniflare's exact pin) onto 8.23.1. The audit reproduction
 --audit-level=high) reads 0 vulnerabilities; the full verify ladder green
 (vitest 1197/1197 with the override — jsdom/fabric tests and the workers
 pool unaffected); committed + pushed as 3827ceb1.
+
+**S277 final addendum — the post-reset rides, the platform storm, and the
+honest close of the day (2026-12-02):** the D1 reset verified first (the
+GraphQL d1 analytics read 0 rows written for 2026-12-02 at 00:10 UTC;
+yesterday closed at 80,421 — the worklog math held). Then the day taught
+three more lessons:
+
+**Ride dff6nlb9d (00:11, 3077s): 102 PASS · 1 FAIL · 8 NOT RUN** — green
+through everything (L1–L4 clean, zero residue) except N4-ui's final You-chip
+check: "user rows carry visible undo buttons (10)". Root cause — the third
+and final expression of the filter-reload race, this time at the PRODUCT
+layer: `loadActivity` (public/js/mcp-settings.js) had no stale-response
+guard, and the check's two back-to-back filter changes (the token-select
+reset's `@change` fetch + the You-chip's `@click` fetch, ~200ms apart)
+raced — on worker latency the EARLIER (unfiltered, agent-carrying) response
+landed LAST, and the last-write-wins overwrite re-rendered agent rows onto
+the freshly-filtered user-only list. Undo buttons render only for agent rows
+(`undoable()` gates on `actorType === 'agent'`), so 10 visible buttons = a
+stale agent-side list had won. Fixed in the product, not a third harness
+wait: the `actSeq` guard (every request tagged; a superseded response is
+dropped, never rendered) — mcp-settings.js v9→v10 + settings.html `?v=10` +
+sw.js v472 (the one SHELL re-fetch) + the 7 SW ladder pins re-pinned (the
+pin intent preserved, the ladder moved with the carrier). Full verify green
+(tsc 0 · eslint 0 · vitest 1197/1197 · build · portability · fn-shape ·
+boundaries); deployed BOTH workers through CI→CD (7a19f57f — CI green, CD
+green, dev + prod probed live: /settings serves v10, sw.js v472, both
+healthy at schema 72). The ride's evidence dir was lost with the sandbox
+wipe below — the numbers live here; the fix is pinned by the deployed code
+and the ladder.
+
+**Ride h39htwm4a (01:54, 2754s): 82 PASS · 13 FAIL · 8 NOT RUN** — ONE
+Cloudflare 1102 ("Worker exceeded resource limits" — a free-plan 503, the
+M-2 deviation's platform-noise class) hit N2's fresh-session connect at
+02:35:20; the unhandled SdkHttpError killed the whole group (every remaining
+N row died with it). The same request class had passed 90 minutes earlier.
+Fix (27dc5863): the session-layer retry — `_withOneRetry` wraps ensure()'s
+connect + listTools + call; a transient blip logs `session-retry`, closes
+the poisoned client, reconnects fresh, retries ONCE (the M-1/L2 precedent:
+"the way a real agent would").
+
+**The sandbox wipe (between ~03:00 and 12:08 UTC):** the sandbox VM was
+recycled mid-ride-3 (iwh972ogc, launched 02:45) — its log, evidence, and the
+entire checkout were lost. Its result is UNKNOWABLE and is NOT claimed. The
+dev D1 verified clean afterward (0 e2e users — its L2 cleanup had completed;
+a full ride's worth of writes ~21.5K had landed), and recovery was clean:
+re-clone (HEAD 27dc5863), bun install, .secrets.env restored (gitignored),
+the detached launcher + the budget-check script recreated under /home/z/tmp/.
+
+**Ride 33nzlbzur (12:10, 3242s): 69 PASS · 12 FAIL · 8 NOT RUN** — a 1102
+STORM: four bursts inside 16 minutes (C at 12:43:24, D ~12:45, E at 12:47:32,
+N at 12:59:11). The 1.2s single retry RESCUED seven individual calls (A1,
+C8, D1, E1, E2, E5, F1 all green after a logged session-retry) but was
+outlasted twice — and each group crash poisoned the shared fixtures,
+cascading FAILs through D/E/F assertions (one crash mid-group leaves the
+seed state the next group expects mangled — the 12 FAILs are 4 CRASH rows +
+8 state-cascade rows). Cleanup green; zero residue verified again. Hardened
+(the session's second retry fix): the backoff ladder — 3 retries at
+2s/8s/20s (~30s total window, each logged; a genuine outage still fails
+through honestly); smoke-tested three ways (fail-x2-then-pass recovers on
+attempt 3; fail-all throws through after 4 attempts; no-blip fires zero
+retries).
+
+**The honest close:** the day's write budget closed at 82,859/100,000
+(82.9%) — no room for another full ride today (one ride ≈ 21K). The FINAL
+final dev ride is scheduled after the 2026-12-03 UTC-midnight reset (the
+cron-launched turn at 00:05 UTC); its number lands in the REPORT's v2
+journey table + this addendum. The two placeholders stay unfilled until
+that ride is green — never claim a ride that did not run.

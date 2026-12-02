@@ -1,0 +1,301 @@
+{
+  "id": "Group C — modifying-CRASH",
+  "what": "Group C — modifying",
+  "expected": "no crash",
+  "actual": "Error POSTing to endpoint: {\"type\":\"https://developers.cloudflare.com/support/troubleshooting/http-status-codes/cloudflare-1xxx-errors/error-1102/\",\"title\":\"Error 1102: Worker exceeded resource limits",
+  "status": "FAIL",
+  "reason": "unhandled error in group",
+  "target": "dev",
+  "runId": "33nzlbzur",
+  "captured": [
+    {
+      "at": "2026-12-02T12:42:08.672Z",
+      "direction": "session-retry",
+      "detail": {
+        "label": "T2",
+        "op": "tools/call",
+        "error": "Tool move_task not found"
+      }
+    },
+    {
+      "at": "2026-12-02T12:42:13.115Z",
+      "direction": "mcp-connect",
+      "detail": {
+        "label": "T2",
+        "url": "https://hibana.aliassadi.workers.dev/mcp"
+      }
+    },
+    {
+      "at": "2026-12-02T12:42:14.586Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T2",
+        "name": "move_task",
+        "args": {
+          "task_id": "579da6dc-4f48-440b-8dad-8dee421b303b",
+          "to_column": "done"
+        },
+        "transportError": "Tool move_task not found"
+      }
+    },
+    {
+      "at": "2026-12-02T12:42:17.715Z",
+      "direction": "mcp-connect",
+      "detail": {
+        "label": "T2",
+        "url": "https://hibana.aliassadi.workers.dev/mcp"
+      }
+    },
+    {
+      "at": "2026-12-02T12:42:19.216Z",
+      "direction": "session-retry",
+      "detail": {
+        "label": "T2",
+        "op": "tools/call",
+        "error": "Tool create_task not found"
+      }
+    },
+    {
+      "at": "2026-12-02T12:42:23.390Z",
+      "direction": "mcp-connect",
+      "detail": {
+        "label": "T2",
+        "url": "https://hibana.aliassadi.workers.dev/mcp"
+      }
+    },
+    {
+      "at": "2026-12-02T12:42:24.831Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T2",
+        "name": "create_task",
+        "args": {
+          "project_id": "949480b9-23c2-47a1-9033-7233b45bd52e",
+          "title": "x"
+        },
+        "transportError": "Tool create_task not found"
+      }
+    },
+    {
+      "at": "2026-12-02T12:42:27.975Z",
+      "direction": "mcp-connect",
+      "detail": {
+        "label": "T2",
+        "url": "https://hibana.aliassadi.workers.dev/mcp"
+      }
+    },
+    {
+      "at": "2026-12-02T12:42:29.476Z",
+      "direction": "session-retry",
+      "detail": {
+        "label": "T2",
+        "op": "tools/call",
+        "error": "Tool add_progress_note not found"
+      }
+    },
+    {
+      "at": "2026-12-02T12:42:33.559Z",
+      "direction": "mcp-connect",
+      "detail": {
+        "label": "T2",
+        "url": "https://hibana.aliassadi.workers.dev/mcp"
+      }
+    },
+    {
+      "at": "2026-12-02T12:42:35.085Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T2",
+        "name": "add_progress_note",
+        "args": {
+          "project_id": "949480b9-23c2-47a1-9033-7233b45bd52e",
+          "note": "x"
+        },
+        "transportError": "Tool add_progress_note not found"
+      }
+    },
+    {
+      "at": "2026-12-02T12:42:38.138Z",
+      "direction": "mcp-connect",
+      "detail": {
+        "label": "T2",
+        "url": "https://hibana.aliassadi.workers.dev/mcp"
+      }
+    },
+    {
+      "at": "2026-12-02T12:42:39.647Z",
+      "direction": "session-retry",
+      "detail": {
+        "label": "T2",
+        "op": "tools/call",
+        "error": "Tool create_todo not found"
+      }
+    },
+    {
+      "at": "2026-12-02T12:42:43.785Z",
+      "direction": "mcp-connect",
+      "detail": {
+        "label": "T2",
+        "url": "https://hibana.aliassadi.workers.dev/mcp"
+      }
+    },
+    {
+      "at": "2026-12-02T12:42:45.261Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T2",
+        "name": "create_todo",
+        "args": {
+          "title": "x"
+        },
+        "transportError": "Tool create_todo not found"
+      }
+    },
+    {
+      "at": "2026-12-02T12:42:48.143Z",
+      "direction": "mcp-connect",
+      "detail": {
+        "label": "T2",
+        "url": "https://hibana.aliassadi.workers.dev/mcp"
+      }
+    },
+    {
+      "at": "2026-12-02T12:42:49.704Z",
+      "direction": "session-retry",
+      "detail": {
+        "label": "T2",
+        "op": "tools/call",
+        "error": "Tool create_note not found"
+      }
+    },
+    {
+      "at": "2026-12-02T12:42:52.755Z",
+      "direction": "session-retry",
+      "detail": {
+        "label": "T2",
+        "op": "connect",
+        "error": "Error POSTing to endpoint: {\"type\":\"https://developers.cloudflare.com/support/troubleshooting/http-status-codes/cloudflare-1xxx-errors/error-1102/\",\"title\":\"Error 1102: Worker exceeded resource limits\",\"status\":503,\"detail\":\"A Worker script configured by the website owner exceeded its resource limit"
+      }
+    },
+    {
+      "at": "2026-12-02T12:42:55.383Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T2",
+        "name": "create_note",
+        "args": {
+          "title": "x",
+          "content": "x"
+        },
+        "transportError": "Error POSTing to endpoint: {\"type\":\"https://developers.cloudflare.com/support/troubleshooting/http-status-codes/cloudflare-1xxx-errors/error-1102/\",\"title\":\"Error 1102: Worker exceeded resource limits\",\"status\":503,\"detail\":\"A Worker script configured by the website owner exceeded its resource limits (CPU time or memory) and was terminated.\",\"instance\":\"a63a6a075c3e74f0\",\"error_code\":1102,\"error_name\":\"worker_exceeded_resources\",\"error_category\":\"worker\",\"ray_id\":\"a63a6a075c3e74f0\",\"timestamp\":\"2026-12-02T12:42:55Z\",\"zone\":\"hibana.aliassadi.workers.dev\",\"cloudflare_error\":true,\"retryable\":false,\"owner_action_required\":true,\"what_you_should_do\":\"**Do not retry.** The same request will hit the same resource limits. The site owner must optimize the Worker script.\",\"footer\":\"This error was generated by Cloudflare on behalf of the website owner.\"}\n"
+      }
+    },
+    {
+      "at": "2026-12-02T12:42:56.921Z",
+      "direction": "session-retry",
+      "detail": {
+        "label": "T2",
+        "op": "connect",
+        "error": "Error POSTing to endpoint: {\"type\":\"https://developers.cloudflare.com/support/troubleshooting/http-status-codes/cloudflare-1xxx-errors/error-1102/\",\"title\":\"Error 1102: Worker exceeded resource limits\",\"status\":503,\"detail\":\"A Worker script configured by the website owner exceeded its resource limit"
+      }
+    },
+    {
+      "at": "2026-12-02T12:42:58.180Z",
+      "direction": "session-retry",
+      "detail": {
+        "label": "T2",
+        "op": "tools/call",
+        "error": "Error POSTing to endpoint: {\"type\":\"https://developers.cloudflare.com/support/troubleshooting/http-status-codes/cloudflare-1xxx-errors/error-1102/\",\"title\":\"Error 1102: Worker exceeded resource limits\",\"status\":503,\"detail\":\"A Worker script configured by the website owner exceeded its resource limit"
+      }
+    },
+    {
+      "at": "2026-12-02T12:43:00.852Z",
+      "direction": "session-retry",
+      "detail": {
+        "label": "T2",
+        "op": "connect",
+        "error": "Error POSTing to endpoint: {\"type\":\"https://developers.cloudflare.com/support/troubleshooting/http-status-codes/cloudflare-1xxx-errors/error-1102/\",\"title\":\"Error 1102: Worker exceeded resource limits\",\"status\":503,\"detail\":\"A Worker script configured by the website owner exceeded its resource limit"
+      }
+    },
+    {
+      "at": "2026-12-02T12:43:02.116Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T2",
+        "name": "delete_item",
+        "args": {
+          "type": "task",
+          "id": "579da6dc-4f48-440b-8dad-8dee421b303b"
+        },
+        "transportError": "Error POSTing to endpoint: {\"type\":\"https://developers.cloudflare.com/support/troubleshooting/http-status-codes/cloudflare-1xxx-errors/error-1102/\",\"title\":\"Error 1102: Worker exceeded resource limits\",\"status\":503,\"detail\":\"A Worker script configured by the website owner exceeded its resource limits (CPU time or memory) and was terminated.\",\"instance\":\"a63a6a39fb2274f0\",\"error_code\":1102,\"error_name\":\"worker_exceeded_resources\",\"error_category\":\"worker\",\"ray_id\":\"a63a6a39fb2274f0\",\"timestamp\":\"2026-12-02T12:43:02Z\",\"zone\":\"hibana.aliassadi.workers.dev\",\"cloudflare_error\":true,\"retryable\":false,\"owner_action_required\":true,\"what_you_should_do\":\"**Do not retry.** The same request will hit the same resource limits. The site owner must optimize the Worker script.\",\"footer\":\"This error was generated by Cloudflare on behalf of the website owner.\"}\n"
+      }
+    },
+    {
+      "at": "2026-12-02T12:43:05.043Z",
+      "direction": "session-retry",
+      "detail": {
+        "label": "T2",
+        "op": "connect",
+        "error": "Error POSTing to endpoint: {\"type\":\"https://developers.cloudflare.com/support/troubleshooting/http-status-codes/cloudflare-1xxx-errors/error-1102/\",\"title\":\"Error 1102: Worker exceeded resource limits\",\"status\":503,\"detail\":\"A Worker script configured by the website owner exceeded its resource limit"
+      }
+    },
+    {
+      "at": "2026-12-02T12:43:07.629Z",
+      "direction": "session-retry",
+      "detail": {
+        "label": "T2",
+        "op": "tools/call",
+        "error": "Error POSTing to endpoint: {\"type\":\"https://developers.cloudflare.com/support/troubleshooting/http-status-codes/cloudflare-1xxx-errors/error-1102/\",\"title\":\"Error 1102: Worker exceeded resource limits\",\"status\":503,\"detail\":\"A Worker script configured by the website owner exceeded its resource limit"
+      }
+    },
+    {
+      "at": "2026-12-02T12:43:10.813Z",
+      "direction": "session-retry",
+      "detail": {
+        "label": "T2",
+        "op": "connect",
+        "error": "Error POSTing to endpoint: {\"type\":\"https://developers.cloudflare.com/support/troubleshooting/http-status-codes/cloudflare-1xxx-errors/error-1102/\",\"title\":\"Error 1102: Worker exceeded resource limits\",\"status\":503,\"detail\":\"A Worker script configured by the website owner exceeded its resource limit"
+      }
+    },
+    {
+      "at": "2026-12-02T12:43:13.452Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T2",
+        "name": "update_project",
+        "args": {
+          "project_id": "949480b9-23c2-47a1-9033-7233b45bd52e",
+          "description": "x"
+        },
+        "transportError": "Error POSTing to endpoint: {\"type\":\"https://developers.cloudflare.com/support/troubleshooting/http-status-codes/cloudflare-1xxx-errors/error-1102/\",\"title\":\"Error 1102: Worker exceeded resource limits\",\"status\":503,\"detail\":\"A Worker script configured by the website owner exceeded its resource limits (CPU time or memory) and was terminated.\",\"instance\":\"a63a6a782a8874f0\",\"error_code\":1102,\"error_name\":\"worker_exceeded_resources\",\"error_category\":\"worker\",\"ray_id\":\"a63a6a782a8874f0\",\"timestamp\":\"2026-12-02T12:43:13Z\",\"zone\":\"hibana.aliassadi.workers.dev\",\"cloudflare_error\":true,\"retryable\":false,\"owner_action_required\":true,\"what_you_should_do\":\"**Do not retry.** The same request will hit the same resource limits. The site owner must optimize the Worker script.\",\"footer\":\"This error was generated by Cloudflare on behalf of the website owner.\"}\n"
+      }
+    },
+    {
+      "at": "2026-12-02T12:43:16.369Z",
+      "direction": "session-retry",
+      "detail": {
+        "label": "T2",
+        "op": "connect",
+        "error": "Error POSTing to endpoint: {\"type\":\"https://developers.cloudflare.com/support/troubleshooting/http-status-codes/cloudflare-1xxx-errors/error-1102/\",\"title\":\"Error 1102: Worker exceeded resource limits\",\"status\":503,\"detail\":\"A Worker script configured by the website owner exceeded its resource limit"
+      }
+    },
+    {
+      "at": "2026-12-02T12:43:18.971Z",
+      "direction": "session-retry",
+      "detail": {
+        "label": "T2",
+        "op": "tools/list",
+        "error": "Error POSTing to endpoint: {\"type\":\"https://developers.cloudflare.com/support/troubleshooting/http-status-codes/cloudflare-1xxx-errors/error-1102/\",\"title\":\"Error 1102: Worker exceeded resource limits\",\"status\":503,\"detail\":\"A Worker script configured by the website owner exceeded its resource limit"
+      }
+    },
+    {
+      "at": "2026-12-02T12:43:21.693Z",
+      "direction": "session-retry",
+      "detail": {
+        "label": "T2",
+        "op": "connect",
+        "error": "Error POSTing to endpoint: {\"type\":\"https://developers.cloudflare.com/support/troubleshooting/http-status-codes/cloudflare-1xxx-errors/error-1102/\",\"title\":\"Error 1102: Worker exceeded resource limits\",\"status\":503,\"detail\":\"A Worker script configured by the website owner exceeded its resource limit"
+      }
+    }
+  ]
+}

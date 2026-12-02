@@ -25,20 +25,6 @@ export class McpSession {
     this.calls = [] // timestamps of counted requests
   }
 
-  /** Connect lazily (initialize handshake) — one client stays alive for many calls. */
-  async ensure() {
-    if (this.client) return this.client
-    const transport = new StreamableHTTPClientTransport(new URL(this.ctx.baseUrl + '/mcp'), {
-      requestInit: { headers: { Authorization: `Bearer ${this.secret}` } },
-    })
-    const client = new Client({ name: `hibana-e2e (${this.ctx.runId})`, version: '1.0.0' })
-    this._count()
-    await client.connect(transport)
-    this.client = client
-    this.ctx.log('mcp-connect', { label: this.label, url: this.ctx.baseUrl + '/mcp' })
-    return client
-  }
-
   /** Stay under the per-token fixed window (bucket = wall-clock minute). */
   async _count() {
     const now = Date.now()
@@ -54,25 +40,65 @@ export class McpSession {
     this.calls.push(Date.now())
   }
 
+  /** ONE reconnect+retry for a transient edge blip — the M-1/L2 precedent at the
+   *  session layer. The free-plan dev worker can answer a single request with a
+   *  Cloudflare 503 (error 1102 "Worker exceeded resource limits", ride
+   *  h39htwm4a: it killed N2's fresh-session connect and crashed the whole
+   *  group) while the same request passed minutes earlier. A real agent
+   *  reconnects and retries once; a second failure is a real problem. */
+  async _withOneRetry(op, fn) {
+    try {
+      return await fn()
+    } catch (err) {
+      this.ctx.log('session-retry', { label: this.label, op, error: String(err?.message ?? err).slice(0, 300) })
+      await this.close() // force a fresh handshake on the retry
+      await new Promise((r) => setTimeout(r, 1200))
+      return await fn()
+    }
+  }
+
+  /** Connect lazily (initialize handshake) — one client stays alive for many calls. */
+  async ensure() {
+    if (this.client) return this.client
+    await this._withOneRetry('connect', async () => {
+      const transport = new StreamableHTTPClientTransport(new URL(this.ctx.baseUrl + '/mcp'), {
+        requestInit: { headers: { Authorization: `Bearer ${this.secret}` } },
+      })
+      const client = new Client({ name: `hibana-e2e (${this.ctx.runId})`, version: '1.0.0' })
+      this._count()
+      await client.connect(transport)
+      this.client = client
+      this.ctx.log('mcp-connect', { label: this.label, url: this.ctx.baseUrl + '/mcp' })
+    })
+    return this.client
+  }
+
   async listTools() {
-    const client = await this.ensure()
     await this._count()
-    const res = await client.listTools()
+    const res = await this._withOneRetry('tools/list', async () => {
+      const client = await this.ensure()
+      return client.listTools()
+    })
     const names = res.tools.map((t) => t.name).sort()
     this.ctx.log('tools/list', { label: this.label, count: names.length, tools: names })
     return { names, tools: res.tools }
   }
 
-  /** Call a tool; never throws — returns { isError, code, structured, text }. */
+  /** Call a tool; never throws — returns { isError, code, structured, text }.
+   *  A transient edge blip gets ONE reconnect+retry (the session-retry log);
+   *  a second failure surfaces as TRANSPORT for the caller to handle. */
   async call(name, args = {}) {
-    const client = await this.ensure()
     await this._count()
     let res
     try {
-      res = await client.callTool({ name, arguments: args })
+      res = await this._withOneRetry('tools/call', async () => {
+        const client = await this.ensure()
+        return client.callTool({ name, arguments: args })
+      })
     } catch (err) {
-      // protocol-level failure (HTTP error, timeout…) — record and surface it
+      // protocol-level failure after the retry (HTTP error, timeout…) — record and surface it
       this.ctx.log('tools/call', { label: this.label, name, args, transportError: String(err?.message ?? err) })
+      await this.close() // the session is poisoned — the next call reconnects fresh
       return { isError: true, code: 'TRANSPORT', structured: { code: 'TRANSPORT', message: String(err?.message ?? err) }, text: '' }
     }
     const text = (res.content ?? []).filter((c) => c.type === 'text').map((c) => c.text).join('\n')

@@ -619,3 +619,23 @@ half shipped and proven, both islands live at the same web truth. The
 remaining NOT RUN set is unchanged (G9 + J1–J4 need Ali's machine — run J
 by pointing a real claude/codex CLI at the MCP endpoint with the
 AGENT-RULES-SNIPPET; K1–K3 are Stage A's local-only lane, passed locally).
+
+**The same session's housekeeping (the gap audit's G5 close):** (1) Dependabot
+PR #16 (actions/cache 4.3.0 → 6.1.0, SHA-pinned per the S204 convention)
+merged at 88e98bebe after the branch was brought up to the current main —
+its stale Oct-26 e2e (2) failure was the s207 kanban-frame flake (fixed in
+the Autopilot Phase 2 close), and the fresh CI on the updated branch was
+fully green (ci + both e2e shards). (2) The merge exposed the honest
+cap-flake twice: the e2e shards' `playwright install --with-deps` apt round
+crawled ~7-10 min (a slow Ubuntu-mirror window — the 280MB browser cache
+itself HIT fine both times), and shard 1 (~8-12 min of measured tests) died
+at the 15-min job cap mid-tests, cancelled, twice (run #698 + rerun; shard 2
+green the second time — the same flake class S277 already recorded once).
+The cap moved 15 → 25 min (de0cd36, with the measured budget documented
+in-workflow): no check weakened — the same suite runs to completion; only
+the infra cap stopped killing it. CI #699 green end-to-end on the final
+main, CD #556 deployed, release #113 a version-guard no-op as designed.
+(3) The real-account password check FAILED (401 invalid_credentials for
+aliassadi@live.com on hibana.ir — one clean attempt, no retries): the
+recorded password is stale or mistyped; the owner's own login is the truth
+(this is recorded here so the next session does not re-verify blind).

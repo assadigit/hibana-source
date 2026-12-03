@@ -639,3 +639,65 @@ main, CD #556 deployed, release #113 a version-guard no-op as designed.
 aliassadi@live.com on hibana.ir — one clean attempt, no retries): the
 recorded password is stale or mistyped; the owner's own login is the truth
 (this is recorded here so the next session does not re-verify blind).
+
+## Session S280 — the REAL-CLIENTS benchmark spec + the CONNECT.md user recipe (2026-12-04)
+
+**The round (planning, docs-only — the AGENTS.md §3 ritual: spec written, committed,
+pushed; the execution session follows):** the owner's ask — "create a dummy user, connect
+it through ChatGPT / Z.ai / Claude, make sure MCP really works, and turn it into the way
+ANY user connects their chosen AI (ChatGPT, Grok, whatever)". Two deliverables shipped.
+
+**(1) HIBANA-MCP-REAL-CLIENTS-TEST-SPEC.md (repo root, beside the three spec
+siblings):** the real-client benchmark — the last mile the scripted suite cannot drive
+(the chat apps live on Ali's own accounts). The shape: the **bench operator** role (the
+agent preps/verifies/scores; Ali gets exact copy-paste for his halves); the **bench
+user** (`rc-<runid>-bench@hibana.test`, harness-factory seeded, password delivered in
+the session report only, never committed) + **bench data** (RC Bench Alpha with 8 tasks
+across every real column incl. the `RC-LITMUS` marker + a Farsi title, the **RC Decoy
+Delta** out-of-scope project, the **injection-canary note**, globals for the reader
+lane — all `RC `-prefixed, all in a manifest with the grants' RECORDED tools/list, never
+predicted); **two grants** (G-RC1 `RC Bench Kanban` — the realistic one-project Kanban
+worker created through the REAL consent screen; G-RC2 `RC Bench Reader` — the PAT
+read-everything lane for header clients + the deterministic twin); the **litmus prompt**
+(EN+FA — whoami → projects → the project in full → columns+counts → the marker task →
+create one task → one progress note → "Hibana connection: healthy/broken"); the
+**move/scope/injection probes**; the **13 scenarios RC-00..RC-12** (capability probe →
+OAuth connect → PAT-header connect → tool exposure → litmus → read correctness → the
+move → scope+canary → the desktop witness → disconnect/revoke → the CONNECT.md
+copy-paste verdict — Ali connects using ONLY the doc, no help — cross-client
+consistency → the scorecard); **two stages** (RC-A full matrix on the dev worker, RC-B
+the acceptance litmus on hibana.ir with the prod-smoke discipline + the desktop
+witness); the **twin rule** (green twin + red client = client-side finding; red twin =
+BLOCKED-PRODUCT, stop and fix); the **verdict vocabulary** (CONNECTED-OAuth /
+CONNECTED-PAT / NOT AVAILABLE / BLOCKED-PRODUCT — the only blocking one); the
+future-client recipe (one matrix row + one RC-00 probe = any new AI, Grok first when
+its MCP surface is verified); the product deltas it may produce (D-RC1 pre-approve
+ChatGPT's exact callback once recorded — Ali's decision; D-RC2 the CONNECT.md verified
+sections — required; D-RC3 the Settings copy-the-health-check button — backlog).
+
+**(2) docs/mcp/CONNECT.md — the user-facing recipe (the final objective's surface):**
+the ChatGPT section (Apps & Connectors / developer mode, the honest NOT-AVAILABLE
+answer if the plan lacks custom connectors, the chatgpt.com consent-host note — read it
+the same careful way), the **Other chat apps** section (Z.ai, Grok, anything that
+speaks MCP — Recipe A the sign-in flow, Recipe B the PAT header, honest note that a
+given app's verified click-path lands after its first green ride), and **After
+connecting — the one-message health check** (the user-facing litmus, PROJECT NAME and
+KEYWORD templated for a real user's own project; healthy/broken as the final line —
+exactly what the benchmark runs, with its own test project).
+
+**Grounding (never invented):** endpoint + auth paths from the shipped code
+(/mcp Streamable HTTP, OAuth DCR+PKCE per src/routes/mcp/oauth.ts, PREAPPROVED_REDIRECTS
+= claude.ai/claude.com/cursor.com + loopback — chatgpt.com deliberately NOT in it, the
+consent screen spells it out by design); the tool matrix from docs/mcp/README.md + the
+real tool names from src/routes/mcp/tools.ts; the bench-user seed path from
+e2e/mcp/lib/target.mjs's factory (the L2-proven insert); the runner rides e2e/mcp/lib
+as `e2e/mcp/rc.mjs` (prep|twin|verify|score|cleanup) and touches the existing suite
+never; the desktop witness rides the v0.1.61-desktop sign-out/sign-in + sync (its own
+worklog S278-desktop notes the lane).
+
+**Docs-only round: zero product bytes touched** (no public/, no src/, no schema) —
+no deploy needed, the release lane version-guards to a no-op, no island re-pin (the
+desktop half is a one-note worklog entry below). Secrets scan clean over the staged
+diff (credentials used, not stored — none of the session's tokens appear in any file).
+**Next: the execution session** — read AGENTS.md, then the new spec end to end, then
+`prep` the dev bench, run the twin, and hand Ali the §15 copy-paste pack.

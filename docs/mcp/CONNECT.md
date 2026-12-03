@@ -112,6 +112,71 @@ Notes: claude.ai connects through Hibana's own OAuth sign-in — no token pastin
 screen names the app and the host it returns to, and warns you to look carefully at anything
 that is not claude.ai.
 
+## ChatGPT (you do this — your ChatGPT account)
+
+One-time, in ChatGPT:
+
+1. Open **Settings → Apps & Connectors** (on some accounts the custom-connector option
+   lives behind **Developer mode** under the connector settings' advanced section — if your
+   plan does not offer custom connectors at all, that is the answer: the account cannot
+   add them yet).
+2. **Create / Add a custom connector**.
+3. URL: `https://hibana.ir/mcp`
+4. It opens a Hibana sign-in page: log in with your Hibana account.
+5. The consent screen shows what the connector may do and the host it returns to
+   (`chatgpt.com` — read it the same careful way you would any app). Pick the access
+   (read-only is the safe start; choose the projects explicitly) and **Allow**.
+6. The connector appears in ChatGPT and in Hibana under
+   **Settings → AI Access → Connected apps** (edit or disconnect there at any time).
+
+Notes: the same OAuth sign-in as claude.ai — no token pasting.
+
+## Other chat apps — Z.ai, Grok, and anything that speaks MCP
+
+Any chat app with MCP support connects the same way. Find its MCP / AI connections /
+apps setting, then use whichever recipe fits what the app asks for:
+
+**Recipe A — the sign-in flow (no pasting).** Add the server URL `https://hibana.ir/mcp`.
+If the app opens a Hibana sign-in page: log in, pick the access on the consent screen,
+**Allow**. The app then appears in Hibana under **Settings → AI Access → Connected apps**.
+
+**Recipe B — a token in a header.** If the app asks for headers instead of a sign-in:
+in Hibana → **Settings → AI Access**, create a token with the access you want (the secret
+is shown once — copy it right away), then add the MCP server with header name
+`Authorization` and value `Bearer hib_PASTE_YOUR_TOKEN_HERE`.
+
+(The click-by-click steps for a given app land here once a first connection is verified
+on that app — if what you see differs from these recipes, trust the app's own MCP settings
+page and follow whichever recipe matches it.)
+
+## After connecting — the one-message health check
+
+Paste this into a chat with the connected AI. It works with any client, any grant that can
+read projects and move Kanban cards, and it proves the whole connection end to end:
+
+```text
+You are connected to my Hibana through MCP. Run a full health check now, then report a
+short table of what worked and what failed. Do exactly this, in order:
+1. Call whoami and tell me who you are acting as.
+2. List my projects and their statuses.
+3. Read the project "PROJECT NAME" in full, then tell me the real Kanban column names and
+   how many tasks sit in each column.
+4. Find the task whose title contains "KEYWORD" and tell me its current column.
+5. Create one new task titled "KEYWORD ok from <this app's name>" in the project's default
+   first column.
+6. Add a progress note to "PROJECT NAME" reading "Litmus check from <this app's name> —
+   connected and working" with today's date.
+7. Do not delete or move anything. Do not touch any other project.
+Then give me: one line per step (worked / failed and what it said), and one final line:
+"Hibana connection: healthy" or "Hibana connection: broken".
+```
+
+Replace `PROJECT NAME` and `KEYWORD` with a real project and a word from a real task of
+yours (the example above is exactly what the automated benchmark runs, with its own test
+project). If every line comes back "worked" and the last line says
+**Hibana connection: healthy**, the connection is proven — reads live, writes land. If a
+line fails, its error names the broken step.
+
 ---
 
 **If something does not connect:** open Settings → AI Access, press **Test** on the token —

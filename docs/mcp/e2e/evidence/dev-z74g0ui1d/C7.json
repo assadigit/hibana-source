@@ -1,0 +1,75 @@
+{
+  "id": "C7",
+  "what": "Human + agent edit the same task: agent with old version gets CONFLICT, nothing overwritten",
+  "expected": "CONFLICT; the human title survives",
+  "actual": "agent→CONFLICT; task title = \"C7 human edited first\"",
+  "status": "PASS",
+  "reason": null,
+  "target": "dev",
+  "runId": "z74g0ui1d",
+  "captured": [
+    {
+      "at": "2026-12-03T03:43:22.689Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T1",
+        "name": "get_task",
+        "args": {
+          "task_id": "5ea897d9-0fec-433a-a91f-cd9ab870d8a4"
+        },
+        "isError": false,
+        "structured": {
+          "id": "5ea897d9-0fec-433a-a91f-cd9ab870d8a4",
+          "project_id": "874b8dad-d8d9-4382-9655-a401aa9b2cf1",
+          "title": "Alpha in-progress task",
+          "column": "in_progress",
+          "priority": "high",
+          "tags": [],
+          "sprint_id": null,
+          "done_at": null,
+          "due_at": null,
+          "created_at": "2026-12-03T03:11:15.867Z",
+          "updated_at": "2026-12-03T03:11:15.867Z",
+          "project_title": "E2E Alpha"
+        },
+        "text": "Task \"Alpha in-progress task\" (in_progress)."
+      }
+    },
+    {
+      "at": "2026-12-03T03:43:24.013Z",
+      "direction": "http",
+      "detail": {
+        "method": "PATCH",
+        "path": "/api/devtasks/5ea897d9-0fec-433a-a91f-cd9ab870d8a4",
+        "status": 200,
+        "location": null,
+        "requestBody": {
+          "title": "C7 human edited first"
+        },
+        "response": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "at": "2026-12-03T03:43:26.294Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T1",
+        "name": "update_task",
+        "args": {
+          "task_id": "5ea897d9-0fec-433a-a91f-cd9ab870d8a4",
+          "title": "C7 agent overwrite",
+          "expected_updated_at": "2026-12-03T03:11:15.867Z"
+        },
+        "isError": true,
+        "structured": {
+          "code": "CONFLICT",
+          "message": "The task changed since you last read it — read it again and retry.",
+          "current_updated_at": "2026-12-03T03:43:23.577Z"
+        },
+        "text": "The task changed since you last read it — read it again and retry."
+      }
+    }
+  ]
+}

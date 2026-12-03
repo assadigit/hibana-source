@@ -1,0 +1,486 @@
+{
+  "id": "F14",
+  "what": "Error hygiene: every error code carries a plain message — no stack traces, internal paths, or SQL",
+  "expected": "clean messages across 9 error paths",
+  "actual": "4 machine codes observed: CONFLICT, NOT_FOUND, TRANSPORT, VALIDATION",
+  "status": "PASS",
+  "reason": null,
+  "target": "dev",
+  "runId": "z74g0ui1d",
+  "captured": [
+    {
+      "at": "2026-12-03T04:04:01.684Z",
+      "direction": "raw-rpc",
+      "detail": {
+        "url": "https://hibana.aliassadi.workers.dev/mcp",
+        "method": "POST",
+        "status": 401,
+        "headers": {
+          "alt-svc": "h3=\":443\"; ma=86400",
+          "cf-ray": "a63faf565ea902b2-HKG",
+          "connection": "keep-alive",
+          "content-length": "27",
+          "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://cloudflareinsights.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+          "content-type": "application/json",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "date": "Thu, 03 Dec 2026 04:04:01 GMT",
+          "nel": "{\"report_to\":\"cf-nel\",\"success_fraction\":0.0,\"max_age\":604800}",
+          "permissions-policy": "camera=(), geolocation=(), payment=(), usb=()",
+          "referrer-policy": "strict-origin-when-cross-origin",
+          "report-to": "{\"group\":\"cf-nel\",\"max_age\":604800,\"endpoints\":[{\"url\":\"https://a.nel.cloudflare.com/report/v4?s=jrHjMflgqSVBZX0%2BrJbEU3nHHSiWBVr0OKCB2zi%2BlmdOiHAr6tWnspTJh5lvhFrq4hEkwQxD7SgqajiWh6HhMOgtrrT882zRzw%2FKssw2czt4zYXbHaLifgvHJcZByxDlrOhnAJGMm%2FLIbjJTkzBq\"}]}",
+          "server": "cloudflare",
+          "strict-transport-security": "max-age=15552000; preload",
+          "www-authenticate": "Bearer resource_metadata=\"https://hibana.aliassadi.workers.dev/.well-known/oauth-protected-resource\"",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "SAMEORIGIN"
+        },
+        "requestBody": {
+          "jsonrpc": "2.0",
+          "id": 1,
+          "method": "tools/list"
+        },
+        "responseText": "{\"error\":\"unauthenticated\"}"
+      }
+    },
+    {
+      "at": "2026-12-03T04:04:03.066Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T1-rotated",
+        "name": "get_project",
+        "args": {
+          "project_id": "zz"
+        },
+        "isError": true,
+        "structured": {},
+        "text": "Input validation error: Invalid arguments for tool get_project: project_id: Invalid UUID"
+      }
+    },
+    {
+      "at": "2026-12-03T04:04:04.733Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T1-rotated",
+        "name": "get_project",
+        "args": {
+          "project_id": "99999999-9999-4999-8999-999999999999"
+        },
+        "isError": true,
+        "structured": {
+          "code": "NOT_FOUND",
+          "message": "Not found."
+        },
+        "text": "Not found."
+      }
+    },
+    {
+      "at": "2026-12-03T04:04:05.390Z",
+      "direction": "session-retry",
+      "detail": {
+        "label": "T2",
+        "op": "connect",
+        "attempt": 1,
+        "waitMs": 2000,
+        "error": "Error POSTing to endpoint: {\"error\":\"unauthenticated\"}"
+      }
+    },
+    {
+      "at": "2026-12-03T04:04:08.046Z",
+      "direction": "session-retry",
+      "detail": {
+        "label": "T2",
+        "op": "connect",
+        "attempt": 2,
+        "waitMs": 8000,
+        "error": "Error POSTing to endpoint: {\"error\":\"unauthenticated\"}"
+      }
+    },
+    {
+      "at": "2026-12-03T04:04:16.729Z",
+      "direction": "session-retry",
+      "detail": {
+        "label": "T2",
+        "op": "connect",
+        "attempt": 3,
+        "waitMs": 20000,
+        "error": "Error POSTing to endpoint: {\"error\":\"unauthenticated\"}"
+      }
+    },
+    {
+      "at": "2026-12-03T04:04:37.429Z",
+      "direction": "session-retry",
+      "detail": {
+        "label": "T2",
+        "op": "tools/call",
+        "attempt": 1,
+        "waitMs": 2000,
+        "error": "Error POSTing to endpoint: {\"error\":\"unauthenticated\"}"
+      }
+    },
+    {
+      "at": "2026-12-03T04:04:40.144Z",
+      "direction": "session-retry",
+      "detail": {
+        "label": "T2",
+        "op": "connect",
+        "attempt": 1,
+        "waitMs": 2000,
+        "error": "Error POSTing to endpoint: {\"error\":\"unauthenticated\"}"
+      }
+    },
+    {
+      "at": "2026-12-03T04:04:42.868Z",
+      "direction": "session-retry",
+      "detail": {
+        "label": "T2",
+        "op": "connect",
+        "attempt": 2,
+        "waitMs": 8000,
+        "error": "Error POSTing to endpoint: {\"error\":\"unauthenticated\"}"
+      }
+    },
+    {
+      "at": "2026-12-03T04:04:51.602Z",
+      "direction": "session-retry",
+      "detail": {
+        "label": "T2",
+        "op": "connect",
+        "attempt": 3,
+        "waitMs": 20000,
+        "error": "Error POSTing to endpoint: {\"error\":\"unauthenticated\"}"
+      }
+    },
+    {
+      "at": "2026-12-03T04:05:12.306Z",
+      "direction": "session-retry",
+      "detail": {
+        "label": "T2",
+        "op": "tools/call",
+        "attempt": 2,
+        "waitMs": 8000,
+        "error": "Error POSTing to endpoint: {\"error\":\"unauthenticated\"}"
+      }
+    },
+    {
+      "at": "2026-12-03T04:05:20.988Z",
+      "direction": "session-retry",
+      "detail": {
+        "label": "T2",
+        "op": "connect",
+        "attempt": 1,
+        "waitMs": 2000,
+        "error": "Error POSTing to endpoint: {\"error\":\"unauthenticated\"}"
+      }
+    },
+    {
+      "at": "2026-12-03T04:05:23.715Z",
+      "direction": "session-retry",
+      "detail": {
+        "label": "T2",
+        "op": "connect",
+        "attempt": 2,
+        "waitMs": 8000,
+        "error": "Error POSTing to endpoint: {\"error\":\"unauthenticated\"}"
+      }
+    },
+    {
+      "at": "2026-12-03T04:05:32.450Z",
+      "direction": "session-retry",
+      "detail": {
+        "label": "T2",
+        "op": "connect",
+        "attempt": 3,
+        "waitMs": 20000,
+        "error": "Error POSTing to endpoint: {\"error\":\"unauthenticated\"}"
+      }
+    },
+    {
+      "at": "2026-12-03T04:05:53.147Z",
+      "direction": "session-retry",
+      "detail": {
+        "label": "T2",
+        "op": "tools/call",
+        "attempt": 3,
+        "waitMs": 20000,
+        "error": "Error POSTing to endpoint: {\"error\":\"unauthenticated\"}"
+      }
+    },
+    {
+      "at": "2026-12-03T04:06:13.849Z",
+      "direction": "session-retry",
+      "detail": {
+        "label": "T2",
+        "op": "connect",
+        "attempt": 1,
+        "waitMs": 2000,
+        "error": "Error POSTing to endpoint: {\"error\":\"unauthenticated\"}"
+      }
+    },
+    {
+      "at": "2026-12-03T04:06:16.498Z",
+      "direction": "session-retry",
+      "detail": {
+        "label": "T2",
+        "op": "connect",
+        "attempt": 2,
+        "waitMs": 8000,
+        "error": "Error POSTing to endpoint: {\"error\":\"unauthenticated\"}"
+      }
+    },
+    {
+      "at": "2026-12-03T04:06:25.254Z",
+      "direction": "session-retry",
+      "detail": {
+        "label": "T2",
+        "op": "connect",
+        "attempt": 3,
+        "waitMs": 20000,
+        "error": "Error POSTing to endpoint: {\"error\":\"unauthenticated\"}"
+      }
+    },
+    {
+      "at": "2026-12-03T04:06:46.026Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T2",
+        "name": "move_task",
+        "args": {
+          "task_id": "31c09fcd-5e01-4427-b6a1-61eb9a887bfa",
+          "to_column": "idea"
+        },
+        "transportError": "Error POSTing to endpoint: {\"error\":\"unauthenticated\"}"
+      }
+    },
+    {
+      "at": "2026-12-03T04:06:47.337Z",
+      "direction": "session-retry",
+      "detail": {
+        "label": "T1-rotated",
+        "op": "tools/call",
+        "attempt": 1,
+        "waitMs": 2000,
+        "error": "Tool delete_item not found"
+      }
+    },
+    {
+      "at": "2026-12-03T04:06:51.968Z",
+      "direction": "mcp-connect",
+      "detail": {
+        "label": "T1-rotated",
+        "url": "https://hibana.aliassadi.workers.dev/mcp"
+      }
+    },
+    {
+      "at": "2026-12-03T04:06:53.438Z",
+      "direction": "session-retry",
+      "detail": {
+        "label": "T1-rotated",
+        "op": "tools/call",
+        "attempt": 2,
+        "waitMs": 8000,
+        "error": "Tool delete_item not found"
+      }
+    },
+    {
+      "at": "2026-12-03T04:07:04.125Z",
+      "direction": "mcp-connect",
+      "detail": {
+        "label": "T1-rotated",
+        "url": "https://hibana.aliassadi.workers.dev/mcp"
+      }
+    },
+    {
+      "at": "2026-12-03T04:07:05.445Z",
+      "direction": "session-retry",
+      "detail": {
+        "label": "T1-rotated",
+        "op": "tools/call",
+        "attempt": 3,
+        "waitMs": 20000,
+        "error": "Tool delete_item not found"
+      }
+    },
+    {
+      "at": "2026-12-03T04:07:28.247Z",
+      "direction": "mcp-connect",
+      "detail": {
+        "label": "T1-rotated",
+        "url": "https://hibana.aliassadi.workers.dev/mcp"
+      }
+    },
+    {
+      "at": "2026-12-03T04:07:29.684Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T1-rotated",
+        "name": "delete_item",
+        "args": {
+          "type": "task",
+          "id": "31c09fcd-5e01-4427-b6a1-61eb9a887bfa"
+        },
+        "transportError": "Tool delete_item not found"
+      }
+    },
+    {
+      "at": "2026-12-03T04:07:32.331Z",
+      "direction": "mcp-connect",
+      "detail": {
+        "label": "T1-rotated",
+        "url": "https://hibana.aliassadi.workers.dev/mcp"
+      }
+    },
+    {
+      "at": "2026-12-03T04:07:33.933Z",
+      "direction": "session-retry",
+      "detail": {
+        "label": "T1-rotated",
+        "op": "tools/call",
+        "attempt": 1,
+        "waitMs": 2000,
+        "error": "Tool set_project_status not found"
+      }
+    },
+    {
+      "at": "2026-12-03T04:07:38.619Z",
+      "direction": "mcp-connect",
+      "detail": {
+        "label": "T1-rotated",
+        "url": "https://hibana.aliassadi.workers.dev/mcp"
+      }
+    },
+    {
+      "at": "2026-12-03T04:07:39.969Z",
+      "direction": "session-retry",
+      "detail": {
+        "label": "T1-rotated",
+        "op": "tools/call",
+        "attempt": 2,
+        "waitMs": 8000,
+        "error": "Tool set_project_status not found"
+      }
+    },
+    {
+      "at": "2026-12-03T04:07:50.767Z",
+      "direction": "mcp-connect",
+      "detail": {
+        "label": "T1-rotated",
+        "url": "https://hibana.aliassadi.workers.dev/mcp"
+      }
+    },
+    {
+      "at": "2026-12-03T04:07:52.161Z",
+      "direction": "session-retry",
+      "detail": {
+        "label": "T1-rotated",
+        "op": "tools/call",
+        "attempt": 3,
+        "waitMs": 20000,
+        "error": "Tool set_project_status not found"
+      }
+    },
+    {
+      "at": "2026-12-03T04:08:15.172Z",
+      "direction": "mcp-connect",
+      "detail": {
+        "label": "T1-rotated",
+        "url": "https://hibana.aliassadi.workers.dev/mcp"
+      }
+    },
+    {
+      "at": "2026-12-03T04:08:16.489Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T1-rotated",
+        "name": "set_project_status",
+        "args": {
+          "project_id": "874b8dad-d8d9-4382-9655-a401aa9b2cf1",
+          "action": "set",
+          "status": "queued"
+        },
+        "transportError": "Tool set_project_status not found"
+      }
+    },
+    {
+      "at": "2026-12-03T04:08:19.216Z",
+      "direction": "mcp-connect",
+      "detail": {
+        "label": "T1-rotated",
+        "url": "https://hibana.aliassadi.workers.dev/mcp"
+      }
+    },
+    {
+      "at": "2026-12-03T04:08:21.196Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T1-rotated",
+        "name": "update_note",
+        "args": {
+          "note_id": "29716899-531f-4102-b3bf-6bf3bba80f59",
+          "content": "x",
+          "expected_updated_at": "2000-01-01T00:00:00.000Z"
+        },
+        "isError": true,
+        "structured": {
+          "code": "CONFLICT",
+          "message": "update_note changed since you last read it — read it again and retry.",
+          "current_updated_at": "2026-12-03T03:30:23.340Z"
+        },
+        "text": "update_note changed since you last read it — read it again and retry."
+      }
+    },
+    {
+      "at": "2026-12-03T04:08:22.689Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T1-rotated",
+        "name": "list_events",
+        "args": {
+          "start": "2020-01-01",
+          "end": "2026-12-31"
+        },
+        "isError": true,
+        "structured": {
+          "code": "VALIDATION",
+          "message": "The range is too wide — 400 days maximum."
+        },
+        "text": "The range is too wide — 400 days maximum."
+      }
+    },
+    {
+      "at": "2026-12-03T04:08:22.941Z",
+      "direction": "raw-rpc",
+      "detail": {
+        "url": "https://hibana.aliassadi.workers.dev/mcp",
+        "method": "POST",
+        "status": 401,
+        "headers": {
+          "alt-svc": "h3=\":443\"; ma=86400",
+          "cf-ray": "a63fb5b5ee98dd8d-HKG",
+          "connection": "keep-alive",
+          "content-length": "27",
+          "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://cloudflareinsights.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+          "content-type": "application/json",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "date": "Thu, 03 Dec 2026 04:08:22 GMT",
+          "nel": "{\"report_to\":\"cf-nel\",\"success_fraction\":0.0,\"max_age\":604800}",
+          "permissions-policy": "camera=(), geolocation=(), payment=(), usb=()",
+          "referrer-policy": "strict-origin-when-cross-origin",
+          "report-to": "{\"group\":\"cf-nel\",\"max_age\":604800,\"endpoints\":[{\"url\":\"https://a.nel.cloudflare.com/report/v4?s=iYV6haMUv6dVkKRINQnQV%2Bi4%2FjKUMpnfhDrYIEn4vvmOQYYAvafVRJIqI2I3IRgfxfEsWVyTOVH2%2Fb9olL3L7dUmwYNufnvFARhVdz0306dAlsBMyE%2BnRwfytHOgjZP0TqHTxCRmUsfjw8qvEOxq\"}]}",
+          "server": "cloudflare",
+          "strict-transport-security": "max-age=15552000; preload",
+          "www-authenticate": "Bearer resource_metadata=\"https://hibana.aliassadi.workers.dev/.well-known/oauth-protected-resource\"",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "SAMEORIGIN"
+        },
+        "requestBody": {
+          "jsonrpc": "2.0",
+          "id": 1,
+          "method": "tools/list"
+        },
+        "responseText": "{\"error\":\"unauthenticated\"}"
+      }
+    }
+  ]
+}

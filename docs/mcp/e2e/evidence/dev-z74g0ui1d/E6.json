@@ -1,0 +1,244 @@
+{
+  "id": "E6",
+  "what": "set_project_status with the flag OFF: hidden and denied",
+  "expected": "not listed; direct call denied",
+  "actual": "hidden for T1+T3; direct calls denied",
+  "status": "PASS",
+  "reason": null,
+  "target": "dev",
+  "runId": "z74g0ui1d",
+  "captured": [
+    {
+      "at": "2026-12-03T03:55:09.217Z",
+      "direction": "http",
+      "detail": {
+        "method": "POST",
+        "path": "/api/mcp-settings/grants/e6e8bb48-b436-4499-b301-509a2e31f162/revoke",
+        "status": 200,
+        "location": null,
+        "requestBody": {},
+        "response": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "at": "2026-12-03T03:55:11.884Z",
+      "direction": "mcp-connect",
+      "detail": {
+        "label": "T1",
+        "url": "https://hibana.aliassadi.workers.dev/mcp"
+      }
+    },
+    {
+      "at": "2026-12-03T03:55:13.217Z",
+      "direction": "tools/list",
+      "detail": {
+        "label": "T1",
+        "count": 32,
+        "tools": [
+          "add_hurdle",
+          "add_progress_note",
+          "complete_task",
+          "complete_todo",
+          "create_folder",
+          "create_idea",
+          "create_note",
+          "create_project",
+          "create_task",
+          "create_todo",
+          "get_idea",
+          "get_next_tasks",
+          "get_project",
+          "get_task",
+          "list_columns",
+          "list_events",
+          "list_ideas",
+          "list_notes",
+          "list_projects",
+          "list_tasks",
+          "list_todos",
+          "move_task",
+          "read_note",
+          "rename_folder",
+          "resolve_hurdle",
+          "search",
+          "update_idea",
+          "update_note",
+          "update_project",
+          "update_task",
+          "update_todo",
+          "whoami"
+        ]
+      }
+    },
+    {
+      "at": "2026-12-03T03:55:14.532Z",
+      "direction": "session-retry",
+      "detail": {
+        "label": "T1",
+        "op": "tools/call",
+        "attempt": 1,
+        "waitMs": 2000,
+        "error": "Tool set_project_status not found"
+      }
+    },
+    {
+      "at": "2026-12-03T03:55:19.128Z",
+      "direction": "mcp-connect",
+      "detail": {
+        "label": "T1",
+        "url": "https://hibana.aliassadi.workers.dev/mcp"
+      }
+    },
+    {
+      "at": "2026-12-03T03:55:20.515Z",
+      "direction": "session-retry",
+      "detail": {
+        "label": "T1",
+        "op": "tools/call",
+        "attempt": 2,
+        "waitMs": 8000,
+        "error": "Tool set_project_status not found"
+      }
+    },
+    {
+      "at": "2026-12-03T03:55:31.277Z",
+      "direction": "mcp-connect",
+      "detail": {
+        "label": "T1",
+        "url": "https://hibana.aliassadi.workers.dev/mcp"
+      }
+    },
+    {
+      "at": "2026-12-03T03:55:32.579Z",
+      "direction": "session-retry",
+      "detail": {
+        "label": "T1",
+        "op": "tools/call",
+        "attempt": 3,
+        "waitMs": 20000,
+        "error": "Tool set_project_status not found"
+      }
+    },
+    {
+      "at": "2026-12-03T03:55:55.422Z",
+      "direction": "mcp-connect",
+      "detail": {
+        "label": "T1",
+        "url": "https://hibana.aliassadi.workers.dev/mcp"
+      }
+    },
+    {
+      "at": "2026-12-03T03:55:56.690Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T1",
+        "name": "set_project_status",
+        "args": {
+          "project_id": "d64fc356-e759-426f-9f10-b3ed6f28820d",
+          "action": "set",
+          "status": "developing"
+        },
+        "transportError": "Tool set_project_status not found"
+      }
+    },
+    {
+      "at": "2026-12-03T03:55:57.965Z",
+      "direction": "tools/list",
+      "detail": {
+        "label": "T3",
+        "count": 16,
+        "tools": [
+          "add_hurdle",
+          "add_progress_note",
+          "complete_task",
+          "create_task",
+          "get_next_tasks",
+          "get_project",
+          "get_task",
+          "list_columns",
+          "list_projects",
+          "list_tasks",
+          "move_task",
+          "resolve_hurdle",
+          "search",
+          "update_project",
+          "update_task",
+          "whoami"
+        ]
+      }
+    },
+    {
+      "at": "2026-12-03T03:55:59.258Z",
+      "direction": "session-retry",
+      "detail": {
+        "label": "T3",
+        "op": "tools/call",
+        "attempt": 1,
+        "waitMs": 2000,
+        "error": "Tool set_project_status not found"
+      }
+    },
+    {
+      "at": "2026-12-03T03:56:04.130Z",
+      "direction": "mcp-connect",
+      "detail": {
+        "label": "T3",
+        "url": "https://hibana.aliassadi.workers.dev/mcp"
+      }
+    },
+    {
+      "at": "2026-12-03T03:56:05.692Z",
+      "direction": "session-retry",
+      "detail": {
+        "label": "T3",
+        "op": "tools/call",
+        "attempt": 2,
+        "waitMs": 8000,
+        "error": "Tool set_project_status not found"
+      }
+    },
+    {
+      "at": "2026-12-03T03:56:16.273Z",
+      "direction": "mcp-connect",
+      "detail": {
+        "label": "T3",
+        "url": "https://hibana.aliassadi.workers.dev/mcp"
+      }
+    },
+    {
+      "at": "2026-12-03T03:56:17.578Z",
+      "direction": "session-retry",
+      "detail": {
+        "label": "T3",
+        "op": "tools/call",
+        "attempt": 3,
+        "waitMs": 20000,
+        "error": "Tool set_project_status not found"
+      }
+    },
+    {
+      "at": "2026-12-03T03:56:40.235Z",
+      "direction": "mcp-connect",
+      "detail": {
+        "label": "T3",
+        "url": "https://hibana.aliassadi.workers.dev/mcp"
+      }
+    },
+    {
+      "at": "2026-12-03T03:56:41.710Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T3",
+        "name": "set_project_status",
+        "args": {
+          "project_id": "d64fc356-e759-426f-9f10-b3ed6f28820d",
+          "action": "set",
+          "status": "developing"
+        },
+        "transportError": "Tool set_project_status not found"
+      }
+    }
+  ]
+}

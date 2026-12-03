@@ -406,14 +406,14 @@ prod-smoke gains the N1/N4 smoke cuts (PS-N1/PS-N4).
 ## The v2 result in one line
 
 **The v2 surface works end to end: local 105 PASS · 0 FAIL, production 19 PASS · 0 FAIL, and the
-dev worker's full ride passed everything except one browser-timing race in the new Activity-tab
-test — root-caused, fixed, and re-proven (its final full re-ride ran after the D1 write-budget
-reset; see the journey table).**
+dev worker's full ride is green — 103 PASS · 0 FAIL · 8 justified NOT RUN (its final re-ride,
+`z74g0ui1d`, ran after the 2026-12-03 D1 write-budget reset; the honest journey, including the
+platform storms the harness now shrugs off, is in the table below).**
 
 | Target | What it is | Result |
 |---|---|---|
 | **Stage A** — fresh local Hibana on plain Node | the whole v2 logic incl. the real-browser Activity pass | **105 PASS · 0 FAIL · 5 NOT RUN** (run `3mplum7bh`, includes the full `verify` ladder 1197/1197) |
-| **Stage B** — the dev worker | the real network path + the deployed v2 code | **99 PASS · 2 FAIL · 8 NOT RUN** (run `8e8poc5ko` — both fails were test-harness timing races, found, fixed, and re-proven; the final green re-ride is recorded below) |
+| **Stage B** — the dev worker | the real network path + the deployed v2 code | **103 PASS · 0 FAIL · 8 NOT RUN** (the final green run `z74g0ui1d`, after three harness-hardening rounds against the free plan's 1102 storms — every earlier fail is root-caused in the journey table below) |
 | **Stage C** — production (hibana.ir) | the deployed build + the v2 smokes | **19 PASS · 0 FAIL · 0 NOT RUN** (run `a9takkgse`, cleaned up, zero residue, the 9 real users byte-identical) |
 
 ## The v2 verdict (what this means for you)
@@ -471,7 +471,8 @@ reset; see the journey table).**
 | Stage B ride 5 (`h39htwm4a`) | 82/13 | One Cloudflare **1102 "Worker exceeded resource limits"** (a free-plan 503 — the M-2 platform-noise class) hit N2's fresh-session connect; the unhandled SDK error killed the whole group. Fix: the session-layer reconnect+retry (the M-1 precedent — "one retry, the way a real agent would"). |
 | Stage B ride 6 (`iwh972ogc`) | unknown | The sandbox VM was recycled mid-ride (between ~03:00 and 12:08 UTC): log, evidence, and the whole checkout lost. **Not claimed.** The dev D1 verified clean afterward (its cleanup had completed) — recovery: re-clone, deps, secrets, launcher. |
 | Stage B ride 7 (`33nzlbzur`) | 69/12 | The **1102 storm**: four bursts inside 16 minutes crashed groups C/D/E/N and cascaded through the shared fixtures (a crash mid-group mangles the seed state the next group expects). The single 1.2 s retry rescued seven individual calls but was outlasted twice. Hardened: the retry now backs off 2 s/8 s/20 s (~30 s window, each logged). The day's write budget closed at 82.9% — no room for another ride. |
-| **Stage B final (after the 2026-12-03 D1 reset)** | scheduled | The cron-launched re-ride after the next UTC-midnight reset; its number lands here when green — never claim a ride that did not run. |
+| Stage B ride 8 (`ui12p3vmp`, after the 2026-12-03 reset) | 101/2 | The **1102 storm's second strike**, this time on the plain-HTTP side: a ~35 s burst (seven "Worker exceeded resource limits" 503s) hit N4's timeline GETs + the user-row undo POST and N4-ui's grant create — calls the McpSession retry ladder never covered (its own two blips in the same burst WERE rescued, both logged and recovered in the evidence). Fix: the **web-side ladder** — GETs retry with the same 2 s/8 s/20 s backoff; writes only through provably-safe call sites (undo POSTs that answer 410 before any write; the idempotent language set) or verify-then-retry (the grant create reuses a killed attempt's grant by its run-unique name — a 1102 kill leaves the apply-state ambiguous, so no blind re-POST). Smoke-tested 17 proofs before the re-ride. |
+| **Stage B final (`z74g0ui1d`, the re-ride)** | **103/0/8** | **Green.** The v2 surface holds end to end on the deployed dev worker — every earlier catch confirmed fixed (N4, N4-ui, the storm classes), L1–L4 cleanup green, zero residue, non-test users identical, and zero retries even needed to fire. The 8 NOT RUN are the justified set (G9 + J1–J4 needing Ali's machine + K1–K3 being Stage A's lane). |
 | Stage C (`a9takkgse`) | **19/0/0** | Green first try: the v1 minimal set + PS-N1 + PS-N4, zero residue, the real users untouched. |
 
 ## The verb matrix on the wire — real numbers

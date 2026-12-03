@@ -515,3 +515,42 @@ final dev ride is scheduled after the 2026-12-03 UTC-midnight reset (the
 cron-launched turn at 00:05 UTC); its number lands in the REPORT's v2
 journey table + this addendum. The two placeholders stay unfilled until
 that ride is green — never claim a ride that did not run.
+
+**The 2026-12-03 close — the final ride is GREEN.** The day opened at 1
+row written (budget verified 00:57 UTC before launch). Ride 8
+(`ui12p3vmp`, 00:57–02:18, 4828s): **101 PASS · 2 FAIL · 8 NOT RUN** —
+the 1102 storm struck a THIRD time, a ~35 s burst (02:10:56–02:11:31,
+seven "Worker exceeded resource limits" 503s) that the session ladder
+shrugged off twice (both `session-retry` entries recovered in the
+evidence) but the plain-HTTP side couldn't: N4's timeline GETs + the
+user-row undo POST and N4-ui's grant-create PATCH/POST all died on
+uncovered `WebClient` calls. Fix (`be8486d8`, test tooling only — never
+in the prod bundle): the **web-side ladder** — WebClient GETs retry
+2s/8s/20s on CF 1xxx noise (`web-retry`, the session-retry twin); writes
+retry only through provably-safe call sites (`retrySafeWrite`: the
+user-row + expired-row undo POSTs answer 410 BEFORE any write per V10,
+the language PATCH is an idempotent set, the token mint's orphaned
+secret is swept by L1) or verify-then-retry (`mkGrant` reuses a killed
+attempt's grant by its run-unique name — a 1102 kill leaves the
+apply-state ambiguous, so no blind re-POST could double-create);
+smoke-tested 17 proofs (in-memory stubs: recover / fail-through /
+no-blip / app-vs-CF discrimination / the name-reuse path). The push's CI
+hit the e2e-shard 15-min runner timeout once (the `ci` gate job itself
+green — infra flake; rerun green, CD redeployed, dev probed). Ride 9 —
+the FINAL final (`z74g0ui1d`, 03:09–04:29, 4805s): **103 PASS · 0 FAIL ·
+8 NOT RUN.** L1–L4 cleanup green, zero residue, non-test users
+identical, and zero retries even needed to fire. The 8 NOT RUN are the
+justified set (G9 + J1–J4 needing Ali's machine + K1–K3 being Stage A's
+lane). One arithmetic note: the scheduled task's brief expected
+"102/0/8" — that estimate subtracted dff6nlb9d's single FAIL from its
+own pass count; the suite's true total is 111 scenarios, and all 103
+that ran are green. The day's write budget closed at 44,489/100,000
+(44.5%) — two full rides plus the storm record, honestly spent. The two
+placeholders are now filled (the REPORT's v2 journey table row +
+this paragraph); MCP v2 Phase 5 is CLOSED — local 105/0/5, dev
+103/0/8, prod 19/0/0. The desktop island stays untouched (Phase 6's
+lane). Evidence hygiene this close: the final green ride + dev-8e8poc5ko
++ dev-33nzlbzur (the storm record) + dev-ui12p3vmp (the second strike —
+its journey row cites it) are kept; the eight v1-era dev evidence dirs
+and their screenshots/seed-manifests are deleted (their v1 REPORT
+references stay intact in text).

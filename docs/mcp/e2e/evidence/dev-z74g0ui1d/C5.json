@@ -1,0 +1,123 @@
+{
+  "id": "C5",
+  "what": "To-do create/update/complete; ideas create/update; folder by existing name; unknown folder → root",
+  "expected": "all persist; no folder invention",
+  "actual": "todo CRUD + complete OK; idea filed by folder name; unknown folder → root",
+  "status": "PASS",
+  "reason": null,
+  "target": "dev",
+  "runId": "z74g0ui1d",
+  "captured": [
+    {
+      "at": "2026-12-03T03:42:50.621Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T1",
+        "name": "create_todo",
+        "args": {
+          "title": "C5 agent todo",
+          "quadrant": 2,
+          "due_date": "2027-06-01"
+        },
+        "isError": false,
+        "structured": {
+          "ok": true,
+          "id": "78ff8422-8678-4731-86d6-55f2078aeb01"
+        },
+        "text": "To-do \"C5 agent todo\" added."
+      }
+    },
+    {
+      "at": "2026-12-03T03:42:53.223Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T1",
+        "name": "update_todo",
+        "args": {
+          "todo_id": "78ff8422-8678-4731-86d6-55f2078aeb01",
+          "title": "C5 agent todo (edited)",
+          "due_date": "2027-06-02"
+        },
+        "isError": false,
+        "structured": {
+          "ok": true,
+          "todo_id": "78ff8422-8678-4731-86d6-55f2078aeb01"
+        },
+        "text": "To-do updated."
+      }
+    },
+    {
+      "at": "2026-12-03T03:42:55.658Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T1",
+        "name": "complete_todo",
+        "args": {
+          "todo_id": "78ff8422-8678-4731-86d6-55f2078aeb01"
+        },
+        "isError": false,
+        "structured": {
+          "ok": true,
+          "todo_id": "78ff8422-8678-4731-86d6-55f2078aeb01",
+          "done": true
+        },
+        "text": "To-do completed."
+      }
+    },
+    {
+      "at": "2026-12-03T03:42:59.276Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T1",
+        "name": "create_idea",
+        "args": {
+          "title": "C5 agent idea",
+          "description": "from MCP",
+          "folder": "E2E Ideas One"
+        },
+        "isError": false,
+        "structured": {
+          "ok": true,
+          "id": "6b3fb6d2-72f6-41f9-a1bd-25e69cdd627b"
+        },
+        "text": "Idea \"C5 agent idea\" captured."
+      }
+    },
+    {
+      "at": "2026-12-03T03:43:03.045Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T1",
+        "name": "update_idea",
+        "args": {
+          "idea_id": "6b3fb6d2-72f6-41f9-a1bd-25e69cdd627b",
+          "title": "C5 agent idea (edited)"
+        },
+        "isError": false,
+        "structured": {
+          "ok": true,
+          "idea_id": "6b3fb6d2-72f6-41f9-a1bd-25e69cdd627b"
+        },
+        "text": "Idea \"C5 agent idea (edited)\" updated."
+      }
+    },
+    {
+      "at": "2026-12-03T03:43:05.565Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T1",
+        "name": "create_idea",
+        "args": {
+          "title": "C5 idea no folder",
+          "folder": "No Such Folder XYZ"
+        },
+        "isError": false,
+        "structured": {
+          "ok": true,
+          "id": "a53816b9-e7c4-4415-be42-862b26617e25"
+        },
+        "text": "Idea \"C5 idea no folder\" captured."
+      }
+    }
+  ]
+}

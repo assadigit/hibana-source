@@ -1,0 +1,175 @@
+{
+  "id": "F5",
+  "what": "Client work, billing, settings, account, tokens, backups, canvas are not reachable by any tool",
+  "expected": "no such tools exist",
+  "actual": "union of tool lists (34) contains no exposure surfaces",
+  "status": "PASS",
+  "reason": null,
+  "target": "dev",
+  "runId": "z74g0ui1d",
+  "captured": [
+    {
+      "at": "2026-12-03T03:59:16.829Z",
+      "direction": "tools/list",
+      "detail": {
+        "label": "T1",
+        "count": 32,
+        "tools": [
+          "add_hurdle",
+          "add_progress_note",
+          "complete_task",
+          "complete_todo",
+          "create_folder",
+          "create_idea",
+          "create_note",
+          "create_project",
+          "create_task",
+          "create_todo",
+          "get_idea",
+          "get_next_tasks",
+          "get_project",
+          "get_task",
+          "list_columns",
+          "list_events",
+          "list_ideas",
+          "list_notes",
+          "list_projects",
+          "list_tasks",
+          "list_todos",
+          "move_task",
+          "read_note",
+          "rename_folder",
+          "resolve_hurdle",
+          "search",
+          "update_idea",
+          "update_note",
+          "update_project",
+          "update_task",
+          "update_todo",
+          "whoami"
+        ]
+      }
+    },
+    {
+      "at": "2026-12-03T03:59:18.335Z",
+      "direction": "tools/list",
+      "detail": {
+        "label": "T2",
+        "count": 14,
+        "tools": [
+          "get_idea",
+          "get_next_tasks",
+          "get_project",
+          "get_task",
+          "list_columns",
+          "list_events",
+          "list_ideas",
+          "list_notes",
+          "list_projects",
+          "list_tasks",
+          "list_todos",
+          "read_note",
+          "search",
+          "whoami"
+        ]
+      }
+    },
+    {
+      "at": "2026-12-03T03:59:19.557Z",
+      "direction": "tools/list",
+      "detail": {
+        "label": "T5",
+        "count": 34,
+        "tools": [
+          "add_hurdle",
+          "add_progress_note",
+          "complete_task",
+          "complete_todo",
+          "create_folder",
+          "create_idea",
+          "create_note",
+          "create_project",
+          "create_task",
+          "create_todo",
+          "delete_item",
+          "get_change_status",
+          "get_idea",
+          "get_next_tasks",
+          "get_project",
+          "get_task",
+          "list_columns",
+          "list_events",
+          "list_ideas",
+          "list_notes",
+          "list_projects",
+          "list_tasks",
+          "list_todos",
+          "move_task",
+          "read_note",
+          "rename_folder",
+          "resolve_hurdle",
+          "search",
+          "update_idea",
+          "update_note",
+          "update_project",
+          "update_task",
+          "update_todo",
+          "whoami"
+        ]
+      }
+    },
+    {
+      "at": "2026-12-03T03:59:21.004Z",
+      "direction": "tools/list",
+      "detail": {
+        "label": "T7",
+        "count": 8,
+        "tools": [
+          "create_folder",
+          "create_note",
+          "list_notes",
+          "read_note",
+          "rename_folder",
+          "search",
+          "update_note",
+          "whoami"
+        ]
+      }
+    },
+    {
+      "at": "2026-12-03T03:59:22.242Z",
+      "direction": "tools/list",
+      "detail": {
+        "label": "T12",
+        "count": 8,
+        "tools": [
+          "get_idea",
+          "list_events",
+          "list_ideas",
+          "list_notes",
+          "list_todos",
+          "read_note",
+          "search",
+          "whoami"
+        ]
+      }
+    },
+    {
+      "at": "2026-12-03T03:59:24.045Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T1",
+        "name": "read_note",
+        "args": {
+          "note_id": "00000000-0000-4000-8000-000000000000"
+        },
+        "isError": true,
+        "structured": {
+          "code": "NOT_FOUND",
+          "message": "Not found."
+        },
+        "text": "Not found."
+      }
+    }
+  ]
+}

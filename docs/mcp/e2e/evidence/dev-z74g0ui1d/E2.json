@@ -1,0 +1,305 @@
+{
+  "id": "E2",
+  "what": "T5 deletes pend for approval (V8), land in the app's own trash/archive on approve, and restore through the UI works",
+  "expected": "task → archive shelf (restorable); todo/note/idea → trash (restorable)",
+  "actual": "all four deletes pended → approved → task on the archive shelf, todo/note/idea in trash; restores verified through the app's own endpoints",
+  "status": "PASS",
+  "reason": null,
+  "target": "dev",
+  "runId": "z74g0ui1d",
+  "captured": [
+    {
+      "at": "2026-12-03T03:53:42.560Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T5",
+        "name": "create_task",
+        "args": {
+          "project_id": "874b8dad-d8d9-4382-9655-a401aa9b2cf1",
+          "title": "E2 doomed task"
+        },
+        "isError": false,
+        "structured": {
+          "ok": true,
+          "id": "cc93db27-57cc-4940-8694-feeb8e15ad08",
+          "project_id": "874b8dad-d8d9-4382-9655-a401aa9b2cf1"
+        },
+        "text": "Task \"E2 doomed task\" created."
+      }
+    },
+    {
+      "at": "2026-12-03T03:53:44.709Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T5",
+        "name": "delete_item",
+        "args": {
+          "type": "task",
+          "id": "cc93db27-57cc-4940-8694-feeb8e15ad08"
+        },
+        "isError": false,
+        "structured": {
+          "status": "pending_approval",
+          "change_id": "6df82773-b53d-43a4-835d-9207559b7167",
+          "message": "This change waits for the owner's approval."
+        },
+        "text": "Queued for approval."
+      }
+    },
+    {
+      "at": "2026-12-03T03:53:48.820Z",
+      "direction": "http",
+      "detail": {
+        "method": "POST",
+        "path": "/api/mcp-settings/pending/6df82773-b53d-43a4-835d-9207559b7167/approve",
+        "status": 200,
+        "location": null,
+        "requestBody": {},
+        "response": {
+          "ok": true,
+          "state": "applied",
+          "detail": "Task \"E2 doomed task\" archived."
+        }
+      }
+    },
+    {
+      "at": "2026-12-03T03:53:52.847Z",
+      "direction": "http",
+      "detail": {
+        "method": "GET",
+        "path": "/api/projects/874b8dad-d8d9-4382-9655-a401aa9b2cf1/archives",
+        "status": 200,
+        "location": null,
+        "response": {
+          "archives": [
+            {
+              "id": "cc93db27-57cc-4940-8694-feeb8e15ad08",
+              "title": "E2 doomed task",
+              "priority": "medium",
+              "done_at": null,
+              "original_created_at": "2026-12-03T03:53:41.424Z",
+              "archived_at": "2026-12-03T03:53:47.699Z",
+              "tags": [],
+              "sprint_id": null,
+              "sprint_name_snapshot": null
+            }
+          ]
+        }
+      }
+    },
+    {
+      "at": "2026-12-03T03:53:55.046Z",
+      "direction": "http",
+      "detail": {
+        "method": "POST",
+        "path": "/api/projects/874b8dad-d8d9-4382-9655-a401aa9b2cf1/archives/cc93db27-57cc-4940-8694-feeb8e15ad08/restore",
+        "status": 200,
+        "location": null,
+        "requestBody": {},
+        "response": {
+          "ok": true,
+          "tags": []
+        }
+      }
+    },
+    {
+      "at": "2026-12-03T03:53:57.291Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T5",
+        "name": "create_todo",
+        "args": {
+          "title": "E2 doomed todo"
+        },
+        "isError": false,
+        "structured": {
+          "ok": true,
+          "id": "89ec2b96-062e-41e6-8180-90c9aa8bb1ce"
+        },
+        "text": "To-do \"E2 doomed todo\" added."
+      }
+    },
+    {
+      "at": "2026-12-03T03:53:59.257Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T5",
+        "name": "delete_item",
+        "args": {
+          "type": "todo",
+          "id": "89ec2b96-062e-41e6-8180-90c9aa8bb1ce"
+        },
+        "isError": false,
+        "structured": {
+          "status": "pending_approval",
+          "change_id": "37a73f80-5690-4092-8429-4e8d0c519953",
+          "message": "This change waits for the owner's approval."
+        },
+        "text": "Queued for approval."
+      }
+    },
+    {
+      "at": "2026-12-03T03:54:02.590Z",
+      "direction": "http",
+      "detail": {
+        "method": "POST",
+        "path": "/api/mcp-settings/pending/37a73f80-5690-4092-8429-4e8d0c519953/approve",
+        "status": 200,
+        "location": null,
+        "requestBody": {},
+        "response": {
+          "ok": true,
+          "state": "applied",
+          "detail": "To-do deleted — trash."
+        }
+      }
+    },
+    {
+      "at": "2026-12-03T03:54:06.114Z",
+      "direction": "http",
+      "detail": {
+        "method": "POST",
+        "path": "/api/sadhana/tasks/89ec2b96-062e-41e6-8180-90c9aa8bb1ce/restore",
+        "status": 200,
+        "location": null,
+        "requestBody": {},
+        "response": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "at": "2026-12-03T03:54:08.270Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T5",
+        "name": "create_note",
+        "args": {
+          "title": "E2 doomed note",
+          "content": "x"
+        },
+        "isError": false,
+        "structured": {
+          "ok": true,
+          "id": "2bf25fa8-eac0-4e17-b15a-1fc8a0dc1154"
+        },
+        "text": "Note \"E2 doomed note\" created."
+      }
+    },
+    {
+      "at": "2026-12-03T03:54:10.217Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T5",
+        "name": "delete_item",
+        "args": {
+          "type": "note",
+          "id": "2bf25fa8-eac0-4e17-b15a-1fc8a0dc1154"
+        },
+        "isError": false,
+        "structured": {
+          "status": "pending_approval",
+          "change_id": "2a6980fd-957b-4e08-b9c0-8feb78600362",
+          "message": "This change waits for the owner's approval."
+        },
+        "text": "Queued for approval."
+      }
+    },
+    {
+      "at": "2026-12-03T03:54:13.640Z",
+      "direction": "http",
+      "detail": {
+        "method": "POST",
+        "path": "/api/mcp-settings/pending/2a6980fd-957b-4e08-b9c0-8feb78600362/approve",
+        "status": 200,
+        "location": null,
+        "requestBody": {},
+        "response": {
+          "ok": true,
+          "state": "applied",
+          "detail": "Note deleted — trash."
+        }
+      }
+    },
+    {
+      "at": "2026-12-03T03:54:16.615Z",
+      "direction": "http",
+      "detail": {
+        "method": "POST",
+        "path": "/api/vault/notes/2bf25fa8-eac0-4e17-b15a-1fc8a0dc1154/restore",
+        "status": 200,
+        "location": null,
+        "requestBody": {},
+        "response": {
+          "ok": true,
+          "note": {
+            "id": "2bf25fa8-eac0-4e17-b15a-1fc8a0dc1154",
+            "user_id": "40b8e428-8320-4725-be4e-642f20982f7a",
+            "folder_id": null,
+            "title": "E2 doomed note",
+            "content": "x",
+            "tags": "",
+            "starred": 0,
+            "deleted_at": null,
+            "created_at": "2026-12-03T03:54:07.641Z",
+            "updated_at": "2026-12-03T03:54:16.177Z",
+            "icon": null,
+            "sort_order": 0
+          }
+        }
+      }
+    },
+    {
+      "at": "2026-12-03T03:54:18.771Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T5",
+        "name": "create_idea",
+        "args": {
+          "title": "E2 doomed idea"
+        },
+        "isError": false,
+        "structured": {
+          "ok": true,
+          "id": "57342771-b8ec-47e7-a369-ca4c41bad1c3"
+        },
+        "text": "Idea \"E2 doomed idea\" captured."
+      }
+    },
+    {
+      "at": "2026-12-03T03:54:20.757Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T5",
+        "name": "delete_item",
+        "args": {
+          "type": "idea",
+          "id": "57342771-b8ec-47e7-a369-ca4c41bad1c3"
+        },
+        "isError": false,
+        "structured": {
+          "status": "pending_approval",
+          "change_id": "64ba8713-de9d-4055-9e77-f1fdb50dadda",
+          "message": "This change waits for the owner's approval."
+        },
+        "text": "Queued for approval."
+      }
+    },
+    {
+      "at": "2026-12-03T03:54:24.250Z",
+      "direction": "http",
+      "detail": {
+        "method": "POST",
+        "path": "/api/mcp-settings/pending/64ba8713-de9d-4055-9e77-f1fdb50dadda/approve",
+        "status": 200,
+        "location": null,
+        "requestBody": {},
+        "response": {
+          "ok": true,
+          "state": "applied",
+          "detail": "Idea deleted — trash."
+        }
+      }
+    }
+  ]
+}

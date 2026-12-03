@@ -1,0 +1,11 @@
+{
+  "id": "K3",
+  "what": "Migration integrity comparison",
+  "expected": "(see the test spec)",
+  "actual": "NOT RUN",
+  "status": "NOT RUN",
+  "reason": "runs on Stage A (fresh local DB) + the dev ledger is compared there",
+  "target": "dev",
+  "runId": "z74g0ui1d",
+  "captured": []
+}

@@ -1,19 +1,22 @@
 import { Hono } from 'hono'
 import { z } from 'zod'
 import { requireAuth } from '../auth/middleware'
-import { esc, jsonBody } from '../lib/http'
+import { esc, jsonBody, isHtmx } from '../lib/http'
 import { getOwnedProject, icon, STATUS_LABEL_FA } from '../lib/html'
 import { localeOf, trL } from '../lib/i18n'
 import { uuid } from '../lib/ids'
+import { queryIn } from '../lib/inchunk'
 import { clientProgress, elapsedFraction } from '../services/progress'
 import type { Config, PaymentRow, ProjectRow, TaskRow, UserRow } from '../types'
+import { errJson, ErrorCode } from '../lib/errors'
+import { uuidSchema, isoDateSchema } from '../validation/schemas'
 
 // Client-work module (spec §6): tasks, payments, and the separate client dashboard.
 // This is deliberately a separate world from the personal side (spec §1 + §5.9).
 
-const taskSchema = z.object({ id: z.string().uuid().optional(), title: z.string().min(1).max(300), due_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable().optional() })
+const taskSchema = z.object({ id: uuidSchema.optional(), title: z.string().min(1).max(300), due_date: isoDateSchema.nullable().optional() })
 const taskPatchSchema = z.object({ title: z.string().min(1).max(300).optional(), done: z.union([z.literal(0), z.literal(1)]).optional() })
-const paymentSchema = z.object({ id: z.string().uuid().optional(), label: z.string().min(1).max(100), amount: z.number().nonnegative(), currency: z.string().max(10).optional().default('USD'), status: z.enum(['pending', 'paid']).optional().default('pending') })
+const paymentSchema = z.object({ id: uuidSchema.optional(), label: z.string().min(1).max(100), amount: z.coerce.number().nonnegative(), currency: z.string().max(10).optional().default('USD'), status: z.enum(['pending', 'paid']).optional().default('pending') })
 
 export function moduleRoutes(cfg: Config) {
   const app = new Hono<{ Variables: { user: UserRow } }>()
@@ -35,10 +38,10 @@ export function moduleRoutes(cfg: Config) {
     const paymentsByProject = new Map<string, PaymentRow[]>()
     if (projects.length > 0) {
       const ids = projects.map((p) => p.id)
-      const placeholders = ids.map(() => '?').join(',')
+      // AP-20: chunked — a client roster can exceed 99 projects (D1 param cap).
       const [tasks, payments] = await Promise.all([
-        cfg.db.query<TaskRow>(`SELECT * FROM tasks WHERE project_id IN (${placeholders}) ORDER BY project_id, created_at`, ids),
-        cfg.db.query<PaymentRow>(`SELECT * FROM payments WHERE project_id IN (${placeholders}) ORDER BY project_id, created_at`, ids),
+        queryIn<TaskRow>(cfg.db, 'SELECT * FROM tasks WHERE project_id IN {{IN}} ORDER BY project_id, created_at', [], ids),
+        queryIn<PaymentRow>(cfg.db, 'SELECT * FROM payments WHERE project_id IN {{IN}} ORDER BY project_id, created_at', [], ids),
       ])
       for (const t of tasks) {
         const list = tasksByProject.get(t.project_id) ?? []
@@ -57,7 +60,7 @@ export function moduleRoutes(cfg: Config) {
       const pct = p.progress_percent ?? clientProgress({ total: tasks.length, done: tasks.filter((t) => t.done === 1).length })
       return { project: p, tasks, payments, progress: pct, elapsed: p.due_date ? elapsedFraction(p.due_date) : null }
     })
-    if (c.req.header('HX-Request')) {
+    if (isHtmx(c)) {
       const html = rows.map((r) => {
         const tasks = r.tasks.map((t) => `<li class="hurdle ${t.done ? 'done' : ''}" id="task-${t.id}">
           <button class="ghost toggle" hx-patch="/api/tasks/${t.id}" hx-vals='{"done":${t.done === 1 ? 0 : 1}}' hx-target="#client-body" hx-trigger="click" hx-swap="innerHTML">${icon(t.done ? 'check' : 'unchecked')}</button>
@@ -105,15 +108,15 @@ export function moduleRoutes(cfg: Config) {
   // ---- tasks ----------------------------------------------------------------
   app.post('/api/projects/:projectId/tasks', async (c) => {
     const body = await jsonBody<z.infer<typeof taskSchema>>(c, taskSchema)
-    if (!body) return c.json({ error: 'invalid_input' }, 400)
+    if (!body) return errJson(c, ErrorCode.invalid_input)
     const user = c.get('user')
     const p = await getOwnedProject(cfg, user.id, c.req.param('projectId'))
-    if (!p) return c.json({ error: 'not_found' }, 404)
+    if (!p) return errJson(c, ErrorCode.not_found)
     const id = body.id ?? uuid()
     await cfg.db.execute('INSERT INTO tasks (id, project_id, title, done, due_date, created_at) VALUES (?, ?, ?, 0, ?, ?)', [
       id, p.id, body.title, body.due_date ?? null, new Date().toISOString(),
     ])
-    if (c.req.header('HX-Request')) {
+    if (isHtmx(c)) {
       c.header('HX-Redirect', '/api/clients')
       return c.html('')
     }
@@ -122,13 +125,13 @@ export function moduleRoutes(cfg: Config) {
 
   app.patch('/api/tasks/:id', async (c) => {
     const body = await jsonBody<z.infer<typeof taskPatchSchema>>(c, taskPatchSchema)
-    if (!body) return c.json({ error: 'invalid_input' }, 400)
+    if (!body) return errJson(c, ErrorCode.invalid_input)
     const user = c.get('user')
     const rows = await cfg.db.query<{ project_id: string }>(
       'SELECT project_id FROM tasks WHERE id = ? AND project_id IN (SELECT id FROM projects WHERE user_id = ?)',
       [c.req.param('id'), user.id],
     )
-    if (rows.length === 0) return c.json({ error: 'not_found' }, 404)
+    if (rows.length === 0) return errJson(c, ErrorCode.not_found)
     const now = new Date().toISOString()
     // L2 fix: add AND project_id = ? (the row was pre-validated via the SELECT above, but
     // rule #1 defense-in-depth wants the filter on every UPDATE against user-owned tables).
@@ -137,7 +140,7 @@ export function moduleRoutes(cfg: Config) {
       await cfg.db.execute('UPDATE projects SET updated_at = ? WHERE id = ? AND user_id = ?', [now, rows[0].project_id, user.id])
     }
     if (body.title) await cfg.db.execute('UPDATE tasks SET title = ? WHERE id = ? AND project_id = ?', [body.title, c.req.param('id'), rows[0].project_id])
-    if (c.req.header('HX-Request')) {
+    if (isHtmx(c)) {
       c.header('HX-Redirect', '/api/clients')
       return c.html('')
     }
@@ -155,15 +158,15 @@ export function moduleRoutes(cfg: Config) {
   // ---- payments --------------------------------------------------------------
   app.post('/api/projects/:projectId/payments', async (c) => {
     const body = await jsonBody<z.infer<typeof paymentSchema>>(c, paymentSchema)
-    if (!body) return c.json({ error: 'invalid_input' }, 400)
+    if (!body) return errJson(c, ErrorCode.invalid_input)
     const user = c.get('user')
     const p = await getOwnedProject(cfg, user.id, c.req.param('projectId'))
-    if (!p) return c.json({ error: 'not_found' }, 404)
+    if (!p) return errJson(c, ErrorCode.not_found)
     const id = body.id ?? uuid()
     await cfg.db.execute('INSERT INTO payments (id, project_id, label, amount, currency, status) VALUES (?, ?, ?, ?, ?, ?)', [
       id, p.id, body.label, body.amount, body.currency, body.status,
     ])
-    if (c.req.header('HX-Request')) {
+    if (isHtmx(c)) {
       c.header('HX-Redirect', '/api/clients')
       return c.html('')
     }
@@ -172,20 +175,20 @@ export function moduleRoutes(cfg: Config) {
 
   app.patch('/api/payments/:id', async (c) => {
     const body = await jsonBody<{ status?: 'pending' | 'paid' }>(c, z.object({ status: z.enum(['pending', 'paid']).optional() }))
-    if (!body) return c.json({ error: 'invalid_input' }, 400)
+    if (!body) return errJson(c, ErrorCode.invalid_input)
     const user = c.get('user')
     const rows = await cfg.db.query<{ project_id: string }>(
       'SELECT project_id FROM payments WHERE id = ? AND project_id IN (SELECT id FROM projects WHERE user_id = ?)',
       [c.req.param('id'), user.id],
     )
-    if (rows.length === 0) return c.json({ error: 'not_found' }, 404)
+    if (rows.length === 0) return errJson(c, ErrorCode.not_found)
     const now = new Date().toISOString()
     // L2 fix: add AND project_id = ? (defense-in-depth, rule #1).
     if (body.status) {
       await cfg.db.execute('UPDATE payments SET status = ?, paid_at = ? WHERE id = ? AND project_id = ?', [body.status, body.status === 'paid' ? now : null, c.req.param('id'), rows[0].project_id])
       await cfg.db.execute('UPDATE projects SET updated_at = ? WHERE id = ? AND user_id = ?', [now, rows[0].project_id, user.id])
     }
-    if (c.req.header('HX-Request')) {
+    if (isHtmx(c)) {
       c.header('HX-Redirect', '/api/clients')
       return c.html('')
     }
@@ -203,17 +206,17 @@ export function moduleRoutes(cfg: Config) {
   // ---- reminder control (opt-in per project, spec §6.3) ----------------------
   app.post('/api/projects/:projectId/reminders', async (c) => {
     const body = await jsonBody<{ enabled: 0 | 1 }>(c, z.object({ enabled: z.union([z.literal(0), z.literal(1)]) }))
-    if (!body) return c.json({ error: 'invalid_input' }, 400)
+    if (!body) return errJson(c, ErrorCode.invalid_input)
     const user = c.get('user')
     const rows = await cfg.db.query<{ id: string }>(
       'SELECT id FROM projects WHERE id = ? AND user_id = ?',
       [c.req.param('projectId'), user.id],
     )
-    if (rows.length === 0) return c.json({ error: 'not_found' }, 404)
+    if (rows.length === 0) return errJson(c, ErrorCode.not_found)
     // L2 fix: add AND user_id = ? (was `WHERE id = ?` only — the pre-check validates
     // ownership, but rule #1 defense-in-depth wants the filter on every UPDATE).
     await cfg.db.execute('UPDATE projects SET reminders_enabled = ?, updated_at = ? WHERE id = ? AND user_id = ?', [body.enabled, new Date().toISOString(), rows[0].id, user.id])
-    if (c.req.header('HX-Request')) {
+    if (isHtmx(c)) {
       // Re-render the client body so the toggle reflects the new state (same pattern
       // as tasks/payments: the button lives inside #client-body).
       c.header('HX-Redirect', '/api/clients')

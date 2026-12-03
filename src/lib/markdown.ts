@@ -11,7 +11,7 @@
 // fences are pulled out of the RAW text (pre-escape) so the tokenizer sees real quotes
 // and backslashes; its output is escaped per-token, never interpolated raw.
 
-const escHtml = (s: string): string => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] ?? c))
+// escHtml: the canonical escaper from lib/http.ts (CQ-6 — was a local 5-char-table copy)
 
 // --- S88: the syntax tokenizer -----------------------------------------------------
 // A single-pass, regex-driven tokenizer — deliberately tiny (the whole highlighter is
@@ -21,6 +21,7 @@ const escHtml = (s: string): string => s.replace(/[&<>"']/g, (c) => ({ '&': '&am
 // grammars: comment style (// vs # vs --) is the only thing that changes per language.
 
 /** Languages whose line comments start with `#` (python/shell/yaml family). */
+import { esc as escHtml } from './http'
 const HASH_COMMENT_LANGS = new Set([
   'py', 'python', 'sh', 'bash', 'zsh', 'shell', 'console', 'yaml', 'yml', 'toml', 'ini',
   'conf', 'cfg', 'ruby', 'rb', 'r', 'perl', 'dockerfile', 'makefile', 'make', 'ps1',
@@ -73,6 +74,13 @@ export function highlightCode(code: string, lang: string): string {
   )
   let out = ''
   let last = 0
+  // Phase 3 (M3 nesting): the identifier branch's nested ternary chain became a
+  // flat early-return classifier (was 6-deep).
+  const identSpan = (full: string, ident: string): string => {
+    if (MD_KEYWORDS.has(ident.toLowerCase())) return `<span class="md-tok-kw">${escHtml(full)}</span>`
+    if (/^\s*[(]/.test(code.slice(last))) return `<span class="md-tok-fn">${escHtml(full)}</span>`
+    return escHtml(full)
+  }
   for (const m of code.matchAll(tokenRe)) {
     const idx = m.index ?? 0
     if (idx > last) out += escHtml(code.slice(last, idx))
@@ -81,15 +89,8 @@ export function highlightCode(code: string, lang: string): string {
     if (com !== undefined) out += `<span class="md-tok-com">${escHtml(full)}</span>`
     else if (str !== undefined) out += `<span class="md-tok-str">${escHtml(full)}</span>`
     else if (num !== undefined) out += `<span class="md-tok-num">${escHtml(full)}</span>`
-    else if (ident !== undefined) {
-      const isKw = MD_KEYWORDS.has(ident.toLowerCase())
-      const isFn = /^\s*[(]/.test(code.slice(last))
-      out += isKw
-        ? `<span class="md-tok-kw">${escHtml(full)}</span>`
-        : isFn
-          ? `<span class="md-tok-fn">${escHtml(full)}</span>`
-          : escHtml(full)
-    } else if (op !== undefined) out += `<span class="md-tok-op">${escHtml(op)}</span>`
+    else if (ident !== undefined) out += identSpan(full, ident)
+    else if (op !== undefined) out += `<span class="md-tok-op">${escHtml(op)}</span>`
     else out += escHtml(full)
   }
   if (last < code.length) out += escHtml(code.slice(last))

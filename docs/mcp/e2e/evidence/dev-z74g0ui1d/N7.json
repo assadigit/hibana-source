@@ -1,0 +1,369 @@
+{
+  "id": "N7",
+  "what": "User-vs-agent attribution: the same mutation through the web UI and through a token journals as user/agent rows; the desktop header attributes \"You (desktop)\"; both badge correctly on the timeline",
+  "expected": "actor_type/actor_label/grant exact on the wire and in the timeline",
+  "actual": "web → user \"You (web)\" (not_undoable); token → agent (open, grant-attributed); X-Hibana-Client: desktop → \"You (desktop)\"; both on the merged timeline with the right badges",
+  "status": "PASS",
+  "reason": null,
+  "target": "dev",
+  "runId": "z74g0ui1d",
+  "captured": [
+    {
+      "at": "2026-12-03T04:23:47.684Z",
+      "direction": "http",
+      "detail": {
+        "method": "POST",
+        "path": "/api/notes",
+        "status": 201,
+        "location": null,
+        "requestBody": {
+          "kind": "note",
+          "title": "N7 web sticky",
+          "content": "via the web widget"
+        },
+        "response": {
+          "ok": true,
+          "id": "9877fae9-bcce-4af7-83e0-ff464c39d664"
+        }
+      }
+    },
+    {
+      "at": "2026-12-03T04:23:50.150Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "N3",
+        "name": "create_sticky_note",
+        "args": {
+          "title": "N7 agent sticky",
+          "text": "via the token"
+        },
+        "isError": false,
+        "structured": {
+          "ok": true,
+          "id": "acd15502-fb02-4c5b-bae2-66058a1c9d28",
+          "mode": "note"
+        },
+        "text": "Sticky note created."
+      }
+    },
+    {
+      "at": "2026-12-03T04:23:51.956Z",
+      "direction": "http",
+      "detail": {
+        "method": "POST",
+        "path": "/api/notes",
+        "status": 201,
+        "location": null,
+        "requestBody": {
+          "kind": "note",
+          "title": "N7 desktop sticky",
+          "content": "via the desktop app"
+        },
+        "response": {
+          "ok": true,
+          "id": "832d6b6a-9355-4960-b0c2-43aa7da7ecb7"
+        }
+      }
+    },
+    {
+      "at": "2026-12-03T04:23:56.906Z",
+      "direction": "http",
+      "detail": {
+        "method": "GET",
+        "path": "/api/mcp-settings/activity?area=sticky&kind=create&limit=50",
+        "status": 200,
+        "location": null,
+        "response": {
+          "entries": [
+            {
+              "id": "0c699707-8e9c-4eac-a9b1-7fc133f5da87",
+              "source": "journal",
+              "actorType": "user",
+              "actorLabel": "You (desktop)",
+              "grantId": null,
+              "grantName": null,
+              "tool": "POST /api/notes",
+              "kind": "create",
+              "area": "sticky",
+              "targetType": "sticky",
+              "targetId": "832d6b6a-9355-4960-b0c2-43aa7da7ecb7",
+              "projectId": null,
+              "before": null,
+              "after": {
+                "kind": "note",
+                "title": "N7 desktop sticky"
+              },
+              "undoState": "not_undoable",
+              "undoExpiresAt": null,
+              "result": "ok",
+              "summary": "Sticky note captured: \"N7 desktop sticky\"",
+              "createdAt": "2026-12-03T04:23:51.698Z"
+            },
+            {
+              "id": "7f30e406-f95b-44ef-8691-2b4dc3a0ecb2",
+              "source": "journal",
+              "actorType": "agent",
+              "actorLabel": "E2E N3 sticky z74g0ui1d",
+              "grantId": "0af0dcc2-46b7-4ace-b558-bd45f26f7bf9",
+              "grantName": "E2E N3 sticky z74g0ui1d",
+              "tool": "create_sticky_note",
+              "kind": "create",
+              "area": "sticky",
+              "targetType": "sticky",
+              "targetId": "acd15502-fb02-4c5b-bae2-66058a1c9d28",
+              "projectId": null,
+              "before": null,
+              "after": {
+                "id": "acd15502-fb02-4c5b-bae2-66058a1c9d28",
+                "user_id": "40b8e428-8320-4725-be4e-642f20982f7a",
+                "kind": "note",
+                "title": "N7 agent sticky",
+                "content": "via the token",
+                "deleted_at": null,
+                "created_at": "2026-12-03T04:23:49.272Z",
+                "updated_at": "2026-12-03T04:23:49.272Z",
+                "project_id": null,
+                "sort_order": 6,
+                "color": "yellow",
+                "note_date": null,
+                "sticky": 0,
+                "done": 0
+              },
+              "undoState": "open",
+              "undoExpiresAt": "2026-12-10T04:23:49.908Z",
+              "result": "ok",
+              "summary": "Sticky note created.",
+              "createdAt": "2026-12-03T04:23:49.908Z"
+            },
+            {
+              "id": "887552e3-709b-440b-bb48-a941584a0f44",
+              "source": "journal",
+              "actorType": "user",
+              "actorLabel": "You (web)",
+              "grantId": null,
+              "grantName": null,
+              "tool": "POST /api/notes",
+              "kind": "create",
+              "area": "sticky",
+              "targetType": "sticky",
+              "targetId": "9877fae9-bcce-4af7-83e0-ff464c39d664",
+              "projectId": null,
+              "before": null,
+              "after": {
+                "kind": "note",
+                "title": "N7 web sticky"
+              },
+              "undoState": "not_undoable",
+              "undoExpiresAt": null,
+              "result": "ok",
+              "summary": "Sticky note captured: \"N7 web sticky\"",
+              "createdAt": "2026-12-03T04:23:47.422Z"
+            },
+            {
+              "id": "0115e91e-c148-464a-8d07-99f8c86ad63d",
+              "source": "journal",
+              "actorType": "agent",
+              "actorLabel": "E2E N3 sticky z74g0ui1d",
+              "grantId": "0af0dcc2-46b7-4ace-b558-bd45f26f7bf9",
+              "grantName": "E2E N3 sticky z74g0ui1d",
+              "tool": "create_sticky_note",
+              "kind": "create",
+              "area": "sticky",
+              "targetType": "sticky",
+              "targetId": "25dfb737-f872-4383-8ca6-27fd9e327d91",
+              "projectId": null,
+              "before": null,
+              "after": null,
+              "undoState": "expired",
+              "undoExpiresAt": "2026-12-03T04:22:34.409Z",
+              "result": "ok",
+              "summary": "Sticky note created.",
+              "createdAt": "2026-12-03T04:23:30.356Z"
+            },
+            {
+              "id": "7fef1b9c-8679-4452-8aa6-8ec96146f5a1",
+              "source": "journal",
+              "actorType": "agent",
+              "actorLabel": "E2E N4 clean z74g0ui1d",
+              "grantId": "ab9a831a-ed67-425e-b0c8-f7bbe3b7e7ec",
+              "grantName": "E2E N4 clean z74g0ui1d",
+              "tool": "create_sticky_note",
+              "kind": "create",
+              "area": "sticky",
+              "targetType": "sticky",
+              "targetId": "3f40acad-fb01-4908-98fd-09b6478d362a",
+              "projectId": null,
+              "before": null,
+              "after": {
+                "id": "3f40acad-fb01-4908-98fd-09b6478d362a",
+                "user_id": "40b8e428-8320-4725-be4e-642f20982f7a",
+                "kind": "note",
+                "title": "N4 clean sticky",
+                "content": "agent wrote this too",
+                "deleted_at": null,
+                "created_at": "2026-12-03T04:22:36.267Z",
+                "updated_at": "2026-12-03T04:22:36.267Z",
+                "project_id": null,
+                "sort_order": 4,
+                "color": "yellow",
+                "note_date": null,
+                "sticky": 0,
+                "done": 0
+              },
+              "undoState": "done",
+              "undoExpiresAt": "2026-12-10T04:22:36.996Z",
+              "result": "ok",
+              "summary": "Sticky note created.",
+              "createdAt": "2026-12-03T04:22:36.996Z"
+            },
+            {
+              "id": "e9d62194-27a1-4a59-bef2-e9d5d0a78008",
+              "source": "journal",
+              "actorType": "agent",
+              "actorLabel": "E2E N4 conflict z74g0ui1d",
+              "grantId": "3da43814-f8cb-42dc-95fe-751b415be468",
+              "grantName": "E2E N4 conflict z74g0ui1d",
+              "tool": "create_sticky_note",
+              "kind": "create",
+              "area": "sticky",
+              "targetType": "sticky",
+              "targetId": "c176396b-093f-424f-814b-adb2d15774ba",
+              "projectId": null,
+              "before": null,
+              "after": {
+                "id": "c176396b-093f-424f-814b-adb2d15774ba",
+                "user_id": "40b8e428-8320-4725-be4e-642f20982f7a",
+                "kind": "note",
+                "title": "N4 conflict sticky",
+                "content": "agent wrote this",
+                "deleted_at": null,
+                "created_at": "2026-12-03T04:22:26.190Z",
+                "updated_at": "2026-12-03T04:22:26.190Z",
+                "project_id": null,
+                "sort_order": 3,
+                "color": "yellow",
+                "note_date": null,
+                "sticky": 0,
+                "done": 0
+              },
+              "undoState": "done",
+              "undoExpiresAt": "2026-12-10T04:22:26.836Z",
+              "result": "ok",
+              "summary": "Sticky note created.",
+              "createdAt": "2026-12-03T04:22:26.836Z"
+            },
+            {
+              "id": "d1dc1ffb-f2d3-407f-a933-25d7cad5b042",
+              "source": "journal",
+              "actorType": "agent",
+              "actorLabel": "E2E N3 sticky z74g0ui1d",
+              "grantId": "0af0dcc2-46b7-4ace-b558-bd45f26f7bf9",
+              "grantName": "E2E N3 sticky z74g0ui1d",
+              "tool": "create_sticky_note",
+              "kind": "create",
+              "area": "sticky",
+              "targetType": "sticky",
+              "targetId": "af3251b1-95e5-47aa-9459-437793c7649d",
+              "projectId": null,
+              "before": null,
+              "after": {
+                "id": "af3251b1-95e5-47aa-9459-437793c7649d",
+                "user_id": "40b8e428-8320-4725-be4e-642f20982f7a",
+                "kind": "note",
+                "title": "N3 sticky title",
+                "content": "N3 sticky body",
+                "deleted_at": null,
+                "created_at": "2026-12-03T04:20:12.467Z",
+                "updated_at": "2026-12-03T04:20:12.467Z",
+                "project_id": null,
+                "sort_order": 3,
+                "color": "green",
+                "note_date": null,
+                "sticky": 0,
+                "done": 0
+              },
+              "undoState": "open",
+              "undoExpiresAt": "2026-12-10T04:20:13.107Z",
+              "result": "ok",
+              "summary": "Sticky note created.",
+              "createdAt": "2026-12-03T04:20:13.107Z"
+            },
+            {
+              "id": "392f04b2-2b81-46ff-86fe-fdd966e198ae",
+              "source": "journal",
+              "actorType": "user",
+              "actorLabel": "You (web)",
+              "grantId": null,
+              "grantName": null,
+              "tool": "POST /api/notes",
+              "kind": "create",
+              "area": "sticky",
+              "targetType": "sticky",
+              "targetId": "82fbcd09-e66e-4df4-8a10-79fbe0fef343",
+              "projectId": null,
+              "before": null,
+              "after": {
+                "kind": "note",
+                "title": "Quick note month boundary"
+              },
+              "undoState": "not_undoable",
+              "undoExpiresAt": null,
+              "result": "ok",
+              "summary": "Sticky note captured: \"Quick note month boundary\"",
+              "createdAt": "2026-12-03T03:30:39.961Z"
+            },
+            {
+              "id": "e5d79b6a-931d-4df1-94d5-526a9a3f4c1e",
+              "source": "journal",
+              "actorType": "user",
+              "actorLabel": "You (web)",
+              "grantId": null,
+              "grantName": null,
+              "tool": "POST /api/notes",
+              "kind": "create",
+              "area": "sticky",
+              "targetType": "sticky",
+              "targetId": "2eff1777-e8a8-47af-a76e-39b5f8ab8aa2",
+              "projectId": null,
+              "before": null,
+              "after": {
+                "kind": "note",
+                "title": "Quick note future"
+              },
+              "undoState": "not_undoable",
+              "undoExpiresAt": null,
+              "result": "ok",
+              "summary": "Sticky note captured: \"Quick note future\"",
+              "createdAt": "2026-12-03T03:30:38.224Z"
+            },
+            {
+              "id": "2a80d91a-1fa1-4bfd-9fe7-6ec372d76fb1",
+              "source": "journal",
+              "actorType": "user",
+              "actorLabel": "You (web)",
+              "grantId": null,
+              "grantName": null,
+              "tool": "POST /api/notes",
+              "kind": "create",
+              "area": "sticky",
+              "targetType": "sticky",
+              "targetId": "412d6324-34bf-464d-b4ed-9d998b07ba55",
+              "projectId": null,
+              "before": null,
+              "after": {
+                "kind": "note",
+                "title": "Quick note today"
+              },
+              "undoState": "not_undoable",
+              "undoExpiresAt": null,
+              "result": "ok",
+              "summary": "Sticky note captured: \"Quick note today\"",
+              "createdAt": "2026-12-03T03:30:36.572Z"
+            }
+          ],
+          "nextCursor": null
+        }
+      }
+    }
+  ]
+}

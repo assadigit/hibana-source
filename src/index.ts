@@ -6,12 +6,13 @@ import { runReminders } from './services/reminders'
 import { runSadhanaReminders, sweepCompletedTasks, resetDueRecurring } from './services/sadhana'
 import { pingHealthcheck } from './services/healthcheck'
 import { r2ConfigFromEnv } from './services/r2'
+import { refreshAiCatalog, refreshIfStale } from './services/ai-catalog'
 import type { Config, Env } from './types'
 
 // Cloudflare Workers entry — a thin shell over createApp() plus the daily cron.
 // D1 + the static-assets binding are injected here; every other contract is CF-agnostic.
 
-function buildConfig(env: Env): Config {
+function buildConfig(env: Env, ctx?: ExecutionContext): Config {
   return {
     db: createD1Db(env.DB),
     // workers-types' Response type differs slightly from the DOM one — the cast keeps the
@@ -48,12 +49,29 @@ function buildConfig(env: Env): Config {
     // Workers AI binding (idea §1 — Magic Button): the route reads `cfg.ai`; on the Node
     // self-host path this is undefined and /api/ai/text degrades to a 503 notice.
     ai: env.AI,
+    // The E2E dev run (Stage B) proved live that a floating `void dbWrite()` is CANCELLED
+    // on Workers once the response returns: hundreds of audit rows + the pending-approval
+    // expiry sweep silently never landed. Every background DB write now rides this hook;
+    // on Node it is undefined and callers await instead (Node finishes its promises).
+    waitUntil: ctx ? (p) => ctx.waitUntil(p) : undefined,
+    // A worker cannot network-fetch its own URL on ANY origin type (*.workers.dev
+    // answers 404; a custom domain answers 522 — the edge hunts an origin server
+    // that does not exist; both proven live by the E2E runs) — the Settings
+    // connectivity checklist probes its own /mcp through the SELF binding.
+    selfFetch: env.SELF ? (req) => (env.SELF!.fetch as unknown as (r: Request) => Promise<Response>)(req) : undefined,
   }
 }
 
 export default {
-  async fetch(request: Request, env: Env): Promise<Response> {
-    return createApp(buildConfig(env)).fetch(request, env)
+  async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
+    const cfg = buildConfig(env, ctx)
+    // S267 M2: boot-if-stale — the evergreen catalog self-heals behind the request
+    // (ctx.waitUntil: zero request latency; refreshIfStale only acts when the cached
+    // row is >24h old or a seed, and never throws — a failed refresh keeps the row).
+    // This is the Workers entry ONLY (never server.ts): the Node path has no Ai
+    // binding, where refreshIfStale degrades to the static seed by design.
+    ctx.waitUntil(refreshIfStale(cfg))
+    return createApp(cfg).fetch(request, env)
   },
   // Scheduled triggers (wrangler.toml, batch r): backup 4×/day at :17 (03:17/09:17/15:17/21:17
   // UTC — "a very very recent backup to restore from"), plus the 30-minute cadence (spec
@@ -69,7 +87,7 @@ export default {
   // (classifyTick → scheduledTime), so a late-firing 03:17 still counts as the daily run.
   async scheduled(controller: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
     const cfg = buildConfig(env)
-    const { backupTick, dailyTick } = classifyTick(controller)
+    const { backupTick, dailyTick, aiCatalogTick } = classifyTick(controller)
     // P1.4 (F-L3): run the jobs SEQUENTIALLY, not via Promise.all. They share the Worker's
     // CPU + subrequest budget, so concurrent backup (28 SELECTs + GitHub PUT + retention
     // deletes) and reminders (task scan + Resend emails) could starve each other. The
@@ -119,6 +137,17 @@ export default {
         await runSadhanaReminders(cfg)
         // Client reminders go to the owner's email (the account is single-owner by design).
         if (dailyTick && cfg.emailKey && cfg.ownerEmail) await runReminders(cfg, cfg.ownerEmail)
+        // S267 M2 — the evergreen AI-catalog refresh. TWO paths: (1) the dedicated
+        // "47 4 * * *" slot — RECOGNIZED but NOT CONFIGURED (the account's Workers
+        // Free 5-trigger cap is exhausted: hibana×2 + hibana-prod×2 +
+        // telegram-reminder-bot×1; the schedules API rejects a 6th — error 10072,
+        // live-verified 2026-11-29), kept for a future account upgrade; (2) the LIVE
+        // path: every NON-backup tick (the half-hourly reminder cadence) runs
+        // refreshIfStale's >24h gate — the first tick after the daily expiry refreshes,
+        // still daily, still never sharing the backup tick's subrequest budget. Both
+        // are best-effort (a failed refresh keeps the old row; never throws).
+        if (aiCatalogTick) await refreshAiCatalog(cfg)
+        if (!backupTick) await refreshIfStale(cfg)
       })(),
     )
   },

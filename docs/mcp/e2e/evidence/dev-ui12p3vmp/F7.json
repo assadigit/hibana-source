@@ -1,0 +1,458 @@
+{
+  "id": "F7",
+  "what": "Live permission change: editing/removing an area or revoking takes effect on the VERY NEXT request",
+  "expected": "next-request enforcement both ways",
+  "actual": "areas edit + revoke enforced immediately; restored access works",
+  "status": "PASS",
+  "reason": null,
+  "target": "dev",
+  "runId": "ui12p3vmp",
+  "captured": [
+    {
+      "at": "2026-12-03T01:47:24.573Z",
+      "direction": "http",
+      "detail": {
+        "method": "PATCH",
+        "path": "/api/mcp-settings/grants/e447994e-2976-49fa-b469-b0fd5be51cd1",
+        "status": 200,
+        "location": null,
+        "requestBody": {
+          "name": "E2E T3 kanban Alpha",
+          "areas": {
+            "projects": "write"
+          },
+          "scope": "selected",
+          "projectIds": [
+            "6b8857f1-d9ac-44c5-a254-5acfd4a91be1"
+          ],
+          "approval": "direct",
+          "expiryDays": 90
+        },
+        "response": {
+          "ok": true,
+          "verbs": {
+            "projects": {
+              "read": true,
+              "write": true,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "tasks": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "todo": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "ideas": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "notes": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "sticky": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "calendar": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "tags": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            }
+          }
+        }
+      }
+    },
+    {
+      "at": "2026-12-03T01:47:27.191Z",
+      "direction": "mcp-connect",
+      "detail": {
+        "label": "T3",
+        "url": "https://hibana.aliassadi.workers.dev/mcp"
+      }
+    },
+    {
+      "at": "2026-12-03T01:47:28.496Z",
+      "direction": "session-retry",
+      "detail": {
+        "label": "T3",
+        "op": "tools/call",
+        "attempt": 1,
+        "waitMs": 2000,
+        "error": "Tool move_task not found"
+      }
+    },
+    {
+      "at": "2026-12-03T01:47:33.227Z",
+      "direction": "mcp-connect",
+      "detail": {
+        "label": "T3",
+        "url": "https://hibana.aliassadi.workers.dev/mcp"
+      }
+    },
+    {
+      "at": "2026-12-03T01:47:34.654Z",
+      "direction": "session-retry",
+      "detail": {
+        "label": "T3",
+        "op": "tools/call",
+        "attempt": 2,
+        "waitMs": 8000,
+        "error": "Tool move_task not found"
+      }
+    },
+    {
+      "at": "2026-12-03T01:47:45.317Z",
+      "direction": "mcp-connect",
+      "detail": {
+        "label": "T3",
+        "url": "https://hibana.aliassadi.workers.dev/mcp"
+      }
+    },
+    {
+      "at": "2026-12-03T01:47:46.650Z",
+      "direction": "session-retry",
+      "detail": {
+        "label": "T3",
+        "op": "tools/call",
+        "attempt": 3,
+        "waitMs": 20000,
+        "error": "Tool move_task not found"
+      }
+    },
+    {
+      "at": "2026-12-03T01:48:09.383Z",
+      "direction": "mcp-connect",
+      "detail": {
+        "label": "T3",
+        "url": "https://hibana.aliassadi.workers.dev/mcp"
+      }
+    },
+    {
+      "at": "2026-12-03T01:48:10.714Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T3",
+        "name": "move_task",
+        "args": {
+          "task_id": "eff08d70-bf14-41c2-bddb-fd0d9e0a3883",
+          "to_column": "planned"
+        },
+        "transportError": "Tool move_task not found"
+      }
+    },
+    {
+      "at": "2026-12-03T01:48:13.380Z",
+      "direction": "mcp-connect",
+      "detail": {
+        "label": "T3",
+        "url": "https://hibana.aliassadi.workers.dev/mcp"
+      }
+    },
+    {
+      "at": "2026-12-03T01:48:14.836Z",
+      "direction": "tools/list",
+      "detail": {
+        "label": "T3",
+        "count": 8,
+        "tools": [
+          "add_hurdle",
+          "add_progress_note",
+          "get_project",
+          "list_projects",
+          "resolve_hurdle",
+          "search",
+          "update_project",
+          "whoami"
+        ]
+      }
+    },
+    {
+      "at": "2026-12-03T01:48:16.974Z",
+      "direction": "http",
+      "detail": {
+        "method": "PATCH",
+        "path": "/api/mcp-settings/grants/e447994e-2976-49fa-b469-b0fd5be51cd1",
+        "status": 200,
+        "location": null,
+        "requestBody": {
+          "name": "E2E T3 kanban Alpha",
+          "areas": {
+            "projects": "write",
+            "tasks": "write"
+          },
+          "scope": "selected",
+          "projectIds": [
+            "6b8857f1-d9ac-44c5-a254-5acfd4a91be1"
+          ],
+          "approval": "direct",
+          "expiryDays": 90
+        },
+        "response": {
+          "ok": true,
+          "verbs": {
+            "projects": {
+              "read": true,
+              "write": true,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "tasks": {
+              "read": true,
+              "write": true,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "todo": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "ideas": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "notes": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "sticky": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "calendar": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "tags": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            }
+          }
+        }
+      }
+    },
+    {
+      "at": "2026-12-03T01:48:20.197Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T3",
+        "name": "move_task",
+        "args": {
+          "task_id": "eff08d70-bf14-41c2-bddb-fd0d9e0a3883",
+          "to_column": "idea"
+        },
+        "isError": false,
+        "structured": {
+          "ok": true,
+          "task_id": "eff08d70-bf14-41c2-bddb-fd0d9e0a3883",
+          "column": "idea"
+        },
+        "text": "Task moved to idea."
+      }
+    },
+    {
+      "at": "2026-12-03T01:48:21.564Z",
+      "direction": "http",
+      "detail": {
+        "method": "POST",
+        "path": "/api/mcp-settings/grants/0adc79ce-19ff-47ab-a2fa-7a7e03ab4d9c/revoke",
+        "status": 200,
+        "location": null,
+        "requestBody": {},
+        "response": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "at": "2026-12-03T01:48:22.192Z",
+      "direction": "session-retry",
+      "detail": {
+        "label": "T2",
+        "op": "tools/call",
+        "attempt": 1,
+        "waitMs": 2000,
+        "error": "Error POSTing to endpoint: {\"error\":\"unauthenticated\"}"
+      }
+    },
+    {
+      "at": "2026-12-03T01:48:24.858Z",
+      "direction": "session-retry",
+      "detail": {
+        "label": "T2",
+        "op": "connect",
+        "attempt": 1,
+        "waitMs": 2000,
+        "error": "Error POSTing to endpoint: {\"error\":\"unauthenticated\"}"
+      }
+    },
+    {
+      "at": "2026-12-03T01:48:27.496Z",
+      "direction": "session-retry",
+      "detail": {
+        "label": "T2",
+        "op": "connect",
+        "attempt": 2,
+        "waitMs": 8000,
+        "error": "Error POSTing to endpoint: {\"error\":\"unauthenticated\"}"
+      }
+    },
+    {
+      "at": "2026-12-03T01:48:36.263Z",
+      "direction": "session-retry",
+      "detail": {
+        "label": "T2",
+        "op": "connect",
+        "attempt": 3,
+        "waitMs": 20000,
+        "error": "Error POSTing to endpoint: {\"error\":\"unauthenticated\"}"
+      }
+    },
+    {
+      "at": "2026-12-03T01:48:57.037Z",
+      "direction": "session-retry",
+      "detail": {
+        "label": "T2",
+        "op": "tools/call",
+        "attempt": 2,
+        "waitMs": 8000,
+        "error": "Error POSTing to endpoint: {\"error\":\"unauthenticated\"}"
+      }
+    },
+    {
+      "at": "2026-12-03T01:49:05.717Z",
+      "direction": "session-retry",
+      "detail": {
+        "label": "T2",
+        "op": "connect",
+        "attempt": 1,
+        "waitMs": 2000,
+        "error": "Error POSTing to endpoint: {\"error\":\"unauthenticated\"}"
+      }
+    },
+    {
+      "at": "2026-12-03T01:49:08.377Z",
+      "direction": "session-retry",
+      "detail": {
+        "label": "T2",
+        "op": "connect",
+        "attempt": 2,
+        "waitMs": 8000,
+        "error": "Error POSTing to endpoint: {\"error\":\"unauthenticated\"}"
+      }
+    },
+    {
+      "at": "2026-12-03T01:49:17.092Z",
+      "direction": "session-retry",
+      "detail": {
+        "label": "T2",
+        "op": "connect",
+        "attempt": 3,
+        "waitMs": 20000,
+        "error": "Error POSTing to endpoint: {\"error\":\"unauthenticated\"}"
+      }
+    },
+    {
+      "at": "2026-12-03T01:49:37.838Z",
+      "direction": "session-retry",
+      "detail": {
+        "label": "T2",
+        "op": "tools/call",
+        "attempt": 3,
+        "waitMs": 20000,
+        "error": "Error POSTing to endpoint: {\"error\":\"unauthenticated\"}"
+      }
+    },
+    {
+      "at": "2026-12-03T01:49:58.519Z",
+      "direction": "session-retry",
+      "detail": {
+        "label": "T2",
+        "op": "connect",
+        "attempt": 1,
+        "waitMs": 2000,
+        "error": "Error POSTing to endpoint: {\"error\":\"unauthenticated\"}"
+      }
+    },
+    {
+      "at": "2026-12-03T01:50:01.177Z",
+      "direction": "session-retry",
+      "detail": {
+        "label": "T2",
+        "op": "connect",
+        "attempt": 2,
+        "waitMs": 8000,
+        "error": "Error POSTing to endpoint: {\"error\":\"unauthenticated\"}"
+      }
+    },
+    {
+      "at": "2026-12-03T01:50:09.915Z",
+      "direction": "session-retry",
+      "detail": {
+        "label": "T2",
+        "op": "connect",
+        "attempt": 3,
+        "waitMs": 20000,
+        "error": "Error POSTing to endpoint: {\"error\":\"unauthenticated\"}"
+      }
+    },
+    {
+      "at": "2026-12-03T01:50:30.644Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T2",
+        "name": "list_projects",
+        "args": {},
+        "transportError": "Error POSTing to endpoint: {\"error\":\"unauthenticated\"}"
+      }
+    }
+  ]
+}

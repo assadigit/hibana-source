@@ -1,0 +1,11 @@
+{
+  "id": "I5",
+  "what": "Edit and revoke work from the list, with live effect",
+  "expected": "revocation immediate",
+  "actual": "revoke clicked in UI; live effect proven in F7",
+  "status": "PASS",
+  "reason": null,
+  "target": "dev",
+  "runId": "ui12p3vmp",
+  "captured": []
+}

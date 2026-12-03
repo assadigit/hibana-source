@@ -1,5 +1,5 @@
 import { Hono } from 'hono'
-import { ApiError, errorBody, internalErrorResponse } from './lib/errors'
+import { ApiError, errorBody, internalErrorResponse, errJson, ErrorCode } from './lib/errors'
 import { log, withReqId } from './lib/log'
 import { recordError } from './services/errorlog'
 import { authRoutes } from './routes/auth'
@@ -29,6 +29,9 @@ import { registerTelegram } from './routes/integrations/telegram'
 import { registerImport } from './routes/integrations/import'
 import { registerHealth } from './routes/health'
 import { registerNavChrome } from './routes/nav-chrome' // S72: nav partial via /api/nav (edge-cache-proof; see its header)
+import { registerMcp } from './routes/mcp' // MCP Phase 2: the /mcp endpoint (Bearer tokens, no session)
+import { registerMcpOauth } from './routes/mcp/oauth' // MCP Phase 3: the OAuth surface for chat apps
+import { mcpSettingsRoutes } from './routes/mcp/admin' // MCP Phase 2: the Settings admin API (session auth)
 import { aiRoutes } from './routes/ai'
 import { railRoutes } from './routes/rail'
 import { requireAuth } from './auth/middleware'
@@ -169,9 +172,18 @@ export function createApp(cfg: Config) {
   // Now at least one header must be present and trusted — a request with neither is
   // rejected with 403. The Telegram webhook is exempted (rule 11 governs via secret-token).
   // Server-side automation callers that need access should send an explicit Origin header.
+  //
+  // MCP (Phase 2, RECON §4.8): the Bearer-token MCP endpoint + the non-cookie OAuth
+  // token endpoints are exempted the same way — they carry no session cookie, so CSRF
+  // does not apply, and non-browser MCP clients (Claude Code, Cursor, Codex, the local
+  // bridge) send neither Origin nor Referer. /oauth/authorize (GET+POST) STAYS behind
+  // this gate — it is a browser + session flow.
+  const mcpOpen = (path: string) =>
+    path === '/mcp' || path === '/mcp/token' || path === '/oauth/token' || path === '/oauth/register' || path === '/oauth/revoke' || path.startsWith('/.well-known/')
   app.use('*', async (c, next) => {
     if (!['POST', 'PUT', 'PATCH', 'DELETE'].includes(c.req.method)) return next()
     if (c.req.path === '/api/telegram/webhook') return next() // rule 11 governs it
+    if (mcpOpen(c.req.path)) return next() // Bearer-token surface — no cookie, no CSRF
     const self = new URL(c.req.url).origin
     const mirrors = cfg.mirrorOrigins ?? []
     const trusted = (o: string) => o === self || mirrors.includes(o)
@@ -179,16 +191,16 @@ export function createApp(cfg: Config) {
     const referer = c.req.header('Referer')
     // T6: require at least one header to be present AND trusted (was: allow if neither present)
     if (origin) {
-      if (!trusted(origin)) return c.json({ error: 'forbidden' }, 403)
+      if (!trusted(origin)) return errJson(c, ErrorCode.forbidden)
     } else if (referer) {
       try {
-        if (!trusted(new URL(referer, self).origin)) return c.json({ error: 'forbidden' }, 403)
+        if (!trusted(new URL(referer, self).origin)) return errJson(c, ErrorCode.forbidden)
       } catch {
-        return c.json({ error: 'forbidden' }, 403)
+        return errJson(c, ErrorCode.forbidden)
       }
     } else {
       // Neither Origin nor Referer present — reject (was: allowed pre-T6)
-      return c.json({ error: 'forbidden' }, 403)
+      return errJson(c, ErrorCode.forbidden)
     }
     return next()
   })
@@ -239,6 +251,13 @@ export function createApp(cfg: Config) {
   // S72: public root-level (before coreRoutes' auth wildcard) — the topbar chrome is
   // static markup, same exposure as the old static /partials/nav.html path.
   registerNavChrome(app, cfg)
+  // MCP (Phase 2): the remote endpoint — Bearer-token auth (no session), so it must
+  // sit before coreRoutes' requireAuth wildcard exactly like the webhook above.
+  registerMcp(app, cfg)
+  // MCP (Phase 3): the OAuth surface — discovery + register + token + revoke are
+  // credential endpoints (no cookies, carved out of the CSRF gate); /oauth/authorize
+  // is a browser+session flow that KEEPS the gate (requireAuth inside).
+  registerMcpOauth(app, cfg)
 
   app.route('/api/auth', authRoutes(cfg))
   app.route('/api/auth', registrationRoutes(cfg))
@@ -415,6 +434,9 @@ export function createApp(cfg: Config) {
   // S88: the navigation rail's secondary panel — one compact JSON of every section's
   // items (projects/sparks/folders/notes/todos), auth-gated + no-store.
   app.route('/api/rail', railRoutes(cfg))
+  // MCP Phase 2: the Settings -> AI Access admin API (session-cookie auth + the
+  // app's own CSRF gate — never reachable with an MCP token, spec §10.2).
+  app.route('/api/mcp-settings', mcpSettingsRoutes(cfg))
 
   const assets = cfg.assets
   if (assets) {

@@ -1,0 +1,142 @@
+{
+  "id": "G6",
+  "what": "The OAuth access token behaves exactly like T4 (same tools, reads fine, writes queue)",
+  "expected": "identical permission engine behavior",
+  "actual": "whoami healthy (mode=needs_approval); 17 tools; write queued for approval",
+  "status": "PASS",
+  "reason": null,
+  "target": "local",
+  "runId": "co91t8532",
+  "captured": [
+    {
+      "at": "2026-11-30T14:16:03.683Z",
+      "direction": "mcp-connect",
+      "detail": {
+        "label": "oauth",
+        "url": "http://localhost:8891/mcp"
+      }
+    },
+    {
+      "at": "2026-11-30T14:16:03.689Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "oauth",
+        "name": "whoami",
+        "args": {},
+        "isError": false,
+        "structured": {
+          "token": "E2E claude-connector co91t8532 (app)",
+          "access": "change projects, change Kanban · 1 selected project",
+          "areas": {
+            "projects": "write",
+            "tasks": "write"
+          },
+          "mode": "needs_approval",
+          "can_delete": false,
+          "can_change_project_status": false,
+          "project_scope": [
+            "d0f6f7a4-4bfb-40a2-bcb2-5a01a6e2c0f8"
+          ],
+          "expires_at": "2027-02-28T14:16:03.669Z",
+          "server_version": "0.4.1.57",
+          "server_time": "2026-11-30T14:16:03.687Z",
+          "healthy": true
+        },
+        "text": "Token \"E2E claude-connector co91t8532 (app)\" — change projects, change Kanban · 1 selected project."
+      }
+    },
+    {
+      "at": "2026-11-30T14:16:03.697Z",
+      "direction": "tools/list",
+      "detail": {
+        "label": "oauth",
+        "count": 17,
+        "tools": [
+          "add_hurdle",
+          "add_progress_note",
+          "complete_task",
+          "create_task",
+          "get_change_status",
+          "get_next_tasks",
+          "get_project",
+          "get_task",
+          "list_columns",
+          "list_projects",
+          "list_tasks",
+          "move_task",
+          "resolve_hurdle",
+          "search",
+          "update_project",
+          "update_task",
+          "whoami"
+        ]
+      }
+    },
+    {
+      "at": "2026-11-30T14:16:03.704Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "oauth",
+        "name": "move_task",
+        "args": {
+          "task_id": "a85cd934-c9f1-471a-897f-8ed850481f7b",
+          "to_column": "done"
+        },
+        "isError": false,
+        "structured": {
+          "status": "pending_approval",
+          "change_id": "c6233782-2f1f-4695-82f5-077adc846921",
+          "message": "This change waits for the owner's approval."
+        },
+        "text": "Queued for approval."
+      }
+    },
+    {
+      "at": "2026-11-30T14:16:03.706Z",
+      "direction": "http",
+      "detail": {
+        "method": "GET",
+        "path": "/api/mcp-settings/pending",
+        "status": 200,
+        "location": null,
+        "response": {
+          "pending": [
+            {
+              "id": "c6233782-2f1f-4695-82f5-077adc846921",
+              "grantId": "3fe056ea-574e-4575-85c2-5557ce088fcf",
+              "tool": "move_task",
+              "targetType": "task",
+              "targetId": "a85cd934-c9f1-471a-897f-8ed850481f7b",
+              "targetTitle": "Second in-progress task",
+              "projectId": "d0f6f7a4-4bfb-40a2-bcb2-5a01a6e2c0f8",
+              "summary": "Move a task to done",
+              "proposed": {
+                "task_id": "a85cd934-c9f1-471a-897f-8ed850481f7b",
+                "to_column": "done"
+              },
+              "beforeVersion": "2026-11-30T14:15:14.003Z",
+              "createdAt": "2026-11-30T14:16:03.702Z",
+              "expiresAt": "2026-12-07T14:16:03.702Z"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "at": "2026-11-30T14:16:03.708Z",
+      "direction": "http",
+      "detail": {
+        "method": "POST",
+        "path": "/api/mcp-settings/pending/c6233782-2f1f-4695-82f5-077adc846921/approve",
+        "status": 200,
+        "location": null,
+        "requestBody": {},
+        "response": {
+          "ok": true,
+          "state": "applied",
+          "detail": "Task moved to done."
+        }
+      }
+    }
+  ]
+}

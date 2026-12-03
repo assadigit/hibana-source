@@ -1,0 +1,155 @@
+{
+  "id": "D3",
+  "what": "Approve applies exactly once with the agent chip; reject leaves data untouched; get_change_status reflects both",
+  "expected": "note applied + chipped; move rejected untouched; statuses correct",
+  "actual": "note applied with the Agent chip; move rejected (task untouched); statuses approved/rejected",
+  "status": "PASS",
+  "reason": null,
+  "target": "dev",
+  "runId": "8e8poc5ko",
+  "captured": [
+    {
+      "at": "2026-12-01T22:21:21.379Z",
+      "direction": "http",
+      "detail": {
+        "method": "GET",
+        "path": "/api/mcp-settings/pending",
+        "status": 200,
+        "location": null,
+        "response": {
+          "pending": [
+            {
+              "id": "238d7e71-fbbf-4758-8e2a-a16df6a49a08",
+              "grantId": "8541bfe6-62ea-43f1-a9e7-eff1af5a4683",
+              "tool": "create_task",
+              "targetType": "task",
+              "targetId": "",
+              "targetTitle": "D1 queued task",
+              "projectId": "451de44d-471b-43ed-bc6c-a11f5d9ef1c7",
+              "summary": "Create a task \"D1 queued task\"",
+              "proposed": {
+                "project_id": "451de44d-471b-43ed-bc6c-a11f5d9ef1c7",
+                "title": "D1 queued task"
+              },
+              "beforeVersion": null,
+              "createdAt": "2026-12-01T22:21:17.045Z",
+              "expiresAt": "2026-12-08T22:21:17.045Z",
+              "grantName": "E2E T4 kanban Alpha approval",
+              "grantMode": "approval"
+            },
+            {
+              "id": "19c85d94-f9d2-4468-ad22-951bd2303c1d",
+              "grantId": "8541bfe6-62ea-43f1-a9e7-eff1af5a4683",
+              "tool": "add_progress_note",
+              "targetType": "project",
+              "targetId": "451de44d-471b-43ed-bc6c-a11f5d9ef1c7",
+              "targetTitle": "",
+              "projectId": "451de44d-471b-43ed-bc6c-a11f5d9ef1c7",
+              "summary": "Add a progress note",
+              "proposed": {
+                "project_id": "451de44d-471b-43ed-bc6c-a11f5d9ef1c7",
+                "note": "D1 approval note"
+              },
+              "beforeVersion": "2026-12-01T22:20:25.383Z",
+              "createdAt": "2026-12-01T22:21:15.099Z",
+              "expiresAt": "2026-12-08T22:21:15.099Z",
+              "grantName": "E2E T4 kanban Alpha approval",
+              "grantMode": "approval"
+            },
+            {
+              "id": "e4f307e5-b0ba-4bb6-9b67-b04b22d2eb27",
+              "grantId": "8541bfe6-62ea-43f1-a9e7-eff1af5a4683",
+              "tool": "move_task",
+              "targetType": "task",
+              "targetId": "221f3179-746e-4f0b-a3d5-8d1700a34a18",
+              "targetTitle": "Second in-progress task",
+              "projectId": "451de44d-471b-43ed-bc6c-a11f5d9ef1c7",
+              "summary": "Move a task to planned",
+              "proposed": {
+                "task_id": "221f3179-746e-4f0b-a3d5-8d1700a34a18",
+                "to_column": "planned"
+              },
+              "beforeVersion": "2026-12-01T21:53:16.027Z",
+              "createdAt": "2026-12-01T22:21:13.115Z",
+              "expiresAt": "2026-12-08T22:21:13.115Z",
+              "grantName": "E2E T4 kanban Alpha approval",
+              "grantMode": "approval"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "at": "2026-12-01T22:21:25.189Z",
+      "direction": "http",
+      "detail": {
+        "method": "POST",
+        "path": "/api/mcp-settings/pending/19c85d94-f9d2-4468-ad22-951bd2303c1d/approve",
+        "status": 200,
+        "location": null,
+        "requestBody": {},
+        "response": {
+          "ok": true,
+          "state": "applied",
+          "detail": "Progress note saved on \"E2E Alpha\"."
+        }
+      }
+    },
+    {
+      "at": "2026-12-01T22:21:29.178Z",
+      "direction": "http",
+      "detail": {
+        "method": "POST",
+        "path": "/api/mcp-settings/pending/e4f307e5-b0ba-4bb6-9b67-b04b22d2eb27/reject",
+        "status": 200,
+        "location": null,
+        "requestBody": {},
+        "response": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "at": "2026-12-01T22:21:32.379Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T4",
+        "name": "get_change_status",
+        "args": {
+          "change_id": "19c85d94-f9d2-4468-ad22-951bd2303c1d"
+        },
+        "isError": false,
+        "structured": {
+          "change_id": "19c85d94-f9d2-4468-ad22-951bd2303c1d",
+          "status": "approved",
+          "tool": "add_progress_note",
+          "summary": "Add a progress note",
+          "decided_at": "2026-12-01T22:21:24.746Z",
+          "expires_at": "2026-12-08T22:21:15.099Z"
+        },
+        "text": "Change approved."
+      }
+    },
+    {
+      "at": "2026-12-01T22:21:34.209Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T4",
+        "name": "get_change_status",
+        "args": {
+          "change_id": "e4f307e5-b0ba-4bb6-9b67-b04b22d2eb27"
+        },
+        "isError": false,
+        "structured": {
+          "change_id": "e4f307e5-b0ba-4bb6-9b67-b04b22d2eb27",
+          "status": "rejected",
+          "tool": "move_task",
+          "summary": "Move a task to planned",
+          "decided_at": "2026-12-01T22:21:28.958Z",
+          "expires_at": "2026-12-08T22:21:13.115Z"
+        },
+        "text": "Change rejected."
+      }
+    }
+  ]
+}

@@ -342,9 +342,24 @@ function buildStepPicker(){
     }
     /* Day headers */
     const headers=isShamsi?J_DAYS_FA:['Su','Mo','Tu','We','Th','Fr','Sa'];
+    /* P2-c F5 (Phase 2): leading blanks — the 1st must align under its OWN weekday
+       (the old grid rendered day 1 under the first column whatever the month, so
+       grid position and weekday never corresponded). Same recipe as calendar-page.js:
+       Gregorian headers are Sun-first → leading = getDay(); the Persian week starts
+       شنبه → leading = (dow + 1) % 7. */
+    let lead=0;
+    if(spYear&&spMonth){
+      if(isShamsi){
+        const g1=j2g(spYear,spMonth,1);
+        lead=(new Date(Date.UTC(g1[0],g1[1]-1,g1[2])).getUTCDay()+1)%7;
+      }else{
+        lead=new Date(spYear,spMonth-1,1).getDay();
+      }
+    }
     contentHTML=`
       <div class="day-grid">${headers.map(h=>`<div class="day-header">${h}</div>`).join('')}</div>
       <div class="day-grid">
+        ${Array.from({length:lead},()=>`<div class="day-blank" aria-hidden="true"></div>`).join('')}
         ${Array.from({length:maxDay},(_,i)=>i+1).map(d=>{
           /* highlight today */
           let isToday=false;
@@ -1426,13 +1441,19 @@ function togWeekday(slot, num){
 
 function setRecurDays(slot, val){
   if(!recurState[slot])return;
-  recurState[slot].days=String(parseInt(val)||1);
+  /* AP-23: FA keyboards emit Persian digits; parseInt('۳۰') is NaN → silently
+     rewrote "every ۳۰ days" to daily. Normalize first. */
+  const en=String(val).replace(/[۰-۹]/g,(d)=>String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)));
+  recurState[slot].days=String(parseInt(en,10)||1);
 }
 
 function getRecurData(slot){
   const s=recurState[slot];
   if(!s||!s.on)return{recurring:false,recur_type:null,recur_config:''};
   let days=s.days||'';
+  /* AP-23: normalize any Persian digits before validation (belt+suspenders with
+     the server-side boundary normalize — the server is authoritative). */
+  days=String(days).replace(/[۰-۹]/g,(d)=>String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)));
   /* validate ndays/monthly */
   if(s.type==='ndays'){const n=parseInt(days);days=isNaN(n)||n<1?'1':String(n);}
   if(s.type==='monthly'){const n=parseInt(days);days=isNaN(n)||n<1?'1':n>31?'31':String(n);}
@@ -1601,7 +1622,7 @@ async function archRestore(id){
    on success the board + the whole archive view (stats + groups + total)
    refetch — same refresh pattern as archRestore. */
 async function archDelete(id){
-  if(!confirm(tr('delFromArchiveConfirm')))return;
+  if(!await window.hibana.confirm(tr('delFromArchiveConfirm'),{title:'Delete',danger:true,confirmLabel:'Delete'}))return;
   const btn=document.querySelector('.arch-delete[data-arch-del="'+id+'"]');
   if(btn)btn.disabled=true;
   try{
@@ -1622,7 +1643,7 @@ async function archDelete(id){
    recurring task itself stays on the board, only its archived history vanishes. */
 async function archRecurDelete(taskId){
   if(!taskId)return;
-  if(!confirm(lang==='fa'?'تاریخچهٔ انجام این کار تکرارشونده برای همیشه حذف شود؟ خود کار روی تابلو می‌ماند.':'Permanently delete this recurring task\'s completion history? The task itself stays on the board.'))return;
+  if(!await window.hibana.confirm(lang==='fa'?'تاریخچهٔ انجام این کار تکرارشونده برای همیشه حذف شود؟ خود کار روی تابلو می‌ماند.':'Permanently delete this recurring task\'s completion history? The task itself stays on the board.',{title:lang==='fa'?'حذف تاریخچه':'Delete history',danger:true,confirmLabel:lang==='fa'?'حذف':'Delete'}))return;
   const btn=document.querySelector('.arch-delete[data-arch-recur-del="'+taskId+'"]');
   if(btn)btn.disabled=true;
   try{
@@ -1643,9 +1664,9 @@ async function archRecurDelete(taskId){
    Same refresh pattern as archDelete: board repaint + archive refetch. */
 async function archPurgeAll(){
   if(!archTotal)return;
-  if(!confirm(lang==='fa'
+  if(!await window.hibana.confirm(lang==='fa'
     ?'همهٔ '+toFa(archTotal)+' کار بایگانی‌شده برای همیشه حذف شود؟ بازگشتی ندارد.'
-    :'Permanently delete ALL '+archTotal+' archived tasks? This cannot be undone.'))return;
+    :'Permanently delete ALL '+archTotal+' archived tasks? This cannot be undone.',{title:lang==='fa'?'حذف همه':'Delete all',danger:true,confirmLabel:lang==='fa'?'حذف':'Delete'}))return;
   const btn=document.getElementById('archPurgeAll');
   if(btn)btn.disabled=true;
   try{

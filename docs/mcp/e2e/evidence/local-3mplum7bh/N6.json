@@ -1,0 +1,95 @@
+{
+  "id": "N6",
+  "what": "The sweep prunes the journal: the undo window flips open rows to expired + prunes their snapshots (summary kept); the 90-day clock deletes; the expired row answers 410",
+  "expected": "fixture-driven expiry + retention, both effects in one sweep",
+  "actual": "expired: state flipped, JSONs pruned, summary kept, undo → 410; the 92-day-old row deleted (deviation note: app-level time-travel — D1 Time-Travel cannot rewind app tables)",
+  "status": "PASS",
+  "reason": null,
+  "target": "local",
+  "runId": "3mplum7bh",
+  "captured": [
+    {
+      "at": "2026-12-01T19:41:13.416Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "N3",
+        "name": "create_sticky_note",
+        "args": {
+          "title": "N6 expiry fixture",
+          "text": "will expire"
+        },
+        "isError": false,
+        "structured": {
+          "ok": true,
+          "id": "d978682d-70f8-4691-86c0-b1e945b6f6bf",
+          "mode": "note"
+        },
+        "text": "Sticky note created."
+      }
+    },
+    {
+      "at": "2026-12-01T19:41:13.420Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "N3",
+        "name": "create_sticky_note",
+        "args": {
+          "title": "N6 retention fixture",
+          "text": "will be deleted"
+        },
+        "isError": false,
+        "structured": {
+          "ok": true,
+          "id": "aec54f36-0744-40e8-8194-270d8e32b11f",
+          "mode": "note"
+        },
+        "text": "Sticky note created."
+      }
+    },
+    {
+      "at": "2026-12-01T19:41:13.427Z",
+      "direction": "http",
+      "detail": {
+        "method": "GET",
+        "path": "/api/mcp-settings/overview",
+        "status": 200,
+        "location": null,
+        "response": {
+          "enabled": true,
+          "url": "http://localhost:8891/mcp",
+          "serverVersion": "0.4.1.63",
+          "activeTokens": 0,
+          "connectedApps": 1,
+          "pendingApprovals": 0,
+          "reversibleNow": 89,
+          "grants": 28,
+          "apps": [
+            {
+              "grantId": "86af9e3a-728b-4eec-8ac9-2a8adf41aacd",
+              "clientId": "252228c1-c21e-4a02-9c10-508055053889",
+              "name": "E2E claude-connector 3mplum7bh",
+              "lastUsed": "2026-12-01T19:38:01.600Z",
+              "revoked": false,
+              "expiresAt": "2027-03-01T19:38:01.599Z"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "at": "2026-12-01T19:41:13.431Z",
+      "direction": "http",
+      "detail": {
+        "method": "POST",
+        "path": "/api/mcp-settings/activity/037b0637-ade0-40d5-9ca3-85995033c561/undo",
+        "status": 410,
+        "location": null,
+        "requestBody": {},
+        "response": {
+          "state": "expired",
+          "detail": "The 7-day undo window for this action has passed."
+        }
+      }
+    }
+  ]
+}

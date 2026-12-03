@@ -1,0 +1,50 @@
+{
+  "id": "PS-C1",
+  "what": "One Kanban move applies in production",
+  "expected": "status changes on the wire",
+  "actual": "moved → in_progress → back",
+  "status": "PASS",
+  "reason": null,
+  "target": "prod-smoke",
+  "runId": "z70su8guq",
+  "captured": [
+    {
+      "at": "2026-12-01T00:47:21.384Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T1",
+        "name": "move_task",
+        "args": {
+          "task_id": "24fd9f1e-cd03-4ffe-ba11-f2d0ce704235",
+          "to_column": "in_progress"
+        },
+        "isError": false,
+        "structured": {
+          "ok": true,
+          "task_id": "24fd9f1e-cd03-4ffe-ba11-f2d0ce704235",
+          "column": "in_progress"
+        },
+        "text": "Task moved to in_progress."
+      }
+    },
+    {
+      "at": "2026-12-01T00:47:25.313Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T1",
+        "name": "move_task",
+        "args": {
+          "task_id": "24fd9f1e-cd03-4ffe-ba11-f2d0ce704235",
+          "to_column": "idea"
+        },
+        "isError": false,
+        "structured": {
+          "ok": true,
+          "task_id": "24fd9f1e-cd03-4ffe-ba11-f2d0ce704235",
+          "column": "idea"
+        },
+        "text": "Task moved to idea."
+      }
+    }
+  ]
+}

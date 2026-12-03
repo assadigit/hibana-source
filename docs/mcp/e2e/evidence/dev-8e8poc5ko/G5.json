@@ -1,0 +1,131 @@
+{
+  "id": "G5",
+  "what": "Full OAuth flow granting Kanban worker (Alpha, needs approval) → Connected apps lists it",
+  "expected": "the connector appears with the right summary",
+  "actual": "connected: \"E2E claude-connector 8e8poc5ko\" — ",
+  "status": "PASS",
+  "reason": null,
+  "target": "dev",
+  "runId": "8e8poc5ko",
+  "captured": [
+    {
+      "at": "2026-12-01T22:27:26.733Z",
+      "direction": "raw-rpc",
+      "detail": {
+        "url": "https://hibana.aliassadi.workers.dev/oauth/register",
+        "method": "POST",
+        "status": 201,
+        "headers": {
+          "alt-svc": "h3=\":443\"; ma=86400",
+          "cf-ray": "a63584eabfd1dbcf-HKG",
+          "connection": "keep-alive",
+          "content-length": "220",
+          "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://cloudflareinsights.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+          "content-type": "application/json",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "date": "Tue, 01 Dec 2026 22:27:26 GMT",
+          "nel": "{\"report_to\":\"cf-nel\",\"success_fraction\":0.0,\"max_age\":604800}",
+          "permissions-policy": "camera=(), geolocation=(), payment=(), usb=()",
+          "referrer-policy": "strict-origin-when-cross-origin",
+          "report-to": "{\"group\":\"cf-nel\",\"max_age\":604800,\"endpoints\":[{\"url\":\"https://a.nel.cloudflare.com/report/v4?s=AsUxzkwRyU4%2BFwar%2F9zE39MCiL1BjC4%2F21ggXhf8Fh0MX6fuROfUPzz04BjSig%2FnHPlQMFuCB1CyrH1y%2Fk2Be9u0Q%2FRtdqASEeiAxVvKXiJpLnLXT2d%2B4PN5MiIKwDXJSnHr5MbA2bRPWjMSJGFQ\"}]}",
+          "server": "cloudflare",
+          "strict-transport-security": "max-age=15552000; preload",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "SAMEORIGIN"
+        },
+        "requestBody": {
+          "client_name": "E2E claude-connector 8e8poc5ko",
+          "redirect_uris": [
+            "https://claude.ai/api/mcp/auth_callback"
+          ]
+        },
+        "responseText": "{\"client_id\":\"021cb738-a1ec-4549-beaf-16bde988156a\",\"client_name\":\"E2E claude-connector 8e8poc5ko\",\"redirect_uris\":[\"https://claude.ai/api/mcp/auth_callback\"],\"client_id_expires_at\":0,\"token_endpoint_auth_method\":\"none\"}"
+      }
+    },
+    {
+      "at": "2026-12-01T22:27:27.557Z",
+      "direction": "http",
+      "detail": {
+        "method": "GET",
+        "path": "/oauth/authorize?client_id=021cb738-a1ec-4549-beaf-16bde988156a&redirect_uri=https%3A%2F%2Fclaude.ai%2Fapi%2Fmcp%2Fauth_callback&response_type=code&code_challenge=hYOsYiXlpfjVE1VffBbdnMsZyND-Q0yVGhT60Hdna7o&code_challenge_method=S256&state=e2e-8e8poc5ko&resource=https%3A%2F%2Fhibana.aliassadi.workers.dev%2Fmcp",
+        "status": 200,
+        "location": null,
+        "response": {
+          "_raw": "<!doctype html>\n<html lang=\"en\" dir=\"ltr\" data-theme=\"light\">\n<head>\n  <meta charset=\"utf-8\">\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n  <title>Connect an app to Hibana — Hibana</title>\n  <link rel=\"stylesheet\" href=\"/css/variables.css?v=27\">\n  <link rel=\"stylesheet\" href=\"/css/base.css?v=14\">\n  <link rel=\"stylesheet\" href=\"/css/components.css?v=10\">\n  <link rel=\"stylesheet\" href=\"/css/mcp.css?v=1\">\n  <link rel=\"stylesheet\" href=\"/css/rtl.css?v=5\">\n</head>\n<body style=\"max-inline-size:44rem;margin:3rem auto;padding:0 1rem\">\n  <h1 style=\"font-size:1.4rem;margin-block:0 1rem\">Connect an app to Hibana</h1>\n  \n  <p style=\"font-size:1.05rem;line-height:1.7\">\n    <strong>E2E claude-connector 8e8poc5ko</strong> wants to connect to your Hibana.\n    This app will return you to <code>claude.ai</code>.\n  </p>\n  <form method=\"post\" action=\"/oauth/authorize\" style=\"margin-block-start:1.5rem\">\n    \n    <input type=\"hidden\" name=\"client_id\" value=\"021cb738-a1ec-4549-beaf-16bde988156a\">\n    <input type=\"hidden\" name=\"redirect_uri\" value=\"https://claude.ai/api/mcp/auth_callback\">\n    <input type=\"hidden\" name=\"code_challenge\" value=\"hYOsYiXlpfjVE1VffBbdnMsZyND-Q0yVGhT60Hdna7o\">\n    <input type=\"hidden\" name=\"state\" value=\"e2e-8e8poc5ko\">\n    <input type=\"hidden\" name=\"resource\" value=\"https://hibana.aliassadi.workers.dev/mcp\">\n        <fieldset style=\"border:1px solid #e5e0d8;border-radius:1rem;padding:1rem 1.2rem;margin-block-end:1rem\">\n      <legend style=\"font-weight:600\">What it may do</legend>\n      <table class=\"mcp-areas\">\n        <thead><tr><th></th><th>Off</th><th>Can read</th><th>Can change</th></tr></thead>\n        <tbody>\n          \n          <tr>\n            <td>Projects</td>\n            <td><input type=\"radio\" name=\"area_projects\" value=\"none\" ></td>\n            <td><input type=\"radio\" name=\"area_projects\" value=\"read\" checked></td>\n            <td><input type=\"radio\" name=\"area_projects\" value=\"write\"></td>\n          </tr>\n          <tr>\n"
+        }
+      }
+    },
+    {
+      "at": "2026-12-01T22:27:29.227Z",
+      "direction": "http",
+      "detail": {
+        "method": "POST",
+        "path": "/oauth/authorize",
+        "status": 302,
+        "location": "https://claude.ai/api/mcp/auth_callback?code=hac_iAKmYpldxpRULuotgZxk4TyXgzbpAAPLdr%2Bj%2FRRAa%2FU%3D&state=e2e-8e8poc5ko&iss=https%3A%2F%2Fhibana.aliassadi.workers.dev",
+        "requestBody": "client_id=021cb738-a1ec-4549-beaf-16bde988156a&redirect_uri=https%3A%2F%2Fclaude.ai%2Fapi%2Fmcp%2Fauth_callback&code_challenge=hYOsYiXlpfjVE1VffBbdnMsZyND-Q0yVGhT60Hdna7o&state=e2e-8e8poc5ko&resource=https%3A%2F%2Fhibana.aliassadi.workers.dev%2Fmcp&choice=allow&area_projects=write&area_tasks=write&scope=selected&projectIds=451de44d-471b-43ed-bc6c-a11f5d9ef1c7&approval=approval&expiryDays=90",
+        "response": null
+      }
+    },
+    {
+      "at": "2026-12-01T22:27:29.907Z",
+      "direction": "raw-rpc",
+      "detail": {
+        "url": "https://hibana.aliassadi.workers.dev/oauth/token",
+        "method": "POST",
+        "status": 200,
+        "headers": {
+          "alt-svc": "h3=\":443\"; ma=86400",
+          "cf-ray": "a63584fbbf8309ef-HKG",
+          "connection": "keep-alive",
+          "content-encoding": "br",
+          "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://cloudflareinsights.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+          "content-type": "application/json",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "date": "Tue, 01 Dec 2026 22:27:29 GMT",
+          "nel": "{\"report_to\":\"cf-nel\",\"success_fraction\":0.0,\"max_age\":604800}",
+          "permissions-policy": "camera=(), geolocation=(), payment=(), usb=()",
+          "referrer-policy": "strict-origin-when-cross-origin",
+          "report-to": "{\"group\":\"cf-nel\",\"max_age\":604800,\"endpoints\":[{\"url\":\"https://a.nel.cloudflare.com/report/v4?s=DFpwXZqttYDucaXt1k7irBW%2FCl%2Boe4UECl61IWOXDC94IeuQDFtTYqEBGadndLVa2%2BIvTY6aFQkKyHG8VFX5vXiKAMIqOrHCPU0otEcrY412olOwzSOiV1y3i7YadXxAcruosSLsrSCqM1GxMgE3\"}]}",
+          "server": "cloudflare",
+          "strict-transport-security": "max-age=15552000; preload",
+          "transfer-encoding": "chunked",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "SAMEORIGIN"
+        },
+        "requestBody": {
+          "grant_type": "authorization_code",
+          "code": "hac_iAKmYpldxpRULuotgZxk4TyXgzbpAAPLdr+j/RRAa/U=",
+          "code_verifier": "PloTAs2eP5OzVrbYo2V6LX5bOr4m0PiuVjm0jHR5gvM",
+          "client_id": "021cb738-a1ec-4549-beaf-16bde988156a",
+          "redirect_uri": "https://claude.ai/api/mcp/auth_callback"
+        },
+        "responseText": "{\"access_token\":\"hat****FKg=\",\"token_type\":\"Bearer\",\"expires_in\":3600,\"refresh_token\":\"hrt****wbg=\",\"scope\":\"mcp\",\"resource\":\"https://hibana.aliassadi.workers.dev/mcp\"}"
+      }
+    },
+    {
+      "at": "2026-12-01T22:27:31.185Z",
+      "direction": "http",
+      "detail": {
+        "method": "GET",
+        "path": "/api/mcp-settings/apps",
+        "status": 200,
+        "location": null,
+        "response": {
+          "apps": [
+            {
+              "grantId": "fe52a9f6-f01a-415b-902d-8f847a1bce5b",
+              "clientId": "021cb738-a1ec-4549-beaf-16bde988156a",
+              "name": "E2E claude-connector 8e8poc5ko",
+              "lastUsed": null,
+              "revoked": false,
+              "expiresAt": "2027-03-01T22:27:28.600Z"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

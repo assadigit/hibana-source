@@ -2,7 +2,10 @@ import type { Context } from 'hono'
 
 // Single-origin decision (Q1-A): routes serve JSON to fetch()/the offline queue and
 // HTML fragments to htmx. This header is the toggle, so one route covers both consumers.
-export const isHtmx = (c: Context): boolean => c.req.header('HX-Request') !== undefined
+// Truthiness (not presence): htmx always sends `HX-Request: true`; a hand-crafted
+// empty-valued header is not an htmx request. Aligned with the 44 route call sites
+// that used the header as a condition (CQ-6 — one spelling of one decision).
+export const isHtmx = (c: Context): boolean => !!c.req.header('HX-Request')
 
 // The app's own origin as the caller saw it — the canonical base for links we hand out
 // (email reset links, Telegram deep links). Derived from the request so it stays correct
@@ -69,9 +72,9 @@ export function mimeForPath(path: string): string {
 // deliberately input-loose and always returns the validated *output* type.
 // S202 (UX-13, zod 3→4): v4's ZodType is <Output, Input, Internals> — the old
 // v3-style <T, any, any> (Internals = any) breaks T's inference (call sites saw {});
-// the 2-arg form infers T from the schema's Output and accepts any Input.
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-export async function jsonBody<T>(c: Context, schema: import('zod').ZodType<T, any>): Promise<T | null> {
+// the 2-arg form infers T from the schema's Output. Input is unknown here — we feed
+// the schema whatever the request body parsed to, never a typed Input.
+export async function jsonBody<T>(c: Context, schema: import('zod').ZodType<T, unknown>): Promise<T | null> {
   const contentType = c.req.header('Content-Type') ?? ''
   let parsed: unknown
   try {

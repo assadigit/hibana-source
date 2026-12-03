@@ -1,5 +1,6 @@
 import { githubClient, type GitHubClient, type GitHubConfig } from './github'
 import { categoriesUserScoped } from '../lib/categories'
+import { log } from '../lib/log'
 import type { Db } from '../db/types'
 
 // Database protection (user priority). Full snapshot of every user-owned table, committed
@@ -113,9 +114,39 @@ export const SNAPSHOT_TABLES = [
   // idea" tables). Both are project-scoped children, so they sit after their parents.
   // S152 (0062): the GLOBAL category library + the per-project join are FK parents of
   // dev_tasks.category_id too — categories BEFORE project_categories BEFORE dev_tasks.
-  'categories', 'project_categories', 'task_categories', 'sprints', 'dev_tasks', 'dev_task_tags',
+  'categories', 'project_categories', 'task_categories',
+  // S250 (0066 — STRATEGIES-SPEC §3): the strategy registry — an FK PARENT of
+  // sprints.strategy_id, so it precedes sprints (FK-safe restore order). Caught by
+  // the backup-audit drift guard the moment the table materialized — a strategy is
+  // user content ("never lose an idea").
+  'strategies',
+  'sprints', 'dev_tasks', 'dev_task_tags',
+  // S240 (0065 — spec pack §14): the task-dependency edges — BOTH columns FK dev_tasks,
+  // so they sit after it (FK-safe restore order). Caught by the backup-audit drift
+  // guard the moment the table materialized — a dependency edge is user content.
+  'dev_task_deps',
   'project_archives',
   'backlog_docs', 'backlog_doc_revisions',
+  // MCP (0068, HIBANA-MCP-SPEC §10): the permission CONFIG is user content — the
+  // grants Ali carefully shaped (areas/scope/flags/approval), their selected-project
+  // lists, the master switch, and the approval inbox's queued agent writes
+  // ("never lose your place"). FK-safe order: grants before grant_projects (which
+  // also FKs projects, already above) before pending_changes. mcp_tokens is
+  // deliberately NOT here — auth credentials are the sessions class (rule 8):
+  // a restore re-issues tokens; the audit log is 90-day diagnostics (email_log class).
+  'mcp_settings', 'mcp_grants', 'mcp_grant_projects', 'mcp_pending_changes',
+  // MCP v2 (0073, HIBANA-MCP-TOKENS-SPEC §9): the Agent Action Journal — its
+  // before/after snapshots ARE user content (the 7-day undo recovery state:
+  // "agent deleted something by mistake → restore from the log"). User rows
+  // carry attribution + light summaries; agent rows carry the undo payloads.
+  // The 90-day/7-day sweeps prune on their own schedule; a restore keeps
+  // whatever window remains. FK-safe: user_id FKs users (restored above);
+  // grant_id deliberately has NO FK (rows must outlive grants).
+  'mcp_actions',
+  // MCP OAuth (0069): the client registry (names + registered redirects) is the
+  // config half of the connected-apps list; codes + issued tokens are transient
+  // auth state, EXCLUDED (the drift guard's documented classes).
+  'mcp_oauth_clients',
   // S30 (2026-09-12): project_progress_log REMOVED — 0051 dropped the table with the
   // manual progress box (user request "remove the whole thing"). Old snapshots that
   // still carry a project_progress_log key restore harmlessly: restore.mjs only writes
@@ -160,10 +191,10 @@ export async function buildSnapshot(db: Db): Promise<Snapshot> {
   if (missing.length) {
     // Loud, not silent: the errorlog row makes the gap visible to the admin panel,
     // and missing_tables rides in the snapshot itself.
-    console.warn(`[backup] missing tables skipped (migration not applied?): ${missing.join(', ')}`)
+    log.warn('backup_missing_tables', { tables: missing.join(','), hint: 'migration not applied?' })
   }
   return {
-    schema_version: 20260926,
+    schema_version: 20261107,
     // Session 20 (backup-coverage audit): bumped 20260910 → 20260920 (snapshot shape
     // changed: +project_archives, +dev_task_tags; dev-board cluster reordered FK-safe).
     // Old snapshots stay interpretable — the restore scripts key on table names present
@@ -206,10 +237,14 @@ const PROJECT_SCOPED_EXPORT_TABLES = [
   // Session 20: archived dev tasks + the dev-board cluster are user content too — a
   // personal export without them loses archived work ("never lose an idea").
   'project_archives', 'dev_tasks',
-  'project_categories', 'task_categories', 'sprints', 'backlog_docs',
+  'project_categories', 'task_categories', 'strategies', 'sprints', 'backlog_docs',
 ] as const
 /** Tables that scope through dev_tasks.task_id (no project_id column of their own). */
 const DEV_TASK_CHILD_EXPORT_TABLES = ['dev_task_tags'] as const
+/** S240 (0065): task-dependency edges in the personal export — scoped by EITHER
+ * endpoint (blocker_task_id/blocked_task_id; the service layer enforces same-project
+ * so one endpoint suffices in practice — the OR is the belt). */
+const DEV_DEP_EXPORT_TABLES = ['dev_task_deps'] as const
 /** Tables that scope through backlog_docs.doc_id (no project_id column of their own). */
 const BACKLOG_CHILD_EXPORT_TABLES = ['backlog_doc_revisions'] as const
 /** Tables that scope through sadhana_tasks.task_id. */
@@ -276,6 +311,17 @@ export async function buildUserSnapshot(db: Db, userId: string): Promise<Snapsho
     )
     if (rows) data[table] = rows
   }
+  // S240 (0065): deps ride the personal export — both endpoints scoped to the user's
+  // own dev_tasks (guardedQuery keeps the S57 lagging-D1 partial-export shape).
+  for (const table of DEV_DEP_EXPORT_TABLES) {
+    const rows = await guardedQuery(
+      table,
+      `SELECT * FROM ${table} WHERE blocker_task_id IN (SELECT id FROM dev_tasks WHERE project_id IN (SELECT id FROM projects WHERE user_id = ?))
+         OR blocked_task_id IN (SELECT id FROM dev_tasks WHERE project_id IN (SELECT id FROM projects WHERE user_id = ?))`,
+      [userId, userId],
+    )
+    if (rows) data[table] = rows
+  }
   for (const table of BACKLOG_CHILD_EXPORT_TABLES) {
     const rows = await guardedQuery(
       table,
@@ -308,7 +354,9 @@ export async function buildUserSnapshot(db: Db, userId: string): Promise<Snapsho
     // personal export; soft-deleted notes included). Restore scripts key on table
     // names present in `data`, so older readers simply don't see the new keys.
     // S152: +categories (the used slice) +project_categories → 20260926.
-    schema_version: 20260926,
+    // S240 (0065): +dev_task_deps (the dependency edges) → 20261105.
+    // S250 (0066): +strategies (the strategy tier) → 20261107.
+    schema_version: 20261107,
     exported_at: new Date().toISOString(),
     missing_tables: missing,
     data,

@@ -1,0 +1,137 @@
+{
+  "id": "F7",
+  "what": "Live permission change: editing/removing an area or revoking takes effect on the VERY NEXT request",
+  "expected": "next-request enforcement both ways",
+  "actual": "areas edit + revoke enforced immediately; restored access works",
+  "status": "PASS",
+  "reason": null,
+  "target": "local",
+  "runId": "lxmmpz20c",
+  "captured": [
+    {
+      "at": "2026-11-30T18:34:32.056Z",
+      "direction": "http",
+      "detail": {
+        "method": "PATCH",
+        "path": "/api/mcp-settings/grants/25efc906-bc51-4831-a97f-be73e126ce67",
+        "status": 200,
+        "location": null,
+        "requestBody": {
+          "name": "E2E T3 kanban Alpha",
+          "areas": {
+            "projects": "write"
+          },
+          "scope": "selected",
+          "projectIds": [
+            "490aed7d-bdc1-4ced-aece-01c70c71ea70"
+          ],
+          "approval": "direct",
+          "expiryDays": 90
+        },
+        "response": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "at": "2026-11-30T18:34:32.060Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T3",
+        "name": "move_task",
+        "args": {
+          "task_id": "bceeeaa9-93c5-449d-a61c-0d3c099068f7",
+          "to_column": "planned"
+        },
+        "transportError": "Tool move_task not found"
+      }
+    },
+    {
+      "at": "2026-11-30T18:34:32.064Z",
+      "direction": "tools/list",
+      "detail": {
+        "label": "T3",
+        "count": 8,
+        "tools": [
+          "add_hurdle",
+          "add_progress_note",
+          "get_project",
+          "list_projects",
+          "resolve_hurdle",
+          "search",
+          "update_project",
+          "whoami"
+        ]
+      }
+    },
+    {
+      "at": "2026-11-30T18:34:32.066Z",
+      "direction": "http",
+      "detail": {
+        "method": "PATCH",
+        "path": "/api/mcp-settings/grants/25efc906-bc51-4831-a97f-be73e126ce67",
+        "status": 200,
+        "location": null,
+        "requestBody": {
+          "name": "E2E T3 kanban Alpha",
+          "areas": {
+            "projects": "write",
+            "tasks": "write"
+          },
+          "scope": "selected",
+          "projectIds": [
+            "490aed7d-bdc1-4ced-aece-01c70c71ea70"
+          ],
+          "approval": "direct",
+          "expiryDays": 90
+        },
+        "response": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "at": "2026-11-30T18:34:32.070Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T3",
+        "name": "move_task",
+        "args": {
+          "task_id": "bceeeaa9-93c5-449d-a61c-0d3c099068f7",
+          "to_column": "idea"
+        },
+        "isError": false,
+        "structured": {
+          "ok": true,
+          "task_id": "bceeeaa9-93c5-449d-a61c-0d3c099068f7",
+          "column": "idea"
+        },
+        "text": "Task moved to idea."
+      }
+    },
+    {
+      "at": "2026-11-30T18:34:32.072Z",
+      "direction": "http",
+      "detail": {
+        "method": "POST",
+        "path": "/api/mcp-settings/grants/72adfca6-74a0-4001-a3db-27db4c57745b/revoke",
+        "status": 200,
+        "location": null,
+        "requestBody": {},
+        "response": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "at": "2026-11-30T18:34:32.073Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T2",
+        "name": "list_projects",
+        "args": {},
+        "transportError": "Error POSTing to endpoint: {\"error\":\"unauthenticated\"}"
+      }
+    }
+  ]
+}

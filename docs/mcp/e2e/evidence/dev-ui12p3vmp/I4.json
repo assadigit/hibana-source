@@ -1,0 +1,11 @@
+{
+  "id": "I4",
+  "what": "Token list shows status, last used, expiry, plain summary",
+  "expected": "correct after use",
+  "actual": "plain summary + last used verified",
+  "status": "PASS",
+  "reason": null,
+  "target": "dev",
+  "runId": "ui12p3vmp",
+  "captured": []
+}

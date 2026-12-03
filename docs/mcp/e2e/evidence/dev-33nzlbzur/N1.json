@@ -1,0 +1,2136 @@
+{
+  "id": "N1",
+  "what": "The verb-matrix editor round-trip: save/load a least-privilege matrix; tools/list matches it exactly; T1 fail-closed; V9 protected",
+  "expected": "kanban read-only → exactly the read tools; write-without-read dropped; projects hard_delete always false",
+  "actual": "matrix 8×5 normalized on create/detail/list; wire tools: get_next_tasks, get_project, get_task, list_columns, list_projects, list_tasks, search, whoami; hard_delete_item correctly absent",
+  "status": "PASS",
+  "reason": null,
+  "target": "dev",
+  "runId": "33nzlbzur",
+  "captured": [
+    {
+      "at": "2026-12-02T12:57:14.070Z",
+      "direction": "http",
+      "detail": {
+        "method": "POST",
+        "path": "/api/mcp-settings/grants",
+        "status": 201,
+        "location": null,
+        "requestBody": {
+          "name": "E2E N2 direct tasks 33nzlbzur",
+          "verbs": {
+            "tasks": {
+              "read": true,
+              "write": true,
+              "soft_delete": true,
+              "hard_delete": true
+            }
+          },
+          "scope": "all",
+          "approval": "direct",
+          "expiryDays": 90
+        },
+        "response": {
+          "ok": true,
+          "id": "8d03b465-0822-447a-9dbb-5baee7cf7039",
+          "verbs": {
+            "projects": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "tasks": {
+              "read": true,
+              "write": true,
+              "soft_delete": true,
+              "hard_delete": true,
+              "status_change": false
+            },
+            "todo": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "ideas": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "notes": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "sticky": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "calendar": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "tags": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            }
+          }
+        }
+      }
+    },
+    {
+      "at": "2026-12-02T12:57:15.702Z",
+      "direction": "http",
+      "detail": {
+        "method": "POST",
+        "path": "/api/mcp-settings/grants/8d03b465-0822-447a-9dbb-5baee7cf7039/tokens",
+        "status": 201,
+        "location": null,
+        "requestBody": {},
+        "response": {
+          "ok": true,
+          "secret": "hib****-sNQ",
+          "prefix": "hib_15rc",
+          "last4": "-sNQ"
+        }
+      }
+    },
+    {
+      "at": "2026-12-02T12:57:17.515Z",
+      "direction": "http",
+      "detail": {
+        "method": "POST",
+        "path": "/api/mcp-settings/grants",
+        "status": 201,
+        "location": null,
+        "requestBody": {
+          "name": "E2E N2 approval tasks 33nzlbzur",
+          "verbs": {
+            "tasks": {
+              "read": true,
+              "write": true,
+              "hard_delete": true
+            }
+          },
+          "scope": "all",
+          "approval": "approval",
+          "expiryDays": 90
+        },
+        "response": {
+          "ok": true,
+          "id": "eb5fcbaa-719a-4958-8389-8b04b1774997",
+          "verbs": {
+            "projects": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "tasks": {
+              "read": true,
+              "write": true,
+              "soft_delete": false,
+              "hard_delete": true,
+              "status_change": false
+            },
+            "todo": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "ideas": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "notes": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "sticky": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "calendar": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "tags": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            }
+          }
+        }
+      }
+    },
+    {
+      "at": "2026-12-02T12:57:19.091Z",
+      "direction": "http",
+      "detail": {
+        "method": "POST",
+        "path": "/api/mcp-settings/grants/eb5fcbaa-719a-4958-8389-8b04b1774997/tokens",
+        "status": 201,
+        "location": null,
+        "requestBody": {},
+        "response": {
+          "ok": true,
+          "secret": "hib****YMK8",
+          "prefix": "hib_3HuV",
+          "last4": "YMK8"
+        }
+      }
+    },
+    {
+      "at": "2026-12-02T12:57:21.002Z",
+      "direction": "http",
+      "detail": {
+        "method": "POST",
+        "path": "/api/mcp-settings/grants",
+        "status": 201,
+        "location": null,
+        "requestBody": {
+          "name": "E2E N3 sticky 33nzlbzur",
+          "verbs": {
+            "sticky": {
+              "read": true,
+              "write": true,
+              "soft_delete": true
+            }
+          },
+          "scope": "all",
+          "approval": "direct",
+          "expiryDays": 90
+        },
+        "response": {
+          "ok": true,
+          "id": "38405c0f-722d-4fb5-a3eb-07df529e8068",
+          "verbs": {
+            "projects": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "tasks": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "todo": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "ideas": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "notes": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "sticky": {
+              "read": true,
+              "write": true,
+              "soft_delete": true,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "calendar": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "tags": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            }
+          }
+        }
+      }
+    },
+    {
+      "at": "2026-12-02T12:57:22.736Z",
+      "direction": "http",
+      "detail": {
+        "method": "POST",
+        "path": "/api/mcp-settings/grants/38405c0f-722d-4fb5-a3eb-07df529e8068/tokens",
+        "status": 201,
+        "location": null,
+        "requestBody": {},
+        "response": {
+          "ok": true,
+          "secret": "hib****ueCQ",
+          "prefix": "hib_O01H",
+          "last4": "ueCQ"
+        }
+      }
+    },
+    {
+      "at": "2026-12-02T12:57:24.671Z",
+      "direction": "http",
+      "detail": {
+        "method": "POST",
+        "path": "/api/mcp-settings/grants",
+        "status": 201,
+        "location": null,
+        "requestBody": {
+          "name": "E2E N1 kanban read 33nzlbzur",
+          "verbs": {
+            "projects": {
+              "read": true
+            },
+            "tasks": {
+              "read": true
+            }
+          },
+          "scope": "all",
+          "approval": "direct",
+          "expiryDays": 90
+        },
+        "response": {
+          "ok": true,
+          "id": "d5e20b2b-73c4-4e52-9686-52a30b33c78f",
+          "verbs": {
+            "projects": {
+              "read": true,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "tasks": {
+              "read": true,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "todo": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "ideas": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "notes": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "sticky": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "calendar": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "tags": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            }
+          }
+        }
+      }
+    },
+    {
+      "at": "2026-12-02T12:57:26.291Z",
+      "direction": "http",
+      "detail": {
+        "method": "POST",
+        "path": "/api/mcp-settings/grants/d5e20b2b-73c4-4e52-9686-52a30b33c78f/tokens",
+        "status": 201,
+        "location": null,
+        "requestBody": {},
+        "response": {
+          "ok": true,
+          "secret": "hib****4sP0",
+          "prefix": "hib_2qoE",
+          "last4": "4sP0"
+        }
+      }
+    },
+    {
+      "at": "2026-12-02T12:57:27.895Z",
+      "direction": "http",
+      "detail": {
+        "method": "GET",
+        "path": "/api/mcp-settings/grants/d5e20b2b-73c4-4e52-9686-52a30b33c78f/detail",
+        "status": 200,
+        "location": null,
+        "response": {
+          "areas": {
+            "projects": "read",
+            "tasks": "read",
+            "todo": "none",
+            "ideas": "none",
+            "notes": "none",
+            "sticky": "none",
+            "calendar": "none",
+            "tags": "none"
+          },
+          "scope": "all",
+          "projectIds": [],
+          "approval": "direct",
+          "allowDelete": false,
+          "allowStatusChange": false,
+          "name": "E2E N1 kanban read 33nzlbzur",
+          "verbs": {
+            "projects": {
+              "read": true,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "tasks": {
+              "read": true,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "todo": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "ideas": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "notes": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "sticky": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "calendar": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "tags": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            }
+          }
+        }
+      }
+    },
+    {
+      "at": "2026-12-02T12:57:39.469Z",
+      "direction": "http",
+      "detail": {
+        "method": "GET",
+        "path": "/api/mcp-settings/grants",
+        "status": 200,
+        "location": null,
+        "response": {
+          "grants": [
+            {
+              "id": "d5e20b2b-73c4-4e52-9686-52a30b33c78f",
+              "kind": "pat",
+              "name": "E2E N1 kanban read 33nzlbzur",
+              "summary": "read projects, read Kanban · all projects",
+              "mode": "direct",
+              "allowDelete": false,
+              "allowStatusChange": false,
+              "expiresAt": "2027-03-02T12:57:23.983Z",
+              "status": "active",
+              "activeTokens": 1,
+              "created_at": "2026-12-02T12:57:23.983Z",
+              "verbs": {
+                "projects": {
+                  "read": true,
+                  "write": false,
+                  "soft_delete": false,
+                  "hard_delete": false,
+                  "status_change": false
+                },
+                "tasks": {
+                  "read": true,
+                  "write": false,
+                  "soft_delete": false,
+                  "hard_delete": false,
+                  "status_change": false
+                },
+                "todo": {
+                  "read": false,
+                  "write": false,
+                  "soft_delete": false,
+                  "hard_delete": false,
+                  "status_change": false
+                },
+                "ideas": {
+                  "read": false,
+                  "write": false,
+                  "soft_delete": false,
+                  "hard_delete": false,
+                  "status_change": false
+                },
+                "notes": {
+                  "read": false,
+                  "write": false,
+                  "soft_delete": false,
+                  "hard_delete": false,
+                  "status_change": false
+                },
+                "sticky": {
+                  "read": false,
+                  "write": false,
+                  "soft_delete": false,
+                  "hard_delete": false,
+                  "status_change": false
+                },
+                "calendar": {
+                  "read": false,
+                  "write": false,
+                  "soft_delete": false,
+                  "hard_delete": false,
+                  "status_change": false
+                },
+                "tags": {
+                  "read": false,
+                  "write": false,
+                  "soft_delete": false,
+                  "hard_delete": false,
+                  "status_change": false
+                }
+              }
+            },
+            {
+              "id": "38405c0f-722d-4fb5-a3eb-07df529e8068",
+              "kind": "pat",
+              "name": "E2E N3 sticky 33nzlbzur",
+              "summary": "change sticky notes · all projects",
+              "mode": "direct",
+              "allowDelete": false,
+              "allowStatusChange": false,
+              "expiresAt": "2027-03-02T12:57:20.247Z",
+              "status": "active",
+              "activeTokens": 1,
+              "created_at": "2026-12-02T12:57:20.247Z",
+              "verbs": {
+                "projects": {
+                  "read": false,
+                  "write": false,
+                  "soft_delete": false,
+                  "hard_delete": false,
+                  "status_change": false
+                },
+                "tasks": {
+                  "read": false,
+                  "write": false,
+                  "soft_delete": false,
+                  "hard_delete": false,
+                  "status_change": false
+                },
+                "todo": {
+                  "read": false,
+                  "write": false,
+                  "soft_delete": false,
+                  "hard_delete": false,
+                  "status_change": false
+                },
+                "ideas": {
+                  "read": false,
+                  "write": false,
+                  "soft_delete": false,
+                  "hard_delete": false,
+                  "status_change": false
+                },
+                "notes": {
+                  "read": false,
+                  "write": false,
+                  "soft_delete": false,
+                  "hard_delete": false,
+                  "status_change": false
+                },
+                "sticky": {
+                  "read": true,
+                  "write": true,
+                  "soft_delete": true,
+                  "hard_delete": false,
+                  "status_change": false
+                },
+                "calendar": {
+                  "read": false,
+                  "write": false,
+                  "soft_delete": false,
+                  "hard_delete": false,
+                  "status_change": false
+                },
+                "tags": {
+                  "read": false,
+                  "write": false,
+                  "soft_delete": false,
+                  "hard_delete": false,
+                  "status_change": false
+                }
+              }
+            },
+            {
+              "id": "eb5fcbaa-719a-4958-8389-8b04b1774997",
+              "kind": "pat",
+              "name": "E2E N2 approval tasks 33nzlbzur",
+              "summary": "change Kanban · all projects · hard delete on Kanban",
+              "mode": "approval",
+              "allowDelete": false,
+              "allowStatusChange": false,
+              "expiresAt": "2027-03-02T12:57:16.843Z",
+              "status": "active",
+              "activeTokens": 1,
+              "created_at": "2026-12-02T12:57:16.843Z",
+              "verbs": {
+                "projects": {
+                  "read": false,
+                  "write": false,
+                  "soft_delete": false,
+                  "hard_delete": false,
+                  "status_change": false
+                },
+                "tasks": {
+                  "read": true,
+                  "write": true,
+                  "soft_delete": false,
+                  "hard_delete": true,
+                  "status_change": false
+                },
+                "todo": {
+                  "read": false,
+                  "write": false,
+                  "soft_delete": false,
+                  "hard_delete": false,
+                  "status_change": false
+                },
+                "ideas": {
+                  "read": false,
+                  "write": false,
+                  "soft_delete": false,
+                  "hard_delete": false,
+                  "status_change": false
+                },
+                "notes": {
+                  "read": false,
+                  "write": false,
+                  "soft_delete": false,
+                  "hard_delete": false,
+                  "status_change": false
+                },
+                "sticky": {
+                  "read": false,
+                  "write": false,
+                  "soft_delete": false,
+                  "hard_delete": false,
+                  "status_change": false
+                },
+                "calendar": {
+                  "read": false,
+                  "write": false,
+                  "soft_delete": false,
+                  "hard_delete": false,
+                  "status_change": false
+                },
+                "tags": {
+                  "read": false,
+                  "write": false,
+                  "soft_delete": false,
+                  "hard_delete": false,
+                  "status_change": false
+                }
+              }
+            },
+            {
+              "id": "8d03b465-0822-447a-9dbb-5baee7cf7039",
+              "kind": "pat",
+              "name": "E2E N2 direct tasks 33nzlbzur",
+              "summary": "change Kanban · all projects · hard delete on Kanban",
+              "mode": "direct",
+              "allowDelete": false,
+              "allowStatusChange": false,
+              "expiresAt": "2027-03-02T12:57:13.304Z",
+              "status": "active",
+              "activeTokens": 1,
+              "created_at": "2026-12-02T12:57:13.304Z",
+              "verbs": {
+                "projects": {
+                  "read": false,
+                  "write": false,
+                  "soft_delete": false,
+                  "hard_delete": false,
+                  "status_change": false
+                },
+                "tasks": {
+                  "read": true,
+                  "write": true,
+                  "soft_delete": true,
+                  "hard_delete": true,
+                  "status_change": false
+                },
+                "todo": {
+                  "read": false,
+                  "write": false,
+                  "soft_delete": false,
+                  "hard_delete": false,
+                  "status_change": false
+                },
+                "ideas": {
+                  "read": false,
+                  "write": false,
+                  "soft_delete": false,
+                  "hard_delete": false,
+                  "status_change": false
+                },
+                "notes": {
+                  "read": false,
+                  "write": false,
+                  "soft_delete": false,
+                  "hard_delete": false,
+                  "status_change": false
+                },
+                "sticky": {
+                  "read": false,
+                  "write": false,
+                  "soft_delete": false,
+                  "hard_delete": false,
+                  "status_change": false
+                },
+                "calendar": {
+                  "read": false,
+                  "write": false,
+                  "soft_delete": false,
+                  "hard_delete": false,
+                  "status_change": false
+                },
+                "tags": {
+                  "read": false,
+                  "write": false,
+                  "soft_delete": false,
+                  "hard_delete": false,
+                  "status_change": false
+                }
+              }
+            },
+            {
+              "id": "22d6366b-f08d-42a7-955f-4539c6f3b877",
+              "kind": "pat",
+              "name": "E2E M2 concurrent B",
+              "summary": "read ideas · all projects",
+              "mode": "direct",
+              "allowDelete": false,
+              "allowStatusChange": false,
+              "expiresAt": "2027-03-02T12:56:55.990Z",
+              "status": "revoked",
+              "activeTokens": 1,
+              "created_at": "2026-12-02T12:56:55.990Z",
+              "verbs": {
+                "projects": {
+                  "read": false,
+                  "write": false,
+                  "soft_delete": false,
+                  "hard_delete": false,
+                  "status_change": false
+                },
+                "tasks": {
+                  "read": false,
+                  "write": false,
+                  "soft_delete": false,
+                  "hard_delete": false,
+                  "status_change": false
+                },
+                "todo": {
+                  "read": false,
+                  "write": false,
+                  "soft_delete": false,
+                  "hard_delete": false,
+                  "status_change": false
+                },
+                "ideas": {
+                  "read": true,
+                  "write": false,
+                  "soft_delete": false,
+                  "hard_delete": false,
+                  "status_change": false
+                },
+                "notes": {
+                  "read": false,
+                  "write": false,
+                  "soft_delete": false,
+                  "hard_delete": false,
+                  "status_change": false
+                },
+                "sticky": {
+                  "read": false,
+                  "write": false,
+                  "soft_delete": false,
+                  "hard_delete": false,
+                  "status_change": false
+                },
+                "calendar": {
+                  "read": false,
+                  "write": false,
+                  "soft_delete": false,
+                  "hard_delete": false,
+                  "status_change": false
+                },
+                "tags": {
+                  "read": false,
+                  "write": false,
+                  "soft_delete": false,
+                  "hard_delete": false,
+                  "status_change": false
+                }
+              }
+            },
+            {
+              "id": "6b5dd8ba-cd7d-4d3c-851e-e2853566d3f3",
+              "kind": "pat",
+              "name": "E2E M2 concurrent A",
+              "summary": "read to-do list · all projects",
+              "mode": "direct",
+              "allowDelete": false,
+              "allowStatusChange": false,
+              "expiresAt": "2027-03-02T12:56:52.447Z",
+              "status": "revoked",
+              "activeTokens": 1,
+              "created_at": "2026-12-02T12:56:52.447Z",
+              "verbs": {
+                "projects": {
+                  "read": false,
+                  "write": false,
+                  "soft_delete": false,
+                  "hard_delete": false,
+                  "status_change": false
+                },
+                "tasks": {
+                  "read": false,
+                  "write": false,
+                  "soft_delete": false,
+                  "hard_delete": false,
+                  "status_change": false
+                },
+                "todo": {
+                  "read": true,
+                  "write": false,
+                  "soft_delete": false,
+                  "hard_delete": false,
+                  "status_change": false
+                },
+                "ideas": {
+                  "read": false,
+                  "write": false,
+                  "soft_delete": false,
+                  "hard_delete": false,
+                  "status_change": false
+                },
+                "notes": {
+                  "read": false,
+                  "write": false,
+                  "soft_delete": false,
+                  "hard_delete": false,
+                  "status_change": false
+                },
+                "sticky": {
+                  "read": false,
+                  "write": false,
+                  "soft_delete": false,
+                  "hard_delete": false,
+                  "status_change": false
+                },
+                "calendar": {
+                  "read": false,
+                  "write": false,
+                  "soft_delete": false,
+                  "hard_delete": false,
+                  "status_change": false
+                },
+                "tags": {
+                  "read": false,
+                  "write": false,
+                  "soft_delete": false,
+                  "hard_delete": false,
+                  "status_change": false
+                }
+              }
+            },
+            {
+              "id": "3ed84ddd-8c0c-45cd-97be-c74f023d4234",
+              "kind": "pat",
+              "name": "E2E F13 burst",
+              "summary": "change to-do list · all projects",
+              "mode": "direct",
+              "allowDelete": false,
+              "allowStatusChange": false,
+              "expiresAt": "2027-03-02T12:51:47.998Z",
+              "status": "revoked",
+              "activeTokens": 1,
+              "created_at": "2026-12-02T12:51:47.998Z",
+              "verbs": {
+                "projects": {
+                  "read": false,
+                  "write": false,
+                  "soft_delete": false,
+                  "hard_delete": false,
+                  "status_change": false
+                },
+                "tasks": {
+                  "read": false,
+                  "write": false,
+                  "soft_delete": false,
+                  "hard_delete": false,
+                  "status_change": false
+                },
+                "todo": {
+                  "read": true,
+                  "write": true,
+                  "soft_delete": false,
+                  "hard_delete": false,
+                  "status_change": false
+                },
+                "ideas": {
+                  "read": false,
+                  "write": false,
+                  "soft_delete": false,
+                  "hard_delete": false,
+                  "status_change": false
+                },
+                "notes": {
+                  "read": false,
+                  "write": false,
+                  "soft_delete": false,
+                  "hard_delete": false,
+                  "status_change": false
+                },
+                "sticky": {
+                  "read": false,
+                  "write": false,
+                  "soft_delete": false,
+                  "hard_delete": false,
+                  "status_change": false
+                },
+                "calendar": {
+                  "read": false,
+                  "write": false,
+                  "soft_delete": false,
+                  "hard_delete": false,
+                  "status_change": false
+                },
+                "tags": {
+                  "read": false,
+                  "write": false,
+                  "soft_delete": false,
+                  "hard_delete": false,
+                  "status_change": false
+                }
+              }
+            },
+            {
+              "id": "b504a577-284d-4f53-a8bf-dc04cdbc6e79",
+              "kind": "pat",
+              "name": "E2E T3d scoped delete",
+              "summary": "change projects, change Kanban · 1 selected project",
+              "mode": "direct",
+              "allowDelete": true,
+              "allowStatusChange": false,
+              "expiresAt": "2027-03-02T12:47:00.303Z",
+              "status": "revoked",
+              "activeTokens": 1,
+              "created_at": "2026-12-02T12:47:00.303Z",
+              "verbs": {
+                "projects": {
+                  "read": true,
+                  "write": true,
+                  "soft_delete": true,
+                  "hard_delete": false,
+                  "status_change": false
+                },
+                "tasks": {
+                  "read": true,
+                  "write": true,
+                  "soft_delete": true,
+                  "hard_delete": false,
+                  "status_change": false
+                },
+                "todo": {
+                  "read": false,
+                  "write": false,
+                  "soft_delete": false,
+                  "hard_delete": false,
+                  "status_change": false
+                },
+                "ideas": {
+                  "read": false,
+                  "write": false,
+                  "soft_delete": false,
+                  "hard_delete": false,
+                  "status_change": false
+                },
+                "notes": {
+                  "read": false,
+                  "write": false,
+                  "soft_delete": false,
+                  "hard_delete": false,
+                  "status_change": false
+                },
+                "sticky": {
+                  "read": false,
+                  "write": false,
+                  "soft_delete": false,
+                  "hard_delete": false,
+                  "status_change": false
+                },
+                "calendar": {
+                  "read": false,
+                  "write": false,
+                  "soft_delete": false,
+                  "hard_delete": false,
+                  "status_change": false
+                },
+                "tags": {
+                  "read": false,
+                  "write": false,
+                  "soft_delete": false,
+                  "hard_delete": false,
+                  "status_change": false
+                }
+              }
+            },
+            {
+              "id": "0e126670-285c-4420-a8b7-58345297389b",
+              "kind": "pat",
+              "name": "E2E T12 global only",
+              "summary": "read to-do list, read ideas, read notes, read calendar · all projects",
+              "mode": "direct",
+              "allowDelete": false,
+              "allowStatusChange": false,
+              "expiresAt": "2027-03-02T12:34:17.851Z",
+              "status": "active",
+              "activeTokens": 1,
+              "created_at": "2026-12-02T12:34:17.851Z",
+              "verbs": {
+                "projects": {
+                  "read": false,
+                  "write": false,
+                  "soft_delete": false,
+                  "hard_delete": false,
+                  "status_change": false
+                },
+                "tasks": {
+                  "read": false,
+                  "write": false,
+                  "soft_delete": false,
+                  "hard_delete": false,
+                  "status_change": false
+                },
+                "todo": {
+                  "read": true,
+                  "write": false,
+                  "soft_delete": false,
+                  "hard_delete": false,
+                  "status_change": false
+                },
+                "ideas": {
+                  "read": true,
+                  "write": false,
+                  "soft_delete": false,
+                  "hard_delete": false,
+                  "status_change": false
+                },
+                "notes": {
+                  "read": true,
+                  "write": false,
+                  "soft_delete": false,
+                  "hard_delete": false,
+                  "status_change": false
+                },
+                "sticky": {
+                  "read": false,
+                  "write": false,
+                  "soft_delete": false,
+                  "hard_delete": false,
+                  "status_change": false
+                },
+                "calendar": {
+                  "read": true,
+                  "write": false,
+                  "soft_delete": false,
+                  "hard_delete": false,
+                  "status_change": false
+                },
+                "tags": {
+                  "read": false,
+                  "write": false,
+                  "soft_delete": false,
+                  "hard_delete": false,
+                  "status_change": false
+                }
+              }
+            },
+            {
+              "id": "27cf1e06-3551-40a7-9d78-7c4897a29c20",
+              "kind": "pat",
+              "name": "E2E T11 two projects",
+              "summary": "change Kanban · 2 selected projects",
+              "mode": "direct",
+              "allowDelete": false,
+              "allowStatusChange": false,
+              "expiresAt": "2027-03-02T12:34:12.873Z",
+              "status": "active",
+              "activeTokens": 1,
+              "created_at": "2026-12-02T12:34:12.873Z",
+              "verbs": {
+                "projects": {
+                  "read": false,
+                  "write": false,
+                  "soft_delete": false,
+                  "hard_delete": false,
+                  "status_change": false
+                },
+                "tasks": {
+                  "read": true,
+                  "write": true,
+                  "soft_delete": false,
+                  "hard_delete": false,
+                  "status_change": false
+                },
+                "todo": {
+                  "read": false,
+                  "write": false,
+                  "soft_delete": false,
+                  "hard_delete": false,
+                  "status_change": false
+                },
+                "ideas": {
+                  "read": false,
+                  "write": false,
+                  "soft_delete": false,
+                  "hard_delete": false,
+                  "status_change": false
+                },
+                "notes": {
+                  "read": false,
+                  "write": false,
+                  "soft_delete": false,
+                  "hard_delete": false,
+                  "status_change": false
+                },
+                "sticky": {
+                  "read": false,
+                  "write": false,
+                  "soft_delete": false,
+                  "hard_delete": false,
+                  "status_change": false
+                },
+                "calendar": {
+                  "read": false,
+                  "write": false,
+                  "soft_delete": false,
+                  "hard_delete": false,
+                  "status_change": false
+                },
+                "tags": {
+                  "read": false,
+                  "write": false,
+                  "soft_delete": false,
+                  "hard_delete": false,
+                  "status_change": false
+                }
+              }
+            },
+            {
+              "id": "35ecec37-9254-4484-bee8-f828b80043f1",
+              "kind": "pat",
+              "name": "E2E T10 no areas",
+              "summary": "no access · all projects",
+              "mode": "direct",
+              "allowDelete": false,
+              "allowStatusChange": false,
+              "expiresAt": "2027-03-02T12:34:07.687Z",
+              "status": "active",
+              "activeTokens": 1,
+              "created_at": "2026-12-02T12:34:07.687Z",
+              "verbs": {
+                "projects": {
+                  "read": false,
+                  "write": false,
+                  "soft_delete": false,
+                  "hard_delete": false,
+                  "status_change": false
+                },
+                "tasks": {
+                  "read": false,
+                  "write": false,
+                  "soft_delete": false,
+                  "hard_delete": false,
+                  "status_change": false
+                },
+                "todo": {
+                  "read": false,
+                  "write": false,
+                  "soft_delete": false,
+                  "hard_delete": false,
+                  "status_change": false
+                },
+                "ideas": {
+                  "read": false,
+                  "write": false,
+                  "soft_delete": false,
+                  "hard_delete": false,
+                  "status_change": false
+                },
+                "notes": {
+                  "read": false,
+                  "write": false,
+                  "soft_delete": false,
+                  "hard_delete": false,
+                  "status_change": false
+                },
+                "sticky": {
+                  "read": false,
+                  "write": false,
+                  "soft_delete": false,
+                  "hard_delete": false,
+                  "status_change": false
+                },
+                "calendar": {
+                  "read": false,
+                  "write": false,
+                  "soft_delete": false,
+                  "hard_delete": false,
+                  "status_change": false
+                },
+                "tags": {
+                  "read": false,
+                  "write": false,
+                  "soft_delete": false,
+                  "hard_delete": false,
+                  "status_change": false
+                }
+              }
+            },
+            {
+              "id": "758209d1-3e43-4458-a949-6f065efe8370",
+              "kind": "pat",
+              "name": "E2E T9 revoked",
+              "summary": "read projects, read Kanban, read to-do list, read ideas, read notes, read calendar · all projects",
+              "mode": "direct",
+              "allowDelete": false,
+              "allowStatusChange": false,
+              "expiresAt": "2027-03-02T12:34:00.745Z",
+              "status": "revoked",
+              "activeTokens": 1,
+              "created_at": "2026-12-02T12:34:00.745Z",
+              "verbs": {
+                "projects": {
+                  "read": true,
+                  "write": false,
+                  "soft_delete": false,
+                  "hard_delete": false,
+                  "status_change": false
+                },
+                "tasks": {
+                  "read": true,
+                  "write": false,
+                  "soft_delete": false,
+                  "hard_delete": false,
+                  "status_change": false
+                },
+                "todo": {
+                  "read": true,
+                  "write": false,
+                  "soft_delete": false,
+                  "hard_delete": false,
+                  "status_change": false
+                },
+                "ideas": {
+                  "read": true,
+                  "write": false,
+                  "soft_delete": false,
+                  "hard_delete": false,
+                  "status_change": false
+                },
+                "notes": {
+                  "read": true,
+                  "write": false,
+                  "soft_delete": false,
+                  "hard_delete": false,
+                  "status_change": false
+                },
+                "sticky": {
+                  "read": false,
+                  "write": false,
+                  "soft_delete": false,
+                  "hard_delete": false,
+                  "status_change": false
+                },
+                "calendar": {
+                  "read": true,
+                  "write": false,
+                  "soft_delete": false,
+                  "hard_delete": false,
+                  "status_change": false
+                },
+                "tags": {
+                  "read": false,
+                  "write": false,
+                  "soft_delete": false,
+                  "hard_delete": false,
+                  "status_change": false
+                }
+              }
+            },
+            {
+              "id": "bec68dd6-417f-4174-8962-8a49434933dc",
+              "kind": "pat",
+              "name": "E2E T8 expired",
+              "summary": "read projects, read Kanban, read to-do list, read ideas, read notes, read calendar · all projects",
+              "mode": "direct",
+              "allowDelete": false,
+              "allowStatusChange": false,
+              "expiresAt": "2026-12-01T12:33:56.153Z",
+              "status": "expired",
+              "activeTokens": 1,
+              "created_at": "2026-12-02T12:33:52.343Z",
+              "verbs": {
+                "projects": {
+                  "read": true,
+                  "write": false,
+                  "soft_delete": false,
+                  "hard_delete": false,
+                  "status_change": false
+                },
+                "tasks": {
+                  "read": true,
+                  "write": false,
+                  "soft_delete": false,
+                  "hard_delete": false,
+                  "status_change": false
+                },
+                "todo": {
+                  "read": true,
+                  "write": false,
+                  "soft_delete": false,
+                  "hard_delete": false,
+                  "status_change": false
+                },
+                "ideas": {
+                  "read": true,
+                  "write": false,
+                  "soft_delete": false,
+                  "hard_delete": false,
+                  "status_change": false
+                },
+                "notes": {
+                  "read": true,
+                  "write": false,
+                  "soft_delete": false,
+                  "hard_delete": false,
+                  "status_change": false
+                },
+                "sticky": {
+                  "read": false,
+                  "write": false,
+                  "soft_delete": false,
+                  "hard_delete": false,
+                  "status_change": false
+                },
+                "calendar": {
+                  "read": true,
+                  "write": false,
+                  "soft_delete": false,
+                  "hard_delete": false,
+                  "status_change": false
+                },
+                "tags": {
+                  "read": false,
+                  "write": false,
+                  "soft_delete": false,
+                  "hard_delete": false,
+                  "status_change": false
+                }
+              }
+            },
+            {
+              "id": "aa793d92-61a0-4202-a8d0-04ae43ecdeff",
+              "kind": "pat",
+              "name": "E2E T7 notes writer",
+              "summary": "change notes · all projects",
+              "mode": "direct",
+              "allowDelete": false,
+              "allowStatusChange": false,
+              "expiresAt": "2027-03-02T12:33:47.226Z",
+              "status": "active",
+              "activeTokens": 1,
+              "created_at": "2026-12-02T12:33:47.226Z",
+              "verbs": {
+                "projects": {
+                  "read": false,
+                  "write": false,
+                  "soft_delete": false,
+                  "hard_delete": false,
+                  "status_change": false
+                },
+                "tasks": {
+                  "read": false,
+                  "write": false,
+                  "soft_delete": false,
+                  "hard_delete": false,
+                  "status_change": false
+                },
+                "todo": {
+                  "read": false,
+                  "write": false,
+                  "soft_delete": false,
+                  "hard_delete": false,
+                  "status_change": false
+                },
+                "ideas": {
+                  "read": false,
+                  "write": false,
+                  "soft_delete": false,
+                  "hard_delete": false,
+                  "status_change": false
+                },
+                "notes": {
+                  "read": true,
+                  "write": true,
+                  "soft_delete": false,
+                  "hard_delete": false,
+                  "status_change": false
+                },
+                "sticky": {
+                  "read": false,
+                  "write": false,
+                  "soft_delete": false,
+                  "hard_delete": false,
+                  "status_change": false
+                },
+                "calendar": {
+                  "read": false,
+                  "write": false,
+                  "soft_delete": false,
+                  "hard_delete": false,
+                  "status_change": false
+                },
+                "tags": {
+                  "read": false,
+                  "write": false,
+                  "soft_delete": false,
+                  "hard_delete": false,
+                  "status_change": false
+                }
+              }
+            },
+            {
+              "id": "c5d15051-befa-4b3e-a669-210f104a4aa4",
+              "kind": "pat",
+              "name": "E2E T6 status change",
+              "summary": "change projects · all projects",
+              "mode": "direct",
+              "allowDelete": false,
+              "allowStatusChange": true,
+              "expiresAt": "2027-03-02T12:33:42.222Z",
+              "status": "active",
+              "activeTokens": 1,
+              "created_at": "2026-12-02T12:33:42.222Z",
+              "verbs": {
+                "projects": {
+                  "read": true,
+                  "write": true,
+                  "soft_delete": false,
+                  "hard_delete": false,
+                  "status_change": true
+                },
+                "tasks": {
+                  "read": false,
+                  "write": false,
+                  "soft_delete": false,
+                  "hard_delete": false,
+                  "status_change": false
+                },
+                "todo": {
+                  "read": false,
+                  "write": false,
+                  "soft_delete": false,
+                  "hard_delete": false,
+                  "status_change": false
+                },
+                "ideas": {
+                  "read": false,
+                  "write": false,
+                  "soft_delete": false,
+                  "hard_delete": false,
+                  "status_change": false
+                },
+                "notes": {
+                  "read": false,
+                  "write": false,
+                  "soft_delete": false,
+                  "hard_delete": false,
+                  "status_change": false
+                },
+                "sticky": {
+                  "read": false,
+                  "write": false,
+                  "soft_delete": false,
+                  "hard_delete": false,
+                  "status_change": false
+                },
+                "calendar": {
+                  "read": false,
+                  "write": false,
+                  "soft_delete": false,
+                  "hard_delete": false,
+                  "status_change": false
+                },
+                "tags": {
+                  "read": false,
+                  "write": false,
+                  "soft_delete": false,
+                  "hard_delete": false,
+                  "status_change": false
+                }
+              }
+            },
+            {
+              "id": "91d13e52-9740-47a3-9694-5a278515376b",
+              "kind": "pat",
+              "name": "E2E T5 delete enabled",
+              "summary": "change projects, change Kanban, change to-do list, change ideas, change notes, read calendar · all projects",
+              "mode": "direct",
+              "allowDelete": true,
+              "allowStatusChange": false,
+              "expiresAt": "2027-03-02T12:33:37.336Z",
+              "status": "active",
+              "activeTokens": 1,
+              "created_at": "2026-12-02T12:33:37.336Z",
+              "verbs": {
+                "projects": {
+                  "read": true,
+                  "write": true,
+                  "soft_delete": true,
+                  "hard_delete": false,
+                  "status_change": false
+                },
+                "tasks": {
+                  "read": true,
+                  "write": true,
+                  "soft_delete": true,
+                  "hard_delete": false,
+                  "status_change": false
+                },
+                "todo": {
+                  "read": true,
+                  "write": true,
+                  "soft_delete": true,
+                  "hard_delete": false,
+                  "status_change": false
+                },
+                "ideas": {
+                  "read": true,
+                  "write": true,
+                  "soft_delete": true,
+                  "hard_delete": false,
+                  "status_change": false
+                },
+                "notes": {
+                  "read": true,
+                  "write": true,
+                  "soft_delete": true,
+                  "hard_delete": false,
+                  "status_change": false
+                },
+                "sticky": {
+                  "read": false,
+                  "write": false,
+                  "soft_delete": false,
+                  "hard_delete": false,
+                  "status_change": false
+                },
+                "calendar": {
+                  "read": true,
+                  "write": false,
+                  "soft_delete": false,
+                  "hard_delete": false,
+                  "status_change": false
+                },
+                "tags": {
+                  "read": false,
+                  "write": false,
+                  "soft_delete": false,
+                  "hard_delete": false,
+                  "status_change": false
+                }
+              }
+            },
+            {
+              "id": "98da86ce-0c60-41e9-8250-f9eabc45fa1b",
+              "kind": "pat",
+              "name": "E2E T4 kanban Alpha approval",
+              "summary": "change projects, change Kanban · 1 selected project",
+              "mode": "approval",
+              "allowDelete": false,
+              "allowStatusChange": false,
+              "expiresAt": "2027-03-02T12:33:32.490Z",
+              "status": "active",
+              "activeTokens": 1,
+              "created_at": "2026-12-02T12:33:32.490Z",
+              "verbs": {
+                "projects": {
+                  "read": true,
+                  "write": true,
+                  "soft_delete": false,
+                  "hard_delete": false,
+                  "status_change": false
+                },
+                "tasks": {
+                  "read": true,
+                  "write": true,
+                  "soft_delete": false,
+                  "hard_delete": false,
+                  "status_change": false
+                },
+                "todo": {
+                  "read": false,
+                  "write": false,
+                  "soft_delete": false,
+                  "hard_delete": false,
+                  "status_change": false
+                },
+                "ideas": {
+                  "read": false,
+                  "write": false,
+                  "soft_delete": false,
+                  "hard_delete": false,
+                  "status_change": false
+                },
+                "notes": {
+                  "read": false,
+                  "write": false,
+                  "soft_delete": false,
+                  "hard_delete": false,
+                  "status_change": false
+                },
+                "sticky": {
+                  "read": false,
+                  "write": false,
+                  "soft_delete": false,
+                  "hard_delete": false,
+                  "status_change": false
+                },
+                "calendar": {
+                  "read": false,
+                  "write": false,
+                  "soft_delete": false,
+                  "hard_delete": false,
+                  "status_change": false
+                },
+                "tags": {
+                  "read": false,
+                  "write": false,
+                  "soft_delete": false,
+                  "hard_delete": false,
+                  "status_change": false
+                }
+              }
+            },
+            {
+              "id": "35d96052-2fca-4b8a-a510-3c3d8670fd35",
+              "kind": "pat",
+              "name": "E2E T3 kanban Alpha",
+              "summary": "change projects, change Kanban · 1 selected project",
+              "mode": "direct",
+              "allowDelete": false,
+              "allowStatusChange": false,
+              "expiresAt": "2027-03-02T12:50:54.067Z",
+              "status": "active",
+              "activeTokens": 1,
+              "created_at": "2026-12-02T12:33:27.440Z",
+              "verbs": {
+                "projects": {
+                  "read": true,
+                  "write": true,
+                  "soft_delete": false,
+                  "hard_delete": false,
+                  "status_change": false
+                },
+                "tasks": {
+                  "read": true,
+                  "write": true,
+                  "soft_delete": false,
+                  "hard_delete": false,
+                  "status_change": false
+                },
+                "todo": {
+                  "read": false,
+                  "write": false,
+                  "soft_delete": false,
+                  "hard_delete": false,
+                  "status_change": false
+                },
+                "ideas": {
+                  "read": false,
+                  "write": false,
+                  "soft_delete": false,
+                  "hard_delete": false,
+                  "status_change": false
+                },
+                "notes": {
+                  "read": false,
+                  "write": false,
+                  "soft_delete": false,
+                  "hard_delete": false,
+                  "status_change": false
+                },
+                "sticky": {
+                  "read": false,
+                  "write": false,
+                  "soft_delete": false,
+                  "hard_delete": false,
+                  "status_change": false
+                },
+                "calendar": {
+                  "read": false,
+                  "write": false,
+                  "soft_delete": false,
+                  "hard_delete": false,
+                  "status_change": false
+                },
+                "tags": {
+                  "read": false,
+                  "write": false,
+                  "soft_delete": false,
+                  "hard_delete": false,
+                  "status_change": false
+                }
+              }
+            },
+            {
+              "id": "84269b97-ef6b-4ade-858e-cfa0f7b598e7",
+              "kind": "pat",
+              "name": "E2E T2 read only",
+              "summary": "read projects, read Kanban, read to-do list, read ideas, read notes, read calendar · all projects",
+              "mode": "direct",
+              "allowDelete": false,
+              "allowStatusChange": false,
+              "expiresAt": "2027-03-02T12:33:22.480Z",
+              "status": "revoked",
+              "activeTokens": 1,
+              "created_at": "2026-12-02T12:33:22.480Z",
+              "verbs": {
+                "projects": {
+                  "read": true,
+                  "write": false,
+                  "soft_delete": false,
+                  "hard_delete": false,
+                  "status_change": false
+                },
+                "tasks": {
+                  "read": true,
+                  "write": false,
+                  "soft_delete": false,
+                  "hard_delete": false,
+                  "status_change": false
+                },
+                "todo": {
+                  "read": true,
+                  "write": false,
+                  "soft_delete": false,
+                  "hard_delete": false,
+                  "status_change": false
+                },
+                "ideas": {
+                  "read": true,
+                  "write": false,
+                  "soft_delete": false,
+                  "hard_delete": false,
+                  "status_change": false
+                },
+                "notes": {
+                  "read": true,
+                  "write": false,
+                  "soft_delete": false,
+                  "hard_delete": false,
+                  "status_change": false
+                },
+                "sticky": {
+                  "read": false,
+                  "write": false,
+                  "soft_delete": false,
+                  "hard_delete": false,
+                  "status_change": false
+                },
+                "calendar": {
+                  "read": true,
+                  "write": false,
+                  "soft_delete": false,
+                  "hard_delete": false,
+                  "status_change": false
+                },
+                "tags": {
+                  "read": false,
+                  "write": false,
+                  "soft_delete": false,
+                  "hard_delete": false,
+                  "status_change": false
+                }
+              }
+            },
+            {
+              "id": "017e6b30-f947-4084-ba94-7be759db4b8a",
+              "kind": "pat",
+              "name": "E2E T1 full direct",
+              "summary": "change projects, change Kanban, change to-do list, change ideas, change notes, read calendar · all projects",
+              "mode": "direct",
+              "allowDelete": false,
+              "allowStatusChange": false,
+              "expiresAt": "2027-03-02T12:33:17.639Z",
+              "status": "active",
+              "activeTokens": 1,
+              "created_at": "2026-12-02T12:33:17.639Z",
+              "verbs": {
+                "projects": {
+                  "read": true,
+                  "write": true,
+                  "soft_delete": false,
+                  "hard_delete": false,
+                  "status_change": false
+                },
+                "tasks": {
+                  "read": true,
+                  "write": true,
+                  "soft_delete": false,
+                  "hard_delete": false,
+                  "status_change": false
+                },
+                "todo": {
+                  "read": true,
+                  "write": true,
+                  "soft_delete": false,
+                  "hard_delete": false,
+                  "status_change": false
+                },
+                "ideas": {
+                  "read": true,
+                  "write": true,
+                  "soft_delete": false,
+                  "hard_delete": false,
+                  "status_change": false
+                },
+                "notes": {
+                  "read": true,
+                  "write": true,
+                  "soft_delete": false,
+                  "hard_delete": false,
+                  "status_change": false
+                },
+                "sticky": {
+                  "read": false,
+                  "write": false,
+                  "soft_delete": false,
+                  "hard_delete": false,
+                  "status_change": false
+                },
+                "calendar": {
+                  "read": true,
+                  "write": false,
+                  "soft_delete": false,
+                  "hard_delete": false,
+                  "status_change": false
+                },
+                "tags": {
+                  "read": false,
+                  "write": false,
+                  "soft_delete": false,
+                  "hard_delete": false,
+                  "status_change": false
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "at": "2026-12-02T12:57:42.482Z",
+      "direction": "mcp-connect",
+      "detail": {
+        "label": "N1",
+        "url": "https://hibana.aliassadi.workers.dev/mcp"
+      }
+    },
+    {
+      "at": "2026-12-02T12:57:44.043Z",
+      "direction": "tools/list",
+      "detail": {
+        "label": "N1",
+        "count": 8,
+        "tools": [
+          "get_next_tasks",
+          "get_project",
+          "get_task",
+          "list_columns",
+          "list_projects",
+          "list_tasks",
+          "search",
+          "whoami"
+        ]
+      }
+    },
+    {
+      "at": "2026-12-02T12:57:46.300Z",
+      "direction": "http",
+      "detail": {
+        "method": "POST",
+        "path": "/api/mcp-settings/grants",
+        "status": 201,
+        "location": null,
+        "requestBody": {
+          "name": "E2E N1 failclosed 33nzlbzur",
+          "verbs": {
+            "notes": {
+              "write": true
+            }
+          },
+          "scope": "all",
+          "approval": "direct",
+          "expiryDays": 7
+        },
+        "response": {
+          "ok": true,
+          "id": "32b41c1b-0f9d-4e04-8560-7b896c6b9115",
+          "verbs": {
+            "projects": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "tasks": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "todo": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "ideas": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "notes": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "sticky": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "calendar": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "tags": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            }
+          }
+        }
+      }
+    },
+    {
+      "at": "2026-12-02T12:57:48.197Z",
+      "direction": "http",
+      "detail": {
+        "method": "POST",
+        "path": "/api/mcp-settings/grants",
+        "status": 201,
+        "location": null,
+        "requestBody": {
+          "name": "E2E N1 protected 33nzlbzur",
+          "verbs": {
+            "projects": {
+              "read": true,
+              "write": true,
+              "hard_delete": true
+            }
+          },
+          "scope": "all",
+          "approval": "direct",
+          "expiryDays": 7
+        },
+        "response": {
+          "ok": true,
+          "id": "659fd4aa-fd39-4021-8b91-9a7a29d2efee",
+          "verbs": {
+            "projects": {
+              "read": true,
+              "write": true,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "tasks": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "todo": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "ideas": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "notes": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "sticky": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "calendar": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "tags": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            }
+          }
+        }
+      }
+    }
+  ]
+}

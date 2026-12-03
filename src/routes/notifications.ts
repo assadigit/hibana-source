@@ -1,11 +1,19 @@
 import { Hono } from 'hono'
 import { requireAuth } from '../auth/middleware'
 import { icon, timeAgo } from '../lib/html'
-import { esc, etag } from '../lib/http'
+import { esc, etag, isHtmx } from '../lib/http'
 import { localeOf, trL, type Locale } from '../lib/i18n'
 import { faDigits } from '../lib/jalali'
 import type { Config, ProjectRow, UserRow } from '../types'
 import type { SadhanaTask } from '../services/sadhana'
+import { todayIn } from '../services/sadhana'
+
+// AP-26: 'YYYY-MM-DD' + N days in pure date space (no timezone drift — the input is
+// already a user-tz day key from todayIn()).
+const addIsoDays = (day: string, n: number): string => {
+  const [y, m, d] = day.split('-').map(Number)
+  return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10)
+}
 
 // In-app Notification Center (Round 2) — a derived view of "things that need attention":
 // overdue tasks, unreviewed sparks, upcoming deadlines, stale projects. Zero DB changes:
@@ -29,8 +37,11 @@ export function notificationsRoutes(cfg: Config) {
 
   app.get('/', async (c) => {
     const user = c.get('user')
-    const today = new Date().toISOString().slice(0, 10)
-    const weekAhead = new Date(Date.now() + 7 * 24 * 3600 * 1000).toISOString().slice(0, 10)
+    // AP-26: day boundaries in the USER's timezone (the sibling surfaces — dashboard,
+    // quicknotes, sadhana — already use todayIn(user.timezone); between 00:00–03:30
+    // Tehran the UTC day lagged one day behind and an overdue item counted as upcoming).
+    const today = todayIn(user.timezone)
+    const weekAhead = addIsoDays(today, 7)
     const monthAgo = new Date(Date.now() - 30 * 24 * 3600 * 1000).toISOString()
 
     // Five parallel user-scoped queries — all indexed (rule 9). Each yields a notification kind.
@@ -51,9 +62,11 @@ export function notificationsRoutes(cfg: Config) {
         [user.id, today],
       ),
       // Client projects past their due_date, not paused (0060: awaiting_dev).
+      // AP-55 (Phase 3): + the S35 parked filter every list/rail/search surface carries.
       cfg.db.query<ProjectRow>(
         `SELECT * FROM projects
-         WHERE user_id = ? AND deleted_at IS NULL AND type = 'client' AND due_date IS NOT NULL
+         WHERE user_id = ? AND deleted_at IS NULL AND (archived_state IS NULL OR archived_state != 'offline')
+         AND type = 'client' AND due_date IS NOT NULL
          AND due_date < ? AND status != 'awaiting_dev'
          ORDER BY due_date ASC LIMIT 20`,
         [user.id, today],
@@ -61,14 +74,16 @@ export function notificationsRoutes(cfg: Config) {
       // Sparks that have been sitting unreviewed for >7 days (the "never lose an idea" check).
       cfg.db.query<ProjectRow>(
         `SELECT * FROM projects
-         WHERE user_id = ? AND deleted_at IS NULL AND status = 'spark' AND created_at < ?
+         WHERE user_id = ? AND deleted_at IS NULL AND (archived_state IS NULL OR archived_state != 'offline')
+         AND status = 'spark' AND created_at < ?
          ORDER BY created_at ASC LIMIT 20`,
         [user.id, new Date(Date.now() - 7 * 24 * 3600 * 1000).toISOString()],
       ),
       // Upcoming deadlines in the next 7 days (client projects + tasks + sadhana).
       cfg.db.query<ProjectRow>(
         `SELECT * FROM projects
-         WHERE user_id = ? AND deleted_at IS NULL AND type = 'client' AND due_date IS NOT NULL
+         WHERE user_id = ? AND deleted_at IS NULL AND (archived_state IS NULL OR archived_state != 'offline')
+         AND type = 'client' AND due_date IS NOT NULL
          AND due_date >= ? AND due_date <= ? AND status != 'awaiting_dev'
          ORDER BY due_date ASC LIMIT 20`,
         [user.id, today, weekAhead],
@@ -76,7 +91,8 @@ export function notificationsRoutes(cfg: Config) {
       // Developing/Operational projects not touched in 30 days (the "where did I leave off?" nudge).
       cfg.db.query<ProjectRow>(
         `SELECT * FROM projects
-         WHERE user_id = ? AND deleted_at IS NULL AND status IN ('developing','operational') AND updated_at < ?
+         WHERE user_id = ? AND deleted_at IS NULL AND (archived_state IS NULL OR archived_state != 'offline')
+         AND status IN ('developing','operational') AND updated_at < ?
          ORDER BY updated_at ASC LIMIT 10`,
         [user.id, monthAgo],
       ),
@@ -147,7 +163,7 @@ export function notificationsRoutes(cfg: Config) {
       return await etag(c, c.json({ count: notifs.length, urgent, warning, info }))
     }
 
-    if (c.req.header('HX-Request')) {
+    if (isHtmx(c)) {
       return await etag(c, c.html(notifListHtml(notifs, lang)))
     }
     return await etag(c, c.json({ count: notifs.length, notifications: notifs }))

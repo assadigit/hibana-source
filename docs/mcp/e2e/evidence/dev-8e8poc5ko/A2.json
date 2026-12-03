@@ -1,0 +1,877 @@
+{
+  "id": "A2",
+  "what": "whoami returns name, access summary, mode, flags, expiry, version, time, healthy",
+  "expected": "all fields correct for every active grant",
+  "actual": "10 grants healthy; T1 mode=direct, scope=all_projects",
+  "status": "PASS",
+  "reason": null,
+  "target": "dev",
+  "runId": "8e8poc5ko",
+  "captured": [
+    {
+      "at": "2026-12-01T22:14:43.716Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T1",
+        "name": "whoami",
+        "args": {},
+        "isError": false,
+        "structured": {
+          "token": "E2E T1 full direct",
+          "access": "change projects, change Kanban, change to-do list, change ideas, change notes, read calendar · all projects",
+          "areas": {
+            "projects": "write",
+            "tasks": "write",
+            "todo": "write",
+            "ideas": "write",
+            "notes": "write",
+            "calendar": "read"
+          },
+          "verbs": {
+            "projects": {
+              "read": true,
+              "write": true,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "tasks": {
+              "read": true,
+              "write": true,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "todo": {
+              "read": true,
+              "write": true,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "ideas": {
+              "read": true,
+              "write": true,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "notes": {
+              "read": true,
+              "write": true,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "sticky": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "calendar": {
+              "read": true,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "tags": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            }
+          },
+          "mode": "direct",
+          "can_delete": false,
+          "can_change_project_status": false,
+          "project_scope": "all_projects",
+          "expires_at": "2027-03-01T22:13:00.325Z",
+          "server_version": "0.4.1.63",
+          "server_time": "2026-12-01T22:14:43.703Z",
+          "healthy": true
+        },
+        "text": "Token \"E2E T1 full direct\" — change projects, change Kanban, change to-do list, change ideas, change notes, read calendar · all projects."
+      }
+    },
+    {
+      "at": "2026-12-01T22:14:45.275Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T2",
+        "name": "whoami",
+        "args": {},
+        "isError": false,
+        "structured": {
+          "token": "E2E T2 read only",
+          "access": "read projects, read Kanban, read to-do list, read ideas, read notes, read calendar · all projects",
+          "areas": {
+            "projects": "read",
+            "tasks": "read",
+            "todo": "read",
+            "ideas": "read",
+            "notes": "read",
+            "calendar": "read"
+          },
+          "verbs": {
+            "projects": {
+              "read": true,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "tasks": {
+              "read": true,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "todo": {
+              "read": true,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "ideas": {
+              "read": true,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "notes": {
+              "read": true,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "sticky": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "calendar": {
+              "read": true,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "tags": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            }
+          },
+          "mode": "direct",
+          "can_delete": false,
+          "can_change_project_status": false,
+          "project_scope": "all_projects",
+          "expires_at": "2027-03-01T22:13:04.961Z",
+          "server_version": "0.4.1.63",
+          "server_time": "2026-12-01T22:14:45.267Z",
+          "healthy": true
+        },
+        "text": "Token \"E2E T2 read only\" — read projects, read Kanban, read to-do list, read ideas, read notes, read calendar · all projects."
+      }
+    },
+    {
+      "at": "2026-12-01T22:14:46.779Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T3",
+        "name": "whoami",
+        "args": {},
+        "isError": false,
+        "structured": {
+          "token": "E2E T3 kanban Alpha",
+          "access": "change projects, change Kanban · 1 selected project",
+          "areas": {
+            "projects": "write",
+            "tasks": "write"
+          },
+          "verbs": {
+            "projects": {
+              "read": true,
+              "write": true,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "tasks": {
+              "read": true,
+              "write": true,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "todo": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "ideas": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "notes": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "sticky": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "calendar": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "tags": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            }
+          },
+          "mode": "direct",
+          "can_delete": false,
+          "can_change_project_status": false,
+          "project_scope": [
+            "451de44d-471b-43ed-bc6c-a11f5d9ef1c7"
+          ],
+          "expires_at": "2027-03-01T22:13:09.703Z",
+          "server_version": "0.4.1.63",
+          "server_time": "2026-12-01T22:14:46.772Z",
+          "healthy": true
+        },
+        "text": "Token \"E2E T3 kanban Alpha\" — change projects, change Kanban · 1 selected project."
+      }
+    },
+    {
+      "at": "2026-12-01T22:14:48.293Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T4",
+        "name": "whoami",
+        "args": {},
+        "isError": false,
+        "structured": {
+          "token": "E2E T4 kanban Alpha approval",
+          "access": "change projects, change Kanban · 1 selected project",
+          "areas": {
+            "projects": "write",
+            "tasks": "write"
+          },
+          "verbs": {
+            "projects": {
+              "read": true,
+              "write": true,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "tasks": {
+              "read": true,
+              "write": true,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "todo": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "ideas": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "notes": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "sticky": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "calendar": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "tags": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            }
+          },
+          "mode": "needs_approval",
+          "can_delete": false,
+          "can_change_project_status": false,
+          "project_scope": [
+            "451de44d-471b-43ed-bc6c-a11f5d9ef1c7"
+          ],
+          "expires_at": "2027-03-01T22:13:14.458Z",
+          "server_version": "0.4.1.63",
+          "server_time": "2026-12-01T22:14:48.280Z",
+          "healthy": true
+        },
+        "text": "Token \"E2E T4 kanban Alpha approval\" — change projects, change Kanban · 1 selected project."
+      }
+    },
+    {
+      "at": "2026-12-01T22:14:49.816Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T5",
+        "name": "whoami",
+        "args": {},
+        "isError": false,
+        "structured": {
+          "token": "E2E T5 delete enabled",
+          "access": "change projects, change Kanban, change to-do list, change ideas, change notes, read calendar · all projects",
+          "areas": {
+            "projects": "write",
+            "tasks": "write",
+            "todo": "write",
+            "ideas": "write",
+            "notes": "write",
+            "calendar": "read"
+          },
+          "verbs": {
+            "projects": {
+              "read": true,
+              "write": true,
+              "soft_delete": true,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "tasks": {
+              "read": true,
+              "write": true,
+              "soft_delete": true,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "todo": {
+              "read": true,
+              "write": true,
+              "soft_delete": true,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "ideas": {
+              "read": true,
+              "write": true,
+              "soft_delete": true,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "notes": {
+              "read": true,
+              "write": true,
+              "soft_delete": true,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "sticky": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "calendar": {
+              "read": true,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "tags": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            }
+          },
+          "mode": "direct",
+          "can_delete": true,
+          "can_change_project_status": false,
+          "project_scope": "all_projects",
+          "expires_at": "2027-03-01T22:13:19.031Z",
+          "server_version": "0.4.1.63",
+          "server_time": "2026-12-01T22:14:49.808Z",
+          "healthy": true
+        },
+        "text": "Token \"E2E T5 delete enabled\" — change projects, change Kanban, change to-do list, change ideas, change notes, read calendar · all projects."
+      }
+    },
+    {
+      "at": "2026-12-01T22:14:51.496Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T6",
+        "name": "whoami",
+        "args": {},
+        "isError": false,
+        "structured": {
+          "token": "E2E T6 status change",
+          "access": "change projects · all projects",
+          "areas": {
+            "projects": "write"
+          },
+          "verbs": {
+            "projects": {
+              "read": true,
+              "write": true,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": true
+            },
+            "tasks": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "todo": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "ideas": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "notes": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "sticky": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "calendar": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "tags": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            }
+          },
+          "mode": "direct",
+          "can_delete": false,
+          "can_change_project_status": true,
+          "project_scope": "all_projects",
+          "expires_at": "2027-03-01T22:13:23.652Z",
+          "server_version": "0.4.1.63",
+          "server_time": "2026-12-01T22:14:51.487Z",
+          "healthy": true
+        },
+        "text": "Token \"E2E T6 status change\" — change projects · all projects."
+      }
+    },
+    {
+      "at": "2026-12-01T22:14:53.005Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T7",
+        "name": "whoami",
+        "args": {},
+        "isError": false,
+        "structured": {
+          "token": "E2E T7 notes writer",
+          "access": "change notes · all projects",
+          "areas": {
+            "notes": "write"
+          },
+          "verbs": {
+            "projects": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "tasks": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "todo": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "ideas": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "notes": {
+              "read": true,
+              "write": true,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "sticky": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "calendar": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "tags": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            }
+          },
+          "mode": "direct",
+          "can_delete": false,
+          "can_change_project_status": false,
+          "project_scope": "all_projects",
+          "expires_at": "2027-03-01T22:13:28.274Z",
+          "server_version": "0.4.1.63",
+          "server_time": "2026-12-01T22:14:52.996Z",
+          "healthy": true
+        },
+        "text": "Token \"E2E T7 notes writer\" — change notes · all projects."
+      }
+    },
+    {
+      "at": "2026-12-01T22:14:54.602Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T10",
+        "name": "whoami",
+        "args": {},
+        "isError": false,
+        "structured": {
+          "token": "E2E T10 no areas",
+          "access": "no access · all projects",
+          "areas": {},
+          "verbs": {
+            "projects": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "tasks": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "todo": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "ideas": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "notes": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "sticky": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "calendar": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "tags": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            }
+          },
+          "mode": "direct",
+          "can_delete": false,
+          "can_change_project_status": false,
+          "project_scope": "all_projects",
+          "expires_at": "2027-03-01T22:13:46.117Z",
+          "server_version": "0.4.1.63",
+          "server_time": "2026-12-01T22:14:54.589Z",
+          "healthy": true
+        },
+        "text": "Token \"E2E T10 no areas\" — no access · all projects."
+      }
+    },
+    {
+      "at": "2026-12-01T22:14:56.188Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T11",
+        "name": "whoami",
+        "args": {},
+        "isError": false,
+        "structured": {
+          "token": "E2E T11 two projects",
+          "access": "change Kanban · 2 selected projects",
+          "areas": {
+            "tasks": "write"
+          },
+          "verbs": {
+            "projects": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "tasks": {
+              "read": true,
+              "write": true,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "todo": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "ideas": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "notes": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "sticky": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "calendar": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "tags": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            }
+          },
+          "mode": "direct",
+          "can_delete": false,
+          "can_change_project_status": false,
+          "project_scope": [
+            "451de44d-471b-43ed-bc6c-a11f5d9ef1c7",
+            "8267fbbf-ec67-4b50-8c4a-bed424b3429c"
+          ],
+          "expires_at": "2027-03-01T22:13:51.073Z",
+          "server_version": "0.4.1.63",
+          "server_time": "2026-12-01T22:14:56.177Z",
+          "healthy": true
+        },
+        "text": "Token \"E2E T11 two projects\" — change Kanban · 2 selected projects."
+      }
+    },
+    {
+      "at": "2026-12-01T22:14:57.911Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T12",
+        "name": "whoami",
+        "args": {},
+        "isError": false,
+        "structured": {
+          "token": "E2E T12 global only",
+          "access": "read to-do list, read ideas, read notes, read calendar · all projects",
+          "areas": {
+            "todo": "read",
+            "ideas": "read",
+            "notes": "read",
+            "calendar": "read"
+          },
+          "verbs": {
+            "projects": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "tasks": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "todo": {
+              "read": true,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "ideas": {
+              "read": true,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "notes": {
+              "read": true,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "sticky": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "calendar": {
+              "read": true,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "tags": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            }
+          },
+          "mode": "direct",
+          "can_delete": false,
+          "can_change_project_status": false,
+          "project_scope": "all_projects",
+          "expires_at": "2027-03-01T22:13:55.754Z",
+          "server_version": "0.4.1.63",
+          "server_time": "2026-12-01T22:14:57.901Z",
+          "healthy": true
+        },
+        "text": "Token \"E2E T12 global only\" — read to-do list, read ideas, read notes, read calendar · all projects."
+      }
+    }
+  ]
+}

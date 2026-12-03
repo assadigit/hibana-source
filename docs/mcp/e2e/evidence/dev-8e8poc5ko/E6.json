@@ -1,0 +1,122 @@
+{
+  "id": "E6",
+  "what": "set_project_status with the flag OFF: hidden and denied",
+  "expected": "not listed; direct call denied",
+  "actual": "hidden for T1+T3; direct calls denied",
+  "status": "PASS",
+  "reason": null,
+  "target": "dev",
+  "runId": "8e8poc5ko",
+  "captured": [
+    {
+      "at": "2026-12-01T22:24:20.520Z",
+      "direction": "http",
+      "detail": {
+        "method": "POST",
+        "path": "/api/mcp-settings/grants/a5f04b50-55cd-41a1-b3dc-669c2cc23844/revoke",
+        "status": 200,
+        "location": null,
+        "requestBody": {},
+        "response": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "at": "2026-12-01T22:24:21.854Z",
+      "direction": "tools/list",
+      "detail": {
+        "label": "T1",
+        "count": 32,
+        "tools": [
+          "add_hurdle",
+          "add_progress_note",
+          "complete_task",
+          "complete_todo",
+          "create_folder",
+          "create_idea",
+          "create_note",
+          "create_project",
+          "create_task",
+          "create_todo",
+          "get_idea",
+          "get_next_tasks",
+          "get_project",
+          "get_task",
+          "list_columns",
+          "list_events",
+          "list_ideas",
+          "list_notes",
+          "list_projects",
+          "list_tasks",
+          "list_todos",
+          "move_task",
+          "read_note",
+          "rename_folder",
+          "resolve_hurdle",
+          "search",
+          "update_idea",
+          "update_note",
+          "update_project",
+          "update_task",
+          "update_todo",
+          "whoami"
+        ]
+      }
+    },
+    {
+      "at": "2026-12-01T22:24:23.137Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T1",
+        "name": "set_project_status",
+        "args": {
+          "project_id": "f5a34de3-7a8a-4410-8f3b-bbeee8c9753e",
+          "action": "set",
+          "status": "developing"
+        },
+        "transportError": "Tool set_project_status not found"
+      }
+    },
+    {
+      "at": "2026-12-01T22:24:24.422Z",
+      "direction": "tools/list",
+      "detail": {
+        "label": "T3",
+        "count": 16,
+        "tools": [
+          "add_hurdle",
+          "add_progress_note",
+          "complete_task",
+          "create_task",
+          "get_next_tasks",
+          "get_project",
+          "get_task",
+          "list_columns",
+          "list_projects",
+          "list_tasks",
+          "move_task",
+          "resolve_hurdle",
+          "search",
+          "update_project",
+          "update_task",
+          "whoami"
+        ]
+      }
+    },
+    {
+      "at": "2026-12-01T22:24:25.701Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T3",
+        "name": "set_project_status",
+        "args": {
+          "project_id": "f5a34de3-7a8a-4410-8f3b-bbeee8c9753e",
+          "action": "set",
+          "status": "developing"
+        },
+        "transportError": "Tool set_project_status not found"
+      }
+    }
+  ]
+}

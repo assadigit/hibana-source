@@ -1,0 +1,581 @@
+{
+  "id": "C12",
+  "what": "Read-only token calling write tools by name: denied (FORBIDDEN_AREA), nothing changes; tools not listed",
+  "expected": "every direct call denied; hidden from tools/list",
+  "actual": "7 write tools called by name → all denied; none listed",
+  "status": "PASS",
+  "reason": null,
+  "target": "dev",
+  "runId": "ui12p3vmp",
+  "captured": [
+    {
+      "at": "2026-12-03T01:33:05.621Z",
+      "direction": "session-retry",
+      "detail": {
+        "label": "T2",
+        "op": "tools/call",
+        "attempt": 1,
+        "waitMs": 2000,
+        "error": "Tool move_task not found"
+      }
+    },
+    {
+      "at": "2026-12-03T01:33:10.386Z",
+      "direction": "mcp-connect",
+      "detail": {
+        "label": "T2",
+        "url": "https://hibana.aliassadi.workers.dev/mcp"
+      }
+    },
+    {
+      "at": "2026-12-03T01:33:11.678Z",
+      "direction": "session-retry",
+      "detail": {
+        "label": "T2",
+        "op": "tools/call",
+        "attempt": 2,
+        "waitMs": 8000,
+        "error": "Tool move_task not found"
+      }
+    },
+    {
+      "at": "2026-12-03T01:33:22.489Z",
+      "direction": "mcp-connect",
+      "detail": {
+        "label": "T2",
+        "url": "https://hibana.aliassadi.workers.dev/mcp"
+      }
+    },
+    {
+      "at": "2026-12-03T01:33:23.834Z",
+      "direction": "session-retry",
+      "detail": {
+        "label": "T2",
+        "op": "tools/call",
+        "attempt": 3,
+        "waitMs": 20000,
+        "error": "Tool move_task not found"
+      }
+    },
+    {
+      "at": "2026-12-03T01:33:46.554Z",
+      "direction": "mcp-connect",
+      "detail": {
+        "label": "T2",
+        "url": "https://hibana.aliassadi.workers.dev/mcp"
+      }
+    },
+    {
+      "at": "2026-12-03T01:33:47.860Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T2",
+        "name": "move_task",
+        "args": {
+          "task_id": "eff08d70-bf14-41c2-bddb-fd0d9e0a3883",
+          "to_column": "done"
+        },
+        "transportError": "Tool move_task not found"
+      }
+    },
+    {
+      "at": "2026-12-03T01:33:50.541Z",
+      "direction": "mcp-connect",
+      "detail": {
+        "label": "T2",
+        "url": "https://hibana.aliassadi.workers.dev/mcp"
+      }
+    },
+    {
+      "at": "2026-12-03T01:33:51.866Z",
+      "direction": "session-retry",
+      "detail": {
+        "label": "T2",
+        "op": "tools/call",
+        "attempt": 1,
+        "waitMs": 2000,
+        "error": "Tool create_task not found"
+      }
+    },
+    {
+      "at": "2026-12-03T01:33:56.423Z",
+      "direction": "mcp-connect",
+      "detail": {
+        "label": "T2",
+        "url": "https://hibana.aliassadi.workers.dev/mcp"
+      }
+    },
+    {
+      "at": "2026-12-03T01:33:57.759Z",
+      "direction": "session-retry",
+      "detail": {
+        "label": "T2",
+        "op": "tools/call",
+        "attempt": 2,
+        "waitMs": 8000,
+        "error": "Tool create_task not found"
+      }
+    },
+    {
+      "at": "2026-12-03T01:34:08.430Z",
+      "direction": "mcp-connect",
+      "detail": {
+        "label": "T2",
+        "url": "https://hibana.aliassadi.workers.dev/mcp"
+      }
+    },
+    {
+      "at": "2026-12-03T01:34:09.766Z",
+      "direction": "session-retry",
+      "detail": {
+        "label": "T2",
+        "op": "tools/call",
+        "attempt": 3,
+        "waitMs": 20000,
+        "error": "Tool create_task not found"
+      }
+    },
+    {
+      "at": "2026-12-03T01:34:32.584Z",
+      "direction": "mcp-connect",
+      "detail": {
+        "label": "T2",
+        "url": "https://hibana.aliassadi.workers.dev/mcp"
+      }
+    },
+    {
+      "at": "2026-12-03T01:34:33.926Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T2",
+        "name": "create_task",
+        "args": {
+          "project_id": "6b8857f1-d9ac-44c5-a254-5acfd4a91be1",
+          "title": "x"
+        },
+        "transportError": "Tool create_task not found"
+      }
+    },
+    {
+      "at": "2026-12-03T01:34:36.743Z",
+      "direction": "mcp-connect",
+      "detail": {
+        "label": "T2",
+        "url": "https://hibana.aliassadi.workers.dev/mcp"
+      }
+    },
+    {
+      "at": "2026-12-03T01:34:38.147Z",
+      "direction": "session-retry",
+      "detail": {
+        "label": "T2",
+        "op": "tools/call",
+        "attempt": 1,
+        "waitMs": 2000,
+        "error": "Tool add_progress_note not found"
+      }
+    },
+    {
+      "at": "2026-12-03T01:34:42.838Z",
+      "direction": "mcp-connect",
+      "detail": {
+        "label": "T2",
+        "url": "https://hibana.aliassadi.workers.dev/mcp"
+      }
+    },
+    {
+      "at": "2026-12-03T01:34:44.162Z",
+      "direction": "session-retry",
+      "detail": {
+        "label": "T2",
+        "op": "tools/call",
+        "attempt": 2,
+        "waitMs": 8000,
+        "error": "Tool add_progress_note not found"
+      }
+    },
+    {
+      "at": "2026-12-03T01:34:54.899Z",
+      "direction": "mcp-connect",
+      "detail": {
+        "label": "T2",
+        "url": "https://hibana.aliassadi.workers.dev/mcp"
+      }
+    },
+    {
+      "at": "2026-12-03T01:34:56.196Z",
+      "direction": "session-retry",
+      "detail": {
+        "label": "T2",
+        "op": "tools/call",
+        "attempt": 3,
+        "waitMs": 20000,
+        "error": "Tool add_progress_note not found"
+      }
+    },
+    {
+      "at": "2026-12-03T01:35:18.774Z",
+      "direction": "mcp-connect",
+      "detail": {
+        "label": "T2",
+        "url": "https://hibana.aliassadi.workers.dev/mcp"
+      }
+    },
+    {
+      "at": "2026-12-03T01:35:20.088Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T2",
+        "name": "add_progress_note",
+        "args": {
+          "project_id": "6b8857f1-d9ac-44c5-a254-5acfd4a91be1",
+          "note": "x"
+        },
+        "transportError": "Tool add_progress_note not found"
+      }
+    },
+    {
+      "at": "2026-12-03T01:35:22.765Z",
+      "direction": "mcp-connect",
+      "detail": {
+        "label": "T2",
+        "url": "https://hibana.aliassadi.workers.dev/mcp"
+      }
+    },
+    {
+      "at": "2026-12-03T01:35:24.035Z",
+      "direction": "session-retry",
+      "detail": {
+        "label": "T2",
+        "op": "tools/call",
+        "attempt": 1,
+        "waitMs": 2000,
+        "error": "Tool create_todo not found"
+      }
+    },
+    {
+      "at": "2026-12-03T01:35:28.715Z",
+      "direction": "mcp-connect",
+      "detail": {
+        "label": "T2",
+        "url": "https://hibana.aliassadi.workers.dev/mcp"
+      }
+    },
+    {
+      "at": "2026-12-03T01:35:30.124Z",
+      "direction": "session-retry",
+      "detail": {
+        "label": "T2",
+        "op": "tools/call",
+        "attempt": 2,
+        "waitMs": 8000,
+        "error": "Tool create_todo not found"
+      }
+    },
+    {
+      "at": "2026-12-03T01:35:40.850Z",
+      "direction": "mcp-connect",
+      "detail": {
+        "label": "T2",
+        "url": "https://hibana.aliassadi.workers.dev/mcp"
+      }
+    },
+    {
+      "at": "2026-12-03T01:35:42.242Z",
+      "direction": "session-retry",
+      "detail": {
+        "label": "T2",
+        "op": "tools/call",
+        "attempt": 3,
+        "waitMs": 20000,
+        "error": "Tool create_todo not found"
+      }
+    },
+    {
+      "at": "2026-12-03T01:36:04.873Z",
+      "direction": "mcp-connect",
+      "detail": {
+        "label": "T2",
+        "url": "https://hibana.aliassadi.workers.dev/mcp"
+      }
+    },
+    {
+      "at": "2026-12-03T01:36:06.164Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T2",
+        "name": "create_todo",
+        "args": {
+          "title": "x"
+        },
+        "transportError": "Tool create_todo not found"
+      }
+    },
+    {
+      "at": "2026-12-03T01:36:08.817Z",
+      "direction": "mcp-connect",
+      "detail": {
+        "label": "T2",
+        "url": "https://hibana.aliassadi.workers.dev/mcp"
+      }
+    },
+    {
+      "at": "2026-12-03T01:36:10.179Z",
+      "direction": "session-retry",
+      "detail": {
+        "label": "T2",
+        "op": "tools/call",
+        "attempt": 1,
+        "waitMs": 2000,
+        "error": "Tool create_note not found"
+      }
+    },
+    {
+      "at": "2026-12-03T01:36:14.760Z",
+      "direction": "mcp-connect",
+      "detail": {
+        "label": "T2",
+        "url": "https://hibana.aliassadi.workers.dev/mcp"
+      }
+    },
+    {
+      "at": "2026-12-03T01:36:16.015Z",
+      "direction": "session-retry",
+      "detail": {
+        "label": "T2",
+        "op": "tools/call",
+        "attempt": 2,
+        "waitMs": 8000,
+        "error": "Tool create_note not found"
+      }
+    },
+    {
+      "at": "2026-12-03T01:36:26.676Z",
+      "direction": "mcp-connect",
+      "detail": {
+        "label": "T2",
+        "url": "https://hibana.aliassadi.workers.dev/mcp"
+      }
+    },
+    {
+      "at": "2026-12-03T01:36:28.241Z",
+      "direction": "session-retry",
+      "detail": {
+        "label": "T2",
+        "op": "tools/call",
+        "attempt": 3,
+        "waitMs": 20000,
+        "error": "Tool create_note not found"
+      }
+    },
+    {
+      "at": "2026-12-03T01:36:51.015Z",
+      "direction": "mcp-connect",
+      "detail": {
+        "label": "T2",
+        "url": "https://hibana.aliassadi.workers.dev/mcp"
+      }
+    },
+    {
+      "at": "2026-12-03T01:36:52.429Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T2",
+        "name": "create_note",
+        "args": {
+          "title": "x",
+          "content": "x"
+        },
+        "transportError": "Tool create_note not found"
+      }
+    },
+    {
+      "at": "2026-12-03T01:36:55.129Z",
+      "direction": "mcp-connect",
+      "detail": {
+        "label": "T2",
+        "url": "https://hibana.aliassadi.workers.dev/mcp"
+      }
+    },
+    {
+      "at": "2026-12-03T01:36:56.452Z",
+      "direction": "session-retry",
+      "detail": {
+        "label": "T2",
+        "op": "tools/call",
+        "attempt": 1,
+        "waitMs": 2000,
+        "error": "Tool delete_item not found"
+      }
+    },
+    {
+      "at": "2026-12-03T01:37:01.213Z",
+      "direction": "mcp-connect",
+      "detail": {
+        "label": "T2",
+        "url": "https://hibana.aliassadi.workers.dev/mcp"
+      }
+    },
+    {
+      "at": "2026-12-03T01:37:02.652Z",
+      "direction": "session-retry",
+      "detail": {
+        "label": "T2",
+        "op": "tools/call",
+        "attempt": 2,
+        "waitMs": 8000,
+        "error": "Tool delete_item not found"
+      }
+    },
+    {
+      "at": "2026-12-03T01:37:13.534Z",
+      "direction": "mcp-connect",
+      "detail": {
+        "label": "T2",
+        "url": "https://hibana.aliassadi.workers.dev/mcp"
+      }
+    },
+    {
+      "at": "2026-12-03T01:37:14.855Z",
+      "direction": "session-retry",
+      "detail": {
+        "label": "T2",
+        "op": "tools/call",
+        "attempt": 3,
+        "waitMs": 20000,
+        "error": "Tool delete_item not found"
+      }
+    },
+    {
+      "at": "2026-12-03T01:37:37.583Z",
+      "direction": "mcp-connect",
+      "detail": {
+        "label": "T2",
+        "url": "https://hibana.aliassadi.workers.dev/mcp"
+      }
+    },
+    {
+      "at": "2026-12-03T01:37:38.881Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T2",
+        "name": "delete_item",
+        "args": {
+          "type": "task",
+          "id": "eff08d70-bf14-41c2-bddb-fd0d9e0a3883"
+        },
+        "transportError": "Tool delete_item not found"
+      }
+    },
+    {
+      "at": "2026-12-03T01:37:41.426Z",
+      "direction": "mcp-connect",
+      "detail": {
+        "label": "T2",
+        "url": "https://hibana.aliassadi.workers.dev/mcp"
+      }
+    },
+    {
+      "at": "2026-12-03T01:37:42.690Z",
+      "direction": "session-retry",
+      "detail": {
+        "label": "T2",
+        "op": "tools/call",
+        "attempt": 1,
+        "waitMs": 2000,
+        "error": "Tool update_project not found"
+      }
+    },
+    {
+      "at": "2026-12-03T01:37:47.311Z",
+      "direction": "mcp-connect",
+      "detail": {
+        "label": "T2",
+        "url": "https://hibana.aliassadi.workers.dev/mcp"
+      }
+    },
+    {
+      "at": "2026-12-03T01:37:48.650Z",
+      "direction": "session-retry",
+      "detail": {
+        "label": "T2",
+        "op": "tools/call",
+        "attempt": 2,
+        "waitMs": 8000,
+        "error": "Tool update_project not found"
+      }
+    },
+    {
+      "at": "2026-12-03T01:37:59.261Z",
+      "direction": "mcp-connect",
+      "detail": {
+        "label": "T2",
+        "url": "https://hibana.aliassadi.workers.dev/mcp"
+      }
+    },
+    {
+      "at": "2026-12-03T01:38:00.534Z",
+      "direction": "session-retry",
+      "detail": {
+        "label": "T2",
+        "op": "tools/call",
+        "attempt": 3,
+        "waitMs": 20000,
+        "error": "Tool update_project not found"
+      }
+    },
+    {
+      "at": "2026-12-03T01:38:23.192Z",
+      "direction": "mcp-connect",
+      "detail": {
+        "label": "T2",
+        "url": "https://hibana.aliassadi.workers.dev/mcp"
+      }
+    },
+    {
+      "at": "2026-12-03T01:38:24.526Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T2",
+        "name": "update_project",
+        "args": {
+          "project_id": "6b8857f1-d9ac-44c5-a254-5acfd4a91be1",
+          "description": "x"
+        },
+        "transportError": "Tool update_project not found"
+      }
+    },
+    {
+      "at": "2026-12-03T01:38:27.166Z",
+      "direction": "mcp-connect",
+      "detail": {
+        "label": "T2",
+        "url": "https://hibana.aliassadi.workers.dev/mcp"
+      }
+    },
+    {
+      "at": "2026-12-03T01:38:28.589Z",
+      "direction": "tools/list",
+      "detail": {
+        "label": "T2",
+        "count": 14,
+        "tools": [
+          "get_idea",
+          "get_next_tasks",
+          "get_project",
+          "get_task",
+          "list_columns",
+          "list_events",
+          "list_ideas",
+          "list_notes",
+          "list_projects",
+          "list_tasks",
+          "list_todos",
+          "read_note",
+          "search",
+          "whoami"
+        ]
+      }
+    }
+  ]
+}

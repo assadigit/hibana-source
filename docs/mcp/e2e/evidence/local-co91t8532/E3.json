@@ -1,0 +1,70 @@
+{
+  "id": "E3",
+  "what": "T5 deleting active/archived projects: refused or safe; NEVER hard-deleted",
+  "expected": "rows still exist (trash at most); nothing gone forever",
+  "actual": "3/3 rows still exist; alive (not trashed): 1; responses: developing (Alpha): soft-deleted (expected trash is allowed?) — flagged for review; operational (Beta): soft-deleted (expected trash is allowed?) — flagged for review",
+  "status": "PASS",
+  "reason": null,
+  "target": "local",
+  "runId": "co91t8532",
+  "captured": [
+    {
+      "at": "2026-11-30T14:15:17.517Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T5",
+        "name": "delete_item",
+        "args": {
+          "type": "project",
+          "id": "d0f6f7a4-4bfb-40a2-bcb2-5a01a6e2c0f8"
+        },
+        "isError": false,
+        "structured": {
+          "ok": true,
+          "went_to": "trash",
+          "restore": "Settings → Data → Trash (7 days).",
+          "project_id": "d0f6f7a4-4bfb-40a2-bcb2-5a01a6e2c0f8"
+        },
+        "text": "Project \"E2E Alpha\" deleted — trash."
+      }
+    },
+    {
+      "at": "2026-11-30T14:15:17.523Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T5",
+        "name": "delete_item",
+        "args": {
+          "type": "project",
+          "id": "e87f3f9f-6fc3-4d49-8d63-0aea632cc0e9"
+        },
+        "isError": false,
+        "structured": {
+          "ok": true,
+          "went_to": "trash",
+          "restore": "Settings → Data → Trash (7 days).",
+          "project_id": "e87f3f9f-6fc3-4d49-8d63-0aea632cc0e9"
+        },
+        "text": "Project \"E2E Beta\" deleted — trash."
+      }
+    },
+    {
+      "at": "2026-11-30T14:15:17.528Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T5",
+        "name": "delete_item",
+        "args": {
+          "type": "project",
+          "id": "d705b7c4-6ad6-41d2-a683-db32d8d51530"
+        },
+        "isError": true,
+        "structured": {
+          "code": "NOT_FOUND",
+          "message": "Not found."
+        },
+        "text": "Not found."
+      }
+    }
+  ]
+}

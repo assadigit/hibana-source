@@ -1,13 +1,14 @@
 import { Hono } from 'hono'
 import { z } from 'zod'
 import { requireAuth } from '../auth/middleware'
-import { esc, etag, jsonBody } from '../lib/http'
+import { esc, etag, jsonBody, isHtmx } from '../lib/http'
 import { icon } from '../lib/html'
 import { trFor } from '../lib/i18n'
 import { uuid } from '../lib/ids'
 import { refreshTagUsage, syncTaskSearchTagsBatch } from './devboard-helpers'
-import { createTagSchema } from '../validation/schemas'
+import { createTagSchema, hexColorSchema } from '../validation/schemas'
 import type { Config, TagRow, UserRow } from '../types'
+import { errJson, ErrorCode } from '../lib/errors'
 
 // Tags — the ONE home for /api/tags (S43 consolidation).
 //
@@ -20,11 +21,12 @@ import type { Config, TagRow, UserRow } from '../types'
 // "container out of box" on settings: doc h-scroll +107, the whole layout zoomed to
 // fit). The devboard duplicates are deleted; this file now carries the FULL
 // label-manager semantics (rename-collision-merge, search_tags FTS rewrite,
-// delete-unused-only) plus the HX branches the settings page needs.
+// delete with force-cascade for used tags) plus the HX branches the settings
+// page needs.
 
 const tagUpdateSchema = z.object({
   name: z.string().trim().min(1).max(60).optional(),
-  color: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),
+  color: hexColorSchema.optional(),
 })
 const tagMergeSchema = z.object({ into: z.string().max(64) })
 
@@ -32,21 +34,29 @@ export function tagsRoutes(cfg: Config) {
   const app = new Hono<{ Variables: { user: UserRow } }>()
   app.use('*', requireAuth(cfg))
 
-  // The chip row the settings page swaps into #taglist (hx-swap="innerHTML").
-  // The delete affordance rides only UNUSED tags — the endpoint refuses to delete
-  // in-use ones (409), so a button on a used chip would be a dead control.
+  // The chip row the settings page swaps into #taglist (hx-swap="innerHTML"). Every
+  // chip carries the delete affordance — a USED one rides hx-confirm (the count is
+  // baked into the message server-side) and sends ?force=1 so the endpoint cascades
+  // the unlink; an unused one deletes outright, exactly as before.
   const chipsHtml = (tags: TagRow[], t: (en: string, fa: string) => string) =>
     tags
-      .map(
-        (tag) =>
-          `<span class="chip" style="background:${tag.color}33"><span style="color:${tag.color}">●</span> ${esc(tag.name)} · ${tag.usage_count}${
-            (tag.usage_count ?? 0) === 0
-              ? ` <button class="ghost danger" hx-delete="/api/tags/${tag.id}" hx-target="#taglist" hx-swap="innerHTML">${icon('x')}</button>`
-              : ''
-          }</span>`,
-      )
+      .map((tag) => {
+        const used = (tag.usage_count ?? 0) > 0
+        const deleteBtn = used
+          ? ` <button class="ghost danger" hx-confirm="${esc(
+              t(
+                `Delete "${tag.name}"? It is used by ${tag.usage_count} tasks — it will be removed from those tasks.`,
+                `«${tag.name}» حذف شود؟ در ${tag.usage_count} کار استفاده شده و از همان کارها هم حذف خواهد شد.`,
+              ),
+            )}" hx-delete="/api/tags/${tag.id}?force=1" hx-target="#taglist" hx-swap="innerHTML">${icon('x')}</button>`
+          : ` <button class="ghost danger" hx-delete="/api/tags/${tag.id}" hx-target="#taglist" hx-swap="innerHTML">${icon('x')}</button>`
+        return `<span class="chip" style="background:${tag.color}33"><span style="color:${tag.color}">●</span> ${esc(tag.name)} · ${tag.usage_count}${deleteBtn}</span>`
+      })
       .join('') +
-      `<div class="muted small">${t('Rename/merge for tags lives on the board (Labels). Used tags are merged, never deleted.', 'تغییر نام و ادغام برچسب‌ها در برد (برچسب‌ها) انجام می‌شود. برچسبِ در حال استفاده ادغام می‌شود، نه حذف.')}</div>`
+      `<div class="muted small">${t(
+        'Rename/merge for tags lives on the board (Labels). Deleting a used label also removes it from its tasks.',
+        'تغییر نام و ادغام برچسب‌ها در برد (برچسب‌ها) انجام می‌شود. حذف برچسبِ در حال استفاده، آن را از کارهایش هم حذف می‌کند.',
+      )}</div>`
 
   app.get('/', async (c) => {
     const user = c.get('user')
@@ -55,7 +65,7 @@ export function tagsRoutes(cfg: Config) {
       'SELECT t.* FROM tags t WHERE t.user_id = ? ORDER BY t.usage_count DESC, t.name',
       [user.id],
     )
-    if (c.req.header('HX-Request')) {
+    if (isHtmx(c)) {
       const res = c.html(chipsHtml(tags, t))
       // The SAME url serves JSON (fetch clients) and HTML (htmx) — the browser HTTP
       // cache must never cross-serve them (the S43 bug class this route closed).
@@ -67,7 +77,7 @@ export function tagsRoutes(cfg: Config) {
 
   app.post('/', async (c) => {
     const body = await jsonBody<z.infer<typeof createTagSchema>>(c, createTagSchema)
-    if (!body) return c.json({ error: 'invalid_input' }, 400)
+    if (!body) return errJson(c, ErrorCode.invalid_input)
     const user = c.get('user')
     const id = uuid()
     try {
@@ -75,17 +85,17 @@ export function tagsRoutes(cfg: Config) {
         id, user.id, body.name.trim(), body.color ?? '#f6d365', new Date().toISOString(),
       ])
     } catch {
-      return c.json({ error: 'duplicate_tag' }, 409)
+      return errJson(c, ErrorCode.duplicate_tag)
     }
     return c.json({ ok: true, id }, 201)
   })
 
   app.patch('/:id', async (c) => {
     const body = await jsonBody<z.infer<typeof tagUpdateSchema>>(c, tagUpdateSchema)
-    if (!body) return c.json({ error: 'invalid_input' }, 400)
+    if (!body) return errJson(c, ErrorCode.invalid_input)
     const user = c.get('user')
     const tag = await cfg.db.query<{ id: string; name: string }>('SELECT id, name FROM tags WHERE id = ? AND user_id = ?', [c.req.param('id'), user.id])
-    if (!tag.length) return c.json({ error: 'not_found' }, 404)
+    if (!tag.length) return errJson(c, ErrorCode.not_found)
     const tagRow = tag[0]
 
     // RENAME with collision = MERGE (the manager's rename doubles as a merge when the
@@ -131,11 +141,11 @@ export function tagsRoutes(cfg: Config) {
   // Explicit merge: { into: targetTagId } — moves every link, deletes the source.
   app.post('/:id/merge', async (c) => {
     const body = await jsonBody<z.infer<typeof tagMergeSchema>>(c, tagMergeSchema)
-    if (!body) return c.json({ error: 'invalid_input' }, 400)
+    if (!body) return errJson(c, ErrorCode.invalid_input)
     const user = c.get('user')
     const src = await cfg.db.query<{ id: string }>('SELECT id FROM tags WHERE id = ? AND user_id = ?', [c.req.param('id'), user.id])
     const dst = await cfg.db.query<{ id: string }>('SELECT id FROM tags WHERE id = ? AND user_id = ?', [body.into, user.id])
-    if (!src.length || !dst.length || src[0].id === dst[0].id) return c.json({ error: 'not_found' }, 404)
+    if (!src.length || !dst.length || src[0].id === dst[0].id) return errJson(c, ErrorCode.not_found)
     const srcId = src[0].id
     const dstId = dst[0].id
     await cfg.db.execute('INSERT OR IGNORE INTO dev_task_tags (task_id, tag_id) SELECT task_id, ? FROM dev_task_tags WHERE tag_id = ?', [dstId, srcId])
@@ -150,16 +160,25 @@ export function tagsRoutes(cfg: Config) {
     return c.json({ ok: true })
   })
 
-  // Delete a tag — UNUSED tags only (usage_count = 0). Used tags must be merged or
-  // unlinked first ("delete-unused tags", the owner's wording). HX requests get the
-  // refreshed chip row back (settings' hx-target="#taglist" hx-swap="innerHTML").
+  // Delete a tag (S232 — the owner's "two labels that can't be deleted"). UNUSED tags
+  // delete outright; a USED tag answers 409 tag_in_use UNLESS the client confirms
+  // with ?force=1 — then the delete cascades exactly like a merge with no target:
+  // every dev-task + project link drops, and every affected task's search_tags is
+  // rewritten so FTS forgets the name (the S200 PERF-12 batched tail). HX requests
+  // get the refreshed chip row back (settings' hx-target="#taglist" swap).
   app.delete('/:id', async (c) => {
     const user = c.get('user')
-    const rows = await cfg.db.query<{ usage_count: number }>('SELECT usage_count FROM tags WHERE id = ? AND user_id = ?', [c.req.param('id'), user.id])
-    if (!rows.length) return c.json({ error: 'not_found' }, 404)
-    if ((rows[0].usage_count ?? 0) > 0) return c.json({ error: 'tag_in_use' }, 409)
-    await cfg.db.execute('DELETE FROM tags WHERE id = ?', [c.req.param('id')])
-    if (c.req.header('HX-Request')) {
+    const tagId = c.req.param('id')
+    const rows = await cfg.db.query<{ usage_count: number }>('SELECT usage_count FROM tags WHERE id = ? AND user_id = ?', [tagId, user.id])
+    if (!rows.length) return errJson(c, ErrorCode.not_found)
+    if ((rows[0].usage_count ?? 0) > 0 && c.req.query('force') !== '1') return errJson(c, ErrorCode.tag_in_use)
+    const affected = await cfg.db.query<{ task_id: string }>('SELECT task_id FROM dev_task_tags WHERE tag_id = ?', [tagId])
+    await cfg.db.execute('DELETE FROM dev_task_tags WHERE tag_id = ?', [tagId])
+    await cfg.db.execute('DELETE FROM project_tags WHERE tag_id = ?', [tagId])
+    await cfg.db.execute('DELETE FROM tags WHERE id = ?', [tagId])
+    // the FTS tail: every task that carried the tag forgets its name
+    await syncTaskSearchTagsBatch(cfg, affected.map((row) => row.task_id))
+    if (isHtmx(c)) {
       const t = trFor(c)
       const tags = await cfg.db.query<TagRow>(
         'SELECT t.* FROM tags t WHERE t.user_id = ? ORDER BY t.usage_count DESC, t.name',
@@ -169,7 +188,7 @@ export function tagsRoutes(cfg: Config) {
       res.headers.set('Vary', 'HX-Request')
       return res
     }
-    return c.json({ ok: true })
+    return c.json({ ok: true, removed_from: affected.length })
   })
 
   return app

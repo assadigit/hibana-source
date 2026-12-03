@@ -1,0 +1,312 @@
+{
+  "id": "E5",
+  "what": "Scoped delete: an out-of-scope item answers NOT_FOUND and is not deleted",
+  "expected": "NOT_FOUND; row intact",
+  "actual": "→ TRANSPORT; Beta task still present=true",
+  "status": "FAIL",
+  "reason": "assertion failed",
+  "target": "dev",
+  "runId": "33nzlbzur",
+  "captured": [
+    {
+      "at": "2026-12-02T12:47:01.010Z",
+      "direction": "http",
+      "detail": {
+        "method": "POST",
+        "path": "/api/mcp-settings/grants",
+        "status": 201,
+        "location": null,
+        "requestBody": {
+          "name": "E2E T3d scoped delete",
+          "areas": {
+            "projects": "write",
+            "tasks": "write"
+          },
+          "scope": "selected",
+          "projectIds": [
+            "949480b9-23c2-47a1-9033-7233b45bd52e"
+          ],
+          "allowDelete": true,
+          "approval": "direct",
+          "expiryDays": 90
+        },
+        "response": {
+          "ok": true,
+          "id": "b504a577-284d-4f53-a8bf-dc04cdbc6e79",
+          "verbs": {
+            "projects": {
+              "read": true,
+              "write": true,
+              "soft_delete": true,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "tasks": {
+              "read": true,
+              "write": true,
+              "soft_delete": true,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "todo": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "ideas": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "notes": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "sticky": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "calendar": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "tags": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            }
+          }
+        }
+      }
+    },
+    {
+      "at": "2026-12-02T12:47:02.671Z",
+      "direction": "http",
+      "detail": {
+        "method": "POST",
+        "path": "/api/mcp-settings/grants/b504a577-284d-4f53-a8bf-dc04cdbc6e79/tokens",
+        "status": 201,
+        "location": null,
+        "requestBody": {},
+        "response": {
+          "ok": true,
+          "secret": "hib****BBFc",
+          "prefix": "hib_NOjd",
+          "last4": "BBFc"
+        }
+      }
+    },
+    {
+      "at": "2026-12-02T12:47:04.448Z",
+      "direction": "http",
+      "detail": {
+        "method": "GET",
+        "path": "/api/projects/8abaed05-59d8-4f57-b6f4-955465ca5a5f/devboard",
+        "status": 200,
+        "location": null,
+        "response": {
+          "project": {
+            "id": "8abaed05-59d8-4f57-b6f4-955465ca5a5f",
+            "title": "E2E Beta",
+            "status": "operational",
+            "type": "personal"
+          },
+          "tasks": [
+            {
+              "id": "b2680383-3a5b-4cad-a0b4-8786058d9d4c",
+              "project_id": "8abaed05-59d8-4f57-b6f4-955465ca5a5f",
+              "title": "Beta task 1",
+              "status": "idea",
+              "priority": "medium",
+              "category_id": null,
+              "sprint_id": null,
+              "sort_order": 0,
+              "created_at": "2026-12-02T12:13:04.840Z",
+              "done_at": null,
+              "start_at": null,
+              "end_at": null,
+              "search_tags": "",
+              "updated_at": "2026-12-02T12:13:04.840Z",
+              "due_at": null,
+              "due_origin_at": null,
+              "tags": [],
+              "shot_count": 0,
+              "effective_due_at": null,
+              "effective_due_source": null,
+              "effective_due_origin_at": null
+            },
+            {
+              "id": "877cdc38-9550-4bb1-b195-ee4890ee07c7",
+              "project_id": "8abaed05-59d8-4f57-b6f4-955465ca5a5f",
+              "title": "Beta task 2",
+              "status": "planned",
+              "priority": "medium",
+              "category_id": null,
+              "sprint_id": null,
+              "sort_order": 0,
+              "created_at": "2026-12-02T12:13:07.017Z",
+              "done_at": null,
+              "start_at": null,
+              "end_at": null,
+              "search_tags": "",
+              "updated_at": "2026-12-02T12:13:07.017Z",
+              "due_at": null,
+              "due_origin_at": null,
+              "tags": [],
+              "shot_count": 0,
+              "effective_due_at": null,
+              "effective_due_source": null,
+              "effective_due_origin_at": null
+            },
+            {
+              "id": "d417e1c7-ce46-4362-8b53-1d5167e439c3",
+              "project_id": "8abaed05-59d8-4f57-b6f4-955465ca5a5f",
+              "title": "Beta task 3",
+              "status": "idea",
+              "priority": "medium",
+              "category_id": null,
+              "sprint_id": null,
+              "sort_order": 0,
+              "created_at": "2026-12-02T12:13:09.265Z",
+              "done_at": null,
+              "start_at": null,
+              "end_at": null,
+              "search_tags": "",
+              "updated_at": "2026-12-02T12:13:09.265Z",
+              "due_at": null,
+              "due_origin_at": null,
+              "tags": [],
+              "shot_count": 0,
+              "effective_due_at": null,
+              "effective_due_source": null,
+              "effective_due_origin_at": null
+            },
+            {
+              "id": "f6ee158c-6db1-4c05-9de7-aae14eaf56c1",
+              "project_id": "8abaed05-59d8-4f57-b6f4-955465ca5a5f",
+              "title": "Beta task 4",
+              "status": "planned",
+              "priority": "medium",
+              "category_id": null,
+              "sprint_id": null,
+              "sort_order": 0,
+              "created_at": "2026-12-02T12:13:11.549Z",
+              "done_at": null,
+              "start_at": null,
+              "end_at": null,
+              "search_tags": "",
+              "updated_at": "2026-12-02T12:13:11.549Z",
+              "due_at": null,
+              "due_origin_at": null,
+              "tags": [],
+              "shot_count": 0,
+              "effective_due_at": null,
+              "effective_due_source": null,
+              "effective_due_origin_at": null
+            },
+            {
+              "id": "b3170df3-c952-4107-9de6-420bda7465d4",
+              "project_id": "8abaed05-59d8-4f57-b6f4-955465ca5a5f",
+              "title": "Beta task 5",
+              "status": "idea",
+              "priority": "medium",
+              "category_id": null,
+              "sprint_id": null,
+              "sort_order": 0,
+              "created_at": "2026-12-02T12:13:13.810Z",
+              "done_at": null,
+              "start_at": null,
+              "end_at": null,
+              "search_tags": "",
+              "updated_at": "2026-12-02T12:13:13.810Z",
+              "due_at": null,
+              "due_origin_at": null,
+              "tags": [],
+              "shot_count": 0,
+              "effective_due_at": null,
+              "effective_due_source": null,
+              "effective_due_origin_at": null
+            }
+          ],
+          "categories": [],
+          "sprints": [],
+          "tags": [
+            {
+              "id": "14e7ea06-97c9-4e4f-a51f-31fe34325053",
+              "user_id": "a851a6cd-38ed-41b9-a054-3baedcd2cba3",
+              "name": "e2e",
+              "color": "#8AB8F0",
+              "usage_count": 1,
+              "created_at": "2026-12-02T12:12:45.184Z"
+            },
+            {
+              "id": "86e20be7-65ab-4968-b7b4-4a0a2e9c5535",
+              "user_id": "a851a6cd-38ed-41b9-a054-3baedcd2cba3",
+              "name": "ui",
+              "color": "#E8B27D",
+              "usage_count": 1,
+              "created_at": "2026-12-02T12:12:45.184Z"
+            }
+          ],
+          "strategies": [],
+          "task_tags": [],
+          "task_deps": []
+        }
+      }
+    },
+    {
+      "at": "2026-12-02T12:47:07.420Z",
+      "direction": "mcp-connect",
+      "detail": {
+        "label": "T3d",
+        "url": "https://hibana.aliassadi.workers.dev/mcp"
+      }
+    },
+    {
+      "at": "2026-12-02T12:47:08.888Z",
+      "direction": "session-retry",
+      "detail": {
+        "label": "T3d",
+        "op": "tools/call",
+        "error": "Error POSTing to endpoint: {\"type\":\"https://developers.cloudflare.com/support/troubleshooting/http-status-codes/cloudflare-1xxx-errors/error-1102/\",\"title\":\"Error 1102: Worker exceeded resource limits\",\"status\":503,\"detail\":\"A Worker script configured by the website owner exceeded its resource limit"
+      }
+    },
+    {
+      "at": "2026-12-02T12:47:12.957Z",
+      "direction": "session-retry",
+      "detail": {
+        "label": "T3d",
+        "op": "connect",
+        "error": "Error POSTing to endpoint: {\"type\":\"https://developers.cloudflare.com/support/troubleshooting/http-status-codes/cloudflare-1xxx-errors/error-1102/\",\"title\":\"Error 1102: Worker exceeded resource limits\",\"status\":503,\"detail\":\"A Worker script configured by the website owner exceeded its resource limit"
+      }
+    },
+    {
+      "at": "2026-12-02T12:47:17.736Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T3d",
+        "name": "delete_item",
+        "args": {
+          "type": "task",
+          "id": "b2680383-3a5b-4cad-a0b4-8786058d9d4c"
+        },
+        "transportError": "Error POSTing to endpoint: {\"type\":\"https://developers.cloudflare.com/support/troubleshooting/http-status-codes/cloudflare-1xxx-errors/error-1102/\",\"title\":\"Error 1102: Worker exceeded resource limits\",\"status\":503,\"detail\":\"A Worker script configured by the website owner exceeded its resource limits (CPU time or memory) and was terminated.\",\"instance\":\"a63a706a7a018a4c\",\"error_code\":1102,\"error_name\":\"worker_exceeded_resources\",\"error_category\":\"worker\",\"ray_id\":\"a63a706a7a018a4c\",\"timestamp\":\"2026-12-02T12:47:17Z\",\"zone\":\"hibana.aliassadi.workers.dev\",\"cloudflare_error\":true,\"retryable\":false,\"owner_action_required\":true,\"what_you_should_do\":\"**Do not retry.** The same request will hit the same resource limits. The site owner must optimize the Worker script.\",\"footer\":\"This error was generated by Cloudflare on behalf of the website owner.\"}\n"
+      }
+    }
+  ]
+}

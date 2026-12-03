@@ -1,0 +1,11 @@
+{
+  "id": "I3",
+  "what": "Connection snippets contain the real URL and connect (doctor with the UI-created token)",
+  "expected": "snippet token connects",
+  "actual": "Claude Code snippet shape + doctor 7/7 with the UI token",
+  "status": "PASS",
+  "reason": null,
+  "target": "local",
+  "runId": "lxmmpz20c",
+  "captured": []
+}

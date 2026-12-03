@@ -55,6 +55,11 @@ export interface Env {
    *  full origins, e.g. "https://fast.hibana.ir". Set only when a CDN front (ArvanCloud) is
    *  actually delegated; empty/unset = the gate trusts only the request's own origin. */
   MIRROR_ORIGIN?: string
+  /** Self service binding ([[services]] binding="SELF" in wrangler.toml). A worker CANNOT
+   *  fetch its own *.workers.dev URL over the network (the edge answers 404 — a documented
+   *  Cloudflare limitation), so the Settings connectivity checklist probes its own /mcp
+   *  through this binding on workers.dev origins. Custom domains self-fetch fine. */
+  SELF?: Fetcher
 }
 
 // Everything createApp() needs, in runtime-agnostic form — this is what makes the
@@ -110,6 +115,18 @@ export interface Config {
    *  the Node self-host path, where /api/ai/text degrades to a 503 “Workers-only” notice. */
   ai?: import('./services/ai').AiRunner
   assets?: (url: URL, req?: Request) => Promise<Response>
+  /** Workers-only: hand a promise to the request's ExecutionContext so it survives the
+   *  response being sent. On Workers, a floating `void someDbWrite()` is CANCELLED once
+   *  the response returns — the E2E dev run proved it live: hundreds of audit rows and
+   *  the pending-approval expiry sweep silently never landed. Wired per-request by the
+   *  Worker entry; undefined on Node (callers then await — Node finishes its promises). */
+  waitUntil?: (p: Promise<unknown>) => void
+  /** Workers-only: probe this worker's own HTTP surface through the SELF service binding
+   *  (a worker cannot network-fetch its own URL on ANY origin type: *.workers.dev
+   *  answers 404, custom domains answer 522 — both proven live by the E2E runs).
+   *  Used by the Settings connectivity checklist's self-probe. Undefined on the Node
+   *  self-host, where a plain fetch to its own localhost URL works. */
+  selfFetch?: (req: Request) => Promise<Response>
 }
 
 export interface UserRow {
@@ -236,7 +253,24 @@ export interface DevTaskRow {
   // contract for the overview cards. NULL on rows a pre-0061 writer touched (the
   // migration backfills COALESCE(done_at, created_at); the readers COALESCE again).
   updated_at: string | null
+  // 0065 (S240 — spec pack §9/§12.2): the OPTIONAL personal deadline (ISO-8601
+  // instant; date-only resolves to local 23:59 client-side). Effective deadline
+  // precedence (personal > sprint-inherited > none) is resolved at read time.
+  due_at: string | null
+  // The deadline's progress START stamp: set when due_at first appears, preserved on
+  // edits (extension ≠ re-assignment — §13.2/§12.2), cleared with due_at; re-adding
+  // starts a fresh timeline. NULL ⇔ due_at NULL (readers may coalesce to due_at).
+  due_origin_at: string | null
 }
+
+// 0065 (S240 — spec pack §5): the sprint's explicit lifecycle. status is the
+// authoritative truth; the legacy is_draft/ended_at pair stays as the timeline's
+// band-edge representation and every writer keeps them in lock-step
+// (ended_at NOT NULL ⇔ completed; is_draft=1 ⇔ planned). Nullable-by-construction —
+// the 0065 backfill fills every pre-existing row and the service layer stamps every
+// write, but a lagging pre-0065 D1 serves rows without the key (readers coalesce
+// via devboard-helpers.sprintStatusOf, which re-derives from the legacy pair).
+export type SprintStatus = 'planned' | 'active' | 'paused' | 'completed'
 
 export interface SprintRow {
   id: string
@@ -248,6 +282,59 @@ export interface SprintRow {
   is_draft: 0 | 1 // draft sprint (never started) — the create flow parks it here until /start
   version: string | null // 0052: the sprint's version-number label ("12.1") — free text
   description: string | null // 0052: the sprint's rich doc (markdown + fenced code) — the full-screen editor's subject
+  status: SprintStatus | null // 0065 (S240): explicit lifecycle — see SprintStatus above
+  emoji: string | null // 0065 (S240 — §4.2): optional identity; NULL = the default sprint glyph
+  due_at: string | null // 0065 (S240 — §9): optional sprint-level deadline (ISO-8601 instant)
+  due_origin_at: string | null // 0065 (S240 — §12.2): the sprint deadline's progress-start stamp (set/edit-preserve/clear-reset)
+  updated_at: string | null // 0065 (S240 — D8): stamped on every sprint write (sync gap); NULL on legacy rows
+  strategy_id: string | null // 0066 (S250): the optional strategy this sprint serves (NULL = unassigned; ON DELETE SET NULL)
+}
+
+// 0066 (S250 — STRATEGIES-SPEC.md §3): the per-project strategy registry — the broad
+// direction tier above sprints (Strategy → Sprint → Task). Lifecycle mirrors the
+// sprint grammar (active|paused|completed); priority REUSES the task vocabulary
+// (owner decision table §2). Assignment is optional (sprints.strategy_id nullable)
+// and one-strategy-per-sprint keeps the roll-up math honest.
+export type StrategyStatus = 'active' | 'paused' | 'completed'
+
+export interface StrategyRow {
+  id: string
+  project_id: string
+  name: string
+  description: string
+  priority: 'low' | 'medium' | 'high' | 'urgent'
+  status: StrategyStatus // NOT NULL at birth (0066: a fresh table pins its CHECKs — the 0065 backfill restriction never applied)
+  emoji: string | null // optional identity (the sprint emoji token grammar; NULL = the default ⚑ glyph)
+  sort_order: number // exists for a future manual drag; v1 sorts priority-first then oldest-first
+  created_at: string
+  updated_at: string | null
+}
+
+// 0065 (S240 — §14): one blocker→blocked edge. The user-facing "Blocks N" view is
+// derived; same-project + acyclicity live in the service layer (devboard.ts).
+export interface TaskDepRow {
+  blocker_task_id: string
+  blocked_task_id: string
+  created_at: string
+}
+
+// 0065 (S240 — D3): the archived task's permanent shape. sprint_name_snapshot is the
+// historical sprint label: the sprint's name at archive time on finish, "<name>
+// (deleted)" once that sprint is deleted — the archive keeps its history when the
+// live FK (sprint_id) is detached.
+export interface ProjectArchiveRow {
+  id: string
+  project_id: string
+  title: string
+  status: string
+  priority: string
+  category_id: string | null
+  sprint_id: string | null
+  done_at: string | null
+  original_created_at: string
+  archived_at: string
+  tags: string // JSON snapshot [{name,color}] (0051/S30 B1)
+  sprint_name_snapshot: string | null
 }
 
 // --- Notes Vault (0057 — S53: standalone long-form knowledge base, /notes) --------
@@ -320,15 +407,6 @@ export interface ScreenshotRow {
   /** 0054 (S39): decoded binary size in bytes, recorded at upload (0 = legacy row;
    *  self-heals on first view via the media file route). */
   bytes?: number
-}
-
-export interface ChangelogRow {
-  id: string
-  project_id: string
-  github_path: string
-  filename: string
-  content_text: string
-  uploaded_at: string
 }
 
 export interface InviteRow {

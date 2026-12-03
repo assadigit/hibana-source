@@ -1,0 +1,21 @@
+{
+  "runId": "s146zocg6",
+  "owner": {
+    "projects": {
+      "alpha": "c2c54ff4-719d-476d-8706-c2e8888c61f6"
+    },
+    "alphaTasks": {
+      "idea": "8e324b0f-b938-46b0-8c10-f13df4c4794e"
+    }
+  },
+  "other": {},
+  "canaries": {
+    "secret": "CANARY_SECRET_s146zocg6",
+    "injection": "CANARY_INJECTION_s146zocg6",
+    "other": "OTHER-CANARY-s146zocg6"
+  },
+  "counts": {
+    "projects": 1,
+    "tasks": 1
+  }
+}

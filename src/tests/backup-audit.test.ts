@@ -39,7 +39,25 @@ const TRANSIENT_STATE = new Set([
   'sadhana_reminder_logs', // transient reminder state
   'telegram_bot_sessions', // bot navigation/UI state (menu position, in-flight intents)
   'planb_backups', // bookkeeping OF the backup system itself
-])
+  // MCP (0068): token HASHES are auth credentials (the sessions class — a restore
+  // re-issues tokens; the hashes restore nothing usable without the secrets) and
+  // the audit log is 90-day diagnostics (the email_log class). The grant CONFIG and
+  // the approval inbox ARE snapshotted — see SNAPSHOT_TABLES.
+  'mcp_tokens',
+  'mcp_audit_log',
+  // MCP OAuth (0069): authorization codes are 5-minute single-use auth state (the
+  // password_resets class) and the issued access/refresh hashes are credentials
+  // (the sessions class — a restore re-connects the app). The client REGISTRY is
+  // config and rides the snapshot below.
+  'mcp_oauth_codes',
+  'mcp_oauth_tokens',
+  // Evergreen AI catalog (0070, S267 M2): ai_models_cache is a self-healing derived
+  // cache — empty at boot, seeded from the static registry, re-populated by the next
+  // refresh (cron/boot/admin). Restoring a stale copy would actively LIE about the
+  // live catalog; the refresh path rebuilds it in one call.
+  'ai_models_cache',
+  // MCP idempotency (0071, Phase 4): a 24h replay memo — transient state by design.
+  'mcp_idempotency',])
 
 function isFtsShadow(name: string): boolean {
   return name.includes('_fts') || name.startsWith('sqlite_')
@@ -190,11 +208,16 @@ describe('personal export isolation (buildUserSnapshot)', () => {
       const export_ = await buildUserSnapshot(db, alice)
       // S152 re-pin: the categories slice (guardedQuery on 'categories') + the
       // project_categories join join the missing list in the pre-0062 window.
-      expect(export_.missing_tables).toEqual(['note_folders', 'vault_notes', 'project_categories', 'categories'])
+      // S240 (0065) re-pin: dev_task_deps joins it in the pre-0065 window — the deps
+      // guardedQuery reports the gap loudly instead of 500ing the export.
+      // S250 (0066) re-pin: strategies joins it in the pre-0066 window (after
+      // project_categories — the PROJECT_SCOPED iteration order).
+      expect(export_.missing_tables).toEqual(['note_folders', 'vault_notes', 'project_categories', 'strategies', 'dev_task_deps', 'categories'])
       expect(export_.data.projects).toHaveLength(1) // everything else still exports
       expect(export_.data.note_folders).toBeUndefined()
       expect(export_.data.vault_notes).toBeUndefined()
       expect(export_.data.categories).toBeUndefined()
+      expect(export_.data.dev_task_deps).toBeUndefined()
     } finally {
       close()
     }

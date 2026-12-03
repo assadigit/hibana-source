@@ -5,7 +5,7 @@ import { requireAuth } from '../auth/middleware'
 import { isBanned } from '../auth/ban'
 import { toastHtml } from '../lib/html'
 import { localeOf, trFor } from '../lib/i18n'
-import { jsonBody, requestOrigin } from '../lib/http'
+import { jsonBody, requestOrigin, isHtmx } from '../lib/http'
 import { appUrlOf } from '../lib/app-url'
 import { log } from '../lib/log'
 import { banUserSchema, roleUserSchema, removeUserSchema, customEmailSchema, broadcastEmailSchema, BAN_PRESET_MS } from '../validation/schemas'
@@ -18,7 +18,9 @@ import { createResetToken } from '../services/reset'
 import { githubClient } from '../services/github'
 import { sendTelegramMessage } from '../services/telegram'
 import { clientIp, hitRateLimit, RATE_RULES } from '../services/ratelimit'
+import { refreshAiCatalog } from '../services/ai-catalog'
 import type { Config, UserRow } from '../types'
+import { errJson, ErrorCode } from '../lib/errors'
 
 // Owner-scoped admin console (batch e: users, bans, roles, the email console, backup
 // status/download) plus the original owner tools: /backup triggers the same code the
@@ -40,7 +42,7 @@ export function adminRoutes(cfg: Config) {
   // mounted right after requireAuth — no admin route added later can forget the check
   // (the 2026-08-28 incident: /purge shipped without the check its sibling /backup had).
   const requireOwner: MiddlewareHandler<{ Variables: { user: UserRow } }> = async (c, next) => {
-    if (c.get('user').role !== 'owner') return c.json({ error: 'forbidden' }, 403)
+    if (c.get('user').role !== 'owner') return errJson(c, ErrorCode.forbidden)
     return next()
   }
   app.use('*', requireOwner)
@@ -102,10 +104,10 @@ export function adminRoutes(cfg: Config) {
 
   app.patch('/users/:id/ban', async (c) => {
     const body = await jsonBody(c, banUserSchema)
-    if (!body) return c.json({ error: 'invalid_input' }, 400)
+    if (!body) return errJson(c, ErrorCode.invalid_input)
     const target = await loadUser(c.req.param('id'))
-    if (!target) return c.json({ error: 'not_found' }, 404)
-    if (target.role === 'owner') return c.json({ error: 'owner_protected' }, 403)
+    if (!target) return errJson(c, ErrorCode.not_found)
+    if (target.role === 'owner') return errJson(c, ErrorCode.owner_protected)
     let until: string
     if (body.preset) {
       const ms = BAN_PRESET_MS[body.preset]
@@ -117,7 +119,7 @@ export function adminRoutes(cfg: Config) {
       // already rejects past dates as invalid_input; this is the ceiling + NaN guard.)
       const t = new Date(body.until!).getTime()
       if (!Number.isFinite(t) || t <= Date.now() || t > Date.now() + 10 * 365 * 24 * 3600 * 1000) {
-        return c.json({ error: 'invalid_until' }, 400)
+        return errJson(c, ErrorCode.invalid_until)
       }
       until = new Date(t).toISOString()
     }
@@ -132,20 +134,20 @@ export function adminRoutes(cfg: Config) {
 
   app.post('/users/:id/unban', async (c) => {
     const target = await loadUser(c.req.param('id'))
-    if (!target) return c.json({ error: 'not_found' }, 404)
+    if (!target) return errJson(c, ErrorCode.not_found)
     await cfg.db.execute('UPDATE users SET banned_until = NULL, ban_reason = NULL WHERE id = ?', [target.id])
     return c.json({ ok: true })
   })
 
   app.post('/users/:id/role', async (c) => {
     const body = await jsonBody(c, roleUserSchema)
-    if (!body) return c.json({ error: 'invalid_input' }, 400)
+    if (!body) return errJson(c, ErrorCode.invalid_input)
     const target = await loadUser(c.req.param('id'))
-    if (!target) return c.json({ error: 'not_found' }, 404)
-    if (target.id === c.get('user').id) return c.json({ error: 'cannot_change_own_role' }, 403)
+    if (!target) return errJson(c, ErrorCode.not_found)
+    if (target.id === c.get('user').id) return errJson(c, ErrorCode.cannot_change_own_role)
     if (target.role === body.role) return c.json({ ok: true })
     if (target.role === 'owner' && body.role === 'member' && (await ownerCount()) <= 1) {
-      return c.json({ error: 'last_owner' }, 403)
+      return errJson(c, ErrorCode.last_owner)
     }
     await cfg.db.execute('UPDATE users SET role = ? WHERE id = ?', [body.role, target.id])
     return c.json({ ok: true, role: body.role })
@@ -153,13 +155,13 @@ export function adminRoutes(cfg: Config) {
 
   app.delete('/users/:id', async (c) => {
     const body = await jsonBody(c, removeUserSchema)
-    if (!body) return c.json({ error: 'invalid_input' }, 400)
+    if (!body) return errJson(c, ErrorCode.invalid_input)
     const target = await loadUser(c.req.param('id'))
-    if (!target) return c.json({ error: 'not_found' }, 404)
-    if (target.role === 'owner') return c.json({ error: 'owner_protected' }, 403)
+    if (!target) return errJson(c, ErrorCode.not_found)
+    if (target.role === 'owner') return errJson(c, ErrorCode.owner_protected)
     // Typing the username (or the email when there is no username) confirms intent.
     const confirmName = target.username ?? target.email
-    if (body.confirm !== confirmName) return c.json({ error: 'confirm_mismatch', expected: confirmName }, 400)
+    if (body.confirm !== confirmName) return c.json({ error: ErrorCode.confirm_mismatch, expected: confirmName }, 400)
     // Invites the user created go with them; invites they consumed survive but lose
     // the attribution (used_by is informational, not an FK to preserve).
     await cfg.db.transaction(async (tx) => {
@@ -172,7 +174,7 @@ export function adminRoutes(cfg: Config) {
 
   app.post('/users/:id/send-reset', async (c) => {
     const target = await loadUser(c.req.param('id'))
-    if (!target) return c.json({ error: 'not_found' }, 404)
+    if (!target) return errJson(c, ErrorCode.not_found)
     const origin = requestOrigin(c)
     const token = await createResetToken(cfg.db, target.id)
     const link = `${origin}/reset.html?token=${token}`
@@ -187,7 +189,7 @@ export function adminRoutes(cfg: Config) {
       })
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err)
-      return c.json({ error: 'email_failed', detail: msg }, 502)
+      return c.json({ error: ErrorCode.email_failed, detail: msg }, 502)
     }
     return c.json({ ok: true, sent_to: target.email })
   })
@@ -204,17 +206,17 @@ export function adminRoutes(cfg: Config) {
   // remaining count, or a 429 Response the route returns directly.
   const assertQuota = async (c: AuthedContext): Promise<number | Response> => {
     const remaining = RESEND_DAILY_LIMIT - (await emailsSentToday(cfg.db))
-    if (remaining <= 0) return c.json({ error: 'quota_exhausted', limit: RESEND_DAILY_LIMIT }, 429)
+    if (remaining <= 0) return c.json({ error: ErrorCode.quota_exhausted, limit: RESEND_DAILY_LIMIT }, 429)
     return remaining
   }
 
   app.post('/email', async (c) => {
     const body = await jsonBody(c, customEmailSchema)
-    if (!body) return c.json({ error: 'invalid_input' }, 400)
+    if (!body) return errJson(c, ErrorCode.invalid_input)
     const quota = await assertQuota(c)
     if (quota instanceof Response) return quota
     const target = await loadUser(body.to)
-    if (!target) return c.json({ error: 'not_found' }, 404)
+    if (!target) return errJson(c, ErrorCode.not_found)
     const origin = requestOrigin(c)
     try {
       await sendAndLog(cfg, {
@@ -227,7 +229,7 @@ export function adminRoutes(cfg: Config) {
       })
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err)
-      return c.json({ error: 'email_failed', detail: msg }, 502)
+      return c.json({ error: ErrorCode.email_failed, detail: msg }, 502)
     }
     return c.json({ ok: true, sent_to: target.email }, 201)
   })
@@ -237,13 +239,13 @@ export function adminRoutes(cfg: Config) {
     // Resend API calls, so a runaway script or compromised owner session could flood Resend.
     // 2 per 60s per IP is generous for real broadcast use (owner-only via requireOwner).
     if (await hitRateLimit(cfg.db, RATE_RULES.broadcast, clientIp(c))) {
-      return c.json({ error: 'rate_limited', message: 'Too many broadcasts — wait a minute and try again.' }, 429)
+      return c.json({ error: ErrorCode.rate_limited, message: 'Too many broadcasts — wait a minute and try again.' }, 429)
     }
     // The { offset } paging field lives here, not in the shared broadcastEmailSchema —
     // only this route pages.
     const raw = await c.req.json().catch(() => null)
     const parsed = broadcastEmailSchema.extend({ offset: z.number().int().min(0).default(0) }).safeParse(raw)
-    if (!parsed.success) return c.json({ error: 'invalid_input' }, 400)
+    if (!parsed.success) return errJson(c, ErrorCode.invalid_input)
     const body = parsed.data
     const quota = await assertQuota(c)
     if (quota instanceof Response) return quota
@@ -254,7 +256,7 @@ export function adminRoutes(cfg: Config) {
     // registration fixtures (@local.invalid).
     const recipients = all.filter((u) => !isBanned(u) && !u.email.endsWith('@local.invalid'))
     const offset = body.offset
-    if (offset > recipients.length) return c.json({ error: 'offset_out_of_range' }, 400)
+    if (offset > recipients.length) return errJson(c, ErrorCode.offset_out_of_range)
     const budget = Math.min(quota, BROADCAST_MAX_PER_REQUEST, recipients.length - offset)
     const origin = requestOrigin(c)
     const failed: { email: string; error: string }[] = []
@@ -358,11 +360,11 @@ export function adminRoutes(cfg: Config) {
 
   app.post('/backup', async (c) => {
     const t = trFor(c)
-    if (!cfg.github.token) return c.json({ error: 'github_not_configured' }, 503)
+    if (!cfg.github.token) return errJson(c, ErrorCode.github_not_configured)
     // T1 (SWOT Session 26): production refuses to write plaintext backups to GitHub —
     // matches backup-planb.ts:80-84's refuse-plaintext pattern. Dev/test may omit the key.
     if (cfg.isProd && !cfg.backupEncryptionKey) {
-      return c.json({ error: 'backup_encryption_key_not_set', message: 'Production requires BACKUP_ENCRYPTION_KEY — refusing to write plaintext backup.' }, 500)
+      return c.json({ error: ErrorCode.backup_encryption_key_not_set, message: 'Production requires BACKUP_ENCRYPTION_KEY — refusing to write plaintext backup.' }, 500)
     }
     try {
       const result = await backupToGitHub(cfg.db, {
@@ -370,7 +372,7 @@ export function adminRoutes(cfg: Config) {
         repo: cfg.github.repo,
         token: cfg.github.token,
       }, undefined, BACKUP_RETENTION_DEFAULT, cfg.backupEncryptionKey)
-      if (c.req.header('HX-Request')) return c.html(toastHtml(t('Backup committed: {path}', 'پشتیبان ثبت شد: {path}', { path: result.path }), localeOf(c)))
+      if (isHtmx(c)) return c.html(toastHtml(t('Backup committed: {path}', 'پشتیبان ثبت شد: {path}', { path: result.path }), localeOf(c)))
       return c.json({ ok: true, ...result }, 201)
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err)
@@ -389,7 +391,7 @@ export function adminRoutes(cfg: Config) {
     const t = trFor(c)
     const raw = await c.req.json().catch(() => ({}))
     const parsed = planBBackupSchema.safeParse(raw)
-    if (!parsed.success) return c.json({ error: 'invalid_input' }, 400)
+    if (!parsed.success) return errJson(c, ErrorCode.invalid_input)
     try {
       if (!cfg.telegramToken || !cfg.backupEncryptionKey) {
         return c.json({ ok: false, skipped: 'telegram bot or BACKUP_ENCRYPTION_KEY not configured' }, 503)
@@ -411,7 +413,7 @@ export function adminRoutes(cfg: Config) {
       if (sent.length === 0) {
         return c.json({ ok: false, skipped: 'every send failed — see error log' }, 502)
       }
-      if (c.req.header('HX-Request')) {
+      if (isHtmx(c)) {
         return c.html(toastHtml(t('Plan B backup sent to {n} chat(s)', 'پشتیبان Plan B به {n} چت ارسال شد', { n: sent.length }), localeOf(c)))
       }
       return c.json({ ok: true, sent, pruned }, 201)
@@ -439,7 +441,7 @@ export function adminRoutes(cfg: Config) {
   })
   app.get('/errors', async (c) => {
     const parsed = errorsQuerySchema.safeParse(c.req.query())
-    if (!parsed.success) return c.json({ error: 'invalid_input' }, 400)
+    if (!parsed.success) return errJson(c, ErrorCode.invalid_input)
     const { limit, status } = parsed.data
     const rows = status
       ? await cfg.db.query('SELECT id, created_at, req_id, user_id, path, status, code, message, substr(stack, 1, 300) AS stack FROM error_log WHERE status = ? ORDER BY created_at DESC LIMIT ?', [String(status), String(limit)])
@@ -539,16 +541,12 @@ export function adminRoutes(cfg: Config) {
       }
     }
     const nameOf = new Map(users.map((u) => [u.id, u]))
-    const topUsers = [...byUser.entries()]
-      .filter(([id]) => nameOf.has(id)) // orphaned rows (hard-deleted user cascade gap) never rank
-      .map(([id, rec]) => ({
-        id,
-        username: nameOf.get(id)!.username,
-        email: nameOf.get(id)!.email,
-        last_seen_at: nameOf.get(id)!.last_seen_at,
-        score: rec.score,
-        parts: rec.parts,
-      }))
+    const topUsers = [...byUser.entries()].flatMap(([id, rec]) => {
+      // Orphaned rows (hard-deleted user cascade gap) never rank — one lookup, no assertion.
+      const u = nameOf.get(id)
+      if (!u) return []
+      return [{ id, username: u.username, email: u.email, last_seen_at: u.last_seen_at, score: rec.score, parts: rec.parts }]
+    })
       .sort((a, b) => b.score - a.score || a.email.localeCompare(b.email))
       .slice(0, 10)
     // Zero-fill the last 14 days (oldest → newest) so the chart never has gaps.
@@ -563,46 +561,36 @@ export function adminRoutes(cfg: Config) {
     return c.json({ features, top_users: topUsers, daily })
   })
 
+  // S267 M2: the owner's on-demand AI-catalog refresh — the manual twin of the daily
+  // 04:47 cron + the boot-if-stale path. Calls refreshAiCatalog ONCE (catalog listing
+  // → filter → curated/scored pick with live probes → single-row upsert); on success
+  // returns the new registry + probedDefault (whether the pick passed a live probe);
+  // on failure 503 with the KEPT-ROW state (ops can see source: 'seed' vs 'binding'
+  // and the stale fetchedAt). Owner-only via requireOwner (like every console route)
+  // + rate-limited (2/60s — each call spends a few neurons on probes).
+  app.post('/ai-models/refresh', async (c) => {
+    if (await hitRateLimit(cfg.db, RATE_RULES.aiRefresh, clientIp(c))) {
+      return errJson(c, ErrorCode.rate_limited)
+    }
+    const { ok, probedDefault, registry } = await refreshAiCatalog(cfg)
+    if (!ok) {
+      return c.json({ error: ErrorCode.unavailable, detail: 'ai_catalog_refresh_failed', ...registry }, 503)
+    }
+    return c.json({ ok: true, probedDefault, ...registry })
+  })
+
   // Manual trigger of the 7-day purge — owner-only via requireOwner (like every console
   // route): it hard-deletes every user's soft-deleted rows, so a member must never be
   // able to force that early. (History: 2026-08-28, this route shipped without the
   // owner check its sibling /backup had — both per-route checks are now the middleware.)
   app.post('/purge', async (c) => {
     const t = trFor(c)
-    const cutoff = new Date(Date.now() - 7 * 24 * 3600 * 1000).toISOString()
-    const gone = await cfg.db.query<{ id: string }>(
-      'SELECT id FROM projects WHERE deleted_at IS NOT NULL AND deleted_at < ?',
-      [cutoff],
-    )
-    const goneNotes = await cfg.db.query<{ id: string }>(
-      'SELECT id FROM quick_notes WHERE deleted_at IS NOT NULL AND deleted_at < ?',
-      [cutoff],
-    )
-    const goneSadhana = await cfg.db.query<{ id: string }>(
-      'SELECT id FROM sadhana_tasks WHERE deleted_at IS NOT NULL AND deleted_at < ?',
-      [cutoff],
-    )
-    // Set-based deletes (2026-08-28): FK cascades fire identically, but this is 4 statements
-    // instead of one per row — a big purge week no longer builds thousands of batched stmts.
-    // Hygiene extension (2026-08-28, Phase 2): soft-deleted sadhana_tasks were never
-    // hard-deleted — their update journal, tags, reminder logs and recurrence history
-    // (all ON DELETE CASCADE, migration 0018) piled up forever. Also sweeps expired
-    // email-verification codes (rejected by /verify anyway, so deleting is invisible).
-    // S39: screenshot BYTES are cleaned BEFORE the rows cascade away — the KV objects
-    // were permanent orphans before (the gallery can only offer deletion for rows it
-    // can still see). Best-effort; the purge itself proceeds on failure.
-    await purgeShotBytes(cfg, gone.map((g) => g.id))
-    await cfg.db.transaction(async (tx) => {
-      tx.sql('DELETE FROM projects WHERE deleted_at IS NOT NULL AND deleted_at < ?', [cutoff]) // children cascade
-      tx.sql('DELETE FROM quick_notes WHERE deleted_at IS NOT NULL AND deleted_at < ?', [cutoff])
-      tx.sql('DELETE FROM sadhana_tasks WHERE deleted_at IS NOT NULL AND deleted_at < ?', [cutoff]) // journal/tags/logs cascade
-      tx.sql('DELETE FROM password_resets WHERE expires_at < ?', [new Date().toISOString()])
-      tx.sql('DELETE FROM email_verifications WHERE expires_at < ?', [new Date().toISOString()])
-      tx.sql('DELETE FROM sessions WHERE expires_at < ?', [cutoff])
-      tx.sql('DELETE FROM rate_limits WHERE window_start < ?', [Math.floor(Date.now() / 1000) - 24 * 3600])
-    })
-    if (c.req.header('HX-Request')) return c.html(toastHtml(t('Purged {n} deleted project(s), {m} note(s), {k} to-do(s), + expired sessions', '{n} پروژهٔ حذف‌شده، {m} یادداشت، {k} کار لیست، + نشست‌های منقضی پاک شد', { n: gone.length, m: goneNotes.length, k: goneSadhana.length }), localeOf(c)))
-    return c.json({ ok: true, purged: gone.length, purgedNotes: goneNotes.length, purgedTodos: goneSadhana.length })
+    // AP-57 + CQ-6 (Phase 3): the ONE purge implementation — this route and the cron
+    // previously ran near-verbatim copies that had already diverged (the cron swept
+    // error_log, the manual route did not).
+    const { projects, notes, todos } = await runPurge(cfg)
+    if (isHtmx(c)) return c.html(toastHtml(t('Purged {n} deleted project(s), {m} note(s), {k} to-do(s), + expired sessions', '{n} پروژهٔ حذف‌شده، {m} یادداشت، {k} کار لیست، + نشست‌های منقضی پاک شد', { n: projects, m: notes, k: todos }), localeOf(c)))
+    return c.json({ ok: true, purged: projects, purgedNotes: notes, purgedTodos: todos })
   })
 
   return app
@@ -641,55 +629,67 @@ export async function scheduledBackup(cfg: Config): Promise<BackupOutcome> {
     log.info('backup_committed', { path: result.path, encrypted: !!cfg.backupEncryptionKey })
     return { kind: 'pushed', path: result.path }
   } catch (err) {
-    // P3.1 (F-M12) + P3.5(c) (F-M4): structured error log + owner-email alert. A failed
+    // P3.1 (F-M12) + P3.5(c) (F-M4): structured error log + owner alerts. A failed
     // backup previously only logged (plain text); now it also emails the owner so a silent
-    // backup gap can't go unnoticed. The email send is best-effort (never rethrows).
+    // backup gap can't go unnoticed. Both alert channels are best-effort (never rethrow).
     log.error('backup_failed', { err: err instanceof Error ? { message: err.message, stack: err.stack } : String(err) })
-    if (cfg.emailKey && cfg.ownerEmail) {
-      try {
-        await sendAndLog(
-          { db: cfg.db, emailKey: cfg.emailKey, assets: cfg.assets },
-          {
-            to: cfg.ownerEmail,
-            kind: 'backup_failed',
-            subject: 'Hibana backup failed',
-            title: 'Backup failed',
-            bodyHtml: `<p>The scheduled Hibana backup failed at ${new Date().toISOString()}.</p><p>Error: ${err instanceof Error ? err.message : String(err)}</p><p>The next scheduled run will retry. Check <code>wrangler tail</code> for the structured error.</p>`,
-            origin: appUrlOf(cfg),
-          },
-        )
-      } catch (emailErr) {
-        log.error('backup_alert_email_failed', { err: emailErr instanceof Error ? { message: emailErr.message } : String(emailErr) })
-      }
-    }
-    // H6 fix (2026-09-10): Telegram-direct backup-failure alert — a SECONDARY channel that
-    // works even if Resend itself is down (the email alert above uses the same Resend key).
-    // Looks up the owner's linked Telegram chat and sends a direct bot message. Best-effort:
-    // if the owner isn't linked to Telegram, or the bot isn't configured, this is a no-op.
-    if (cfg.telegramToken) {
-      try {
-        const owners = await cfg.db.query<UserRow>(
-          "SELECT telegram_chat_id FROM users WHERE role = 'owner' AND telegram_chat_id IS NOT NULL AND telegram_paused = 0",
-        )
-        const errMsg = err instanceof Error ? err.message : String(err)
-        for (const o of owners) {
-          await sendTelegramMessage(
-            cfg.telegramToken,
-            o.telegram_chat_id!,
-            `🔴 <b>Hibana backup failed</b>\n\nTime: ${new Date().toISOString()}\nError: ${errMsg.slice(0, 500)}\n\nThe next scheduled run will retry automatically.`,
-            'HTML',
-          )
-        }
-      } catch (tgErr) {
-        log.error('backup_alert_telegram_failed', { err: tgErr instanceof Error ? { message: tgErr.message } : String(tgErr) })
-      }
-    }
+    await alertOwnerByEmail(cfg, err)
+    await alertOwnersByTelegram(cfg, err)
     return { kind: 'failed', error: err instanceof Error ? err.message : String(err) }
   }
 }
 
-/** Same purge logic as the admin route, for the cron. */
-export async function scheduledPurge(cfg: Config): Promise<void> {
+/** Best-effort owner email on backup failure (Phase 3 M3: extracted from the catch —
+ *  a failed send logs and never rethrows; the backup outcome is the caller's business). */
+async function alertOwnerByEmail(cfg: Config, err: unknown): Promise<void> {
+  if (!cfg.emailKey || !cfg.ownerEmail) return
+  try {
+    await sendAndLog(
+      { db: cfg.db, emailKey: cfg.emailKey, assets: cfg.assets },
+      {
+        to: cfg.ownerEmail,
+        kind: 'backup_failed',
+        subject: 'Hibana backup failed',
+        title: 'Backup failed',
+        bodyHtml: `<p>The scheduled Hibana backup failed at ${new Date().toISOString()}.</p><p>Error: ${err instanceof Error ? err.message : String(err)}</p><p>The next scheduled run will retry. Check <code>wrangler tail</code> for the structured error.</p>`,
+        origin: appUrlOf(cfg),
+      },
+    )
+  } catch (emailErr) {
+    log.error('backup_alert_email_failed', { err: emailErr instanceof Error ? { message: emailErr.message } : String(emailErr) })
+  }
+}
+
+/** Best-effort Telegram-direct backup-failure alert (H6, 2026-09-10) — a SECONDARY
+ *  channel that works even if Resend itself is down. Looks up the owner's linked chat
+ *  and sends a direct bot message; unlinked owners / unconfigured bot = no-op. */
+async function alertOwnersByTelegram(cfg: Config, err: unknown): Promise<void> {
+  if (!cfg.telegramToken) return
+  try {
+    const owners = await cfg.db.query<UserRow>(
+      "SELECT telegram_chat_id FROM users WHERE role = 'owner' AND telegram_chat_id IS NOT NULL AND telegram_paused = 0",
+    )
+    const errMsg = err instanceof Error ? err.message : String(err)
+    for (const o of owners) {
+      await sendTelegramMessage(
+        cfg.telegramToken,
+        o.telegram_chat_id!,
+        `🔴 <b>Hibana backup failed</b>\n\nTime: ${new Date().toISOString()}\nError: ${errMsg.slice(0, 500)}\n\nThe next scheduled run will retry automatically.`,
+        'HTML',
+      )
+    }
+  } catch (tgErr) {
+    log.error('backup_alert_telegram_failed', { err: tgErr instanceof Error ? { message: tgErr.message } : String(tgErr) })
+  }
+}
+
+/** The ONE purge implementation (AP-57 + CQ-6, Phase 3): the manual admin route and
+ *  the cron both call this. 7-day retention window for soft-deleted rows + expired
+ *  sessions/resets/verifications/rate windows + error_log (0045).
+ *  Set-based deletes (2026-08-28): FK cascades fire identically, but this is a handful
+ *  of statements instead of one per row. S39: screenshot BYTES are cleaned BEFORE the
+ *  rows cascade away (best-effort; the purge proceeds on failure). */
+async function runPurge(cfg: Config): Promise<{ projects: number; notes: number; todos: number }> {
   const cutoff = new Date(Date.now() - 7 * 24 * 3600 * 1000).toISOString()
   const gone = await cfg.db.query<{ id: string }>(
     'SELECT id FROM projects WHERE deleted_at IS NOT NULL AND deleted_at < ?',
@@ -703,13 +703,16 @@ export async function scheduledPurge(cfg: Config): Promise<void> {
     'SELECT id FROM sadhana_tasks WHERE deleted_at IS NOT NULL AND deleted_at < ?',
     [cutoff],
   )
-  // S39: same byte-cleanup as the admin route — BEFORE the cascade deletes the rows
-  // (afterwards the SELECT that finds the object keys would return nothing).
   await purgeShotBytes(cfg, gone.map((g) => g.id))
   await cfg.db.transaction(async (tx) => {
-    tx.sql('DELETE FROM projects WHERE deleted_at IS NOT NULL AND deleted_at < ?', [cutoff])
+    // S253 (audit DB-3): project_archives has NO FK (0046) — sweep the purged
+    // projects' archive rows BEFORE the projects DELETE (the subquery reads the rows
+    // being removed). CASCADE-consistent with every other child table; the audit
+    // plan's only destructive-semantics change (flagged in the Changelogs row).
+    tx.sql('DELETE FROM project_archives WHERE project_id IN (SELECT id FROM projects WHERE deleted_at IS NOT NULL AND deleted_at < ?)', [cutoff])
+    tx.sql('DELETE FROM projects WHERE deleted_at IS NOT NULL AND deleted_at < ?', [cutoff]) // children cascade
     tx.sql('DELETE FROM quick_notes WHERE deleted_at IS NOT NULL AND deleted_at < ?', [cutoff])
-    tx.sql('DELETE FROM sadhana_tasks WHERE deleted_at IS NOT NULL AND deleted_at < ?', [cutoff])
+    tx.sql('DELETE FROM sadhana_tasks WHERE deleted_at IS NOT NULL AND deleted_at < ?', [cutoff]) // journal/tags/logs cascade
     tx.sql('DELETE FROM password_resets WHERE expires_at < ?', [new Date().toISOString()])
     tx.sql('DELETE FROM email_verifications WHERE expires_at < ?', [new Date().toISOString()])
     tx.sql('DELETE FROM sessions WHERE expires_at < ?', [cutoff])
@@ -719,7 +722,13 @@ export async function scheduledPurge(cfg: Config): Promise<void> {
     // not in an unbounded table).
     tx.sql('DELETE FROM error_log WHERE created_at < ?', [cutoff])
   })
-  console.log(`purged ${gone.length} rows, ${goneNotes.length} notes, ${goneSadhana.length} todos`)
-  // P3.1 (F-M12): structured log alongside the legacy line (kept for grep continuity).
-  log.info('purge_complete', { projects: gone.length, notes: goneNotes.length, todos: goneSadhana.length })
+  return { projects: gone.length, notes: goneNotes.length, todos: goneSadhana.length }
+}
+
+/** The cron's purge — the shared implementation, plus its structured log line. */
+export async function scheduledPurge(cfg: Config): Promise<void> {
+  const { projects, notes, todos } = await runPurge(cfg)
+  // P3.1 (F-M12): the structured line is the only emitter (the legacy console.log
+  // double-emit was removed in Phase 3 — one logging helper, one line).
+  log.info('purge_complete', { projects, notes, todos })
 }

@@ -1,0 +1,20 @@
+{
+  "id": "L2",
+  "what": "Both e2e- users deleted with ZERO residue in every table (audit, pending, trash, OAuth included)",
+  "expected": "no rows left anywhere",
+  "actual": "zero rows for both user ids across every user-owned table",
+  "status": "PASS",
+  "reason": null,
+  "target": "prod-smoke",
+  "runId": "a9takkgse",
+  "captured": [
+    {
+      "at": "2026-12-01T22:46:34.355Z",
+      "direction": "l2-purge-retry",
+      "detail": {
+        "attempt": 1,
+        "error": "Command failed: /home/z/hibana-source/node_modules/.bin/wrangler d1 execute pm-app-prod --remote --file /home/z/hibana-source/.tmp-e2e-d1.sql --json -y\n├ Checking if file needs uploading\n│\n├ 🌀 Upload"
+      }
+    }
+  ]
+}

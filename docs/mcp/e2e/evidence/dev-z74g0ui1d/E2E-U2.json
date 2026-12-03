@@ -1,0 +1,33 @@
+{
+  "id": "E2E-U2",
+  "what": "The owner starts with the master switch OFF and zero tokens",
+  "expected": "enabled=false, grants=0",
+  "actual": "enabled=false, grants=0",
+  "status": "PASS",
+  "reason": null,
+  "target": "dev",
+  "runId": "z74g0ui1d",
+  "captured": [
+    {
+      "at": "2026-12-03T03:09:50.926Z",
+      "direction": "http",
+      "detail": {
+        "method": "GET",
+        "path": "/api/mcp-settings/overview",
+        "status": 200,
+        "location": null,
+        "response": {
+          "enabled": false,
+          "url": "https://hibana.aliassadi.workers.dev/mcp",
+          "serverVersion": "0.4.1.63",
+          "activeTokens": 0,
+          "connectedApps": 0,
+          "pendingApprovals": 0,
+          "reversibleNow": 0,
+          "grants": 0,
+          "apps": []
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,95 @@
+{
+  "id": "G3",
+  "what": "PKCE: no PKCE refused; plain method refused; wrong verifier refused",
+  "expected": "S256 required end to end",
+  "actual": "3 refusal paths verified",
+  "status": "PASS",
+  "reason": null,
+  "target": "dev",
+  "runId": "8e8poc5ko",
+  "captured": [
+    {
+      "at": "2026-12-01T22:27:21.282Z",
+      "direction": "raw-rpc",
+      "detail": {
+        "url": "https://hibana.aliassadi.workers.dev/oauth/register",
+        "method": "POST",
+        "status": 201,
+        "headers": {
+          "alt-svc": "h3=\":443\"; ma=86400",
+          "cf-ray": "a63584c87c83dbcf-HKG",
+          "connection": "keep-alive",
+          "content-length": "213",
+          "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://cloudflareinsights.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+          "content-type": "application/json",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "date": "Tue, 01 Dec 2026 22:27:21 GMT",
+          "nel": "{\"report_to\":\"cf-nel\",\"success_fraction\":0.0,\"max_age\":604800}",
+          "permissions-policy": "camera=(), geolocation=(), payment=(), usb=()",
+          "referrer-policy": "strict-origin-when-cross-origin",
+          "report-to": "{\"group\":\"cf-nel\",\"max_age\":604800,\"endpoints\":[{\"url\":\"https://a.nel.cloudflare.com/report/v4?s=FJGTNlZ%2Fkta0RgYePYMtvoaYC0enDhOWpq1Yccak17TW%2BOnLQIaufWgy0TdLOQXx5SgZwIHLj9fj%2BGsnEyTczx%2FqRagq%2B%2FzTnFiF%2Fwh5zE0pjbXpczIjNMI5jh9Y4IFfYcCQdeHVUmapqDxRhRn%2F\"}]}",
+          "server": "cloudflare",
+          "strict-transport-security": "max-age=15552000; preload",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "SAMEORIGIN"
+        },
+        "requestBody": {
+          "client_name": "E2E connector 8e8poc5ko",
+          "redirect_uris": [
+            "https://claude.ai/api/mcp/auth_callback"
+          ]
+        },
+        "responseText": "{\"client_id\":\"c7ac092e-8c1a-4ae5-93f0-a358248c6c77\",\"client_name\":\"E2E connector 8e8poc5ko\",\"redirect_uris\":[\"https://claude.ai/api/mcp/auth_callback\"],\"client_id_expires_at\":0,\"token_endpoint_auth_method\":\"none\"}"
+      }
+    },
+    {
+      "at": "2026-12-01T22:27:23.253Z",
+      "direction": "http",
+      "detail": {
+        "method": "POST",
+        "path": "/oauth/authorize",
+        "status": 302,
+        "location": "https://claude.ai/api/mcp/auth_callback?code=hac_mDpVWRMC1ND4CYHhWd1VfuOXCynWm3enrfHpcrITlL0%3D&iss=https%3A%2F%2Fhibana.aliassadi.workers.dev",
+        "requestBody": "client_id=c7ac092e-8c1a-4ae5-93f0-a358248c6c77&redirect_uri=https%3A%2F%2Fclaude.ai%2Fapi%2Fmcp%2Fauth_callback&code_challenge=eDq7jdiiZ1Z-PAZnslo2yjGl-NJLfwBBZ-9xf6ooeY8&choice=allow&area_projects=read&scope=all&approval=direct&expiryDays=90",
+        "response": null
+      }
+    },
+    {
+      "at": "2026-12-01T22:27:23.701Z",
+      "direction": "raw-rpc",
+      "detail": {
+        "url": "https://hibana.aliassadi.workers.dev/oauth/token",
+        "method": "POST",
+        "status": 400,
+        "headers": {
+          "alt-svc": "h3=\":443\"; ma=86400",
+          "cf-ray": "a63584d66ba509ef-HKG",
+          "connection": "keep-alive",
+          "content-length": "73",
+          "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://cloudflareinsights.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+          "content-type": "application/json",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "date": "Tue, 01 Dec 2026 22:27:23 GMT",
+          "nel": "{\"report_to\":\"cf-nel\",\"success_fraction\":0.0,\"max_age\":604800}",
+          "permissions-policy": "camera=(), geolocation=(), payment=(), usb=()",
+          "referrer-policy": "strict-origin-when-cross-origin",
+          "report-to": "{\"group\":\"cf-nel\",\"max_age\":604800,\"endpoints\":[{\"url\":\"https://a.nel.cloudflare.com/report/v4?s=nYA0lRgFryRhY3olW5oxssdz3W3NFgBhyIaRBl7dY85ch62BOEeEkcN1qLmPSHdFhnC%2FUjz40o1%2B6Ex6cIZjkARmoVFFeMRWOufBe7r1h6xB2LItvCPy8FoaYyUbHT6CNgCzfMzm%2BcltrbemyLAQ\"}]}",
+          "server": "cloudflare",
+          "strict-transport-security": "max-age=15552000; preload",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "SAMEORIGIN"
+        },
+        "requestBody": {
+          "grant_type": "authorization_code",
+          "code": "hac_mDpVWRMC1ND4CYHhWd1VfuOXCynWm3enrfHpcrITlL0=",
+          "code_verifier": "wrong-verifier-wrong-verifier-wrong-verifier-wrong",
+          "client_id": "c7ac092e-8c1a-4ae5-93f0-a358248c6c77",
+          "redirect_uri": "https://claude.ai/api/mcp/auth_callback"
+        },
+        "responseText": "{\"error\":\"invalid_grant\",\"error_description\":\"PKCE verification failed.\"}"
+      }
+    }
+  ]
+}

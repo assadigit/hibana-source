@@ -1,0 +1,191 @@
+{
+  "id": "G7",
+  "what": "Editing the connected app's access in Settings takes effect on the next call",
+  "expected": "tasks write removed → next call denied",
+  "actual": "read still fine; write denied right after the edit",
+  "status": "PASS",
+  "reason": null,
+  "target": "dev",
+  "runId": "z74g0ui1d",
+  "captured": [
+    {
+      "at": "2026-12-03T04:13:01.488Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "oauth",
+        "name": "list_projects",
+        "args": {},
+        "isError": false,
+        "structured": {
+          "count": 1,
+          "next_cursor": null,
+          "projects": [
+            {
+              "id": "874b8dad-d8d9-4382-9655-a401aa9b2cf1",
+              "title": "E2E Alpha",
+              "status": "developing",
+              "type": "personal",
+              "progress": 29,
+              "due_date": null,
+              "updated_at": "2026-12-03T04:12:57.485Z"
+            }
+          ]
+        },
+        "text": "1 project(s)."
+      }
+    },
+    {
+      "at": "2026-12-03T04:13:03.686Z",
+      "direction": "http",
+      "detail": {
+        "method": "PATCH",
+        "path": "/api/mcp-settings/grants/a6a66f85-8e7f-4238-a6ed-0548545efc63",
+        "status": 200,
+        "location": null,
+        "requestBody": {
+          "name": "E2E claude-connector z74g0ui1d",
+          "areas": {
+            "projects": "read"
+          },
+          "scope": "selected",
+          "projectIds": [
+            "874b8dad-d8d9-4382-9655-a401aa9b2cf1"
+          ],
+          "approval": "direct",
+          "expiryDays": 90
+        },
+        "response": {
+          "ok": true,
+          "verbs": {
+            "projects": {
+              "read": true,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "tasks": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "todo": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "ideas": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "notes": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "sticky": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "calendar": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "tags": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            }
+          }
+        }
+      }
+    },
+    {
+      "at": "2026-12-03T04:13:05.054Z",
+      "direction": "session-retry",
+      "detail": {
+        "label": "oauth",
+        "op": "tools/call",
+        "attempt": 1,
+        "waitMs": 2000,
+        "error": "Tool move_task not found"
+      }
+    },
+    {
+      "at": "2026-12-03T04:13:09.729Z",
+      "direction": "mcp-connect",
+      "detail": {
+        "label": "oauth",
+        "url": "https://hibana.aliassadi.workers.dev/mcp"
+      }
+    },
+    {
+      "at": "2026-12-03T04:13:11.129Z",
+      "direction": "session-retry",
+      "detail": {
+        "label": "oauth",
+        "op": "tools/call",
+        "attempt": 2,
+        "waitMs": 8000,
+        "error": "Tool move_task not found"
+      }
+    },
+    {
+      "at": "2026-12-03T04:13:21.818Z",
+      "direction": "mcp-connect",
+      "detail": {
+        "label": "oauth",
+        "url": "https://hibana.aliassadi.workers.dev/mcp"
+      }
+    },
+    {
+      "at": "2026-12-03T04:13:23.244Z",
+      "direction": "session-retry",
+      "detail": {
+        "label": "oauth",
+        "op": "tools/call",
+        "attempt": 3,
+        "waitMs": 20000,
+        "error": "Tool move_task not found"
+      }
+    },
+    {
+      "at": "2026-12-03T04:13:46.021Z",
+      "direction": "mcp-connect",
+      "detail": {
+        "label": "oauth",
+        "url": "https://hibana.aliassadi.workers.dev/mcp"
+      }
+    },
+    {
+      "at": "2026-12-03T04:13:47.320Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "oauth",
+        "name": "move_task",
+        "args": {
+          "task_id": "52e3dcb7-6859-46fc-b772-ea36f8192059",
+          "to_column": "idea"
+        },
+        "transportError": "Tool move_task not found"
+      }
+    }
+  ]
+}

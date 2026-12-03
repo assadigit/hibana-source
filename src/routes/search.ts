@@ -1,10 +1,11 @@
 import { Hono } from 'hono'
 import { requireAuth } from '../auth/middleware'
-import { esc, etag } from '../lib/http'
+import { esc, etag, isHtmx } from '../lib/http'
 import { STATUS_BADGE, timeAgo } from '../lib/html'
 import { localeOf, trFor } from '../lib/i18n'
 import { searchSchema } from '../validation/schemas'
 import type { Config, ProjectRow, UserRow } from '../types'
+import { errJson, ErrorCode } from '../lib/errors'
 
 // FTS5-backed search (spec §5.3). Exact-match phrasing: the query is quoted, so a search
 // for "star map" finds the phrase, not fuzzy variants. FTS5 is SQLite-only and isolated
@@ -32,14 +33,16 @@ export function searchRoutes(cfg: Config) {
 
   app.get('/', async (c) => {
     const q = searchSchema.safeParse(c.req.query())
-    if (!q.success) return c.json({ error: 'invalid_input' }, 400)
+    if (!q.success) return errJson(c, ErrorCode.invalid_input)
     const user = c.get('user')
     const match = `"${q.data.q.replace(/"/g, '""')}"`
 
     const projects = await cfg.db.query<ProjectRow>(
       `SELECT p.* FROM projects_fts f
        JOIN projects p ON p.rowid = f.rowid
-       WHERE p.user_id = ? AND p.deleted_at IS NULL AND projects_fts MATCH ?
+       WHERE p.user_id = ? AND p.deleted_at IS NULL
+         AND (p.archived_state IS NULL OR p.archived_state != 'offline')
+         AND projects_fts MATCH ?
        ORDER BY p.updated_at DESC LIMIT 20`,
       [user.id, match],
     )
@@ -160,7 +163,7 @@ export function searchRoutes(cfg: Config) {
       snippet: snippetOf(r.content && r.content.toLowerCase().includes(lowerQ) ? r.content : r.title),
     }))
 
-    if (c.req.header('HX-Request')) {
+    if (isHtmx(c)) {
       const t = trFor(c)
       const lang = localeOf(c)
       const body = projects.map(

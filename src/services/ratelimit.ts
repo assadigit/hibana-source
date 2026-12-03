@@ -35,6 +35,10 @@ export const RATE_RULES = {
   // Phase 1 (P1-b A7): invite-by-email sender — each request is a Resend API call plus
   // an invite row; 5/60s per IP is far beyond human need (share codes by chat instead).
   inviteEmail: { name: 'inviteEmail', limit: 5, windowSec: 60 },
+  // S267 M2: the owner's on-demand AI-catalog refresh (admin route) — each call is a
+  // catalog listing + up to 3 live 8-token probes (a few neurons). 2/60s per IP: the
+  // daily cron + boot-if-stale already keep it fresh; the manual button is for ops.
+  aiRefresh: { name: 'aiRefresh', limit: 2, windowSec: 60 },
 } as const satisfies Record<string, RateRule>
 
 /**

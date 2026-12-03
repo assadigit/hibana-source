@@ -1,0 +1,122 @@
+{
+  "id": "D4",
+  "what": "Approve all / reject all for the token work; counts and badge update",
+  "expected": "bulk approve applies both; bulk reject discards; badge back to 0",
+  "actual": "bulk approve 2/2; bulk reject discarded; badge 0",
+  "status": "PASS",
+  "reason": null,
+  "target": "dev",
+  "runId": "ui12p3vmp",
+  "captured": [
+    {
+      "at": "2026-12-03T01:38:54.530Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T4",
+        "name": "create_task",
+        "args": {
+          "project_id": "6b8857f1-d9ac-44c5-a254-5acfd4a91be1",
+          "title": "D4 bulk task A"
+        },
+        "isError": false,
+        "structured": {
+          "status": "pending_approval",
+          "change_id": "08f21c28-4497-4ec1-9714-17634a130c86",
+          "message": "This change waits for the owner's approval."
+        },
+        "text": "Queued for approval."
+      }
+    },
+    {
+      "at": "2026-12-03T01:38:56.595Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T4",
+        "name": "create_task",
+        "args": {
+          "project_id": "6b8857f1-d9ac-44c5-a254-5acfd4a91be1",
+          "title": "D4 bulk task B"
+        },
+        "isError": false,
+        "structured": {
+          "status": "pending_approval",
+          "change_id": "fa3a268c-1e46-4f98-ab6d-d79be51eede6",
+          "message": "This change waits for the owner's approval."
+        },
+        "text": "Queued for approval."
+      }
+    },
+    {
+      "at": "2026-12-03T01:39:06.518Z",
+      "direction": "http",
+      "detail": {
+        "method": "POST",
+        "path": "/api/mcp-settings/pending/grant/dc3de10f-8fa5-4e07-a6a9-db8632ce946f/bulk",
+        "status": 200,
+        "location": null,
+        "requestBody": {
+          "approve": true
+        },
+        "response": {
+          "count": 3
+        }
+      }
+    },
+    {
+      "at": "2026-12-03T01:39:09.742Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T4",
+        "name": "create_task",
+        "args": {
+          "project_id": "6b8857f1-d9ac-44c5-a254-5acfd4a91be1",
+          "title": "D4 bulk task C"
+        },
+        "isError": false,
+        "structured": {
+          "status": "pending_approval",
+          "change_id": "c1e7ce45-37e6-4874-b164-1b5ecb2d2f7a",
+          "message": "This change waits for the owner's approval."
+        },
+        "text": "Queued for approval."
+      }
+    },
+    {
+      "at": "2026-12-03T01:39:11.487Z",
+      "direction": "http",
+      "detail": {
+        "method": "POST",
+        "path": "/api/mcp-settings/pending/grant/dc3de10f-8fa5-4e07-a6a9-db8632ce946f/bulk",
+        "status": 200,
+        "location": null,
+        "requestBody": {
+          "approve": false
+        },
+        "response": {
+          "count": 1
+        }
+      }
+    },
+    {
+      "at": "2026-12-03T01:39:14.424Z",
+      "direction": "http",
+      "detail": {
+        "method": "GET",
+        "path": "/api/mcp-settings/overview",
+        "status": 200,
+        "location": null,
+        "response": {
+          "enabled": true,
+          "url": "https://hibana.aliassadi.workers.dev/mcp",
+          "serverVersion": "0.4.1.63",
+          "activeTokens": 0,
+          "connectedApps": 0,
+          "pendingApprovals": 0,
+          "reversibleNow": 49,
+          "grants": 12,
+          "apps": []
+        }
+      }
+    }
+  ]
+}

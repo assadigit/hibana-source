@@ -1,0 +1,266 @@
+{
+  "id": "N3",
+  "what": "The sticky area: create/list/update/delete through a sticky-scoped token; delete pends + approves to trash; isolation both ways",
+  "expected": "full sticky round-trip; notes↔sticky isolated",
+  "actual": "create→list→get→update→delete(pend→approve→trash); T7 denied on sticky; sticky grant denied on notes",
+  "status": "PASS",
+  "reason": null,
+  "target": "dev",
+  "runId": "8e8poc5ko",
+  "captured": [
+    {
+      "at": "2026-12-01T22:33:23.917Z",
+      "direction": "mcp-connect",
+      "detail": {
+        "label": "N3",
+        "url": "https://hibana.aliassadi.workers.dev/mcp"
+      }
+    },
+    {
+      "at": "2026-12-01T22:33:26.207Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "N3",
+        "name": "create_sticky_note",
+        "args": {
+          "title": "N3 sticky title",
+          "text": "N3 sticky body",
+          "color": "green"
+        },
+        "isError": false,
+        "structured": {
+          "ok": true,
+          "id": "78a8b304-d99f-47a7-9021-716511804cba",
+          "mode": "note"
+        },
+        "text": "Sticky note created."
+      }
+    },
+    {
+      "at": "2026-12-01T22:33:27.886Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "N3",
+        "name": "list_sticky_notes",
+        "args": {
+          "limit": 50
+        },
+        "isError": false,
+        "structured": {
+          "count": 4,
+          "next_cursor": null,
+          "notes": [
+            {
+              "id": "78a8b304-d99f-47a7-9021-716511804cba",
+              "kind": "note",
+              "title": "N3 sticky title",
+              "content": "N3 sticky body",
+              "project_id": null,
+              "color": "green",
+              "note_date": null,
+              "sticky": false,
+              "done": false,
+              "sort_order": 3,
+              "created_at": "2026-12-01T22:33:25.377Z",
+              "updated_at": "2026-12-01T22:33:25.377Z"
+            },
+            {
+              "id": "6e877282-cb55-483d-8dd4-1e33be9d398d",
+              "kind": "note",
+              "title": "Quick note month boundary",
+              "content": "Day-bound quick note Quick note month boundary",
+              "project_id": null,
+              "color": "yellow",
+              "note_date": "2027-03-21",
+              "sticky": false,
+              "done": false,
+              "sort_order": 2,
+              "created_at": "2026-12-01T22:12:48.325Z",
+              "updated_at": "2026-12-01T22:12:48.325Z"
+            },
+            {
+              "id": "3d65dc30-81a9-4027-8a3e-1f3e8c09adf5",
+              "kind": "note",
+              "title": "Quick note future",
+              "content": "Day-bound quick note Quick note future",
+              "project_id": null,
+              "color": "yellow",
+              "note_date": "2026-12-11",
+              "sticky": false,
+              "done": false,
+              "sort_order": 1,
+              "created_at": "2026-12-01T22:12:46.562Z",
+              "updated_at": "2026-12-01T22:12:46.562Z"
+            },
+            {
+              "id": "932d83b7-8a3c-48fc-aede-5350e14ff931",
+              "kind": "note",
+              "title": "Quick note today",
+              "content": "Day-bound quick note Quick note today",
+              "project_id": null,
+              "color": "yellow",
+              "note_date": "2026-12-01",
+              "sticky": false,
+              "done": false,
+              "sort_order": 0,
+              "created_at": "2026-12-01T22:12:44.872Z",
+              "updated_at": "2026-12-01T22:12:44.872Z"
+            }
+          ]
+        },
+        "text": "4 sticky note(s)."
+      }
+    },
+    {
+      "at": "2026-12-01T22:33:29.616Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "N3",
+        "name": "get_sticky_note",
+        "args": {
+          "note_id": "78a8b304-d99f-47a7-9021-716511804cba"
+        },
+        "isError": false,
+        "structured": {
+          "id": "78a8b304-d99f-47a7-9021-716511804cba",
+          "kind": "note",
+          "title": "N3 sticky title",
+          "content": "N3 sticky body",
+          "project_id": null,
+          "color": "green",
+          "note_date": null,
+          "sticky": false,
+          "done": false,
+          "sort_order": 3,
+          "created_at": "2026-12-01T22:33:25.377Z",
+          "updated_at": "2026-12-01T22:33:25.377Z",
+          "items": []
+        },
+        "text": "Sticky \"N3 sticky title\"."
+      }
+    },
+    {
+      "at": "2026-12-01T22:33:32.456Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "N3",
+        "name": "update_sticky_note",
+        "args": {
+          "note_id": "78a8b304-d99f-47a7-9021-716511804cba",
+          "title": "N3 sticky title v2"
+        },
+        "isError": false,
+        "structured": {
+          "ok": true,
+          "note_id": "78a8b304-d99f-47a7-9021-716511804cba"
+        },
+        "text": "Sticky note \"N3 sticky title v2\" updated."
+      }
+    },
+    {
+      "at": "2026-12-01T22:33:34.120Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "N3",
+        "name": "get_sticky_note",
+        "args": {
+          "note_id": "78a8b304-d99f-47a7-9021-716511804cba"
+        },
+        "isError": false,
+        "structured": {
+          "id": "78a8b304-d99f-47a7-9021-716511804cba",
+          "kind": "note",
+          "title": "N3 sticky title v2",
+          "content": "N3 sticky body",
+          "project_id": null,
+          "color": "green",
+          "note_date": null,
+          "sticky": false,
+          "done": false,
+          "sort_order": 3,
+          "created_at": "2026-12-01T22:33:25.377Z",
+          "updated_at": "2026-12-01T22:33:31.791Z",
+          "items": []
+        },
+        "text": "Sticky \"N3 sticky title v2\"."
+      }
+    },
+    {
+      "at": "2026-12-01T22:33:36.047Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "N3",
+        "name": "delete_item",
+        "args": {
+          "type": "sticky",
+          "id": "78a8b304-d99f-47a7-9021-716511804cba"
+        },
+        "isError": false,
+        "structured": {
+          "status": "pending_approval",
+          "change_id": "ed211941-86cb-4695-bf1d-63967a7e97aa",
+          "message": "This change waits for the owner's approval."
+        },
+        "text": "Queued for approval."
+      }
+    },
+    {
+      "at": "2026-12-01T22:33:39.456Z",
+      "direction": "http",
+      "detail": {
+        "method": "POST",
+        "path": "/api/mcp-settings/pending/ed211941-86cb-4695-bf1d-63967a7e97aa/approve",
+        "status": 200,
+        "location": null,
+        "requestBody": {},
+        "response": {
+          "ok": true,
+          "state": "applied",
+          "detail": "Sticky note \"N3 sticky title v2\" deleted — trash."
+        }
+      }
+    },
+    {
+      "at": "2026-12-01T22:33:42.040Z",
+      "direction": "tools/list",
+      "detail": {
+        "label": "T7",
+        "count": 8,
+        "tools": [
+          "create_folder",
+          "create_note",
+          "list_notes",
+          "read_note",
+          "rename_folder",
+          "search",
+          "update_note",
+          "whoami"
+        ]
+      }
+    },
+    {
+      "at": "2026-12-01T22:33:43.331Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T7",
+        "name": "list_sticky_notes",
+        "args": {
+          "limit": 10
+        },
+        "transportError": "Tool list_sticky_notes not found"
+      }
+    },
+    {
+      "at": "2026-12-01T22:33:44.611Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "N3",
+        "name": "list_notes",
+        "args": {
+          "limit": 10
+        },
+        "transportError": "Tool list_notes not found"
+      }
+    }
+  ]
+}

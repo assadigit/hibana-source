@@ -18,7 +18,11 @@ const out = join(outDir, `hibana.${version}.zip`)
 const stage = mkdtempSync('/tmp/hibana-zip-')
 const EXCLUDE = [/^e2e\//, /^\.github\//, /^eslint\.config\.mjs$/, /^hibana\.db$/, /^lighthouserc\.json$/, /^playwright\.config\.ts$/]
 
-const files = execSync('git ls-files', { cwd: root, encoding: 'utf8' }).split('\n').filter(Boolean)
+// -z (NUL-terminated, never quoted): the e2e evidence filenames carry em-dashes,
+// and git's default core.quotePath renders those paths wrapped in literal double
+// quotes — copyFileSync then hunts for a file whose name really has quotes in it.
+// The NUL form is the byte-exact path list regardless of quoting config.
+const files = execSync('git ls-files -z', { cwd: root, encoding: 'buffer' }).toString('utf8').split('\0').filter(Boolean)
 let copied = 0
 for (const f of files) {
   if (EXCLUDE.some((re) => re.test(f))) continue

@@ -1,0 +1,284 @@
+{
+  "id": "A3",
+  "what": "Settings \"Test connectivity\" all green for T1/T3/T4/T7 and changes nothing",
+  "expected": "every check passes; row counts identical before/after (write check is a dry run)",
+  "actual": "T1: 8 checks green; T4 includes the approval note",
+  "status": "PASS",
+  "reason": null,
+  "target": "dev",
+  "runId": "ui12p3vmp",
+  "captured": [
+    {
+      "at": "2026-12-03T01:26:44.677Z",
+      "direction": "http",
+      "detail": {
+        "method": "POST",
+        "path": "/api/mcp-settings/test/5fd82695-f012-4322-92e6-553e53ea0e6e",
+        "status": 200,
+        "location": null,
+        "requestBody": {},
+        "response": {
+          "checks": [
+            {
+              "id": 1,
+              "name": "AI access is switched on",
+              "state": "pass",
+              "detail": "The master switch is on."
+            },
+            {
+              "id": 2,
+              "name": "The token is valid",
+              "state": "pass",
+              "detail": "“E2E T1 full direct” — not expired, not revoked, account active."
+            },
+            {
+              "id": 3,
+              "name": "The server answers from the outside",
+              "state": "pass",
+              "detail": "https://hibana.aliassadi.workers.dev/mcp answered (HTTP 401, 210 ms).",
+              "ms": 210
+            },
+            {
+              "id": 4,
+              "name": "MCP handshake works",
+              "state": "pass",
+              "detail": "The token sees 32 tool(s): create_project, add_progress_note, add_hurdle, resolve_hurdle, update_project, create_task, update_task, move_task, complete_task, list_todos, create_todo, update_todo, complete_todo, create_note, update_note, create_idea, update_idea, create_folder, rename_folder, whoami, search, list_projects, get_project, list_tasks, get_task, get_next_tasks, list_columns, list_notes, read_note, list_ideas, get_idea, list_events.",
+              "ms": 1213
+            },
+            {
+              "id": 5,
+              "name": "Read check",
+              "state": "pass",
+              "detail": "A small list call succeeded.",
+              "ms": 1208
+            },
+            {
+              "id": 6,
+              "name": "Write check (dry-run)",
+              "state": "pass",
+              "detail": "A create_todo dry-run succeeded — nothing was written.",
+              "ms": 1248
+            },
+            {
+              "id": 7,
+              "name": "Isolation check",
+              "state": "pass",
+              "detail": "Only your own vault is reachable — foreign ids answer “not found”."
+            },
+            {
+              "id": 8,
+              "name": "Response time",
+              "state": "pass",
+              "detail": "1213 ms for the handshake round-trip.",
+              "ms": 1213
+            }
+          ],
+          "allOk": true
+        }
+      }
+    },
+    {
+      "at": "2026-12-03T01:26:59.026Z",
+      "direction": "http",
+      "detail": {
+        "method": "POST",
+        "path": "/api/mcp-settings/test/78609511-fe54-47ad-ad94-8071f7828919",
+        "status": 200,
+        "location": null,
+        "requestBody": {},
+        "response": {
+          "checks": [
+            {
+              "id": 1,
+              "name": "AI access is switched on",
+              "state": "pass",
+              "detail": "The master switch is on."
+            },
+            {
+              "id": 2,
+              "name": "The token is valid",
+              "state": "pass",
+              "detail": "“E2E T3 kanban Alpha” — not expired, not revoked, account active."
+            },
+            {
+              "id": 3,
+              "name": "The server answers from the outside",
+              "state": "pass",
+              "detail": "https://hibana.aliassadi.workers.dev/mcp answered (HTTP 401, 216 ms).",
+              "ms": 216
+            },
+            {
+              "id": 4,
+              "name": "MCP handshake works",
+              "state": "pass",
+              "detail": "The token sees 16 tool(s): add_progress_note, add_hurdle, resolve_hurdle, update_project, create_task, update_task, move_task, complete_task, whoami, search, list_projects, get_project, list_tasks, get_task, get_next_tasks, list_columns.",
+              "ms": 1270
+            },
+            {
+              "id": 5,
+              "name": "Read check",
+              "state": "skip",
+              "detail": "This token cannot read projects."
+            },
+            {
+              "id": 6,
+              "name": "Write check (dry-run)",
+              "state": "pass",
+              "detail": "A add_progress_note dry-run succeeded — nothing was written.",
+              "ms": 1269
+            },
+            {
+              "id": 7,
+              "name": "Isolation check",
+              "state": "pass",
+              "detail": "An out-of-scope project id was correctly refused."
+            },
+            {
+              "id": 8,
+              "name": "Response time",
+              "state": "pass",
+              "detail": "1270 ms for the handshake round-trip.",
+              "ms": 1270
+            }
+          ],
+          "allOk": true
+        }
+      }
+    },
+    {
+      "at": "2026-12-03T01:27:13.235Z",
+      "direction": "http",
+      "detail": {
+        "method": "POST",
+        "path": "/api/mcp-settings/test/c0b28c9b-a849-4529-a646-a58b263d5201",
+        "status": 200,
+        "location": null,
+        "requestBody": {},
+        "response": {
+          "checks": [
+            {
+              "id": 1,
+              "name": "AI access is switched on",
+              "state": "pass",
+              "detail": "The master switch is on."
+            },
+            {
+              "id": 2,
+              "name": "The token is valid",
+              "state": "pass",
+              "detail": "“E2E T4 kanban Alpha approval” — not expired, not revoked, account active."
+            },
+            {
+              "id": 3,
+              "name": "The server answers from the outside",
+              "state": "pass",
+              "detail": "https://hibana.aliassadi.workers.dev/mcp answered (HTTP 401, 205 ms).",
+              "ms": 205
+            },
+            {
+              "id": 4,
+              "name": "MCP handshake works",
+              "state": "pass",
+              "detail": "The token sees 17 tool(s): add_progress_note, add_hurdle, resolve_hurdle, update_project, create_task, update_task, move_task, complete_task, get_change_status, whoami, search, list_projects, get_project, list_tasks, get_task, get_next_tasks, list_columns.",
+              "ms": 1257
+            },
+            {
+              "id": 5,
+              "name": "Read check",
+              "state": "skip",
+              "detail": "This token cannot read projects."
+            },
+            {
+              "id": 6,
+              "name": "Write check (dry-run)",
+              "state": "pass",
+              "detail": "A add_progress_note dry-run succeeded — nothing was written. A real change would wait for the owner's approval.",
+              "ms": 1247
+            },
+            {
+              "id": 7,
+              "name": "Isolation check",
+              "state": "pass",
+              "detail": "An out-of-scope project id was correctly refused."
+            },
+            {
+              "id": 8,
+              "name": "Response time",
+              "state": "pass",
+              "detail": "1257 ms for the handshake round-trip.",
+              "ms": 1257
+            }
+          ],
+          "allOk": true
+        }
+      }
+    },
+    {
+      "at": "2026-12-03T01:27:22.377Z",
+      "direction": "http",
+      "detail": {
+        "method": "POST",
+        "path": "/api/mcp-settings/test/211cbb97-94ec-4a6e-8086-95dc81f131dd",
+        "status": 200,
+        "location": null,
+        "requestBody": {},
+        "response": {
+          "checks": [
+            {
+              "id": 1,
+              "name": "AI access is switched on",
+              "state": "pass",
+              "detail": "The master switch is on."
+            },
+            {
+              "id": 2,
+              "name": "The token is valid",
+              "state": "pass",
+              "detail": "“E2E T7 notes writer” — not expired, not revoked, account active."
+            },
+            {
+              "id": 3,
+              "name": "The server answers from the outside",
+              "state": "pass",
+              "detail": "https://hibana.aliassadi.workers.dev/mcp answered (HTTP 401, 210 ms).",
+              "ms": 210
+            },
+            {
+              "id": 4,
+              "name": "MCP handshake works",
+              "state": "pass",
+              "detail": "The token sees 8 tool(s): create_note, update_note, create_folder, rename_folder, whoami, search, list_notes, read_note.",
+              "ms": 1236
+            },
+            {
+              "id": 5,
+              "name": "Read check",
+              "state": "skip",
+              "detail": "This token cannot read projects."
+            },
+            {
+              "id": 6,
+              "name": "Write check (dry-run)",
+              "state": "skip",
+              "detail": "This token cannot write projects or the to-do list."
+            },
+            {
+              "id": 7,
+              "name": "Isolation check",
+              "state": "pass",
+              "detail": "Only your own vault is reachable — foreign ids answer “not found”."
+            },
+            {
+              "id": 8,
+              "name": "Response time",
+              "state": "pass",
+              "detail": "1236 ms for the handshake round-trip.",
+              "ms": 1236
+            }
+          ],
+          "allOk": true
+        }
+      }
+    }
+  ]
+}

@@ -12,6 +12,16 @@ compatibility_date = "2026-01-01"
 # schedule exactly. Keep both crons. Dev (top-level) keeps :17; prod moved to :23
 # (see [env.prod.triggers] — S59 concurrent-commit race fix).
 [triggers]
+# S267 M2 NOTE — the dedicated "47 4 * * *" evergreen-catalog trigger this round
+# specced is IMPOSSIBLE on this account: the Workers Free plan caps cron triggers
+# at 5 PER ACCOUNT, and the account is at exactly 5 (hibana×2 + hibana-prod×2 +
+# telegram-reminder-bot×1 — live-verified 2026-11-29: the schedules API rejects a
+# 6th with error 10072). The equivalent-coverage fallback: the catalog refresh rides
+# the EXISTING half-hourly */30 tick through refreshIfStale's >24h gate (the first
+# reminder tick after the daily expiry refreshes — still daily, still off the backup
+# ticks, zero new triggers), plus the boot-if-stale waitUntil and the owner admin
+# POST. The "47 4 * * *" expression stays RECOGNIZED in src/lib/cron.ts so a future
+# account upgrade can add the dedicated slot with one line here.
 crons = ["17 3,9,15,21 * * *", "*/30 * * * *"]
 
 # Static frontend served by the same Worker (single origin, decision Q1-A).
@@ -92,6 +102,16 @@ database_id = "80e02ce2-ca0a-4ccc-beda-8b6cb9c3a984"
 binding = "HIBANA_SHOTS"
 id = "7c6eb81bac1a42c09e2a2d4686d48199"
 
+# Self service binding — a worker CANNOT network-fetch its own URL on ANY origin
+# type: *.workers.dev answers 404, and a custom domain answers 522 (the edge looks
+# for an origin server that does not exist — hit live by the MCP E2E runs: dev's
+# A3 404, prod's PS-A3 522). The Settings "Test connectivity" checklist probes
+# its own /mcp through this binding instead (src/routes/mcp/connectivity.ts
+# makeTransport). Free tier, zero new services — it points at THIS worker.
+[[services]]
+binding = "SELF"
+service = "hibana"
+
 # -----------------------------------------------------------------------------------
 # Production environment — only touched by `wrangler deploy --env prod`.
 # -----------------------------------------------------------------------------------
@@ -104,6 +124,9 @@ id = "7c6eb81bac1a42c09e2a2d4686d48199"
 # entirely; src/lib/cron.ts recognizes BOTH expressions, and pushFile gained a single
 # 409/5xx retry as belt-and-suspenders. The 30-min reminder cadence is unchanged.
 crons = ["23 3,9,15,21 * * *", "*/30 * * * *"]
+# (S267 M2: the evergreen-catalog refresh rides the */30 reminder tick's refreshIfStale
+# gate on BOTH workers — the account's 5-trigger Workers Free cap is exhausted, so no
+# dedicated "47 4 * * *" trigger can exist; see the top-level [triggers] note.)
 
 [env.prod.vars]
 ENVIRONMENT = "prod"
@@ -122,6 +145,17 @@ APP_URL = "https://hibana.ir"
 # v0.3.2 subdomain plan, kept inert while NXDOMAIN as a future option. Both entries are
 # inert until their hostnames actually resolve; the hibana.ir apex NS stay on Cloudflare.
 MIRROR_ORIGIN = "https://sadhana.ir https://fast.hibana.ir"
+
+# The prod worker's SELF binding must point at ITSELF ("hibana-prod" — wrangler
+# appends the env name to the service); inheriting the top-level "hibana" would
+# make a prod self-probe answer from the DEV worker (cross-environment leak).
+# Used by the connectivity checklist's self-probe (custom domains cannot be
+# self-fetched either — the edge answers 522).
+# (The first push used [env.prod.services] — a single table — and wrangler rejected
+# the deploy: "env.prod.services should be an array". Arrays of tables it is.)
+[[env.prod.services]]
+binding = "SELF"
+service = "hibana-prod"
 
 # Custom domain (hibana.ir): wrangler 4 no longer supports the `custom_domains`
 # toml key (it warns "Unexpected fields found ... custom_domains"). Attach it via the

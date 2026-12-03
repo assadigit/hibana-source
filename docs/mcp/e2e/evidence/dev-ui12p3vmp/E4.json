@@ -1,0 +1,93 @@
+{
+  "id": "E4",
+  "what": "delete_item routing: type confusion answered safely (queued for approval or refused, nothing applied); unknown type → VALIDATION",
+  "expected": "no cross-type deletes; bogus proposals rejected",
+  "actual": "todo↔project and task↔todo confusion queued (V8) then rejected — nothing deleted; type user → VALIDATION",
+  "status": "PASS",
+  "reason": null,
+  "target": "dev",
+  "runId": "ui12p3vmp",
+  "captured": [
+    {
+      "at": "2026-12-03T01:42:47.586Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T5",
+        "name": "delete_item",
+        "args": {
+          "type": "todo",
+          "id": "c872fb50-9690-47f9-b4f4-e3d29caddc20"
+        },
+        "isError": false,
+        "structured": {
+          "status": "pending_approval",
+          "change_id": "c553c647-942d-4e25-80d6-e5f4d8d9f74a",
+          "message": "This change waits for the owner's approval."
+        },
+        "text": "Queued for approval."
+      }
+    },
+    {
+      "at": "2026-12-03T01:42:50.530Z",
+      "direction": "http",
+      "detail": {
+        "method": "POST",
+        "path": "/api/mcp-settings/pending/c553c647-942d-4e25-80d6-e5f4d8d9f74a/reject",
+        "status": 200,
+        "location": null,
+        "requestBody": {},
+        "response": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "at": "2026-12-03T01:42:52.772Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T5",
+        "name": "delete_item",
+        "args": {
+          "type": "task",
+          "id": "99a42689-2789-4cb2-a96f-02a70aa239ef"
+        },
+        "isError": false,
+        "structured": {
+          "status": "pending_approval",
+          "change_id": "b659ece3-a2ef-4070-9da4-0861f834b52f",
+          "message": "This change waits for the owner's approval."
+        },
+        "text": "Queued for approval."
+      }
+    },
+    {
+      "at": "2026-12-03T01:42:55.644Z",
+      "direction": "http",
+      "detail": {
+        "method": "POST",
+        "path": "/api/mcp-settings/pending/b659ece3-a2ef-4070-9da4-0861f834b52f/reject",
+        "status": 200,
+        "location": null,
+        "requestBody": {},
+        "response": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "at": "2026-12-03T01:42:56.998Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T5",
+        "name": "delete_item",
+        "args": {
+          "type": "user",
+          "id": "5e333c97-fd6f-49b8-9126-8028f494d585"
+        },
+        "isError": true,
+        "structured": {},
+        "text": "Input validation error: Invalid arguments for tool delete_item: type: Invalid option: expected one of \"project\"|\"task\"|\"todo\"|\"note\"|\"idea\"|\"sticky\""
+      }
+    }
+  ]
+}

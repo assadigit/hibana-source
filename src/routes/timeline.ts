@@ -1,10 +1,11 @@
 import { Hono } from 'hono'
 import { z } from 'zod'
 import { requireAuth } from '../auth/middleware'
-import { etag } from '../lib/http'
+import { etag, isHtmx } from '../lib/http'
 import { STATUS_BADGE, timeAgo, icon } from '../lib/html'
 import { localeOf, trL, type Locale } from '../lib/i18n'
 import type { Config, UserRow } from '../types'
+import { errJson, ErrorCode } from '../lib/errors'
 
 // Activity timeline (Phase B4.2) — a unified feed across projects + sadhana + quick notes,
 // sorted by timestamp. One new read-only aggregate endpoint; zero DB changes. Each item
@@ -32,7 +33,7 @@ export function timelineRoutes(cfg: Config) {
 
   app.get('/', async (c) => {
     const q = listSchema.safeParse(c.req.query())
-    if (!q.success) return c.json({ error: 'invalid_input' }, 400)
+    if (!q.success) return errJson(c, ErrorCode.invalid_input)
     const user = c.get('user')
     const limit = q.data.limit
     const cursor = q.data.cursor
@@ -73,7 +74,7 @@ export function timelineRoutes(cfg: Config) {
     const page = items.slice(0, limit)
     const nextCursor = page.length === limit ? page[page.length - 1]?.ts : null
 
-    if (c.req.header('HX-Request')) {
+    if (isHtmx(c)) {
       const lang = localeOf(c)
       const html2 = page.map((it) => feedItemHtml(it, lang)).join('')
       return await etag(c, c.html(html2))
@@ -148,6 +149,3 @@ function escapeHtml(s: string): string {
   return String(s ?? '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]!)
 }
 
-// Re-export for potential test use
-export { feedItemHtml }
-export type { FeedItem }

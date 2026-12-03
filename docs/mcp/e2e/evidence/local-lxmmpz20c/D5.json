@@ -1,0 +1,63 @@
+{
+  "id": "D5",
+  "what": "Stale target: approval after the task changed shows the conflict and does not silently apply",
+  "expected": "conflict surfaced; human state kept",
+  "actual": "approve answered {\"ok\":false,\"state\":\"conflict\",\"detail\":\"This item changed since the agent proposed it. Review the current state, then a; task stays done (human's move)",
+  "status": "PASS",
+  "reason": null,
+  "target": "local",
+  "runId": "lxmmpz20c",
+  "captured": [
+    {
+      "at": "2026-11-30T18:34:31.610Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T4",
+        "name": "move_task",
+        "args": {
+          "task_id": "0d5465e4-0f93-488f-a4db-73d78848f409",
+          "to_column": "planned"
+        },
+        "isError": false,
+        "structured": {
+          "status": "pending_approval",
+          "change_id": "606b4a11-b55d-4177-8b35-48081ba4270a",
+          "message": "This change waits for the owner's approval."
+        },
+        "text": "Queued for approval."
+      }
+    },
+    {
+      "at": "2026-11-30T18:34:31.612Z",
+      "direction": "http",
+      "detail": {
+        "method": "PATCH",
+        "path": "/api/devtasks/0d5465e4-0f93-488f-a4db-73d78848f409",
+        "status": 200,
+        "location": null,
+        "requestBody": {
+          "status": "done"
+        },
+        "response": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "at": "2026-11-30T18:34:31.615Z",
+      "direction": "http",
+      "detail": {
+        "method": "POST",
+        "path": "/api/mcp-settings/pending/606b4a11-b55d-4177-8b35-48081ba4270a/approve",
+        "status": 200,
+        "location": null,
+        "requestBody": {},
+        "response": {
+          "ok": false,
+          "state": "conflict",
+          "detail": "This item changed since the agent proposed it. Review the current state, then approve again or reject."
+        }
+      }
+    }
+  ]
+}

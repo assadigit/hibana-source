@@ -2,6 +2,8 @@ import { sendAndLog } from './email'
 import { sendTelegramMessage } from './telegram'
 import { clientProgress, isBehindPace, elapsedFraction } from './progress'
 import { esc } from '../lib/http'
+import { log } from '../lib/log'
+import { queryIn } from '../lib/inchunk'
 import { appUrlOf } from '../lib/app-url'
 import type { Config, ProjectRow, TaskRow, UserRow } from '../types'
 
@@ -33,9 +35,11 @@ export async function findBehindProjects(cfg: Config): Promise<ReminderCandidate
   // P11 (Focus 2): batch-fetch all tasks for all projects in one query (was N+1 — one
   // SELECT per project). Daily cron, <50 projects typical, but D1 subrequest budgets matter.
   const ids = projects.map((p) => p.id)
-  const placeholders = ids.map(() => '?').join(',')
-  const allTasks = await cfg.db.query<TaskRow>(
-    `SELECT * FROM tasks WHERE project_id IN (${placeholders})`,
+  // AP-20: chunked — unbounded project count (D1 param cap).
+  const allTasks = await queryIn<TaskRow>(
+    cfg.db,
+    'SELECT * FROM tasks WHERE project_id IN {{IN}}',
+    [],
     ids,
   )
   const tasksByProject = new Map<string, TaskRow[]>()
@@ -87,7 +91,8 @@ export async function runReminders(cfg: Config, ownerEmail: string): Promise<num
         })
         sent++
       } catch (err) {
-        console.error(`reminder email failed for project ${id}:`, err) // Phase 1 (SC-9): id, not the user-authored title
+        // Phase 1 (SC-9): id, not the user-authored title
+        log.error('reminder_email_failed', { projectId: id, err: err instanceof Error ? err.message : String(err) })
       }
     }
 
@@ -103,7 +108,8 @@ export async function runReminders(cfg: Config, ownerEmail: string): Promise<num
         )
         sent++
       } catch (err) {
-        console.error(`reminder telegram failed for project ${id}:`, err) // Phase 1 (SC-9): id, not the user-authored title
+        // Phase 1 (SC-9): id, not the user-authored title
+        log.error('reminder_telegram_failed', { projectId: id, err: err instanceof Error ? err.message : String(err) })
       }
     }
   }

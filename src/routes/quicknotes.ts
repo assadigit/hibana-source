@@ -2,7 +2,7 @@ import { Hono, type Context } from 'hono'
 import type { ContentfulStatusCode } from 'hono/utils/http-status'
 import { z } from 'zod'
 import { requireAuth } from '../auth/middleware'
-import { esc, jsonBody, etag } from '../lib/http'
+import { esc, jsonBody, etag, isHtmx } from '../lib/http'
 import { icon } from '../lib/html'
 import { localeOf, trL } from '../lib/i18n'
 import { uuid } from '../lib/ids'
@@ -31,8 +31,11 @@ import {
   notebookHtml,
   archiveHtml,
 } from './quicknotes-helpers'
+import { errJson, ErrorCode } from '../lib/errors'
 // Re-export for backward compat (dashboard.ts, projects/helpers.ts, ics-export.ts import these)
 export { notebookHtml, archiveHtml, attachedTitles, type QuickNote, type NoteColor, type TaskItem } from './quicknotes-helpers'
+import { createStickyCore, patchStickyCore, deleteStickyCore, restoreStickyCore } from './quicknotes-cores'
+import { journalWebAction } from './userjournal'
 
 export function quickNotesRoutes(cfg: Config) {
   const app = new Hono<{ Variables: { user: UserRow } }>()
@@ -77,15 +80,8 @@ export function quickNotesRoutes(cfg: Config) {
   }
   const json = (c: Ctx, body: unknown, status?: ContentfulStatusCode) => c.json(body, status)
 
-  // Rule 1: an attach target must be the user's own live project — never someone else's.
-  const ensureOwnProject = async (userId: string, projectId: string | null): Promise<boolean> => {
-    if (!projectId) return true // detach
-    const rows = await cfg.db.query(
-      'SELECT id FROM projects WHERE id = ? AND user_id = ? AND deleted_at IS NULL',
-      [projectId, userId],
-    )
-    return rows.length > 0
-  }
+  // (Rule 1's ownership guard for note attach now lives in quicknotes-cores.ts —
+  // ownProject — shared with the MCP sticky tools; the widget handlers ride it.)
 
   // List the notebook (JSON for API consumers, widget html for htmx).
   app.get('/', async (c) => {
@@ -95,7 +91,7 @@ export function quickNotesRoutes(cfg: Config) {
     // list is capped (100 here, 20 on the dashboard render); without the count the link
     // can't say how much is hiding beyond the cap. One indexed COUNT, same filter.
     const total = await countNotes(user.id)
-    return await etag(c, c.req.header('HX-Request') ? await widget(c, notes, composerMode(c)) : json(c, { notes, total }))
+    return await etag(c, isHtmx(c) ? await widget(c, notes, composerMode(c)) : json(c, { notes, total }))
   })
 
   // S65: the ARCHIVE — every quick note ever captured, paginated, optionally anchored.
@@ -105,7 +101,7 @@ export function quickNotesRoutes(cfg: Config) {
   // palette jump now lands HERE instead of a dead-end toast. Rule 10: Zod on the query.
   app.get('/archive', async (c) => {
     const q = archiveQuerySchema.safeParse(c.req.query())
-    if (!q.success) return c.json({ error: 'invalid_input' }, 400)
+    if (!q.success) return errJson(c, ErrorCode.invalid_input)
     const user = c.get('user')
     const { offset: limit_, limit } = q.data
     const userId = user.id
@@ -136,7 +132,7 @@ export function quickNotesRoutes(cfg: Config) {
     } else if (q.data.before) {
       const ts = new Date(q.data.before)
       if (Number.isNaN(ts.getTime()) || ts.getFullYear() < 2000 || ts.getFullYear() > 2100) {
-        return c.json({ error: 'invalid_input' }, 400)
+        return errJson(c, ErrorCode.invalid_input)
       }
       const at = ts.toISOString()
       let hit = await cfg.db.query<{ id: string }>(
@@ -170,83 +166,60 @@ export function quickNotesRoutes(cfg: Config) {
   })
 
   // Create a note or a list (accepts an optional client id, like the quick-add flow).
+  // v2 Phase 2: the DB write rides the shared core (quicknotes-cores.ts) so the MCP
+  // sticky tools and this widget write through ONE data path — identical SQL/stamps.
   app.post('/', async (c) => {
     const body = await jsonBody<z.infer<typeof createNoteSchema>>(c, createNoteSchema)
-    if (!body) return c.json({ error: 'invalid_input' }, 400)
+    if (!body) return errJson(c, ErrorCode.invalid_input)
+    const user = c.get('user')
+    const out = await createStickyCore(cfg, user.id, {
+      id: body.id, kind: body.kind, title: body.title, content: body.content,
+      projectId: body.project_id, color: body.color, noteDate: body.note_date, sticky: body.sticky,
+    })
     // Rule 10 + user request: an empty note/list must never be created — the client shows
     // “Write a note first” and the API agrees (defense for any direct caller).
-    if (!body.content.trim()) return c.json({ error: 'invalid_input' }, 400)
-    const user = c.get('user')
-    if (body.project_id && !(await ensureOwnProject(user.id, body.project_id))) return c.json({ error: 'project_not_found' }, 400)
-    const now = new Date().toISOString()
-    const id = body.id ?? uuid()
-    // Append at the end of the user's order (sticky-view reorder can move it later).
-    const pos = (await cfg.db.query<{ n: number }>('SELECT COUNT(*) AS n FROM quick_notes WHERE user_id = ? AND deleted_at IS NULL', [user.id]))[0]?.n ?? 0
-    if (body.kind === 'list') {
-      // User-requested behavior: every Enter adds one task (each rendered with its own
-      // checkbox). Lines are split server-side too, so pasting a multi-line block still
-      // creates one item per line instead of one item with embedded newlines.
-      const items = body.content
-        .split(/\r?\n+/)
-        .map((l) => l.trim())
-        .filter(Boolean)
-        .map((t) => ({ id: uuid(), t: t.slice(0, 300), d: 0 as const }))
-      await cfg.db.execute(
-        'INSERT INTO quick_notes (id, user_id, kind, title, content, project_id, sort_order, note_date, sticky, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-        [id, user.id, 'list', body.title ?? '', JSON.stringify(items), body.project_id ?? null, pos, body.note_date ?? null, body.sticky ? 1 : 0, now, now],
-      )
-    } else {
-      await cfg.db.execute(
-        'INSERT INTO quick_notes (id, user_id, kind, title, content, project_id, sort_order, color, note_date, sticky, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-        [id, user.id, 'note', body.title ?? '', body.content.trim().slice(0, 20_000), body.project_id ?? null, pos, body.color ?? 'yellow', body.note_date ?? null, body.sticky ? 1 : 0, now, now],
-      )
-    }
+    if (!out.ok) return errJson(c, out.reason === 'project' ? ErrorCode.project_not_found : ErrorCode.invalid_input)
+    // V10 (§12.4): the capture (note or list mode) — the composer's own text names it.
+    const snippet = (body.title || body.content || '').split(/\r?\n+/)[0].trim().slice(0, 60)
+    await journalWebAction(cfg, c, {
+      route: 'POST /api/notes', kind: 'create', area: 'sticky', targetType: 'sticky',
+      targetId: out.id, projectId: body.project_id ?? null,
+      after: { kind: body.kind, title: snippet },
+      summary: body.kind === 'list'
+        ? `Sticky list captured: "${snippet}"`
+        : `Sticky note captured: "${snippet}"`,
+    })
     const notes = await activeNotes(user.id)
     // Keep the composer in the mode that just created the note (list flow stays on List).
-    return c.req.header('HX-Request') ? await widget(c, notes, body.kind, 201) : json(c, { ok: true, id }, 201)
+    return isHtmx(c) ? await widget(c, notes, body.kind, 201) : json(c, { ok: true, id: out.id }, 201)
   })
 
   // Edit the title or the raw content of a note/list — or attach/detach it to a project.
+  // v2 Phase 2: rides the shared patchStickyCore (same validation order, same caps).
   app.patch('/:id', async (c) => {
     const body = await jsonBody<z.infer<typeof patchNoteSchema>>(c, patchNoteSchema)
-    if (!body) return c.json({ error: 'invalid_input' }, 400)
+    if (!body) return errJson(c, ErrorCode.invalid_input)
     const user = c.get('user')
-    const n = await owned(user.id, c.req.param('id'))
-    if (!n) return c.json({ error: 'not_found' }, 404)
-    // Attach/detach (user request): uuid = relate the note to a project of the same user.
-    if (body.project_id !== undefined) {
-      if (!(await ensureOwnProject(user.id, body.project_id))) return c.json({ error: 'project_not_found' }, 400)
-    }
-    const sets: string[] = []
-    const params: unknown[] = []
-    if (body.title !== undefined) { sets.push('title = ?'); params.push(body.title.slice(0, 120)) }
-    if (body.content !== undefined) {
-      sets.push('content = ?')
-      params.push(n.kind === 'list' ? body.content : body.content.trim().slice(0, 20_000))
-    }
-    if (body.project_id !== undefined) { sets.push('project_id = ?'); params.push(body.project_id) }
-    if (body.color !== undefined) { sets.push('color = ?'); params.push(body.color) }
-    if (body.note_date !== undefined) { sets.push('note_date = ?'); params.push(body.note_date) }
-    if (body.sticky !== undefined) { sets.push('sticky = ?'); params.push(body.sticky ? 1 : 0) }
-    // 0038 — only a project-linked note carries the done flag; free notes ignore it.
-    if (body.done !== undefined && n.project_id) {
-      sets.push('done = ?')
-      params.push(body.done ? 1 : 0)
-    }
-    if (sets.length) {
-      sets.push('updated_at = ?')
-      params.push(new Date().toISOString())
-      await cfg.db.execute(`UPDATE quick_notes SET ${sets.join(', ')} WHERE id = ? AND user_id = ?`, [...params, n.id, user.id])
-    }
+    const out = await patchStickyCore(cfg, user.id, c.req.param('id'), {
+      title: body.title, content: body.content, projectId: body.project_id, color: body.color,
+      noteDate: body.note_date, sticky: body.sticky, done: body.done,
+    })
+    if (!out.ok) return errJson(c, out.reason === 'project' ? ErrorCode.project_not_found : ErrorCode.not_found)
+    // V10 (§12.4): the edit/attach/detach (the title names it when the body sent one).
+    await journalWebAction(cfg, c, {
+      route: 'PATCH /api/notes/:id', kind: 'update', area: 'sticky', targetType: 'sticky',
+      targetId: c.req.param('id'), projectId: body.project_id ?? null,
+      summary: body.title !== undefined ? `Sticky note "${body.title.split(/\r?\n+/)[0].trim().slice(0, 60)}" edited` : 'Sticky note edited',
+    })
     const notes = await activeNotes(user.id)
-    return c.req.header('HX-Request') ? await widget(c, notes, composerMode(c)) : json(c, { ok: true })
+    return isHtmx(c) ? await widget(c, notes, composerMode(c)) : json(c, { ok: true })
   })
 
   // Attach-picker fragment (htmx): the user's live projects as one-tap attach buttons.
   app.get('/attach-picker', async (c) => {
     const user = c.get('user')
     const n = await owned(user.id, c.req.query('note_id') ?? '')
-    if (!n) return c.json({ error: 'not_found' }, 404)
+    if (!n) return errJson(c, ErrorCode.not_found)
     const projects = await cfg.db.query<{ id: string; title: string }>(
       'SELECT id, title FROM projects WHERE user_id = ? AND deleted_at IS NULL ORDER BY updated_at DESC LIMIT 40',
       [user.id],
@@ -272,7 +245,7 @@ export function quickNotesRoutes(cfg: Config) {
   app.get('/attach', async (c) => {
     const user = c.get('user')
     const n = await owned(user.id, c.req.query('note_id') ?? '')
-    if (!n) return c.json({ error: 'not_found' }, 404)
+    if (!n) return errJson(c, ErrorCode.not_found)
     const titles = await attachedTitles(cfg.db, user.id, [n])
     return c.html(attachWidget(n, titles, localeOf(c)))
   })
@@ -280,10 +253,10 @@ export function quickNotesRoutes(cfg: Config) {
   // Add a task to a list (works on the owning note's content JSON).
   app.post('/list/:id', async (c) => {
     const body = await jsonBody<z.infer<typeof addItemSchema>>(c, addItemSchema)
-    if (!body) return c.json({ error: 'invalid_input' }, 400)
+    if (!body) return errJson(c, ErrorCode.invalid_input)
     const user = c.get('user')
     const n = await owned(user.id, c.req.param('id'))
-    if (!n || n.kind !== 'list') return c.json({ error: 'not_found' }, 404)
+    if (!n || n.kind !== 'list') return errJson(c, ErrorCode.not_found)
     const items = parseItems(n.content)
     // The client drafts several lines (Enter per line) and commits them at once — the append
     // splits newline-joined text just like the create path, one item per line.
@@ -295,28 +268,41 @@ export function quickNotesRoutes(cfg: Config) {
     await cfg.db.execute('UPDATE quick_notes SET content = ?, updated_at = ? WHERE id = ? AND user_id = ?', [
       JSON.stringify(items), now, n.id, user.id,
     ])
+    // V10 (§12.4): the list item add.
+    await journalWebAction(cfg, c, {
+      route: 'POST /api/notes/list/:id', kind: 'create', area: 'sticky', targetType: 'sticky',
+      targetId: n.id, projectId: n.project_id,
+      summary: n.title ? `Item added to sticky list "${n.title}"` : 'Item added to a sticky list',
+    })
     const notes = await activeNotes(user.id)
-    return c.req.header('HX-Request') ? await widget(c, notes, composerMode(c)) : json(c, { ok: true })
+    return isHtmx(c) ? await widget(c, notes, composerMode(c)) : json(c, { ok: true })
   })
 
   // Toggle a task done/undone (item id lives in the note's content JSON).
   app.patch('/list/:itemId', async (c) => {
     const body = await jsonBody<z.infer<typeof toggleItemSchema>>(c, toggleItemSchema)
-    if (!body) return c.json({ error: 'invalid_input' }, 400)
+    if (!body) return errJson(c, ErrorCode.invalid_input)
     const user = c.get('user')
     const rows = await cfg.db.query<{ id: string; content: string }>(
       `SELECT id, content FROM quick_notes WHERE user_id = ? AND kind = 'list' AND deleted_at IS NULL`,
       [user.id],
     )
     const note = rows.find((r) => parseItems(r.content).some((it) => it.id === c.req.param('itemId')))
-    if (!note) return c.json({ error: 'not_found' }, 404)
+    if (!note) return errJson(c, ErrorCode.not_found)
     const items = parseItems(note.content).map((it) => (it.id === c.req.param('itemId') ? { ...it, d: body.done } : it))
     const now = new Date().toISOString()
     await cfg.db.execute('UPDATE quick_notes SET content = ?, updated_at = ? WHERE id = ? AND user_id = ?', [
       JSON.stringify(items), now, note.id, user.id,
     ])
+    // V10 (§12.4): the item toggle (the parsed item text names it — already loaded).
+    const toggled = parseItems(note.content).find((it) => it.id === c.req.param('itemId'))
+    await journalWebAction(cfg, c, {
+      route: 'PATCH /api/notes/list/:itemId', kind: 'update', area: 'sticky', targetType: 'sticky',
+      targetId: note.id, after: { item: toggled?.t, done: body.done },
+      summary: `Sticky list item ${body.done ? 'checked off' : 'unchecked'}: "${(toggled?.t ?? '').slice(0, 60)}"`,
+    })
     const notes = await activeNotes(user.id)
-    return c.req.header('HX-Request') ? await widget(c, notes, composerMode(c)) : json(c, { ok: true })
+    return isHtmx(c) ? await widget(c, notes, composerMode(c)) : json(c, { ok: true })
   })
 
   // Remove a task from a list.
@@ -327,27 +313,37 @@ export function quickNotesRoutes(cfg: Config) {
       [user.id],
     )
     const note = rows.find((r) => parseItems(r.content).some((it) => it.id === c.req.param('itemId')))
-    if (!note) return c.json({ error: 'not_found' }, 404)
+    if (!note) return errJson(c, ErrorCode.not_found)
     const items = parseItems(note.content).filter((it) => it.id !== c.req.param('itemId'))
+    const removed = parseItems(note.content).find((it) => it.id === c.req.param('itemId'))
     const now = new Date().toISOString()
     await cfg.db.execute('UPDATE quick_notes SET content = ?, updated_at = ? WHERE id = ? AND user_id = ?', [
       JSON.stringify(items), now, note.id, user.id,
     ])
+    // V10 (§12.4): the item removal (the parsed item text names it — already loaded).
+    await journalWebAction(cfg, c, {
+      route: 'DELETE /api/notes/list/:itemId', kind: 'update', area: 'sticky', targetType: 'sticky',
+      targetId: note.id, before: { item: removed?.t },
+      summary: `Item removed from a sticky list: "${(removed?.t ?? '').slice(0, 60)}"`,
+    })
     const notes = await activeNotes(user.id)
-    return c.req.header('HX-Request') ? await widget(c, notes) : json(c, { ok: true })
+    return isHtmx(c) ? await widget(c, notes) : json(c, { ok: true })
   })
 
   // Soft-delete the whole note — undo-toast stays honest for 7 days (Q2), then purged.
-  // The client (app.js) handles the toast + undo; this endpoint just marks the row.
+  // The client (app.js) handles the toast + undo; this endpoint (and the MCP path) ride
+  // the shared deleteStickyCore.
   app.delete('/:id', async (c) => {
     const user = c.get('user')
-    const n = await owned(user.id, c.req.param('id'))
-    if (!n) return c.json({ error: 'not_found' }, 404)
-    const now = new Date().toISOString()
-    await cfg.db.execute('UPDATE quick_notes SET deleted_at = ?, updated_at = ? WHERE id = ? AND user_id = ?', [
-      now, now, n.id, user.id,
-    ])
-    return c.json({ ok: true, id: n.id, soft: true })
+    const ok = await deleteStickyCore(cfg, user.id, c.req.param('id'))
+    if (!ok) return errJson(c, ErrorCode.not_found)
+    // V10 (§12.4): the 7-day trash path (the core answers boolean only — the row
+    // is not re-loaded for the summary; best-effort cheap per T7).
+    await journalWebAction(cfg, c, {
+      route: 'DELETE /api/notes/:id', kind: 'soft_delete', area: 'sticky', targetType: 'sticky',
+      targetId: c.req.param('id'), summary: 'Sticky note deleted',
+    })
+    return c.json({ ok: true, id: c.req.param('id'), soft: true })
   })
 
   // S179 (advisor block 9 — "Move to…"): a dashboard sticky's MOVE. Idea → a new
@@ -358,10 +354,10 @@ export function quickNotesRoutes(cfg: Config) {
   // (the picker's hx-patch links the note to a project — the note STAYS, linked).
   app.post('/:id/move', async (c) => {
     const body = await jsonBody<z.infer<typeof moveNoteSchema>>(c, moveNoteSchema)
-    if (!body || (body.target !== 'idea' && body.target !== 'todo')) return c.json({ error: 'invalid_input' }, 400)
+    if (!body || (body.target !== 'idea' && body.target !== 'todo')) return errJson(c, ErrorCode.invalid_input)
     const user = c.get('user')
     const n = await owned(user.id, c.req.param('id'))
-    if (!n) return c.json({ error: 'not_found' }, 404)
+    if (!n) return errJson(c, ErrorCode.not_found)
     const now = new Date().toISOString()
     // The destination title: the note's TITLE if it has one, else the first line of
     // its content (lists: the stored title) — capped like the surfaces' own inputs.
@@ -381,30 +377,36 @@ export function quickNotesRoutes(cfg: Config) {
     }
     await cfg.db.execute('UPDATE quick_notes SET deleted_at = ?, updated_at = ? WHERE id = ? AND user_id = ?', [now, now, n.id, user.id])
     const notes = await activeNotes(user.id)
-    return c.req.header('HX-Request') ? await widget(c, notes, composerMode(c)) : json(c, { ok: true, id: n.id, target: body.target })
+    // V10 (§12.4): the capture found its home — the sticky leaves the notebook
+    // as a spark or a to-do (kind move per the §12.4 inventory).
+    await journalWebAction(cfg, c, {
+      route: 'POST /api/notes/:id/move', kind: 'move', area: 'sticky', targetType: 'sticky',
+      targetId: n.id, projectId: n.project_id,
+      after: { went_to: body.target },
+      summary: `Sticky note moved to ${body.target === 'idea' ? 'Ideas' : 'the to-do list'}`,
+    })
+    return isHtmx(c) ? await widget(c, notes, composerMode(c)) : json(c, { ok: true, id: n.id, target: body.target })
   })
 
-  // Undo delete (restores within the 7-day window).
+  // Undo delete (restores within the 7-day window) — shared restoreStickyCore.
   app.post('/:id/restore', async (c) => {
     const user = c.get('user')
-    const rows = await cfg.db.query<{ id: string }>(
-      'SELECT id FROM quick_notes WHERE id = ? AND user_id = ? AND deleted_at IS NOT NULL',
-      [c.req.param('id'), user.id],
-    )
-    if (!rows.length) return c.json({ error: 'not_found' }, 404)
-    const now = new Date().toISOString()
-    await cfg.db.execute('UPDATE quick_notes SET deleted_at = NULL, updated_at = ? WHERE id = ? AND user_id = ?', [
-      now, rows[0].id, user.id,
-    ])
+    const ok = await restoreStickyCore(cfg, user.id, c.req.param('id'))
+    if (!ok) return errJson(c, ErrorCode.not_found)
+    // V10 (§12.4): the trash restore.
+    await journalWebAction(cfg, c, {
+      route: 'POST /api/notes/:id/restore', kind: 'update', area: 'sticky', targetType: 'sticky',
+      targetId: c.req.param('id'), after: { deleted_at: null }, summary: 'Sticky note restored',
+    })
     const notes = await activeNotes(user.id)
-    return c.req.header('HX-Request') ? await widget(c, notes, composerMode(c)) : json(c, { ok: true })
+    return isHtmx(c) ? await widget(c, notes, composerMode(c)) : json(c, { ok: true })
   })
 
   // Sticky-note view reorder (2026-08-25): the client ships the full order; stray ids are
   // ignored (rule 1 + ownership), each owned id gets its position as sort_order.
   app.post('/reorder', async (c) => {
     const body = await jsonBody<z.infer<typeof reorderSchema>>(c, reorderSchema)
-    if (!body) return c.json({ error: 'invalid_input' }, 400)
+    if (!body) return errJson(c, ErrorCode.invalid_input)
     const user = c.get('user')
     const rows = await cfg.db.query<{ id: string }>(
       'SELECT id FROM quick_notes WHERE user_id = ? AND deleted_at IS NULL',
@@ -423,7 +425,12 @@ export function quickNotesRoutes(cfg: Config) {
       ])
     }
     const notes = await activeNotes(user.id)
-    return c.req.header('HX-Request') ? await widget(c, notes, composerMode(c)) : json(c, { ok: true })
+    // V10 (§12.4): the sticky-view reorder is a move of the whole set.
+    await journalWebAction(cfg, c, {
+      route: 'POST /api/notes/reorder', kind: 'move', area: 'sticky', targetType: 'sticky',
+      targetId: null, summary: `Sticky notes reordered (${body.ids.length} items)`,
+    })
+    return isHtmx(c) ? await widget(c, notes, composerMode(c)) : json(c, { ok: true })
   })
 
   return app

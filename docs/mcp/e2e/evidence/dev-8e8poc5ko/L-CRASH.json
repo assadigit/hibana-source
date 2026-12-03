@@ -1,0 +1,11 @@
+{
+  "id": "L-CRASH",
+  "what": "Cleanup",
+  "expected": "clean exit",
+  "actual": "Command failed: /home/z/hibana-source/node_modules/.bin/wrangler d1 execute pm-app-dev --remote --file /home/z/hibana-source/.tmp-e2e-d1.sql --json -y\n├ Checking if file needs uploading\n│\n├ 🌀 Uploadi",
+  "status": "FAIL",
+  "reason": null,
+  "target": "dev",
+  "runId": "8e8poc5ko",
+  "captured": []
+}

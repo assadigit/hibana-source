@@ -473,7 +473,7 @@
           e.preventDefault()
           const pid = btn.getAttribute('data-project-id') || id
           const archiving = !!btn.closest('[data-pd-archive]')
-          if (archiving && !window.confirm(_t('pd.archiveConfirm', 'Park this for later? It leaves your lists but stays safe under Archive — restorable any time.'))) return
+          if (archiving && !await window.hibana.confirm(_t('pd.archiveConfirm', 'Park this for later? It leaves your lists but stays safe under Archive — restorable any time.'), { title: 'Archive', confirmLabel: 'Archive' })) return
           btn.disabled = true
           try {
             const res = await fetch('/api/projects/' + pid + (archiving ? '/archive' : '/unarchive'), { method: 'POST' })
@@ -946,7 +946,7 @@
           }
           const del = e.target.closest('[data-shot-del]')
           if (del) {
-            if (!window.confirm(_t('project.shotDelConfirm', 'Delete this file?'))) return
+            if (!await window.hibana.confirm(_t('project.shotDelConfirm', 'Delete this file?'), { title: 'Delete file', danger: true, confirmLabel: 'Delete' })) return
             try {
               const res = await fetch('/api/screenshots/' + del.getAttribute('data-shot-del'), { method: 'DELETE' })
               if (!res.ok) throw new Error('status ' + res.status)
@@ -1549,9 +1549,17 @@
         // the wiring below — wide textarea, long sentences fully visible); Enter creates
         // the task in that status and the chip/count/progress update in place. All
         // delegated so htmx re-renders of #project-body (status select etc.) keep working.
-        const pdEsc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])
+        // S256 (FE-13, audit remediation Phase 5): the byte-equal esc twin retires into
+        // chip-render.js through the existing window.HibanaChips gating. project.html loads
+        // chip-render.js?v=14 BEFORE this file, so the chip branch always resolves on the
+        // real page; HibanaBoard (devboard.js, also loaded first) is the fallback root.
+        // Output identical; one definition serves the whole island.
+        const pdEsc = (s) => (window.HibanaChips ? window.HibanaChips.esc(s) : window.HibanaBoard.esc(s))
         const pdLang = () => (window.hibanaI18n && window.hibanaI18n.lang ? window.hibanaI18n.lang() : 'en')
-        const pdDig = (s) => (pdLang() === 'fa' ? String(s).replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[+d]) : String(s))
+        // S256 (FE-13): pdDig's byte-equal twin is devboard.js's faDig (the lang-gated
+        // root — chip-render's internal faDig is unconditional, a different contract);
+        // delegate to it. Output identical (both gate on hibanaI18n.lang() === 'fa').
+        const pdDig = (s) => (window.HibanaBoard ? window.HibanaBoard.faDig(s) : String(s))
         const pdTasksLine = (done, total) => {
           let s = window.hibanaI18n?.t('pd.tasksDone')
           if (!s || s === 'pd.tasksDone') s = '{n} of {m} tasks done'
@@ -1561,47 +1569,29 @@
         // FA digits when fa (Intl persian calendar; project.html never loads the jalaali
         // vendor), Gregorian + 12h clock when en. UTC edge — twin of the server-side
         // taskMetaLabel() in routes/projects.ts.
-        const PD_G_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
-        const pdMetaLine = (iso, done) => {
-          const d = new Date(iso)
-          const hh = d.getUTCHours()
-          const mm = String(d.getUTCMinutes()).padStart(2, '0')
-          const clock = pdLang() === 'fa'
-            ? pdDig(String(hh).padStart(2, '0')) + ':' + pdDig(mm)
-            : ((hh % 12) || 12) + ':' + mm + ' ' + (hh < 12 ? 'AM' : 'PM')
-          let date
-          if (pdLang() === 'fa') {
-            try {
-              date = new Intl.DateTimeFormat('fa-IR-u-ca-persian', { timeZone: 'UTC', day: 'numeric', month: 'long', year: 'numeric' }).format(d)
-            } catch {
-              date = d.toISOString().slice(0, 10)
-            }
-          } else {
-            date = d.getUTCDate() + ' ' + PD_G_MONTHS[d.getUTCMonth()] + ' ' + d.getUTCFullYear()
-          }
-          return (done ? '✓ ' : '') + date + ' · ' + clock
-        }
+        // S256 (FE-13): the client meta-line twin (PD_G_MONTHS + pdMetaLine) retired
+        // into chip-render.js's metaLine/metaDateHtml — the SHARED home, pinned
+        // byte-equal by e2e/s110-meta-parity.spec.ts. This is now the same gated
+        // delegate board-page.js's metaDate has always used, so the two surfaces
+        // share ONE implementation by construction. The fallback mirrors board-page's
+        // (B().esc of the raw value — never fires on the real page; chip-render.js is
+        // a static tag ahead of this file).
+        const pdMetaDateHtml = (iso, done) => (window.HibanaChips
+          ? window.HibanaChips.metaDateHtml(iso, done, pdLang())
+          : (window.HibanaBoard ? window.HibanaBoard.esc(String(iso || '')) : String(iso || '')))
 
         // --- S29 follow-up (user request 2026-09-12): priorities + labels on tasks ----
         // The four priorities as the owner worded them (Urgent / High Priority /
         // Medium Priority / Low Priority), color-coded. The RANK drives the boxes'
         // AUTO-SORT (urgent first); the label rides the card meta + both modals' chips.
-        const PD_PRIO_LABEL = {
-          urgent: { en: 'Urgent', fa: 'فوری' },
-          high: { en: 'High Priority', fa: 'اولویت بالا' },
-          medium: { en: 'Medium Priority', fa: 'اولویت متوسط' },
-          low: { en: 'Low Priority', fa: 'اولویت کم' },
-        }
-        const pdPrioLabel = (p) => {
-          const e = PD_PRIO_LABEL[p] || PD_PRIO_LABEL.medium
-          return pdLang() === 'fa' ? e.fa : e.en
-        }
+        // S256 (FE-13): the byte-equal long-label twin (PD_PRIO_LABEL + pdPrioLabel)
+        // retired into chip-render.js's PRIO_LABEL/prioLabel (the shared home, already
+        // exported). The fallback mirrors board-page.js's exact gate (B().prioLabel —
+        // the SHORT names — never fires on the real page; chip-render.js is a static
+        // tag ahead of this file).
+        const pdPrioLabel = (p) => (window.HibanaChips ? window.HibanaChips.prioLabel(p, pdLang()) : window.HibanaBoard.prioLabel(p))
         const PD_PRIO_RANK = { urgent: 0, high: 1, medium: 2, low: 3 }
         const pdPrioRank = (p) => PD_PRIO_RANK[p] ?? 2
-        // S144 (the priority banner): the meta line WITHOUT the leading priority label —
-        // the PRIORITY BANNER fused across the card's top carries the label now; the
-        // footer keeps the date + clock (twin of the server's date-only meta).
-        const pdMetaDateHtml = (iso, done) => pdEsc(pdMetaLine(iso, done))
         // S144: keep the PRIORITY BANNER honest after any in-place priority change
         // (cycle, editor save, drop-adoption) — class swap + label + hint. Twin of the
         // banner markup in the card re-renderers.
@@ -1658,6 +1648,14 @@
         let pdSprintTruth = [] // [{id, name, version, description, is_draft, ended_at}]
         let pdSdDeepLinked = false
         let pdTaskTruth = [] // [{id, priority}]
+        // S246 (spec pack Phase 7 — contract §12.3): the project's dep edges for
+        // the embedded board's badge fold — the SAME flat {blocker_task_id,
+        // blocked_task_id} join the board payload carries, read off the
+        // /api/projects/:id detail pool (loadDetail's additive taskDeps key — the
+        // recorded embedded-fold decision: the detail fetch it already makes
+        // feeds the fold, ZERO new fetch sites). pdTruthWrap folds the badges
+        // through the SHARED devboard.js stack with THIS pool + pdTaskTruth.
+        let pdDepTruth = [] // [{blocker_task_id, blocked_task_id}]
         const pdTierLabel = (p) => {
           const map = { urgent: ['urgent', 'فوری'], high: ['high', 'اولویت بالا'], medium: ['medium', 'اولویت متوسط'], low: ['low', 'اولویت کم'] }
           const e = map[p] || map.medium
@@ -1690,6 +1688,13 @@
         // markdown (title + content, case-insensitive). Composes AND with priority ×
         // label (a search inside an active label filter narrows within it).
         let pdFilterQuery = ''
+        // S242 (spec pack §7.5 — embedded-board parity decision): the embedded
+        // progress board carries the SAME toolbar dimensions as /kanban (search →
+        // sprint → priority → labels), so the SPRINT view filter ships here too —
+        // the wraps already carry data-pd-sprint and the sprint truth rides the
+        // same /api/projects/:id fetch. '' = All tasks; '__none' = No sprint; any
+        // other value = a sprint id (any lifecycle state — a VIEW filter).
+        let pdFilterSprint = ''
         const pdFilterSearchTimer = { t: null }
         const pdTaskTagNames = (wrap) => {
           try {
@@ -1707,6 +1712,11 @@
             const hay = String((title && (title.getAttribute('data-raw-title') || title.textContent)) || wrap.textContent || '').toLowerCase()
             if (!hay.includes(pdFilterQuery)) return false
           }
+          // S242: the sprint view filter — data-pd-sprint ('' = unassigned).
+          if (pdFilterSprint) {
+            const sid = String(wrap.dataset.pdSprint || '')
+            if (pdFilterSprint === '__none' ? sid !== '' : sid !== pdFilterSprint) return false
+          }
           return true
         }
         const pdFilterApply = () => {
@@ -1721,7 +1731,14 @@
             b.setAttribute('aria-pressed', pdFilterTags.has(b.dataset.ft) ? 'true' : 'false')
             b.classList.toggle('is-on', pdFilterTags.has(b.dataset.ft))
           })
-          const any = pdFilterPrios.size > 0 || pdFilterTags.size > 0 || pdFilterQuery !== ''
+          // S242: the sprint select re-syncs its value + is-on tint (a rebuild or a
+          // clear can leave the DOM behind the state).
+          const sprintSel = document.querySelector('[data-pd-filter-sprint]')
+          if (sprintSel) {
+            sprintSel.value = pdFilterSprint
+            sprintSel.classList.toggle('is-on', !!pdFilterSprint)
+          }
+          const any = pdFilterPrios.size > 0 || pdFilterTags.size > 0 || pdFilterQuery !== '' || pdFilterSprint !== ''
           const clearBtn = document.querySelector('[data-pd-filter-clear]')
           if (clearBtn) clearBtn.hidden = !any
           const hint = document.querySelector('[data-pd-filter-shown]')
@@ -1741,7 +1758,118 @@
               if (btn) btn.textContent = _t('db.filterClear', 'Clear filter')
             }
           }
+          // S243 (Screen G — the embedded-board parity decision, SHIPPED): the
+          // compact overview refreshes with the filter state on EVERY apply (the
+          // toggles, the search, the swap rebuilds all funnel here).
+          pdRenderSprintOv()
         }
+        // S243 (spec §7.4 + Screen G — the embedded board's compact overview twin):
+        // selecting a NAMED sprint in the filter mounts the panel under the bar —
+        // identity + lifecycle state, the five lane counts + total (the §12.5 client
+        // fold — S243b: over the FETCHED truth with the DOM wraps' live statuses
+        // overriding, via pdOvRows(); NEVER the capped DOM alone), and the lifecycle
+        // actions the state permits through the SHARED devboard.js stack (spec §18:
+        // one implementation, no forking) — the sprints pool + the fold rows + the
+        // project id ride opts, since HibanaBoard.state is NOT loaded here.
+        function pdRenderSprintOv() {
+          const bar = document.querySelector('[data-pd-filter]')
+          if (!bar) return
+          let ov = document.querySelector('[data-pd-sprint-ov]')
+          const s = pdFilterSprint && pdFilterSprint !== '__none'
+            ? pdSprintTruth.find((x) => x && x.id === pdFilterSprint) || null
+            : null
+          if (!s) { if (ov) ov.hidden = true; return }
+          if (!ov) {
+            ov = document.createElement('div')
+            ov.className = 'db-sprint-ov'
+            ov.dataset.pdSprintOv = ''
+            bar.insertAdjacentElement('afterend', ov)
+          }
+          const ovSt = window.HibanaBoard ? window.HibanaBoard.sprintStatusOf(s) : (s.status || (s.ended_at ? 'completed' : s.is_draft ? 'planned' : 'active'))
+          // S243b: the fold's rows — the FETCHED truth (accurate: the DOM caps at
+          // 5 wraps per column), with the DOM wraps' LIVE statuses overriding (a
+          // cross-column drag patches the wrap in place without a refresh; the
+          // fetched status lags until the next bodyRefresh/pdRepaintColumns).
+          const fold = window.HibanaBoard ? window.HibanaBoard.sprintLaneCounts(s.id, pdOvRows()) : { counts: {}, total: 0 }
+          const badgeMap = {
+            active: ['sp-st-active', _t('db.sprintSt.active', 'Active')],
+            planned: ['sp-st-planned', _t('db.sprintSt.planned', 'Planned')],
+            paused: ['sp-st-paused', _t('db.sprintSt.paused', 'Paused')],
+            completed: ['sp-st-completed', _t('db.sprintSt.completed', 'Completed')],
+          }
+          const bm = badgeMap[ovSt] || badgeMap.planned
+          const dueTxt = s.due_at
+            ? '<span class="db-sprint-ov-due muted small">' + pdEsc(_t('db.ov.due', 'Due {d}').replace('{d}', new Date(s.due_at).toLocaleDateString(document.documentElement.lang === 'fa' ? 'fa-IR' : 'en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }))) + '</span>'
+            : ''
+          const acts = []
+          if (ovSt === 'planned') acts.push('<button type="button" class="btn small" data-pd-ov-start>▸ ' + pdEsc(_t('db.startSprint', 'Start sprint')) + '</button>')
+          if (ovSt === 'paused') acts.push('<button type="button" class="btn small" data-pd-ov-resume>▸ ' + pdEsc(_t('db.resumeSprint', 'Resume')) + '</button>')
+          if (ovSt === 'active') {
+            acts.push('<button type="button" class="btn ghost small" data-pd-ov-pause>⏸ ' + pdEsc(_t('db.pauseSprint', 'Pause sprint')) + '</button>')
+            acts.push('<button type="button" class="btn ghost small" data-pd-ov-finish>⏹ ' + pdEsc(_t('db.finishSprint', 'Finish sprint')) + '</button>')
+          }
+          // S245 (Screen J1 — the embedded twin): any NON-COMPLETED sprint with a
+          // deadline gets the Extend action → the shared J1 dialog (the impact
+          // fold rides pdOvRows — the fetched truth, never the capped DOM).
+          if (ovSt !== 'completed' && s.due_at) {
+            acts.push('<button type="button" class="btn ghost small" data-pd-ov-extend>⏱ ' + pdEsc(_t('db.extendSprint', 'Extend')) + '</button>')
+          }
+          acts.push('<a class="btn ghost small" data-pd-ov-settings href="/sprint.html?project=' + encodeURIComponent(id) + '&sprint=' + encodeURIComponent(s.id) + '">⚙ ' + pdEsc(_t('db.ov.settings', 'Settings')) + '</a>')
+          const ST_LABELS = {
+            idea: _t('db.st.idea', 'New Ideas'), bug: _t('db.st.bug', 'Problems'), planned: _t('db.st.planned', 'Plans'),
+            in_progress: _t('db.st.inprog', 'In Progress'), done: _t('db.st.done', 'Implemented'),
+          }
+          ov.hidden = false
+          ov.dataset.sprintId = s.id
+          ov.innerHTML =
+            '<div class="row db-sprint-ov-head">' +
+              '<span class="db-sprint-ov-glyph" aria-hidden="true">' + pdEsc(s.emoji ? String(s.emoji) : '◆') + '</span>' +
+              '<span class="db-sprint-ov-name" dir="auto">' + pdEsc(s.name || '') + '</span>' +
+              '<span class="sp-list-badge ' + bm[0] + '">' + pdEsc(bm[1]) + '</span>' +
+              dueTxt +
+              '<span class="db-flex-gap"></span>' +
+              '<div class="row db-sprint-ov-actions">' + acts.join('') + '</div>' +
+            '</div>' +
+            '<div class="db-sprint-ov-counts" role="table" aria-label="' + pdEsc(_t('db.ov.counts', 'Task counts by Kanban column')) + '">' +
+              ['idea', 'bug', 'planned', 'in_progress', 'done'].map((st) =>
+                '<span class="db-sprint-ov-count" role="row"><span class="db-sprint-ov-lane" role="cell">' + pdEsc(ST_LABELS[st]) + '</span><b role="cell">' + pdDig(String(fold.counts[st] || 0)) + '</b></span>').join('') +
+              '<span class="db-sprint-ov-count db-sprint-ov-total" role="row"><span class="db-sprint-ov-lane" role="cell">' + pdEsc(_t('db.ov.total', 'Total')) + '</span><b role="cell">' + pdDig(String(fold.total)) + '</b></span>' +
+            '</div>'
+        }
+        // S243b (the overview-accuracy fix): ONE rows-builder for the embedded
+        // board's sprint folds — the fetched pdTaskTruth (accurate: the server
+        // renders at most MAX_VISIBLE=5 wraps per column, so a DOM-only fold
+        // undercounts lanes with 6+ tasks and can even OMIT a sprint's tasks when
+        // other cards fill the column's 5 slots first) with the DOM wraps' live
+        // statuses overriding (a cross-column drag patches data-pd-status in place;
+        // the fetched status lags until the next refresh). Both the compact
+        // overview and the shared H1/H2 dialogs consume THIS — the /kanban twin
+        // folds state.tasks (the full payload) directly.
+        const pdOvRows = () => {
+          const domStatus = new Map()
+          document.querySelectorAll('.pd-task-wrap').forEach((w) => {
+            if (w.dataset.pdTask) domStatus.set(w.dataset.pdTask, w.dataset.pdStatus || 'idea')
+          })
+          // S245: due_at rides the fold rows too — the J1 impact preview (the
+          // inheritors-vs-overrides counts) reads it on this surface.
+          return pdTaskTruth.map((t) => ({ sprint_id: t.sprint_id ?? null, status: domStatus.get(t.id) || t.status || 'idea', due_at: t.due_at ?? null }))
+        }
+        // S243 (Screen G): the overview's lifecycle actions — delegated like the bar
+        // (the panel is rebuilt inside the swap); the shared stack carries the
+        // sprints pool + the accurate fold rows, and onDone = the IN-PLACE bodyRefresh
+        // (the archive-done contract, never location.reload).
+        ctx.on('click', (e) => {
+          const ovBtn = e.target.closest('[data-pd-ov-start],[data-pd-ov-resume],[data-pd-ov-pause],[data-pd-ov-finish],[data-pd-ov-extend]')
+          if (!ovBtn) return
+          const ov = ovBtn.closest('[data-pd-sprint-ov]')
+          const s = ov && ov.dataset.sprintId ? pdSprintTruth.find((x) => x && x.id === ov.dataset.sprintId) : null
+          if (!s || !window.HibanaBoard) return
+          const opts = { sprints: pdSprintTruth, taskRows: pdOvRows(), projectId: id, onDone: bodyRefresh }
+          if (ovBtn.matches('[data-pd-ov-start],[data-pd-ov-resume]')) window.HibanaBoard.startSprintWithConflict(s.id, opts)
+          else if (ovBtn.matches('[data-pd-ov-pause]')) window.HibanaBoard.confirmSprintPause(s, opts)
+          else if (ovBtn.matches('[data-pd-ov-finish]')) window.HibanaBoard.openSprintFinish(s, opts)
+          else if (ovBtn.matches('[data-pd-ov-extend]') && window.HibanaBoard.openSprintDeadlineExtend) window.HibanaBoard.openSprintDeadlineExtend(s, opts)
+        })
         const pdFilterBuild = async () => {
           // S32 flake fix (caught by the FA-locale guard under full-suite load): the bar
           // builds on the FIRST htmx afterSwap, which can beat ensureFaDict — the prio
@@ -1760,9 +1888,29 @@
             if (res.ok) {
               const data = await res.json()
               // S30 batch 4: the tier-tooltip truth (every task's priority).
-              pdTaskTruth = ((data.project ? data.project.devTasks : data.devTasks) || []).map((t) => ({ id: t.id, priority: t.priority || 'medium' }))
+              // S243b (the overview-accuracy fix): the rows also carry sprint_id +
+              // status — the §12.5 fold for the embedded compact overview + the
+              // shared H1/H2 dialogs reads THIS fetched truth, never the capped DOM
+              // (the server renders at most 5 wraps per column; a lane with 6+ of a
+              // sprint's tasks — or a column whose 5 slots other cards fill first —
+              // would undercount or omit them entirely).
+              // S245 (spec pack Phase 6): the rows also carry title + due_at + the
+              // additive effective_* triple (the detail pool's devTasks carry them
+              // since S244) — the J1 impact fold (due_at) + the J2/J3 routing
+              // (effective_due_source) + the §13.4 origin ride-along
+              // (effective_due_origin_at) read the fetched truth on THIS surface.
+              pdTaskTruth = ((data.project ? data.project.devTasks : data.devTasks) || []).map((t) => ({
+                id: t.id, priority: t.priority || 'medium', sprint_id: t.sprint_id ?? null, status: t.status || 'idea',
+                title: t.title || '', due_at: t.due_at ?? null,
+                effective_due_at: t.effective_due_at ?? null,
+                effective_due_source: t.effective_due_source ?? null,
+                effective_due_origin_at: t.effective_due_origin_at ?? null,
+              }))
               // S33: the sprint truth (draft detection + deep-link targets).
               pdSprintTruth = (data.project ? data.project.sprints : data.sprints) || []
+              // S246: the dep edges ride the same detail fetch (the embedded-fold
+              // decision — the badges' pool, never a second request).
+              pdDepTruth = (data.project ? data.project.taskDeps : data.taskDeps) || []
               if (!pdSdDeepLinked) {
                 const sp = new URLSearchParams(location.search).get('sprint')
                 if (sp) { pdSdDeepLinked = true; pdSprintOpenDoc(sp) }
@@ -1779,8 +1927,17 @@
             }
           } catch { /* offline — the bar still renders with the priority toggles */ }
           const prioBtn = (p) => '<button type="button" class="chip db-filter-prio prio-' + p + '" data-fp="' + p + '" aria-pressed="false" title="' + pdEsc(_t('db.filterPrioHint', 'Show only {p} tasks').replace('{p}', pdPrioLabel(p))) + '"><span class="prio-dot prio-' + p + '"></span>' + pdEsc(pdPrioLabel(p)) + '</button>'
+          // S242 (spec §7.5 — embedded parity): the compact SPRINT filter, the
+          // /kanban bar's twin — All tasks (default) + No sprint + every project
+          // sprint (any lifecycle state) with its emoji-or-default glyph + name.
+          const sprintSel = '<select class="db-filter-sprint' + (pdFilterSprint ? ' is-on' : '') + '" data-pd-filter-sprint aria-label="' + pdEsc(_t('db.filterSprint', 'Sprint filter')) + '" title="' + pdEsc(_t('db.filterSprint', 'Sprint filter')) + '">' +
+            '<option value="">' + pdEsc(_t('db.filterSprintAll', 'All tasks')) + '</option>' +
+            '<option value="__none"' + (pdFilterSprint === '__none' ? ' selected' : '') + '>' + pdEsc(_t('db.noSprint', 'No sprint')) + '</option>' +
+            pdSprintTruth.map((s) => '<option value="' + pdEsc(s.id) + '"' + (pdFilterSprint === s.id ? ' selected' : '') + '>' + pdEsc((s.emoji ? s.emoji + ' ' : '◆ ') + s.name) + '</option>').join('') +
+          '</select>'
           bar.innerHTML =
             '<input type="search" class="db-filter-search" data-pd-filter-q placeholder="' + pdEsc(_t('db.filterSearchPh', 'Search tasks…')) + '" aria-label="' + pdEsc(_t('db.filterSearchPh', 'Search tasks…')) + '" autocomplete="off" spellcheck="false" dir="auto" value="' + pdEsc(pdFilterQuery) + '">' +
+            sprintSel +
             '<span class="db-filter-label muted small">' + pdEsc(_t('db.filterPrio', 'Priority')) + '</span>' +
             ['urgent', 'high', 'medium', 'low'].map(prioBtn).join('') +
             (pdFilterKnown.length
@@ -1830,6 +1987,7 @@
             e.preventDefault()
             pdFilterPrios.clear(); pdFilterTags.clear()
             pdFilterQuery = ''
+            pdFilterSprint = '' // S242: the sprint dimension clears with the rest
             const q = document.querySelector('[data-pd-filter-q]')
             if (q) q.value = ''
             pdFilterApply()
@@ -1841,6 +1999,7 @@
             e.preventDefault()
             pdFilterPrios.clear(); pdFilterTags.clear()
             pdFilterQuery = ''
+            pdFilterSprint = '' // S242: the sprint dimension clears with the rest
             const q = document.querySelector('[data-pd-filter-q]')
             if (q) { q.value = ''; q.focus() }
             pdFilterApply()
@@ -1900,6 +2059,13 @@
             pdFilterQuery = String(e.target.value || '').trim().toLowerCase()
             pdFilterApply()
           }, 120)
+        })
+        // S242 (spec §7.5): the sprint filter select — delegated change, hide-in-place
+        // (the same pdFilterApply the other dimensions ride).
+        ctx.on('change', (e) => {
+          if (!e.target.closest || !e.target.closest('[data-pd-filter-sprint]')) return
+          pdFilterSprint = String(e.target.value || '')
+          pdFilterApply()
         })
         ctx.on('keydown', (e) => {
           if (e.key !== 'Escape') return
@@ -2726,7 +2892,9 @@
           if (cnt) cnt.textContent = stagedShots.length ? _t('project.shotsAttached', '{n} attached').replace('{n}', String(stagedShots.length)) : ''
           if (!grid) return
           if (!stagedShots.length) { grid.innerHTML = ''; return }
-          const esc = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;') // Phase 1 (AP-14): single-quote joins the set — the canonical 5-char escaper
+          // S256 (FE-13): the third esc copy retires — the gated pdEsc delegate above
+          // (byte-equal output; chip-render.js owns it on the real page).
+          const esc = (s) => (window.HibanaChips ? window.HibanaChips.esc(s) : window.HibanaBoard.esc(s))
           // S46.6: IMG onerror retries up to 4× (KV read-after-write propagation delay)
           const retryAttr = ' onerror="(function(i){var n=+(i.dataset.r||0)+1;if(n<4){i.dataset.r=n;var s=i.src;i.onerror=null;setTimeout(function(){i.src=s},800*n)}})(this)"'
           grid.innerHTML = stagedShots.map((s) => {
@@ -2844,6 +3012,22 @@
         // S151: set by the touch-drag release — the synthetic click that follows an
         // active drag must not ALSO open the detail slide-over.
         let pdSuppressClickUntil = 0
+        // S245 (spec pack Phase 6 — §13 + Screens J2/J3): the deadline row's Extend
+        // affordance on the embedded board — the shared stack's ROUTER owns the
+        // scope decision (personal → J2; sprint-sourced → J3's CHOICE modal —
+        // never a silent sprint change). The task row comes from pdTaskTruth
+        // (the fetched truth carrying due_at + the effective triple), and the
+        // shared dialogs ride the sprints pool + the accurate fold rows, with
+        // the IN-PLACE bodyRefresh as onDone (the archive-done contract).
+        ctx.on('click', (e) => {
+          const extBtn = e.target.closest('[data-db-extend]')
+          if (!extBtn) return
+          e.preventDefault(); e.stopPropagation()
+          if (!window.HibanaBoard || !window.HibanaBoard.openTaskDeadlineExtend) return
+          const task = pdTaskTruth.find((t) => t.id === extBtn.getAttribute('data-db-extend'))
+          if (!task) return
+          window.HibanaBoard.openTaskDeadlineExtend(task, { sprints: pdSprintTruth, taskRows: pdOvRows(), projectId: id, onDone: bodyRefresh })
+        })
         ctx.on('click', (e) => {
           const task = e.target.closest('.pd-task[role="button"]')
           if (!task) return
@@ -2857,6 +3041,8 @@
           if (e.target.closest('[data-pd-cycle-prio], .pd-tag')) return
           // The pinned-shots button opens its own dialog (S46) — not the panel.
           if (e.target.closest('[data-pd-shots]')) return
+          // S245: the deadline row's Extend affordance routes its own flow above.
+          if (e.target.closest('[data-db-extend]')) return
           const wrap = task.closest('.pd-task-wrap')
           if (!wrap) return
           const tid = wrap.dataset.pdTask
@@ -3128,7 +3314,7 @@
         const ensureBoardLib = (cb) => {
           if (window.HibanaBoard) return cb()
           const s = document.createElement('script')
-          s.src = '/js/devboard.js?v=28'
+          s.src = '/js/devboard.js?v=41'
           s.onload = () => cb()
           s.onerror = () => window.hibana?.toast(_t('sparks.saveFailed', "Couldn't load"), 'err')
           document.head.appendChild(s)
@@ -3172,7 +3358,21 @@
             ? ` · <button type="button" class="pd-task-shots" data-pd-shots="${t.id}" title="${pdEsc(_t('db.taskShotsHint', 'Pinned pictures — note + proof stuck to this item'))}" aria-label="${pdEsc(_t('db.taskShotsBadge', 'Pinned pictures ({n})').replace('{n}', String(pinsN)))}">${pdPinIcon} ${pdDig(pinsN)}</button>`
             : ''
           const sprintBadgeHtml = sprintName ? `<span class="db-sprint-badge">◆ ${pdEsc(sprintName)}</span>` : ''
-          wrap.innerHTML = pdBannerHtml(tp) + `<div class="pd-task st-${status}" draggable="true" role="button" tabindex="0" aria-label="${pdEsc(t.title)}"><span class="pd-task-body">${pdCatChipHtml(t.category_id)}<span class="pd-task-title-row" dir="auto"><span class="pd-task-title"${pdEscTitleAttrs(t.title)}>${pdTitleHtml(t.title)}</span></span>${pdPreviewHtml(t.title)}${pdReadMoreBtnHtml(t.title)}${pdTagChipsHtml(tt, sprintBadgeHtml)}<span class="pd-task-meta">${pdMetaDateHtml(t.created_at, status === 'done')}${shotsBadgeHtml}</span></span></div>`
+          // S244 (spec pack Phase 5 — §12): the repaint twin of the server's card
+          // deadline row — the SHARED devboard.js render stack over the payload's
+          // additive effective_* triple (/api/projects/:id now carries it — the
+          // loadDetail seam). Slot: below the description area, above the tags/meta
+          // (Screen A); '' on the null triple.
+          const pdLang = window.hibanaI18n && window.hibanaI18n.lang ? window.hibanaI18n.lang() : 'en'
+          const deadlineHtml = window.HibanaBoard && window.HibanaBoard.deadlineRowHtml ? window.HibanaBoard.deadlineRowHtml(t, pdLang) : ''
+          // S246 (spec pack Phase 7 — Screen L): the repaint twin of the server's
+          // dep badge row — the SHARED devboard.js fold (depBadgeHtml) over the
+          // detail pool's taskDeps edges + pdTaskTruth's statuses (the S243b
+          // doctrine: the fetched truth, re-synced by this same repaint pass
+          // BEFORE the render loop). Slot: right after the deadline row, before
+          // the tags — byte-identical to the server fragment + the /kanban twin.
+          const depHtml = window.HibanaBoard && window.HibanaBoard.depBadgeHtml ? window.HibanaBoard.depBadgeHtml(t, pdDepTruth, pdTaskTruth, pdLang) : ''
+          wrap.innerHTML = pdBannerHtml(tp) + `<div class="pd-task st-${status}" draggable="true" role="button" tabindex="0" aria-label="${pdEsc(t.title)}"><span class="pd-task-body">${pdCatChipHtml(t.category_id)}<span class="pd-task-title-row" dir="auto"><span class="pd-task-title"${pdEscTitleAttrs(t.title)}>${pdTitleHtml(t.title)}</span></span>${pdPreviewHtml(t.title)}${pdReadMoreBtnHtml(t.title)}${deadlineHtml}${depHtml}${pdTagChipsHtml(tt, sprintBadgeHtml)}<span class="pd-task-meta">${pdMetaDateHtml(t.created_at, status === 'done')}${shotsBadgeHtml}</span></span></div>`
           return wrap
         }
         // S209 (kanban 1:1 parity): the pins-per-task + sprint-name maps derived from
@@ -3202,25 +3402,62 @@
           const seq = ++pdRepaintSeq
           let data
           try {
-            const res = await fetch('/api/projects/' + id)
+            // S255 (FE-4 — the audit's 13-query repaint): the touched columns
+            // re-render from the LEAN BOARD payload, not the full project detail.
+            // The old fetch pulled /api/projects/:id — hurdles, links, ALL
+            // screenshots, history, notes, canvas backlinks, backlog… — to repaint
+            // ≤2 kanban columns. The board payload carries every field the repaint
+            // actually reads: tasks (same SELECT t.* + the same effective-deadline
+            // triple + shot_count), task_tags (the same flat join), categories (the
+            // same enabled-∪-referenced set), sprints (names), task_deps (the same
+            // edge join). Field parity is by construction — both payloads fold
+            // through the SAME server helpers (boardTaskRows / taskTagsForProject /
+            // taskDepsForProject).
+            const res = await fetch('/api/projects/' + id + '/devboard?lean=1')
             if (!res.ok) return
             data = await res.json()
           } catch { return } // network hiccup — the optimistic DOM stands
           if (seq !== pdRepaintSeq) return
-          const all = (data.project ? data.project.devTasks : data.devTasks) || []
-          const tagRows = (data.project ? data.project.devTaskTags : data.devTaskTags) || []
+          const all = data.tasks || []
+          const tagRows = data.task_tags || []
           // S152: the payload now carries the project's category rows (enabled ∪
           // referenced) — the chip lookups + the picker read from here.
-          const catRows = (data.project ? data.project.categories : data.categories) || []
+          const catRows = data.categories || []
           if (catRows.length) pdCats = catRows
           const tagsBy = {}
           for (const r of tagRows) (tagsBy[r.task_id] = tagsBy[r.task_id] || []).push({ name: r.name, color: r.color })
-          // S209 (kanban 1:1 parity): pins + sprint names ride the same payload.
-          const { pins, sprintName } = pdDetailMaps(data)
+          // S209 (kanban 1:1 parity): pins + sprint names ride the same payload —
+          // the board rows' shot_count IS the pin count (COUNT(screenshots WHERE
+          // task_id = t.id), the server twin of the detail fold below).
+          const pins = {}
+          for (const t of all) pins[t.id] = Number(t.shot_count) || 0
+          const sprintName = {}
+          for (const sp of (data.sprints || [])) sprintName[sp.id] = sp.name
+          // S246: the repaint's fresh payload re-folds the dep badges — the edge
+          // pool graduates to fetched truth here (a raced dep change elsewhere
+          // lands with the same repaint), exactly like the status/sprint sync
+          // below.
+          pdDepTruth = data.task_deps || []
           // The filter bar's tier counts ride pdTaskTruth — reconcile (track the
-          // newcomers, forget the deletes).
+          // newcomers, forget the deletes). S243b: the repaint's fresh payload also
+          // re-syncs each row's status + sprint assignment — the overview folds read
+          // them (a drag's optimistic DOM state graduates to fetched truth here).
           const seen = new Set()
-          for (const t of all) { pdTierTrack(String(t.id), t.priority || 'medium'); seen.add(String(t.id)) }
+          for (const t of all) {
+            pdTierTrack(String(t.id), t.priority || 'medium'); seen.add(String(t.id))
+            const truth = pdTaskTruth.find((r) => r.id === String(t.id))
+            // S245: the fresh payload also re-syncs the due fields (the J1 fold +
+            // the J2/J3 routing read them; a raced extension graduates to truth
+            // here, exactly like the status + sprint assignment do).
+            if (truth) {
+              truth.status = t.status || 'idea'; truth.sprint_id = t.sprint_id ?? null
+              truth.title = t.title || ''
+              truth.due_at = t.due_at ?? null
+              truth.effective_due_at = t.effective_due_at ?? null
+              truth.effective_due_source = t.effective_due_source ?? null
+              truth.effective_due_origin_at = t.effective_due_origin_at ?? null
+            }
+          }
           for (const row of [...pdTaskTruth]) if (!seen.has(row.id)) pdTierForget(row.id)
           for (const status of statuses) {
             const tasksEl = document.querySelector(`[data-pd-tasks="${status}"]`)
@@ -3285,6 +3522,9 @@
               for (const r of tagRows) (tagsBy[r.task_id] = tagsBy[r.task_id] || []).push({ name: r.name, color: r.color })
               // S209 (kanban 1:1 parity): pins + sprint names ride the same payload.
               const { pins, sprintName } = pdDetailMaps(data)
+              // S246: the dep edges ride the same fetch — the expanded wraps' badges
+              // fold from the fresh pool.
+              pdDepTruth = (data.project ? data.project.taskDeps : data.taskDeps) || []
               const shownIds = new Set([...tasksEl.querySelectorAll('.pd-task-wrap')].map((w) => w.dataset.pdTask))
               const hiddenTasks = allTasks.filter((t) => !shownIds.has(t.id))
               // S149: the wraps come from the ONE truth builder (pdTruthWrap) — the
@@ -4822,7 +5062,9 @@
             if (!res.ok) return
             const shots = ((await res.json()).screenshots) || []
             const pinned = shots.filter((s) => s.task_id === tid)
-            const esc = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;') // Phase 1 (AP-14): single-quote joins the set — the canonical 5-char escaper
+            // S256 (FE-13): the third esc copy retires — the gated delegate (byte-equal
+            // output; chip-render.js owns it on the real page).
+            const esc = (s) => (window.HibanaChips ? window.HibanaChips.esc(s) : window.HibanaBoard.esc(s))
             // S46.6: the IMG onerror retries up to 4× with backoff (800ms, 1.6s, 2.4s, 3.2s)
             // — handles the KV read-after-write propagation delay (a freshly-uploaded
             // screenshot's file might 404/500 on a KV edge that hasn't seen the write yet;
@@ -4911,7 +5153,7 @@
           const delBtn = e.target.closest('[data-archive-delete]')
           if (delBtn) {
             const aid = delBtn.getAttribute('data-archive-delete')
-            if (!confirm(_t('pd.deleteArchiveConfirm', 'Permanently delete this archived task?'))) return
+            if (!await window.hibana.confirm(_t('pd.deleteArchiveConfirm', 'Permanently delete this archived task?'), { title: 'Delete archived task', danger: true, confirmLabel: 'Delete' })) return
             try {
               const res = await fetch('/api/projects/' + id + '/archives/' + aid, { method: 'DELETE' })
               if (!res.ok) throw new Error('delete failed')
@@ -5294,7 +5536,7 @@
           const delDoc = e.target.closest('[data-bl-del]')
           if (delDoc) {
             const docId = delDoc.dataset.blDel
-            if (!window.confirm(_t('bl.delDocConfirm', 'Delete this plan document and its history?'))) return
+            if (!await window.hibana.confirm(_t('bl.delDocConfirm', 'Delete this plan document and its history?'), { title: 'Delete plan', danger: true, confirmLabel: 'Delete' })) return
             try {
               const res = await fetch('/api/backlog/docs/' + docId, { method: 'DELETE' })
               if (!res.ok) throw new Error('delete failed')
@@ -5361,6 +5603,8 @@
           // the <a>), so the drag carries the wrapper — not just the <a>.
           const wrap = task.closest('.pd-task-wrap') || task
           pdDrag = wrap
+          pdDndRects = null // a fresh drag invalidates any prior cache
+          window.addEventListener('scroll', pdDndOnScroll, true)
           e.dataTransfer.effectAllowed = 'move'
           try { e.dataTransfer.setData('text/plain', wrap.dataset.pdTask || '') } catch {}
           wrap.classList.add('dragging')
@@ -5368,33 +5612,99 @@
         // S151: the live column-placement shared by the mouse dragover and the touch
         // drag — the wrap physically repositions (the pointer never loses the card),
         // landing before the +N more link like the server render would.
-        const pdPlaceInList = (col, wrap, x, y) => {
+        // S254 (FE-2, the board's twin): the placement work is rAF-BATCHED with a
+        // cached target-rect lookup — dragover/touchmove fire at pointer frequency
+        // and the old unbatched handler ran elementFromPoint + getBoundingClientRect
+        // + insertBefore per event (layout thrash). One frame does the work with the
+        // LATEST sample; hover-in-place costs zero layout reads. The cache rebuilds
+        // when the column changes, an insert shifts siblings, or the viewport scrolls
+        // (capture listener — scroll doesn't bubble).
+        let pdDndFrame = 0
+        let pdDndPending = null // { col?, x, y } — col pre-resolved on the mouse path
+        let pdDndRects = null // { col, list, wraps: [{el, top, mid, bottom}], stale }
+        const pdDndOnScroll = () => { if (pdDndRects) pdDndRects.stale = true }
+        const pdDndBuildRects = (col, list) => {
+          const wraps = []
+          for (const el of list.querySelectorAll('.pd-task-wrap')) {
+            if (el === pdDrag) continue
+            const r = el.getBoundingClientRect()
+            wraps.push({ el, top: r.top, mid: r.top + r.height / 2, bottom: r.bottom })
+          }
+          return { col, list, wraps, stale: false }
+        }
+        const pdPlaceInList = (col, p) => {
           const list = col.querySelector('.pd-tasks')
           if (!list) return
-          // targets are .pd-task-wrap elements (the wrapper, not the <a> inside)
-          const under = document.elementFromPoint(x, y)
-          const target = under && under.closest ? under.closest('.pd-task-wrap') : null
-          const more = list.querySelector('[data-pd-more]')
-          if (target && target !== wrap) {
-            const r = target.getBoundingClientRect()
-            list.insertBefore(wrap, y > r.top + r.height / 2 ? target.nextSibling : target)
-          } else if (!target && more && more !== wrap) {
-            list.insertBefore(wrap, more)
-          } else if (!target && !more) {
-            list.appendChild(wrap)
+          if (pdOver !== col) { pdClearOver(); pdOver = col; col.classList.add('drag-over') }
+          // S175: a FOLDED box is a drop TARGET but not a placement preview — the card
+          // stays visible in its source list while the narrow chip highlights; the DROP
+          // itself unfolds the box and lands the card (pdCompleteDrop's hint).
+          if (col.hasAttribute('data-collapsed')) return
+          if (!pdDndRects || pdDndRects.col !== col || pdDndRects.stale) pdDndRects = pdDndBuildRects(col, list)
+          const y = p.y
+          const wraps = pdDndRects.wraps
+          // targets are .pd-task-wrap elements (the wrapper, not the <a> inside) —
+          // the cache's pure-math twin of the old elementFromPoint + closest chain
+          let desired = null
+          for (let i = 0; i < wraps.length; i++) {
+            const w = wraps[i]
+            if (y < w.top) { desired = w.el; break }
+            if (y <= w.bottom) { desired = y > w.mid ? w.el.nextSibling : w.el; break }
           }
+          if (!desired && wraps.length) {
+            const more = list.querySelector('[data-pd-more]')
+            desired = more && more !== pdDrag ? more : null // below the last wrap → before +N more
+          }
+          const anchorEl = desired === pdDrag ? null : desired
+          if (anchorEl === null) {
+            if (pdDrag !== list.lastElementChild) { list.appendChild(pdDrag); pdDndRects.stale = true }
+          } else if (pdDrag.nextSibling !== anchorEl) {
+            list.insertBefore(pdDrag, anchorEl)
+            pdDndRects.stale = true
+          }
+        }
+        const pdDndSchedule = (p) => {
+          pdDndPending = p
+          if (pdDndFrame) return
+          pdDndFrame = requestAnimationFrame(() => {
+            pdDndFrame = 0
+            if (!pdDrag || !pdDndPending) return
+            let p2 = pdDndPending
+            if (!p2.col) {
+              // the touch path carries raw coordinates — resolve the column here
+              // (in the frame, not per move)
+              const under = (Number.isFinite(p2.x) && Number.isFinite(p2.y)) ? document.elementFromPoint(p2.x, p2.y) : null
+              const colEl = under && under.closest ? under.closest('#pd-board .pd-col') : null
+              if (!colEl) return
+              p2 = { col: colEl, x: p2.x, y: p2.y }
+            }
+            pdPlaceInList(p2.col, p2)
+          })
+        }
+        // the drop/touchend contract: the LAST sample's placement must land BEFORE
+        // pdCompleteDrop reads the live DOM for the reorder ids (the e2e suite fires
+        // dragover→drop synchronously — the pending frame would still be queued)
+        const pdDndFlush = () => {
+          if (pdDndFrame) { cancelAnimationFrame(pdDndFrame); pdDndFrame = 0 }
+          if (pdDrag && pdDndPending) {
+            let p2 = pdDndPending
+            if (!p2.col) {
+              const under = (Number.isFinite(p2.x) && Number.isFinite(p2.y)) ? document.elementFromPoint(p2.x, p2.y) : null
+              const colEl = under && under.closest ? under.closest('#pd-board .pd-col') : null
+              if (colEl) p2 = { col: colEl, x: p2.x, y: p2.y }
+            }
+            if (p2.col) pdPlaceInList(p2.col, p2)
+          }
+          pdDndPending = null
         }
         ctx.on('dragover', (e) => {
           if (!pdDrag) return
           const col = e.target.closest ? e.target.closest('#pd-board .pd-col') : null
           if (!col) return
           e.preventDefault()
-          if (pdOver !== col) { pdClearOver(); pdOver = col; col.classList.add('drag-over') }
-          // S175: a FOLDED box is a drop TARGET but not a placement preview — the card
-          // stays visible in its source list while the narrow chip highlights; the DROP
-          // itself unfolds the box and lands the card (pdCompleteDrop's hint).
-          if (col.hasAttribute('data-collapsed')) return
-          pdPlaceInList(col, pdDrag, e.clientX, e.clientY)
+          // the cue + placement ride the rAF batch now (preventDefault stays
+          // synchronous — this page allows the drop only over a .pd-col)
+          pdDndSchedule({ col, x: e.clientX, y: e.clientY })
         })
         // S151: the drop CONTRACT is a named function so the touch path (below) can
         // land through the exact same PATCH + same-beat repaint flow — one drop
@@ -5530,7 +5840,16 @@
             // hidden item surfaces behind the moved card, the destination's overflow
             // re-windows, all without a refresh (the optimistic block above gave the
             // instant feedback; this reconciles it with the server's render).
-            pdRepaintColumns([from, to])
+            // S246 (spec pack §16.1): a DONE transition (either direction) repaints
+            // ALL five lanes — completing the moved task RESOLVES its blocking
+            // effect on every task it blocks (Blocked → Ready) and un-completing
+            // re-opens them, and those dependents can live in any lane; the dep
+            // badges fold at wrap-render time, so their columns must re-render.
+            // Non-done moves keep the S149 two-column repaint (badges only read
+            // completion).
+            const laneEls = [...document.querySelectorAll('[data-pd-tasks]')]
+            const repaintAll = from === 'done' || to === 'done'
+            pdRepaintColumns(repaintAll ? laneEls.map((x) => x.dataset.pdTasks) : [from, to])
           } catch {
             window.hibana?.toast(_t('pd.moveFailed', "Couldn't move the task"), 'err')
             refreshBody() // restore server truth
@@ -5539,6 +5858,9 @@
         ctx.on('drop', (e) => {
           if (!pdDrag) return
           e.preventDefault()
+          // FE-2: the LAST sample's placement lands NOW — pdCompleteDrop reads the
+          // live DOM for the reorder ids (sync dragover→drop pairs, e2e included)
+          pdDndFlush()
           const el = pdDrag
           pdDrag = null
           // S175: the pointer's column rides along as the drop hint (a folded box can
@@ -5547,6 +5869,10 @@
           return pdCompleteDrop(el, hint)
         })
         ctx.on('dragend', () => {
+          pdDndFlush() // the pending placement (if any) lands before the teardown
+          window.removeEventListener('scroll', pdDndOnScroll, true)
+          pdDndRects = null
+          pdDndPending = null
           pdClearOver()
           if (pdDrag) { pdDrag.classList.remove('dragging'); pdDrag = null }
         })
@@ -5573,7 +5899,12 @@
             if (pdTouch.active) {
               pdTouch.wrap.classList.remove('dragging', 'touch-lift')
               pdClearOver()
-              if (pdDrag === pdTouch.wrap) pdDrag = null
+              if (pdDrag === pdTouch.wrap) {
+                pdDrag = null
+                window.removeEventListener('scroll', pdDndOnScroll, true)
+                pdDndRects = null
+                pdDndPending = null
+              }
             }
             pdTouch = null
           }
@@ -5592,6 +5923,8 @@
               if (!pdTouch || pdTouch.wrap !== wrap) return
               pdTouch.active = true
               pdDrag = wrap // the shared drag state stays coherent for both paths
+              pdDndRects = null // a fresh drag invalidates any prior cache
+              window.addEventListener('scroll', pdDndOnScroll, true)
               wrap.classList.add('dragging', 'touch-lift')
               try { if (navigator.vibrate) navigator.vibrate(12) } catch { /* no haptics — fine */ }
             }, 260)
@@ -5607,20 +5940,18 @@
               return
             }
             e.preventDefault() // the active drag owns the gesture (non-passive listener)
-            const under = document.elementFromPoint(t.clientX, t.clientY)
-            const colEl = under && under.closest ? under.closest('#pd-board .pd-col') : null
-            if (colEl && pdOver !== colEl) { pdClearOver(); pdOver = colEl; colEl.classList.add('drag-over') }
-            // S175: a FOLDED box highlights as a target but takes no placement preview
-            // (same contract as the mouse dragover above — the drop unfolds + lands).
-            if (colEl && !colEl.hasAttribute('data-collapsed')) pdPlaceInList(colEl, pdTouch.wrap, t.clientX, t.clientY)
+            // S254 (FE-2): the per-move elementFromPoint + placement ride the rAF
+            // batch (the frame resolves the column + applies the cached-rect
+            // placement); touchend FLUSHES before the drop reads the DOM.
+            pdDndSchedule({ x: t.clientX, y: t.clientY })
           }, { passive: false })
           document.addEventListener('touchend', () => {
             if (!pdTouch) return
             const wasActive = pdTouch.active
             const wrap = pdTouch.wrap
-            // S175: capture the highlighted column BEFORE the reset clears pdOver —
-            // the finger's release point names the destination (folded-box unfolds).
-            const hint = wasActive ? pdOver : null
+            // FE-2: the LAST touchmove sample lands NOW — pdCompleteDrop reads the
+            // live DOM for the reorder ids, and the hint (pdOver) is captured after
+            const hint = wasActive ? (pdDndFlush(), pdOver) : null
             pdTouchReset()
             if (!wasActive) return
             pdSuppressClickUntil = Date.now() + 450
@@ -5861,7 +6192,7 @@
             const count = col ? col.querySelectorAll('.pd-task').length : 0
             if (count === 0) return
             const msg = _t('pd.archiveDoneConfirm', 'Archive all {n} done tasks? They move to the project archives (restorable).').replace('{n}', pdDig(count))
-            if (!confirm(msg)) return
+            if (!await window.hibana.confirm(msg, { title: 'Archive', confirmLabel: 'Archive' })) return
             fetch('/api/projects/' + id + '/devtasks/archive-done', { method: 'POST' })
               .then((r) => r.ok ? r.json() : null)
               .then((body) => {
@@ -5912,7 +6243,7 @@
           if (removeBtn) {
             const pid = removeBtn.dataset.pdLogoRemove
             if (!pid) return
-            if (!confirm(_t('pd.logoRemoveConfirm', 'Remove the logo?'))) return
+            if (!await window.hibana.confirm(_t('pd.logoRemoveConfirm', 'Remove the logo?'), { title: 'Remove logo', danger: true, confirmLabel: 'Remove' })) return
             try {
               const res = await fetch('/api/projects/' + pid + '/logo', { method: 'DELETE' })
               if (!res.ok) throw new Error('remove failed')

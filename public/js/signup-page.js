@@ -55,6 +55,16 @@
     })
     document.addEventListener('DOMContentLoaded', loadCaptcha)
 
+    // S267 M1: the invite email links /signup?code=<code> — pre-fill the invite field
+    // so the recipient never hand-types a 12-char code (a typo = invalid_invite = a
+    // bounced signup). Plain .value assignment ONLY (never innerHTML); trimmed to the
+    // input's maxlength=100. No i18n — no visible text is added.
+    document.addEventListener('DOMContentLoaded', function () {
+      var code = new URLSearchParams(location.search).get('code') || ''
+      var field = document.querySelector('input[name="inviteCode"]')
+      if (field && code) field.value = code.slice(0, 100).trim()
+    })
+
     // Verification modal logic — plain fetch (no htmx needed for a one-shot dialog).
     ;(function () {
       var params = new URLSearchParams(location.search)

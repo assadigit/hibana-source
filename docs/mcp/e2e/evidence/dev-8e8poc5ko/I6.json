@@ -1,0 +1,11 @@
+{
+  "id": "I6",
+  "what": "The Activity tab renders the merged timeline (agent + user + denied calls)",
+  "expected": "rows present",
+  "actual": "50 rows rendered",
+  "status": "PASS",
+  "reason": null,
+  "target": "dev",
+  "runId": "8e8poc5ko",
+  "captured": []
+}

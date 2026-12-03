@@ -102,3 +102,103 @@ The `ci` job on main is **GREEN** — the one-command verify gate ran in CI with
 
 - The Content-Security-Policy still allows inline scripts (the no-build frontend requires it — documented tradeoff; the escaping discipline + automated escape gate is the real barrier, and it passes on all 213 sinks).
 - The pre-existing e2e flake (AP-2) and the two deliberately deferred items (timeout budgets for the storage chain, purging unlinked Telegram captures) carry to later phases, each with a written reason and removal path.
+
+## Phase 2 — Bug hunt and fixes (COMPLETE, 2026-10-26)
+
+**What got better (plain language):**
+
+- **Your ideas and canvas edits can no longer silently vanish.** Three separate data-loss bugs in the offline system are fixed: retry counters that never persisted (items stuck "unsynced" forever), a batching bug where ONE bad element or a too-big queue silently discarded EVERY queued edit and then showed "Saved", and the canvas page losing your last seconds of typing when you closed the tab mid-edit.
+- **The app was broken for anyone in Iran after midnight without you knowing.** Reminders for deadlines fired *after* the deadline (the "2 hours before" window was computed against the wrong clock), weekday recurrence armed the wrong day for Persian users, the payments form returned an error on EVERY submission, and "every ۳۰ days" repetition never repeated when typed with Persian digits. All fixed and pinned by tests.
+- **The Reports page told the wrong story.** Monthly/weekly activity bars counted only events on one exact day of each period — a busy month could show almost nothing. Numbers now cover the full weeks and months.
+- **Big accounts no longer crash on Cloudflare.** D1 (the Workers database) has a hidden limit of 100 values per query; long-offline canvas syncs, big tag renames, and large idea shelves silently crossed it. Every such query is now automatically split into safe chunks — proven live on the Workers runtime.
+- **Archived tasks became permanent bricks.** Deleting a sprint or category that an archived task referenced made that task unrestorable (a 500 error, forever). Fixed forward, and old stuck rows are rescued too.
+- **Honesty fixes:** restoring an already-purged project now says "not found" instead of pretending it worked; parked/archived items no longer leak into the search and the side panel; dragging projects to reorder no longer fakes "recently updated"; Telegram commands can't match the wrong project when a title contains % or _.
+- **The flaky test in CI is fixed** — the board-width check now waits for the layout to settle instead of sampling at a random moment.
+
+**How it was verified:** 5 read-only audit agents hunted across static analysis, runtime parity, dates/i18n, state rules, and the canvas/integrations. Every claimed bug was re-verified by the lead with a *failing test first* (two auditor claims were disproven in the process and dropped). Suite grew 706 → 744 tests; every fix has a regression test. Both runtimes green (Node + Workers smoke, including two new live Cloudflare canaries); deployed to dev and production with full remote smoke (24/24 each) and screenshot-pipeline checks (9/9 each).
+
+**What was NOT verified / carried forward:** the Telegram webhook can still record a duplicate capture if Telegram retries a timed-out message (needs a small database migration — deferred with a written removal path); the pre-existing CSP tradeoff stands by design.
+
+### Phase 2 — CI verdict (final)
+
+The CI ladder on the phase commit `de85a4d` is **fully green**: the `ci` job (verify: typecheck, eslint, the 744-test suite, build, portability gate) **success**, e2e shard 1 **success**, and e2e shard 2 **success** — the shard that carried the s207 flake through Phases 0 and 1. The first full-green CI run of the project's e2e suite; the AP-2 fix held in CI. (The first attempt of this run was auto-cancelled mid-flight by the docs-only follow-up commit — standard GitHub concurrency behavior; re-run to completion. The CD workflow additionally ran green on the docs commit.)
+
+
+---
+
+## Phase 3 — Codebase review and refactor (2026-10-27)
+
+**The "make the code consistent, typed, and readable — without changing how anything works" pass. This session completed the refactor steps, the bug fixes the review surfaced, and the enforcement gates; the phase's remaining work (the biggest file extractions) is recorded for the next session.**
+
+### What got better
+
+- **The type-checker got stricter — for free.** Three extra safety switches were turned on (they catch code paths that forget to return, switch statements that fall through accidentally, and inheritance mistakes). All but one existing file already passed; the single fix was one line in the sign-in middleware. Three heavier switches would have required 890 hand-edits — each one a chance to silently change behavior — so they are written down as deliberate debt with measured counts instead.
+- **Every error message now speaks one language.** The app had 336 hand-written error replies; 54 different code words; the same code word sometimes answered at two different HTTP statuses, and one failure (email sending) was spelled two different ways at two different statuses. All 336 now go through one typed registry — a typo in an error code is now a compile error, not a silent string.
+- **That cleanup surfaced 6 real bugs, each fixed with a test that failed first:**
+  - Looking up a note in a missing folder answered "bad request" (400) on one page but "not found" (404) on another — now always 404.
+  - "Too many files" and "too large upload" shared one error code at two statuses — now split into two codes, each with one status.
+  - The email-failure spelling fork (above) — now one code, one status.
+  - **Parked projects nagged you.** Projects you deliberately set aside still appeared in the attention/notifications surface (overdue, stale, deadline groups) — every other page already excluded them. Now notifications do too.
+  - Five English fallback labels still said "Queued"/"Awaiting Development" behind the translated keys (leftovers from the stage rename), and the resume strip drew a different rocket icon than every other page — all aligned to the one canonical set, with a test keeping them in lockstep.
+  - The manual "purge" button and the automatic nightly purge had drifted apart (the automatic one also cleans an old error table; the manual one didn't). They now share ONE implementation and clean the same things.
+- **One logging helper, one log line per event.** 12 scattered console messages now go through the leveled, structured logger — each carries the request id, so a failure can be traced across the whole request.
+- **Dead weight removed:** 8 unused backend functions, 2 unused re-exports, and **85 unused translation keys** (of 1587) — every claim re-verified before deletion (one auditor claim was wrong: a key it called dead is actually used — kept).
+- **Copy-pasted knowledge consolidated:** the same 5-line escaper table lived in 5 files; the same bytes-to-hex trick in 6; the same "is this an htmx request" check in 54 places; 30 places re-typed the same UUID validation; the Persian month names were re-declared in two files. All now have one home each.
+- **Deep-nesting eliminated — and now enforced.** No function anywhere nests control flow deeper than 4 levels (was 7 functions, worst 8 levels). A new automatic gate runs on every build: nesting over 4 fails outright, and any function over ~60 lines must carry a written reason in a committed allowlist (37 do, each with its justification; the giant route files are explicitly marked as the next phase's splitting work).
+- **The gates run in CI**: `npm run verify` now ends with the function-shape check alongside types, lint, tests, build, and portability.
+
+### What was run (proof)
+
+- Full ladder green after every one of the 12 commits: typecheck 0 errors, lint 0 warnings, **vitest 755/755** (was 744; +11 regression tests for the 6 bug fixes), build 85 entries, portability PASS, fn-shape PASS.
+- The 6 bug fixes were each reproduced by a failing test BEFORE the fix (red-then-green), per the standing rule.
+- The i18n parity checker passes on both dictionaries (1502 = 1502 keys).
+
+### What was NOT verified / risks
+
+- The big-file extractions (the 560-line Telegram webhook handler is the known worst) are recorded with reasons in the allowlist + debt list — they are the next session's first job, before this phase's ship gate.
+- The three heavier type-checker switches are deferred with measured error counts (see DEBT.md) — a mechanical pass for a future phase.
+- No database migrations this phase — all changes are code-level; schema stays at 63.
+
+### Shipped
+
+- **The phase is deployed and verified live.** After the 12 work commits: the full local ladder (types, lint, 755/755 tests, build, portability, the new function-shape gate) → merged to main → deployed to dev (smoke 24/24, storage round-trip 9/9) → deployed to production (smoke 24/24, storage round-trip 9/9) → cache purged → tagged `autopilot-phase-3-done`. Health checked on both environments after everything.
+- The big-file extractions (Telegram webhook 560 lines first) are framed as the NEXT phase's opening work — Phase 4 splits the giant route files by feature, which restructures exactly those functions; the committed allowlist + debt list carry the plan.
+
+## Phase 4 — Modularization (plain language)
+
+**What got better:** The server code now has enforced walls. A new automated check
+(`npm run check:boundaries`, part of verify and CI) verifies the layering rules on
+every commit: HTTP routes may use business services, services may use the database
+layer, and nothing may reach sideways or upward. When I measured the current code
+first, it turned out the layering was already clean — the gate's job is to freeze
+it so future changes can't quietly tangle it.
+
+Four of the biggest single files were split into small feature modules, without
+changing any behavior (the full test suite — 755 tests — stayed green after every
+single step): the Telegram bot integration (951 lines → a 67-line registrar plus
+webhook/commands/callback modules), the Notes Vault (664 → six modules), the
+Sadhana task board (983 → eight modules), and the core routes (866 → seven
+modules, including the screenshot grid renderer other pages reuse). Along the way
+the Telegram /append and /update commands' duplicated project-lookup code was
+unified into one shared function.
+
+**What was verified:** every split commit ran the full verify pipeline
+(typecheck, lint, 755 tests, build, portability, function-shape, and the new
+boundary gate); both runtimes were smoke-tested (plain Node and the Cloudflare
+Workers runtime); the deployed dev and prod sites passed the 24-check remote smoke
+suite and the 9-check screenshot verification after shipping.
+
+**What was NOT done, and why (recorded in FILE-ALLOWLIST.md / DEBT.md):** the
+remaining big files (projects/ trio, dashboard, admin, devboard) each carry a
+recorded reason — dashboard in particular is one 685-line handler whose rewrite
+is the riskiest refactor in the repo and deserves its own session. The frontend
+page scripts stay as they are: they are deliberately framework-free per-page
+scripts, and converting them to modules is a frontend project, not an end-of-phase
+cleanup. The code formatter (prettier) was configured and tried, but it changes
+the exact byte layout of multi-line HTML templates that tests pin verbatim — per
+the pre-planned fallback, the formatting commit was reverted and the decision +
+alternatives are recorded in DEBT.md.
+
+**Risks / notes:** none new — no migrations, no behavior changes; the two test
+files whose "source-contract pins" pointed at old file locations were re-pointed
+at the new module boundaries with the same assertions (not weakened).

@@ -1,0 +1,122 @@
+{
+  "id": "F2",
+  "what": "Global areas for scoped tokens: T3 gets none; T12 sees only the granted global areas",
+  "expected": "no global access without an explicit area grant",
+  "actual": "T3: no global tools + direct calls refused; T12: project tools hidden",
+  "status": "PASS",
+  "reason": null,
+  "target": "dev",
+  "runId": "33nzlbzur",
+  "captured": [
+    {
+      "at": "2026-12-02T12:48:34.994Z",
+      "direction": "tools/list",
+      "detail": {
+        "label": "T3",
+        "count": 16,
+        "tools": [
+          "add_hurdle",
+          "add_progress_note",
+          "complete_task",
+          "create_task",
+          "get_next_tasks",
+          "get_project",
+          "get_task",
+          "list_columns",
+          "list_projects",
+          "list_tasks",
+          "move_task",
+          "resolve_hurdle",
+          "search",
+          "update_project",
+          "update_task",
+          "whoami"
+        ]
+      }
+    },
+    {
+      "at": "2026-12-02T12:48:37.144Z",
+      "direction": "session-retry",
+      "detail": {
+        "label": "T3",
+        "op": "tools/call",
+        "error": "Tool list_todos not found"
+      }
+    },
+    {
+      "at": "2026-12-02T12:48:41.542Z",
+      "direction": "mcp-connect",
+      "detail": {
+        "label": "T3",
+        "url": "https://hibana.aliassadi.workers.dev/mcp"
+      }
+    },
+    {
+      "at": "2026-12-02T12:48:43.095Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T3",
+        "name": "list_todos",
+        "args": {},
+        "transportError": "Tool list_todos not found"
+      }
+    },
+    {
+      "at": "2026-12-02T12:48:45.324Z",
+      "direction": "session-retry",
+      "detail": {
+        "label": "T3",
+        "op": "connect",
+        "error": "Error POSTing to endpoint: {\"type\":\"https://developers.cloudflare.com/support/troubleshooting/http-status-codes/cloudflare-1xxx-errors/error-1102/\",\"title\":\"Error 1102: Worker exceeded resource limits\",\"status\":503,\"detail\":\"A Worker script configured by the website owner exceeded its resource limit"
+      }
+    },
+    {
+      "at": "2026-12-02T12:48:47.978Z",
+      "direction": "session-retry",
+      "detail": {
+        "label": "T3",
+        "op": "tools/call",
+        "error": "Error POSTing to endpoint: {\"type\":\"https://developers.cloudflare.com/support/troubleshooting/http-status-codes/cloudflare-1xxx-errors/error-1102/\",\"title\":\"Error 1102: Worker exceeded resource limits\",\"status\":503,\"detail\":\"A Worker script configured by the website owner exceeded its resource limit"
+      }
+    },
+    {
+      "at": "2026-12-02T12:48:50.330Z",
+      "direction": "session-retry",
+      "detail": {
+        "label": "T3",
+        "op": "connect",
+        "error": "Error POSTing to endpoint: {\"type\":\"https://developers.cloudflare.com/support/troubleshooting/http-status-codes/cloudflare-1xxx-errors/error-1102/\",\"title\":\"Error 1102: Worker exceeded resource limits\",\"status\":503,\"detail\":\"A Worker script configured by the website owner exceeded its resource limit"
+      }
+    },
+    {
+      "at": "2026-12-02T12:49:51.580Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T3",
+        "name": "read_note",
+        "args": {
+          "note_id": "0f700603-107d-4f6f-9ed0-e7d831d36c19"
+        },
+        "transportError": "Request timed out"
+      }
+    },
+    {
+      "at": "2026-12-02T12:49:53.087Z",
+      "direction": "tools/list",
+      "detail": {
+        "label": "T12",
+        "count": 8,
+        "tools": [
+          "get_idea",
+          "list_events",
+          "list_ideas",
+          "list_notes",
+          "list_todos",
+          "read_note",
+          "search",
+          "whoami"
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,103 @@
+{
+  "runId": "33nzlbzur",
+  "owner": {
+    "projects": {
+      "alpha": "949480b9-23c2-47a1-9033-7233b45bd52e",
+      "beta": "8abaed05-59d8-4f57-b6f4-955465ca5a5f",
+      "gamma": "dea15e2e-e4ed-492d-93c5-74fd9e570049",
+      "delta": "06b71e98-386d-48ca-abe2-4a97ed3787b1",
+      "perf": "3e5c330b-0cca-4024-9dc7-e5c6a4ac8d71"
+    },
+    "alphaHurdles": [
+      {
+        "id": "370080a1-523d-4501-b26c-61381c3fba46",
+        "text": "Open hurdle one",
+        "status": "open"
+      },
+      {
+        "id": "76c11471-e331-498c-8d65-b7a8d495ca9d",
+        "text": "Open hurdle two",
+        "status": "open"
+      },
+      {
+        "id": "75479e23-5236-4d22-bd63-6302f55ebecf",
+        "text": "Solved hurdle A",
+        "status": "open"
+      },
+      {
+        "id": "ad876182-af08-4bd1-8d38-c180bd4f02da",
+        "text": "Solved hurdle B",
+        "status": "open"
+      }
+    ],
+    "alphaTasks": {
+      "idea": "579da6dc-4f48-440b-8dad-8dee421b303b",
+      "idea2": "217235f1-0d19-4ab0-8538-215ced8e02f8",
+      "bug": "8329427d-bf2f-4551-8b57-77ffc8a36800",
+      "planned": "f026949c-718d-4dfd-8af8-e3f263ae8694",
+      "plannedFa": "5c86582e-addc-4f02-899f-efd00030fa14",
+      "plannedLong": "dda74f18-f22b-4a59-bbe8-68e72898d3fe",
+      "inProgress": "c284a702-9edc-411a-8c92-14874f82f743",
+      "inProgress2": "6b337ec8-0a9a-4090-a205-f253478cf646",
+      "done": "2c144733-0643-479e-8e1a-e05e76402fba",
+      "done2": "a396b0c8-3c43-4ba8-af1c-04584df98b5a",
+      "inject": "ba789797-5d45-43e8-b3c1-e3c8c09989d8"
+    },
+    "todos": {
+      "t1": "91354b79-70c1-4556-894f-2757140a775e",
+      "t2": "0b834f08-7f9d-48cf-bd95-f558dff572a5",
+      "t3": "62d5b049-26a8-4091-b596-94e06a7ed9d3",
+      "t4": "1847fe07-7f1f-46e3-96e6-b8d3db8883b2",
+      "t5": "c7576fd6-9ac7-4bd3-bbae-13d5869f64c7",
+      "t6": "1415805a-1d74-4b1f-b511-7ef788b673b7",
+      "t7": "70d30b22-3241-493b-94c5-d76dac06dc4f",
+      "t8": "8db57bd6-f152-4272-b6c7-1affbe70ad26"
+    },
+    "folders": {
+      "f1": "c7bcc677-83ea-4dbc-9f89-f3a0c1b5b070",
+      "f2": "e51b96e2-214c-42ec-8ab8-e07bae8a18c1",
+      "f3": "68e97439-681b-48d3-acb9-bd4ee848e7bb"
+    },
+    "ideas": {
+      "i1": "e645f2b2-6f19-45d4-87ef-bad375a4ecc2",
+      "i2": "71d84e1d-7fce-48df-82ad-d2f4f3c8a96e",
+      "i3": "dee49e08-45db-4439-8329-8cbbba27bfea",
+      "i4": "89503977-0257-46b5-951f-7ba26666a577",
+      "i5": "f3677d4e-4e58-4a89-a3f8-869b75cf749f",
+      "i6": "e0d7d87b-7754-4205-9ffb-718476857cf7"
+    },
+    "notes": {
+      "n1": "0f700603-107d-4f6f-9ed0-e7d831d36c19",
+      "n2": "7d6e0b80-de5b-4309-8088-b3ef6474c210",
+      "n3": "347dacb7-70e4-44c8-b37e-8cc77aeb0f61",
+      "n4": "49f1b73d-5392-4e3d-aca7-e9f528fcd8a6",
+      "n5": "ce08b088-aa78-4603-a7c5-53c74213dea0",
+      "n6": "673a775d-cec7-464e-bf4f-000e42e98de1",
+      "n7": "df28f683-e13a-4172-a5b9-b11ce132d8a4"
+    },
+    "quickNotes": {
+      "today": "ebfed94f-274d-4eba-a891-1f5b0f5efd5b",
+      "future": "6d5c1e0c-9638-4546-ad96-7435596f55f7",
+      "shamsiBoundary": "b7f4b9d7-0fa9-463c-8cad-a0b3c0ba9492"
+    }
+  },
+  "other": {},
+  "canaries": {
+    "secret": "CANARY_SECRET_33nzlbzur",
+    "injection": "CANARY_INJECTION_33nzlbzur",
+    "other": "OTHER-CANARY-33nzlbzur"
+  },
+  "counts": {
+    "projects": 5,
+    "alphaTasks": 11,
+    "betaTasks": 5,
+    "gammaTasks": 2,
+    "deltaTasks": 1,
+    "perfTasks": 500,
+    "todos": 8,
+    "ideas": 6,
+    "notes": 7,
+    "quickNotes": 3,
+    "folders": 3
+  }
+}

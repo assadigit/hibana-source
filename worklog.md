@@ -13,84 +13,609 @@
 > `worklog-archive.md` (and verbatim in git history) — this file is the ACTIVE
 > tail only. Rotate with `node scripts/rotate/rotate.mjs --worklog`.
 
-## Session S224 — the desktop refresh round (2026-10-20)
+## Session S274 — MCP v2 Phase 2: the JOURNAL — writers, undo cores, hard_delete_item, sticky + folder tools (2026-12-01)
 
-**The owner's ask, verbatim:** "I tried something, deleted something from hibana, clicked sync on the app, but it didn't got deleted. it seems we need a refresh button."
+**The round:** Phase 2 of HIBANA-MCP-TOKENS-SPEC.md §16 (baseline re-verified first:
+clean tree at 86b072ea, tsc 0, eslint 0, vitest 1149/1149 — the S273 pin). The
+session delivered the whole Phase-2 slate: the mcp_actions writers, the undo cores,
+the V8 hard-delete tool, the sticky area, the folder tools, the whoami/inbox/sweep
+additions, and the 20-test matrix that pins it all.
 
-**The honest diagnosis:** the sync round DID pull the boards — deletions included — into the Go mirror (`ReplaceBoard` swaps the full task set; anything absent from the fresh payload was deleted upstream) — but the ISLAND'S OWN DOM kept the boot-time render: `board-page.js` has NO poll (verified: only the filter-search debounce timer; no interval/focus/visibility loop), so the visible kanban never re-fetched after a green sync. A task deleted on hibana.ir stayed on screen until a manual restart. The mirror was fresh; the SCREEN was not.
+**The journal service (src/services/mcp/journal.ts):** `journalAgent` (one row per
+mutating agent action: born undo_state='open' with the hard 7-day window stamped
+T3; failures swallowed — the auditMcp precedent), `journalAgentTx` (the
+transactional form so hard delete journals INSIDE its delete transaction — V8's
+"the snapshot IS the recovery, it can never lag the delete"), `journalUser` (V10:
+actor 'user', born not_undoable per T7, "You (web)" / "You (desktop)" labels with
+the §12.2 X-Hibana-Client + Go-http-client UA attribution helper), the T6 cap
+(256KB/entry → not_undoable with the reason in the summary), and `pruneJournal`
+(the T3 window flip + JSON prune + the 90-day row delete).
 
-**The deliverable (hibana-desktop v0.1.12), both surfaces + the mirror honesty:**
+**The dispatch-layer hook (src/routes/mcp/journal.ts):** spec §11's "one place" —
+dispatchTool snapshots the target BEFORE the run, re-reads it after, DIFFS, and
+journals. Creates carry the full new row; the task soft-delete (row gone to the
+archive shelf) carries the full BEFORE row (the re-insert recovery); updates/moves/
+status changes carry exactly the changed fields' old+new values + after_version
+(T4). Skips: dry-runs, idempotent replays (journalSkip — no double journaling),
+self-journaled tools, denials/errors, empty diffs. Approval-applied writes journal
+at APPLY time for free — the approve path re-dispatches through the same seam.
+add_hurdle journals ONE create row carrying every id (journalNote) so its undo
+removes all the lines.
 
-- **THE REFRESH BUTTON** — a LABELED ghost pill right after the Sync CTA (the toolbar row is now Sprints | Labels | Sync | Refresh | theme | Log out): one click re-boots the island (`location.reload` — board-page.js pushState'd `?project=`, so a refresh re-enters the SAME board), and the boot fetches ride the bridge's ALWAYS-FRESH interactive transport (`bindings.go` `RequestFresh` — never the conditional poll; the S215 304-against-a-blank-renderer lesson is structural), so the cloud's truth — the deletion included — paints. Ghost on purpose (Sync stays the ONE colored action), twin metrics with all five labeled neighbors (41.3px, spread 0), the desktop-owned EN 'Refresh'/'Refresh board' + FA 'به‌روزرسانی'/'به‌روزرسانی تخته' pair (the pin carries no refresh key), a data-busy glyph spin (prefers-reduced-motion respected), a one-click guard.
-- **THE SYNC ROUND'S OWN REFLEX** — the exact gap the owner hit ("clicked sync, but it didn't got deleted"): `SyncRound`'s outcome now carries `pulled` (round.go no longer discards it — the boards whose pull was a live 200, the mirror rows that MOVED, deletions included), the sync step's done detail names the delta honestly ("N board(s) updated · P project(s) · B board(s) checked" vs "every board already current · …"), `desktop-sync.js` paints the pulled fact in the ok panel ("N board(s) updated from the cloud — the board shows them when you close this." + the FA twin) and reloads the island when the modal CLOSES (the native close event — Done AND Esc both fire it; the reload lands AFTER the user reads the success, never under it), so the pulled cloud truth reaches the VISIBLE board. pulled=0 (all 304s) claims NOTHING and reloads NOTHING — the screen was already the truth; `needsReload` re-earns its verdict on every fresh round; a mid-round Close (the round finishing Go-side unseen) never carries a stale reload.
-- **THE MIRROR HONESTY** for web-deleted projects (the same bug's second half): a project deleted on hibana.ir vanishes from the server list and its board answers the web's gone state (404 "doesn't exist or was deleted", board-page.js:913-921) — but its mirror row stayed live forever, re-polling a dead board every round and counting as a live project in the modal's own success line. `SyncOnce`'s gone branch now TOMBSTONES the row (`store.MarkProjectGone` — `deleted_at` stamped; idempotent by the `deleted_at IS NULL` guard so the FIRST stamp is the honest death time; a missing id is a no-op, never an error), the pull loop skips tombstoned rows, and the LIST PULL owns resurrection: a fresh server row clears the tombstone via the upsert's `excluded.deleted_at` overwrite.
+**The undo cores (src/routes/mcp/undo.ts):** version-checked (after_version vs the
+live row → 409-shaped conflict WITH what changed + current version), force flow
+(the undo row's before_json IS the current state captured pre-apply — so even a
+force-undo is itself undoable, T4), undo-of-undo chains (undoing a kind='undo' row
+restores its before_json), per-kind restores through the app's own semantics:
+create → the module delete cores (task → the archive shelf), update/move/status →
+field restore + the project history row, soft_delete → the trash restore (the task
+case: full-row re-insert + DELETE the project_archives row in one tx — the shelf's
+own restore, byte-exact), hard_delete → re-insert from the full snapshot (V8).
+User rows refused (T7); the window gate flips stale rows to 'expired'.
 
-**The island's records:** 3 recorded ops (the refresh sheet/script ride the newproject round's own emitted lines; the Refresh pill rides the sync CTA's own class+id pair — `class="small db-sync-cta" id="db-sync-button"`, unique at its turn) + the two sheets (`js/desktop-refresh.js` + `css/desktop-refresh.css`) + the `desktop-sync.js` v0.1.12 growth, all through the ONLY mutator; `--check` green at 60 files byte-identical + idempotent (58→60); the new verify gates: the button id + label + aria, the sync<refresh<theme row order, the controller's reload + busy hook + EN/FA pairs, the sheet's twin-metrics rule, `desktop-sync.js`'s `out.pulled > 0` + the close listener + BOTH pulled-fact strings, the CSS manifest + the script chain (theme → shim → login → sync → logout → newproject → refresh → devboard → board-page) + node --check + no-storage, all extended.
+**hard_delete_item (V8, src/routes/mcp/harddelete.ts):** immediate on ANY grant
+mode (the engine pins it; the test proves it never pends even on approval-mode
+grants), gated by the per-area hard_delete verb (a sticky-only grant gets
+HARD_DELETE_NOT_ALLOWED on a task — the live smoke proved the routing), projects
+refused (V9), and the full-row snapshot journaled in the SAME transaction as the
+DELETE. Per-type semantics mirror the app's own erase paths exactly (RECON §12.4):
+task = the web delete minus the shelf (tags cascade, usage refreshed, history
+logged), todo = the sadhana /hard satellites purge, idea = the sparks force-delete
+(bytes best-effort, archives swept), note/sticky = the row, gone.
 
-**The proof:** `scripts/probe-refresh.mjs` — 32/32 on the REAL island bytes in Chromium, the mock bridge at the exact Wails boundary (the SyncNow mock resolves the probe-controlled outcome at CALL time, so pulled>0 and pulled=0 are both drivable): the row renders Refresh VISIBLE + LABELED + aria'd + twin-sized (41.3px ×5, spread 0) in the ghost grammar; THE OWNER'S EXACT SCENARIO end to end — the board boots with both task cards → the task is deleted server-side → the still-booted island KEEPS showing it (the honest before; no island-side poll) → ONE Refresh click → the re-booted board shows the cloud's truth, the deleted card GONE; the sync reflex: pulled=2 → the ok panel names the fact → Done → the island reloads; pulled=0 → NO update claim → Done → NO reload; the FA/RTL dark mirror: the به‌روزرسانی label + aria + the row mirrored (Log out leftmost, Refresh between Sync and theme) + the FA pulled fact + the FA close reload; ZERO page errors — + VLM clean on all 4 screenshots (toolbar-row / refresh-applied / sync-modal-pulled / refresh-fa-dark). Go: +`store.MarkProjectGone` (dao) + the tombstone branch in `SyncOnce` + `RoundOutcome.Pulled` + the honest detail; gofmt clean, vet green linux AND windows, `go test -count=1 -race` green (7 packages; +3 tests: the pulled-count contract, the pulled=0 no-claim contract, the tombstone lifecycle — gone → not re-polled → resurrected via a fresh list row); the cgo-free windows cross-build at 0.1.12-probe PE-verified (the dual -X stamps + every round needle: db-refresh-button ×6 / db-refresh-btn-label / desktop-refresh / Refresh board / updated from the cloud / out.pulled + the prior-round db-logout/db-sync/db-newproject + status:'planning' + the S222 winc_Form/DWMWCP_ROUND2 needles intact).
+**The sticky area (V7):** quicknotes-cores.ts — the /api/notes write cores
+extracted behavior-neutrally (the S257 precedent) so the widget AND the MCP tools
+write through ONE data path; the web routes rewired onto them.
+list_sticky_notes/get_sticky_note (cursor-paginated, parsed list items) +
+create_sticky_note (note/list modes)/update_sticky_note as write tools; delete
+rides delete_item with the new target_type 'sticky' (V8: pends → approve → the
+quick-notebook trash).
 
-**The release, zero hands:** the push (b0e8e4c, rebased onto the lane's own v0.1.11 bump be77e26 first) fired the desktop autorelease lane → v0.1.12-desktop cut (lockstep bump 9258522 + the annotated tag) → the free windows runner built + published; EVERY asset re-downloaded + sha256-verified against the release's own checksums.txt (installer 9,202,745B 05723b7d… OK · zip 7,553,103B 49d8bbad… OK · the zip's embedded exe 7b600a39… MATCH checksums.txt's own line) and the RELEASE exe PE-verified (main.Version=0.1.12 + WebRef=e6661c8 + every needle + the prior-round needles; the FA UTF-8 needles verified by direct byte grep — به‌روزرسانی ×14 — plain `strings` misses multibyte runs, an encoding artifact, not a miss).
+**The folder tools (V11 — the recorded v1 gap):** create_folder/rename_folder for
+notes (note_folders, the POST/PATCH /api/vault/folders shapes) and ideas
+(spark_folders), area routed per call; visible with notes OR ideas write. Undo
+restores renames; undoing a create removes the folder the app's way (unfile, never
+destroy).
 
-**Owner-side next:** dogfood v0.1.12 on Windows (delete a task on hibana.ir → the desktop still shows it → click Refresh → it is gone; or just click Sync — when the round says "N board(s) updated from the cloud", closing the modal re-renders the board with the deletions landed; a project deleted on the web stops counting in the sync line the next round); the M0 §7a-7e go; the e2e flake-hunt round (the S219 shard-2 diagnosis); M3 (offline mutations — the upload step becomes REAL then) → M4 (screenshot upload) → M5 (DPAPI + installer polish).
+**The rest of the slate:** whoami's additive `verbs` key (the full normalized
+matrix — RECON §12.1's pin: legacy keys stay); the inbox markings (§12 — every
+proposal now carries grant_name + approval_mode, so Ali always knows which token
+is asking, direct-mode soft deletes included); mcpSweep's journal pruning rides
+the existing cron/lazy wiring (additive result fields); toolVisible gained the
+'folders' kind; MCP_SERVER_VERSION + package → 0.4.1.61.
 
-## Session S225 — the desktop sound + sync-modal-animation round (2026-10-21)
+**The matrix (src/tests/mcp-journal.test.ts, 20 tests):** record-on-every-mutating-
+path (attribution, before/after, the ~7d window, the DIFF shape); no journal on
+reads/denials/dry-runs/replays; per-kind undo round-trips (create→trash,
+update→fields, move→column, status→back+history, soft_delete→restored incl. the
+task shelf re-insert, hard_delete→byte-exact re-insert); conflict + force +
+the force-undo-is-undoable chain; expiry sweep (window flip, JSON prune, 90-day
+delete); user rows born not_undoable + refused; the 256KB cap; V8 pins (immediate
+on direct AND approval modes, tool hidden without the verb, delete_item pends on
+direct grants); sticky round-trip + isolation; folder round-trips + undo; whoami's
+verbs key; the inbox markings. vitest 1149 → **1169**.
 
-**The owner's ask, verbatim:** "I want some sound engineering , some modern , futurist and low-key sounds. for this: 1. when you login. 2. when you delete a task 3. when you fulfill a tasks 4. when you move a task to another state 5. when syncing complete. also in modal i want syncing animation with icons and animation."
+**The live smoke (the Phase-2 milestone):** the real Node server booted on a temp
+DB (schema 72), the real /mcp endpoint over the wire — whoami's verbs key,
+create_sticky_note, hard_delete_item (deleted=true + the 7-day recovery window),
+delete_item pends (V8), folder create/rename, and the undo round-trip through the
+service. The smoke CAUGHT A REAL BUG: spark_folders has no updated_at column and
+the undo restore stamped one → SQLite error. Fixed (NO_VERSION_TABLES guards both
+versionOf and restoreFields) + pinned by a new regression assertion. Also caught
+make-zip.mjs breaking on the em-dash evidence filenames (git ls-files quote-display
+→ literal-quote paths): fixed with the NUL-terminated `git ls-files -z` form.
 
-**The deliverable (hibana-desktop v0.1.13), both halves:**
+**Phase 2 ritual:** node --check sw · tsc 0 · eslint 0 · vitest **1169/1169** ·
+build · portability · fn-shape (the sticky/folder/harddelete/journal containers
+split into ≤60-line run bodies; the quicknotes /archive allowlist entry re-pinned
+at its shifted line — body byte-identical) · boundaries · escape-lint · i18n
+parity 1823/1823 · cache-bust (no public/ change) · css-bundles — all green;
+secrets scan clean over the staged diff; commit 2d728711 + push (CD auto-deploys
+both workers onto the already-migrated schema 72 — no window); the zip ritual
+(hibana.0.4.1.61.zip → the upload/download folders, integrity OK).
 
-- **THE SOUND ENGINE** — `js/desktop-audio.js`, a NEW desktop-owned generated file loading blocking right AFTER the shim (it wraps the seam the shim just defined; the head chain is now theme → shim → **audio** → login → sync → logout → newproject → refresh → devboard → board-page): a PROCEDURAL Web Audio synth — ZERO audio files, nothing binary ever enters dist — in a deliberately FUTURIST + LOW-KEY grammar: pure sine/triangle partials, PERFECT-FIFTH intervals, short exponential pluck envelopes (8-16ms attacks), per-voice lowpass shaping, master gain 0.5 with per-voice peaks 0.02-0.1 (~-20dBFS — every cue sits UNDER the work). The five cues the owner named: **login** = the welcome fifth (E5→B5 over an E4 bed + a faint E6 shimmer; desktop-login.js plays it on the ok resolve and DELAYS the reload ~700ms so the chime LANDS — a reload kills the AudioContext; the submit stays busy through it; with no engine the reload is immediate, byte-identical to before); **delete** = the dissolve thock (a 320→165Hz triangle glide + a 98Hz sub + a band-passed noise puff — dissolution, never a trash-can crash); **fulfill** = the completion ding (G5 + D6 plucks over a G3 bed + a high sparkle); **move** = the micro tick (a 540→660Hz sine glide, 75ms — the quietest of the five); **sync** = the all-clear (the stacked-fifth arpeggio A4→E5→B5 + a glassy E6 tail — the sonic twin of the green "Everything synced" panel).
+**Next (session 3):** Phase 3 — user-action instrumentation of the six areas' web
+routes (V10, journalUser after success, the §12.4 inventory) + the admin API v2
+(the matrix editor endpoints, GET /activity merged timeline, POST /activity/:id/
+undo, /overview's reversibleNow) + their unit tests.
 
-- **THE TASK-ACTION OBSERVER on the ONE seam** — the engine wraps `window.hibanaFetch` and classifies BEFORE the call (the island state still holds the PREVIOUS status while the request is in flight — `window.HibanaBoard.findTask` reads it live), playing ONLY on a 2xx resolve (a failed mutation is silent — nothing happened): `DELETE /api/devtasks/:id` (exactly one path segment — the tag/screenshot deleters never match) → delete; a PATCH carrying a status the task did NOT already have → `done`=fulfill, any other change=move; the same-status PATCH (the editor resends status on EVERY save) is a plain edit and STAYS SILENT; same-cue plays within 150ms coalesce so bulk "Clear done" sounds ONCE. The gesture unlock: the first pointerdown/keydown warms the context; every play() re-resumes it — all five call sites follow a real gesture.
+---
 
-- **THE SYNC-MODAL HERO** — the modal's living emblem above the factual step rows: the PULSE RING reaches out on connect, three PACKETS rise through upload, the h-SPARK orbits while the round is in flight (faster through sync), and the central glyph MORPHS per stage (cloud → upload arrow → orbit → check/cross, a 280ms cubic pop, never a swap); ok settles the emblem green with the check POP beside the all-clear chime; err tints it danger; the step rows pop their checks in, the result panel slides up; the hero re-boots to connect on every fresh round + Retry so no verdict ever leaks; `prefers-reduced-motion` respected with exact-match `[data-stage][data-kind]` selectors (the first probe run caught the specificity bug: lower-specificity reduced overrides LOSE to the running rules).
+## Session S275 — MCP v2 Phase 3: user-action instrumentation + the admin API v2 (2026-12-01)
 
-- **The records** — the 1 recorded op (the audio script rides the SHIM'S OWN tag — the login insert rides the same anchor but emits a DIFFERENT line) + the audio template + the login/sync/js/css growth all ride `sync-island.mjs` (the ONLY mutator), `--check` green **61 files** idempotent (60→61: +js/desktop-audio.js); the new verify gates: the audio file + the five cue names + the wrapper + the devtasks classifier regex + the fulfill-vs-move verdict + the same-status silence, the hero id/class anatomy + all five glyph classes, the controller's stage/kind wiring + the sync chime + the live relay, the login chime + the 700ms delayed reload, the CSS keyframe manifest, the chain order shim<audio<login, no-storage extended, node --check extended.
+**The round:** Phase 3 of HIBANA-MCP-TOKENS-SPEC.md §16 (baseline re-verified first:
+clean tree at 97d18732, tsc 0, eslint 0, vitest 1169/1169 — the S274 pin). The
+session delivered the whole Phase-3 slate: the V10 user-action instrumentation of
+the six areas' web routes (the RECON §12.4 inventory) + the admin API v2 (the
+verb-matrix grant endpoints, the merged /activity timeline, the undo endpoint,
+/overview's reversibleNow) + the 28-test matrix.
 
-**The proof:** `scripts/probe-soundfx.mjs` — 40/40 ALL GREEN on the REAL island bytes (the mock bridge at the exact Wails boundary; SyncNow probe-DEFERRED so the mid-round hero stages are drivable; an instrumented AudioContext tallies every osc.start + captures f0 on `frequency.setValueAtTime` — the first run's lesson: the param's `.value` at start() time is still the 440Hz default because the engine schedules 20ms ahead): the engine loads + all five cues schedule their exact stacks (login 330/659/988/1319 · delete 320/98 · fulfill 196/784/1175/2349 · move 540 · sync 220/440/659/988/1319); unknown names no-op; coalescing holds; THE LOGIN LEG end to end (the gate → submit → the chime schedules → the doc still alive at ~T+600ms → authed=true, the gate hidden, 2 cards); THE DELETE LEG through the REAL UI path (⋯ menu → Delete → `#db-del-ok` → the thock + the seam crossed server-side + the reloaded board shows the card GONE); the fulfill/move PATCHes with the SILENCE rules (the same-status editor resend SILENT, the /tags/:tagId path SILENT); THE HERO LEG (connect pulse + cloud glyph + the spark orbiting → upload arrow + rising packets → sync orbit glyph → ok settle + pop + green panel + the all-clear chime side by side → Done → NO reload at pulled=0 → the err round tints danger + the cross); the FA/RTL dark mirror (the FA labels + the chimes identical — sounds are language-free); reduced motion keeps the STATE, stills the loops; ZERO page errors on every surface + VLM clean on all screenshots. The prior probes ALL PASS on the new dist — ZERO regressions (login/logout/newproject/refresh; the refresh round's own pulled-fact + close-reload contracts intact).
+**1. The V10 hook (src/routes/userjournal.ts):** journalWebAction — ONE
+journal.user() call per mutating web handler, fired after success, before the
+response branch. Attribution per §12.2: the X-Hibana-Client header wins, the
+Go-http-client UA fallback covers the currently-deployed desktop build, else
+"You (web)". Durable per the tools.ts precedent (ctx.waitUntil on Workers,
+awaited on Node — no floating promises, and the response never waits on the
+journal on Workers). journalUser's own swallow covers the failure contract; the
+test proves it with a DROP TABLE mcp_actions mid-harness (the route's exact
+response shape unchanged).
 
-**Go untouched:** gofmt clean, vet green linux AND windows, `go test -count=1 -race` green (7 packages); the cgo-free windows cross-build at 0.1.13-probe PE-verified (the dual -X stamps + every round needle: db-sync-hero/db-sync-emblem/db-sync-packets/db-sync-glyph-connect/desktop-audio/hibanaAudio + all prior-round needles intact).
+**2. The inventory (all 55 mutating handlers, kinds per RECON §12.4):**
+projects/index.ts ×16 (spark creates journal into the ideas area as targetType
+'idea'; the force-delete arm journals kind hard_delete with the FULL row
+snapshot per the RECON note's principle — the table's one-cell "soft_delete"
+could not honestly cover the force arm; revive/archive/unarchive →
+status_change; the sparks folder/banner + logo ops → update), devboard/tasks.ts
+×10 (the WEB task delete is a plain DELETE FROM — kind hard_delete with the
+snapshot), sadhana/tasks.ts ×10 (incl. /hard with the snapshot; the restore +
+recur-history SELECTs gained `title` for the summaries — additive columns on
+the same row read), vault/notes.ts ×7 (purge with the snapshot),
+vault/folders.ts ×3 (folder ops → notes-area updates per RECON), quicknotes.ts
+×9 (list-item add/toggle/remove carry the item text in the summary — already
+parsed). Response shapes byte-identical everywhere; failures/no-ops (404/400,
+empty PATCHes, the offline-replay duplicate answer) journal nothing — pinned.
 
-**The release, zero hands:** the push (4eff900) fired the desktop autorelease lane → v0.1.13-desktop cut (lockstep bump 41e3b2b + the annotated tag) → the free windows runner built + published; EVERY asset re-downloaded + sha256-verified against the release's own checksums.txt (installer 9,208,627B 5bf5499b… OK · zip 7,560,711B 2877b8e4… OK · the zip's embedded exe 8371f981… MATCH checksums.txt's own line) and the RELEASE exe PE-verified (main.Version=0.1.13 + WebRef=e6661c8 + every round needle + all prior-round needles intact).
+**3. The admin API v2 (§12):** POST/PATCH /grants accept the sparse verb matrix
+(zod record<record<boolean>> — a non-boolean verb is a 400; unknown areas
+dropped; T1 dependencies, §7.3 availability and the V9 projects guard enforced
+by normalizeVerbs) and POST/PATCH + the list rows + /grants/:id/detail RETURN
+the full normalized matrix (the checkbox-grid shape); the legacy
+levels+preset input still derives (T2's both-columns contract — until the
+Phase-4 editor ships). GET /activity — the MERGED timeline: journal rows
+(agent + user, actor badges, undo state, parsed before/after) + audit rows
+(reads/denials, the grant name LEFT-JOINed), newest-first, 'createdAt|id'
+cursor pagination, filters actor/grantId/area/kind/result/from/to. A mutating
+tool's ok-audit-row NEVER double-counts: its journal row IS its timeline entry
+(the audit side keeps non-ok rows + read-tool ok rows; MUTATING_TOOLS =
+writeToolNames() minus list_todos/get_change_status). The denial test CAUGHT A
+REAL BUG here: the unfiltered audit side originally missed the
+`(a.result != 'ok' OR …)` wrapper, hiding every denial — fixed + pinned.
+POST /activity/:id/undo {force?} rides the Phase-2 undoAction core: 200
+restored (+undoActionId, the chained kind=undo row) · 409 conflict
+(+currentVersion +changed) or already-undone · 410 expired / not_undoable
+(user rows land here — T7's rejection) · 404 gone. GET /overview gains
+reversibleNow (open+conflicted rows inside their window — the undo badge;
+owner undo rows count too, they chain).
 
-**Owner-side next:** dogfood v0.1.13 on Windows (sign in → the welcome chime; delete/fulfill/move tasks → the thock/ding/tick; Sync → the hero's choreography + the all-clear chime beside the green panel; FA/RTL + dark + reduced-motion all verified); the M0 §7a-7e go; the e2e flake-hunt round; M3 (offline mutations — the upload step becomes REAL then) → M4 (screenshot upload) → M5 (DPAPI + installer polish).
+**4. The matrix (28 tests, vitest 1169 → 1197):** mcp-user-actions.test.ts (17)
+— every inventory row per area with kinds + before/after + areas + target
+types, the desktop attribution (both signals), the swallow proof, the
+no-journal-on-failures pins; mcp-activity.test.ts (11) — the normalized matrix
+round-trip (V9/§7.3/T1 drops + the invalid-verb 400 + the legacy derivation),
+the merged timeline (dedup, badges, newest-first), the filters, the cursor
+walk, the undo statuses (the 200 round-trip through the core incl. the row
+flip + the chain row, the 409 + force, the 410 user/expired, the 404), and
+reversibleNow's counting.
 
-## Session S226 — the desktop auto-update round (2026-10-21)
+**Phase 3 ritual:** node --check sw · tsc 0 · eslint 0 · vitest **1197/1197** ·
+build · portability · fn-shape (5 pins re-keyed: quicknotes L101→L102 +
+vault folders L23→L24 (import shifts, bodies byte-identical), projects
+L413→L414 + L679→L721 (the journal blocks grew them 64→74 / 63→74), devboard
+archive-done @L330 NEW (57→63 by the mandated 6-line journal block — the
+recorded reason carries it)) · boundaries · escape-lint · i18n parity
+1823/1823 · cache-bust (no public/ change) · css-bundles — all green; secrets
+scan clean over the staged diff; MCP_SERVER_VERSION + package → 0.4.1.62; the
+zip ritual (hibana.0.4.1.62.zip → the upload folder, integrity OK).
 
-**The owner's ask, verbatim:** "Add an auto update for the app. when the new version releases in the github, app syncs with the internet and github, and if new version, whether portable or installer released, show a button for update. it must update from github and replace without losing data or needing user to re login."
+**Desktop island:** needs NOTHING this phase (RECON §12.3): desktop writes ride
+these same routes and journal as "You (desktop)" via the UA fallback; Phase 6
+adds the explicit X-Hibana-Client header to client.go + the i18n trio
+re-pin + the hard-delete-never-arrives probe.
 
-**The deliverable (hibana-desktop v0.1.14), both halves meeting at the bridge:**
+**Honest limits:** the /activity merged timeline's kind/area filters exclude
+audit rows by construction (audit rows carry no area/kind columns — the spec
+§12 filter surface is honored, the honest emptiness is by design); the Phase-2
+undo core's WHAT-CHANGED diff covers the action's own fields only (pinned, not
+re-litigated — the 409 test expects updated_at, the field the action itself
+stamps); e2e group N rides stay Phase 5's lane (D1 write budget — after the
+UTC-midnight reset, the v1 lesson).
 
-- **THE GO HALF — a NEW internal/update package.** FetchLatest reads `github.com/assadigit/hibana-desktop/releases/latest` ANONYMOUSLY (no token ever embedded — a PAT in a public app's exe is a self-inflicted wound), normalizes "v0.1.14-desktop" → "0.1.14", and IsNewer compares against the -X stamped main.Version FAIL-CLOSED (equal never newer; garbage never updates). PickAsset honors "portable or installer": the portable zip preferred (per-user self-replace, no wizard), the NSIS installer the fallback, neither = no button. **THE VERIFICATION CHAIN** — the release's own checksums.txt pins BOTH the asset's sha256 AND (zip flow) the embedded hibana.exe entry (VerifyZipEntry), so a tampered release fails closed before anything spawns; Prepare stages in `<dataDir>/updates` (atomic .part→rename, a 256KiB progress tick, a stale-round prune) and RE-EARNS the verdict at apply time. **THE REPLACE** — the WPP §1 never-mix rule is the load-bearing fact: session.bin + mirror.db live in the DATA dir, never next to the exe; apply_windows.go spawns a DETACHED PowerShell helper (CREATE_NO_WINDOW; named -File params — zero injection surface) that WAITS for the parent PID, swaps the exe, relaunches the SAME path → auth.Restore boots straight into the board: no re-login, nothing lost. The installer fallback runs the wizard VISIBLE (never /S — a silent UAC would hang unseen); apply_other.go keeps the Linux ladder honest, pinned by a test.
+**Next (session 4):** Phase 4 — the web UI: the token-editor matrix (§13:
+animated T1 dependencies, the Protected-areas card, the live plain-language
+permission sentence, presets) + the Activity tab (filter chips, actor badges,
+the undo confirm sheet with the conflict flow, reversibleNow badge) + i18n
+EN/FA + RTL + mobile — public/js/mcp-settings.js + settings.html + mcp.css +
+the ?v= cache-bust ritual.
 
-- **THE BRIDGE — internal/ui/update.go.** TWO bound methods, ZERO arguments: CheckForUpdates (single-flight through ONE shared busy guard with the apply; an available verdict is cached + relayed as `hibana:update-available`; an unreachable GitHub is an ERROR logged + retried — the app never claims "no update" when it could not ask) and ApplyUpdate (requires the cached verdict; relays every tick as `hibana:update-progress` {stage,received,total,pct}; resolves every outcome as a VERDICT — busy / no-update / a real error / the honest 45-minute timeout — never a rejection, re-armed on every exit). main.go's updateLoop checks at boot+10s then every 2 hours ("syncs with the internet and github"), and the restart is scheduled 1.5s after the {ok:true} resolve so the restarting panel is on screen when the window goes — quitRequested bypasses the close-to-tray contract (the helper must never wait on a hidden-but-alive process).
+## Session S276 — MCP v2 Phase 4: the WEB UI — the verb-matrix editor + the Activity timeline (2026-12-01)
 
-- **THE ISLAND HALF — through the ONLY mutator.** A LABELED Update pill right after Refresh (Sprints | Labels | Sync | Refresh | **Update** | theme | Log out), HIDDEN at boot — no update = no button, the honest default — revealed by `hibana:update-available`; the solid --ok green (light #1f7a34 + white ink; claude-dark olive #9BA77A + dark ink, the AA pair flip), twin metrics (41.3px, spread 0), EN 'Update' / FA 'نسخهٔ جدید'. The update modal (the web's own dialog grammar): the version line, the kind + honest size ('Portable update — 7.2 MB from GitHub'), the data-stays note, the live progress bar (the fill SIZES via the PHYSICAL width — the probe's lesson: a Chromium logical inline-size fill never renders — and ANCHORS via the logical inset so RTL mirrors; reduced-motion stills the tween), the restarting panel on ok — NO reload (the Go process restarts the island). The 4 recorded ops (sheet/script on the refresh round's emitted lines; the dialog on the newproject dialog's OWN create id — a bare '</dialog>' anchor now matches THREE spliced dialogs and must never be used; the pill on the Refresh pill's own class+id pair), --check green 63 files idempotent (61→63).
+**The round:** Phase 4 of HIBANA-MCP-TOKENS-SPEC.md §16 (baseline re-verified first:
+clean tree at f0cabe33, tsc 0, eslint 0, vitest 1197/1197 — the S275 pin). The
+session delivered the whole Phase-4 slate per §13: the token editor becomes the
+per-area verb matrix, and the Activity tab replaces the flat audit list — plus the
+desktop island trio re-pin (the standing rule; the desktop repo's own session).
 
-**The proof:** `scripts/probe-update.mjs` — 54/54 ALL GREEN on the REAL island bytes (the mock bridge at the exact Wails boundary; the ApplyUpdate mock HOLDS its response until the probe releases it, so the mid-download ticks are drivable deterministically): the honest default (pill HIDDEN, no event, zero page errors) → the available event reveals the twin-sized green labeled pill in the right row seat → the modal's every fact → Later closes + the offer stands → THE LIVE ROUND (0%→25%→100% → the verify note → the RESTARTING panel, the actions gone, NO reload — the marker survives, the binding exercised once) → the honest verdicts (busy; a real sha256-chain error riding the localized title verbatim; the not-wired rejection; the FA no-update line) → the FA/RTL dark mirror (نسخهٔ جدید + بروزرسانی هیبانا + the mirrored row + the olive fill with DARK ink + the FA modal copy + the FA progress note) → reduced motion. The first VLM pass caught the INVISIBLE BAR (an inline-size fill never rendering) — the probe now reads the RENDERED geometry after the tween settles, so the gate proves the bar on screen, not in the style; VLM clean on all screenshots after the fix. The prior probes ALL PASS on the new dist — ZERO regressions (probe-login / probe-logout / probe-newproject / probe-refresh / probe-soundfx).
+**The editor matrix (§13):** 8 areas (projects/tasks/todo/ideas/notes/sticky/
+calendar/tags — sticky + tags NEW to the UI, V7/V11) × read/write/soft-delete/
+hard-delete checkboxes with the animated T1 cascade in setVerb (checking write
+auto-checks read; checking a delete auto-checks write→read; unchecking read
+clears the whole row's dependents; the flipped cells pulse — the .is-flash
+keyframe), the V9 Protected-areas card above the grid (the exact spec copy: never
+hard-delete projects + the keep-it-off-everywhere recommendation), the projects
+hard-delete cell DISABLED with its protected title, every ENABLED hard-delete
+checkbox in the amber .is-hard tone + the hover/tap nudge, the two delete
+columns explaining themselves in one line each (hintSoft/hintHard on the column
+headers), the projects row's extra status_change checkbox (S3's separate flag),
+the live plain-language permission sentence under the grid (GitHub-style: "This
+token can: read X, change Y, permanently delete Z. It cannot change project
+status." + the amber warning line whenever any hard-delete box is on), the T9
+presets incl. Nothing (readonly = ALL 8 areas read, kanban = projects+tasks
+read+write, full = everything except hard-delete+status per T9), and any manual
+change flips the preset to custom. The editor rides ONLY the §12 endpoints:
+load = /grants/:id/detail's normalized matrix, save = the sparse verbs map to
+POST/PATCH /grants (the legacy areas/flags columns stay in sync server-side per
+T2; the UI derives allowDelete/allowStatusChange from the matrix), edit
+re-anchors a live grant's remaining expiry (never-expiring stays never).
 
-**Go:** +internal/update (+11 tests: the parse table incl. the suffix rules, the fail-closed IsNewer, the asset classification incl. the raw hibana.exe asset that must never be picked, both checksums forms incl. the Get-FileHash * marker, the tamper + missing-line fail-closed paths, the zip-entry chain, the progress pacing + the never-surviving .part, the staged Prepare end-to-end vs a fake GitHub, the same-version refusal, the stub contract) + internal/ui/update.go (+7 tests: not-wired ×2, the no-cached-verdict refusal, the emit-only-on-available rule, the shared busy guard + the re-arm, the progress relay, the error/timeout-as-verdicts); gofmt clean, vet green linux AND windows, `go test -count=1 -race` green (8 packages); the cgo-free windows cross-build at 0.1.14-probe PE-verified (dual -X stamps + every round needle: releases/latest, assadigit/hibana-desktop, hibana:update-available, hibana-portable-, checksums.txt, Wait-Process, Expand-Archive).
+**The Activity tab (§13, riding the §12 merged timeline):** replaces the old
+50-row audit table (the /audit endpoint stays for compatibility). The filter
+bar = who chips (Everyone/Agents/You) + token/app + area + kind + result
+selects + the dual-calendar date filter (Gregorian/Shamsi select; Shamsi input
+accepts Persian digits, converts via the vendored jalaali; a bare date reads in
+the active calendar's face; the to-side stamps 23:59 for inclusive days) +
+clear-filters. Rows = the per-kind SVG icon (create/update/move/soft_delete/
+hard_delete/status_change/undo + read for audit rows; hard-delete red, soft
+amber, the rest green) · the plain T8 sentence · the actor badge (agent ·
+<grant name> vs you · web/desktop — V10, the stored "You (web)" label
+surface-translated) · the result badge · relative + absolute time in BOTH
+calendars (the row shows the locale's primary, the other calendar rides the
+title) · the undo button on agent rows with undoState open|conflicted inside
+their 7-day window · the undo-state labels on agent rows (undone/expired/not
+undoable — user rows stay quiet: their trash views cover recovery, T7). The
+list rides the house max-height + custom-scrollbar dialect; Load-more walks
+the cursor. The undo confirm sheet = the before→after diff (12 field pairs,
+values truncated at 160 chars) + the per-kind provenance lines (soft deletes
+name the approval they rode on; hard deletes say "this log is the only
+recovery, for 7 days") + the conflict flow: Restore → 409 surfaces the
+conflict block (detail + what changed + the force note) and the primary
+button becomes Force restore (T4's force-journals-current stays honest in
+the note); 410/404 toast + refresh. The reversibleNow badge on the AI
+Access tab (imperative DOM update — the tab bar sits outside the component's
+x-data).
 
-**The release, zero hands:** the push (9411510) fired the desktop autorelease lane → v0.1.14-desktop cut (lockstep bump 7c25fbc + the annotated tag) → the free windows runner built + published; EVERY asset re-downloaded + sha256-verified against the release's own checksums.txt (installer 9,276,965B 877bad6b… OK · zip 7,630,598B 31eba36d… OK · the zip's EMBEDDED exe deb00965… MATCH — the updater's own verification chain proven against the real release) and the RELEASE exe PE-verified (main.Version=0.1.14 + WebRef=e6661c8 + every round needle INCLUDING the LIVE bound-method bodies — "no update is available" + "the update download timed out" present in the wails-built exe, confirming the plain-cross-build DCE artifact documented since v0.1.6 — + the FA needles by direct byte grep: نسخهٔ جدید ×4, بروزرسانی هیبانا, the FA modal copy).
+**The honest fixes the manual pass caught:** (a) api() nulled the body on
+non-OK responses so the 409/410 branches crashed — the body now parses on
+every status; (b) the v1 latent bug — the editor's static data-i18n labels
+never localized in FA (Alpine renders template x-if content AFTER i18n's
+static pass; window.__hibanaLang never existed, so v1's fmtDate was always
+Gregorian too) — fixed with localizeDialog() (a guarded re-localize walk on
+every dialog open) + document.documentElement.lang as the language signal;
+(c) the undo sheet's inner bindings crashed on teardown (null reads of
+undoSheet.*) — the sheet now scopes `s = undoSheet` once at creation and
+openUndo nulls-then-assigns through a timeout so the x-if subtree re-creates
+with a fresh alias; (d) the undo-state labels showed on user rows — now
+agent rows only. All four re-proven green in the browser after the fixes.
 
-**Owner-side next:** dogfood v0.1.14 on Windows — install v0.1.13 (or any older release), run it: within ~10 seconds a green Update pill appears next to Refresh; click → Update now → the live bar → "Update ready — restarting…" → the app relaunches ITSELF on v0.1.14 with the boards + sign-in intact (no re-login); `data/logs/hibana.log` carries the "update to 0.1.14 staged + helper spawned — restarting" line. The M0 §7a-7e go; the e2e flake-hunt round (the S219 shard-2 diagnosis); M3 (offline mutations — the upload step becomes REAL then) → M4 (screenshot upload) → M5 (DPAPI + installer polish).
+**The proof:** the local Node-server manual pass with agent-browser (EN+FA,
+desktop 1440px + 390px + dark): the matrix render + T1 cascade + amber line +
+protected card + the live sentence updates; a real grant created with the
+matrix (wire round-trip verified in the DB); the Activity timeline with a real
+agent row (a live MCP create_sticky_note through a minted token) + a real
+"You (web)" row; the undo round-trip (200 → row 'done' → the note in trash →
+the chained kind=undo row); the CONFLICT round-trip (a user edit after the
+agent create → 409 → the conflict block + Force restore → 200); the filters
+(who, area, the Shamsi date range); the FA pass (RTL, translated labels, the
+dual-calendar times "۱۰ آذر ۱۴۰۵، ۱۶:۴۷"); zero console errors/warnings in the
+final flows. The full ladder green: tsc 0 · eslint 0 · vitest 1197/1197 ·
+build · portability · fn-shape · boundaries · node --check · cache-bust ·
+i18n parity 1904/1904. The 9 test re-keys: the SW-version/carrier pins
+(v470→v471, i18n-en v116→v118, i18n.js v169→v171, the injector v110→v112 —
+the round's own post-bump edits re-bumped the carriers; the pins follow the
+final refs). The zip ritual: hibana.0.4.1.63.zip. The desktop island re-pin:
+PIN 5a10b036/0.4.1.57 → 47e70cf2/0.4.1.63, the trio + the carrier tags +
+needles re-recorded, --check green 58 files (its own commit in the desktop
+repo, worklog S276-desktop). E2e group N stays Phase 5's lane.
 
-## Session S227 — the S227 triple-fix round (2026-10-26)
+**Next: Phase 5 — the e2e group N (N1-N7) + the full dev ride + prod smoke
+(after the UTC-midnight D1 reset, the v1 lesson), then Phase 6 (desktop
+X-Hibana-Client header + the hard-delete-never-arrives probe + docs +
+REPORT.md v2).**
 
-**The owner's asks, verbatim:** (1) "[MEDIUM] When you sync using Hibana Desktop, the modal is not complete and needs fix." (2) "[MEDIUM] Hibana desktop, even portable app, must have an automatic appareance in the taskbar (quick access) so next time windows runs it's easily accessible.." (3) "[MEDIUM] In hibana desktop, upload file button exists and it shows a loading as well, but after the loading ends, it doesnt show whether it was sucessful or not, because it doesnt show the thumbnail of the uploaded picture."
+**The deploy story (the S276 close-out):** the first CI round on the Phase-4
+commit (47e70cf2) FAILED on the SW precache budget gate — the round's own
+measured +14 KB (mcp-settings v2→v9 +~9 KB, mcp.css v1→v2 +~4 KB, the ~90
+i18n keys × both dictionaries +~12 KB = 2389 KB vs the 2375 KB ceiling) — a
+gate the LOCAL verify chain does not run (it lives in ci.yml only; the honest
+gap now recorded here). Fixed per the gate's own instruction + the S266
+precedent: BUDGET_BYTES 2375 → 2390 with the written reason (ce734cd2). The
+CD queue's stale-CI guard then skipped two deploy rounds (a32f68da's chain
+stepped aside for the newer in-flight CI; the first CI attempt on ce734cd2
+was cancelled by the queue) — recovered by re-running CI (the documented
+"CI re-run ⇒ CD redeploys the same SHA" path): CI attempt-2 green, CD's
+deploy job green on ce734cd2, both workers live-probed healthy at schema 72,
+and the deployed settings surface byte-verified (mcp-settings.js?v=9 +
+mcp.css?v=2 wired as the content-hashed /dist refs, the mcp-tab-badge + the
+verb-matrix markup present in the served HTML, the i18n.js?v=171 injector
+literal reading i18n-fa.js?v=112). The logged-in functional rides stay
+Phase 5's e2e lane (throwaway users; the owner's real account was NOT
+touched on prod — invalid-credentials observed once, no rows created).
 
-**The deliverable (hibana-desktop v0.1.15) — three root causes, three fixes:**
+## Session S277 — MCP v2 Phase 5: the E2E group N + the full dev ride + the prod smoke (2026-12-01)
 
-- **THE SYNC MODAL'S COMPLETE FACTS.** The owner's screenshot was the evidence: every step note — the round's LIVE PROOF ("signed in as aliassadi@live.c…", "everything is already s…", "7 b…") — was ellipsized by the note CSS's `max-inline-size: 60%` + `nowrap` + `text-overflow: ellipsis`. The rows are now a mark + (label, note) GRID: the note owns its own full-width line UNDER the label, wraps (overflow-wrap: anywhere keeps a long email inside the card), never ellipsizes; the mark rides column one with a 0.05rem optical offset. Fixed through the ONLY mutator (scripts/sync-island.mjs) with new verify needles — including a HARD FAIL if `text-overflow: ellipsis` ever returns to the sheet.
+**The round:** Phase 5 of HIBANA-MCP-TOKENS-SPEC.md §16 (baseline re-verified
+first: clean tree at a60a0ee3, tsc 0, eslint 0, vitest 1197/1197 — the S276
+pin). The deliverable per §15: e2e group N (N1–N7) + the full dev ride + the
+prod smoke, throwaway e2e- users only.
 
-- **THE UPLOAD'S VERDICT + THUMBNAIL — both missing halves.** (a) The M4 Upload bridge (guide §5.4) never existed: the shim's XHR proxy fired onerror "not implemented until M4" and the row just vanished. Now `ui.Upload(callID, method, path, body, headers)` rides the SAME session/Origin machinery as Request (the full validation grammar), paces on the client's own upload bucket (30/60s), and streams through `client.WriteStream` — a KNOWN-Content-Length write whose progressReader counts bytes AS THE SOCKET ACCEPTS THEM (120ms-throttled) and relays `hibana:upload-progress {id, loaded, total}`; the shim passes the callID FIRST (parallel uploads share one path) and routes events to the per-file bars. The row ends on ✓ + the green "Screenshot uploaded" toast. (b) The media proxy: the island's shot tiles are `/api/media/…` img srcs that landed on the EMBEDDED asset server and 404'd — `bridge.MediaMiddleware` proxies them through the Go cookie jar (authed routes) with Content-Type + Cache-Control forwarded; the THUMBNAIL now loads like on the web.
+**The D1 budget decision (the honest deviation from the standing plan):** the
+plan said "scheduled after the UTC-midnight D1 write-budget reset (the v1
+lesson)" — but the account's live analytics (the GraphQL d1 dataset) showed
+only 16,082/100,000 rows written for the day at session start, so the rides
+started immediately. The math held through three dev rides + the prod smoke
+(~82K); the FOURTH dev ride (the final green re-ride after the last harness
+fix) crossed the line on paper (~103K projected) and waited for the reset —
+the lesson re-learned forward: one full dev ride costs ~21K rows written
+(the seed's ~600 mutations now each journal a V10 user row too).
 
-- **THE TASKBAR QUICK ACCESS.** The portable zip ships NO shortcuts — Windows Search can't find the exe, and after a reboot nothing Hibana remains. `internal/quickaccess` writes its own per-user shortcuts on boot (idempotent via a data-dir marker; a moved portable folder rebuilds at the new path): a Start Menu "Hibana Kanban" entry + a Startup .lnk with `--autostart`, so the next time Windows runs Hibana boots itself to the TRAY (`StartHidden`; one tray-icon click reopens the board). The tray menu gains a checkable "Start with Windows" (default ON per the "must have an automatic appearance"; persisted in mirror meta like close-to-tray). The .lnk writer is a PowerShell WScript.Shell helper with named -File params (the apply_windows.go technique).
+**Group N (e2e/mcp/groups/n.mjs, wired after Group M on local+dev; prod-smoke
+gains PS-N1/PS-N4):**
+- **N1 the matrix round-trip**: a least-privilege kanban-read matrix saves
+  through the §12 endpoints (POST /grants with the sparse verbs map), every
+  response (create/detail/list) carries the normalized 8×5 matrix, tools/list
+  matches EXACTLY (8 tools), write-without-read is dropped (T1 fail-closed),
+  projects hard_delete always false (V9).
+- **N2 V8 both directions**: hidden+denied without the verb (T1); with it on a
+  DIRECT grant the hard delete applies immediately (deleted=true, no
+  change_id), the journal row carries the FULL snapshot + open undo, the task
+  is gone from dev_tasks + list_tasks + the web board, and the §12 undo
+  re-inserts it byte-exact with the chain closed; delete_item on the SAME
+  grant PENDS (approve → archive shelf; reject → nothing); an approval-mode
+  grant's hard delete is STILL immediate.
+- **N3 the sticky area**: create/list/get/update/delete through a
+  sticky-scoped token; the delete pends → approves → quick_notes trash; the
+  notes token can't see sticky (and back).
+- **N4 the timeline on the wire**: the merged agent+user+audit feed, all six
+  filters exact (who/area+kind/grantId/result/date), cursor pagination clean,
+  reversibleNow ≥ 1, the user row → 410. **N4-ui in a real browser**: badges
+  render, the Agents/You chips filter, the token filter isolates (row
+  targeting rides two DEDICATED grants — the create summaries carry no
+  title, so text-matching is impossible by design), the undo sheet's 200
+  round-trip, the 409 conflict block + Force restore → trashed, user rows
+  carry no undo, zero console errors (the browser's expected 401/409
+  resource-load messages filtered; its API failures captured as evidence).
+- **N5 the legacy derivation**: a v1-shaped grant derives write→read+write,
+  allow_delete→soft_delete, the status flag → projects-only; whoami keeps the
+  v1 keys + gains the verbs matrix; tools/list = 18 incl. delete_item +
+  set_project_status + the folder pair + the widened get_change_status.
+- **N6 the sweep**: two fresh journal rows fixture-stamped (one expiry-only,
+  one expiry + 92-days-old created_at) + the lazy-sweep stamp reset, then one
+  real overview read triggers it: the open row flips expired + its JSONs
+  prune (summary kept) + undo → 410; the 92-day row is deleted. App-level
+  time-travel — the documented deviation (D1 Time-Travel cannot rewind app
+  tables).
+- **N7 attribution**: the same sticky mutation through the web UI →
+  actor_type user "You (web)" not_undoable; through a token → agent, open,
+  grant-attributed; X-Hibana-Client: desktop → "You (desktop)"; all badge
+  correctly on the timeline.
 
-**The proof:** the NEW `scripts/probe-completefacts.mjs` — 33/33 ALL PASS in Chromium on the REAL generated island bytes: the modal's three notes render COMPLETE (the owner's exact screenshot facts; no ellipsis, no hidden overflow, on their own line, 91% column width), a 74-char no-break email wraps inside the card, the modal never overflows; the upload round drives the real shim end to end (callID-first call, the bar climbing from the routed byte events, ✓ + toast + the staged tile whose thumbnail LOADS naturalWidth>0 through the media route) — + VLM-verified screenshots. ALL SIX prior probes re-run green on the new dist — ZERO regressions.
+**The v1 suite re-baselined onto the V8 wire** (the rides had not run since
+Phases 1–4 deployed): E2/E3/H2 deletes now pend → approve/reject explicitly
+(approveDel + the proposal sweeps); E4's type confusion accepts queued-then-
+rejected (both todo→project and task→todo pend under V8 — the ids resolve at
+apply time); A1/PS-A1 expected lists gain the V11 folder tools (notes/ideas
+write) + the get_change_status widening (T1 30→32, T5 +1, T7 +2); I2's
+editor selectors scope to aria-label="Access editor" (the Phase-4 undo modal
+is a second .mcp-modal sitting FIRST in the DOM); I6 reads the new .mcp-act
+timeline; M-1 retries one transient transport blip; the L2 purge sweeps
+mcp_actions.
 
-**Go:** +internal/quickaccess (pure decision core + windows writer + no-op ladder) + internal/ui/upload.go + client.WriteStream/Media + tests for every new surface (the marker decision table, the bridge allow-lists + 201/429 paths, the media proxy contract, the stream throttle, the tray command mapping, main's --autostart/preference tables); gofmt clean, vet green linux AND windows, `go test -count=1 -race` green (9 packages); the island `--check` green 63 files; docs/PORTABLE.md documents the round.
+**The honest journey (what the rides caught):** local ride 1 — the repo's
+Playwright wanted browser build 1248 (installed), and a group label with "/"
+broke the evidence filename; ride 2 — four real harness gaps (the V8
+re-baseline above + N1's detail areas check reading 'none' as undefined);
+ride 3 green (105/0/5, K1's full verify 1197 inside the ride, zero residue).
+Dev ride 1 (3xw9a3kpx, 102/1) — the house toast sits dead-center and ERROR
+toasts persist: after a transient API hiccup it intercepted every click
+(fixed: dismiss standing toasts through their real Dismiss button + capture
+the browser's 4xx/5xx). Dev ride 2 (5uprgxq5i, 102/1) — the filter-reload
+race: a row-COUNT poll passes on the stale list while the filtered fetch is
+in flight, so the clean-undo clicked the conflict's row ("already" 409) and
+the open sheet's backdrop blocked everything (a live throwaway repro proved
+the diagnosis + the fix: wait for the row whose agent BADGE names the grant).
+Dev ride 3 (8e8poc5ko, 99/2) — the undo flows green; the final You-chip
+check hit the same race class one more way (the unfiltered stale list also
+carries user badges — fixed by waiting for the agent rows to disappear) +
+one transient wrangler upload hiccup during the purge (the last-resort purge
+covered it; residue verified zero by hand; L2 now retries once). **The final
+dev re-ride (with both fixes) waits for the UTC-midnight D1 reset — its
+result lands in the REPORT's v2 journey table + this worklog's addendum.**
 
-**The release, zero hands:** the push (79ef5d4) fired the desktop autorelease lane → v0.1.15-desktop cut (lockstep bump f5a8e17 + the annotated tag) → the windows runner built + published (exe + NSIS installer + portable zip + checksums.txt).
+**Prod smoke (a9takkgse): 19 PASS · 0 FAIL · 0 NOT RUN** — the v1 minimal
+set + PS-N1 (the matrix round-trip) + PS-N4 (the merged timeline live, the
+who filter exact, the user row 410, one agent move undone → the column
+restored); PS-R zero probe residue; L1–L4 clean; the 9 real users
+byte-identical; the pre-ride Time-Travel bookmark 00002d25 in Changelogs §9.
 
-**Owner-side next:** dogfood v0.1.15 on Windows — (1) sync: the modal's three facts read IN FULL, long emails wrap; (2) upload: attach a picture to a task — the bar fills with real bytes, ✓ + the green toast + the THUMBNAIL in the grid; (3) after the next reboot Hibana is in the tray (Start with Windows on by default; the tray menu toggles it), and "Hibana Kanban" is in the Start Menu. Then M3 (offline mutations) → M5 (DPAPI + installer polish).
+**The ritual:** docs/mcp/README.md re-written for the v2 surface (the
+checkbox matrix + the Activity/undo + the delete semantics match the wire
+exactly — the Phase-5 DoD item); REPORT.md gained the v2 section (verdict
+first, the honest journey, the wire numbers, the undo evidence, the
+deviations); MCP runtime files UNTOUCHED (test + docs only — no version bump
+needed for the runtime; the zip ritual rides the package bump below).
+
+**S277 addendum — the mid-session CI catch (the ws advisory):** the pushes
+after the prod smoke tripped the CI npm-audit gate on 82d5024a — a FRESH
+advisory (GHSA-37g9-w4hg-h9qr, ws 8.0.0–8.22.2 memory-exhaustion DoS via
+unbounded automatic pong responses) hit the repo's PROD dependency path
+(fabric→jsdom→ws, resolved 8.21.0) — a dependency-tree event, not a code
+change. `bun update ws` alone was NOT enough (it bumped only the hoisted
+lock entry; the nested jsdom copy — the audited prod path — stayed 8.21.0);
+the house fix per the tar/cross-spawn precedent: the package.json overrides
+block gains "ws": "^8.23.1", which dedupes every ws resolution (jsdom's
+nested copy AND miniflare's exact pin) onto 8.23.1. The audit reproduction
+(rm package-lock; npm install --package-lock-only; npm audit --omit=dev
+--audit-level=high) reads 0 vulnerabilities; the full verify ladder green
+(vitest 1197/1197 with the override — jsdom/fabric tests and the workers
+pool unaffected); committed + pushed as 3827ceb1.
+
+**S277 final addendum — the post-reset rides, the platform storm, and the
+honest close of the day (2026-12-02):** the D1 reset verified first (the
+GraphQL d1 analytics read 0 rows written for 2026-12-02 at 00:10 UTC;
+yesterday closed at 80,421 — the worklog math held). Then the day taught
+three more lessons:
+
+**Ride dff6nlb9d (00:11, 3077s): 102 PASS · 1 FAIL · 8 NOT RUN** — green
+through everything (L1–L4 clean, zero residue) except N4-ui's final You-chip
+check: "user rows carry visible undo buttons (10)". Root cause — the third
+and final expression of the filter-reload race, this time at the PRODUCT
+layer: `loadActivity` (public/js/mcp-settings.js) had no stale-response
+guard, and the check's two back-to-back filter changes (the token-select
+reset's `@change` fetch + the You-chip's `@click` fetch, ~200ms apart)
+raced — on worker latency the EARLIER (unfiltered, agent-carrying) response
+landed LAST, and the last-write-wins overwrite re-rendered agent rows onto
+the freshly-filtered user-only list. Undo buttons render only for agent rows
+(`undoable()` gates on `actorType === 'agent'`), so 10 visible buttons = a
+stale agent-side list had won. Fixed in the product, not a third harness
+wait: the `actSeq` guard (every request tagged; a superseded response is
+dropped, never rendered) — mcp-settings.js v9→v10 + settings.html `?v=10` +
+sw.js v472 (the one SHELL re-fetch) + the 7 SW ladder pins re-pinned (the
+pin intent preserved, the ladder moved with the carrier). Full verify green
+(tsc 0 · eslint 0 · vitest 1197/1197 · build · portability · fn-shape ·
+boundaries); deployed BOTH workers through CI→CD (7a19f57f — CI green, CD
+green, dev + prod probed live: /settings serves v10, sw.js v472, both
+healthy at schema 72). The ride's evidence dir was lost with the sandbox
+wipe below — the numbers live here; the fix is pinned by the deployed code
+and the ladder.
+
+**Ride h39htwm4a (01:54, 2754s): 82 PASS · 13 FAIL · 8 NOT RUN** — ONE
+Cloudflare 1102 ("Worker exceeded resource limits" — a free-plan 503, the
+M-2 deviation's platform-noise class) hit N2's fresh-session connect at
+02:35:20; the unhandled SdkHttpError killed the whole group (every remaining
+N row died with it). The same request class had passed 90 minutes earlier.
+Fix (27dc5863): the session-layer retry — `_withOneRetry` wraps ensure()'s
+connect + listTools + call; a transient blip logs `session-retry`, closes
+the poisoned client, reconnects fresh, retries ONCE (the M-1/L2 precedent:
+"the way a real agent would").
+
+**The sandbox wipe (between ~03:00 and 12:08 UTC):** the sandbox VM was
+recycled mid-ride-3 (iwh972ogc, launched 02:45) — its log, evidence, and the
+entire checkout were lost. Its result is UNKNOWABLE and is NOT claimed. The
+dev D1 verified clean afterward (0 e2e users — its L2 cleanup had completed;
+a full ride's worth of writes ~21.5K had landed), and recovery was clean:
+re-clone (HEAD 27dc5863), bun install, .secrets.env restored (gitignored),
+the detached launcher + the budget-check script recreated under /home/z/tmp/.
+
+**Ride 33nzlbzur (12:10, 3242s): 69 PASS · 12 FAIL · 8 NOT RUN** — a 1102
+STORM: four bursts inside 16 minutes (C at 12:43:24, D ~12:45, E at 12:47:32,
+N at 12:59:11). The 1.2s single retry RESCUED seven individual calls (A1,
+C8, D1, E1, E2, E5, F1 all green after a logged session-retry) but was
+outlasted twice — and each group crash poisoned the shared fixtures,
+cascading FAILs through D/E/F assertions (one crash mid-group leaves the
+seed state the next group expects mangled — the 12 FAILs are 4 CRASH rows +
+8 state-cascade rows). Cleanup green; zero residue verified again. Hardened
+(the session's second retry fix): the backoff ladder — 3 retries at
+2s/8s/20s (~30s total window, each logged; a genuine outage still fails
+through honestly); smoke-tested three ways (fail-x2-then-pass recovers on
+attempt 3; fail-all throws through after 4 attempts; no-blip fires zero
+retries).
+
+**The honest close:** the day's write budget closed at 82,859/100,000
+(82.9%) — no room for another full ride today (one ride ≈ 21K). The FINAL
+final dev ride is scheduled after the 2026-12-03 UTC-midnight reset (the
+cron-launched turn at 00:05 UTC); its number lands in the REPORT's v2
+journey table + this addendum. The two placeholders stay unfilled until
+that ride is green — never claim a ride that did not run.
+
+**The 2026-12-03 close — the final ride is GREEN.** The day opened at 1
+row written (budget verified 00:57 UTC before launch). Ride 8
+(`ui12p3vmp`, 00:57–02:18, 4828s): **101 PASS · 2 FAIL · 8 NOT RUN** —
+the 1102 storm struck a THIRD time, a ~35 s burst (02:10:56–02:11:31,
+seven "Worker exceeded resource limits" 503s) that the session ladder
+shrugged off twice (both `session-retry` entries recovered in the
+evidence) but the plain-HTTP side couldn't: N4's timeline GETs + the
+user-row undo POST and N4-ui's grant-create PATCH/POST all died on
+uncovered `WebClient` calls. Fix (`be8486d8`, test tooling only — never
+in the prod bundle): the **web-side ladder** — WebClient GETs retry
+2s/8s/20s on CF 1xxx noise (`web-retry`, the session-retry twin); writes
+retry only through provably-safe call sites (`retrySafeWrite`: the
+user-row + expired-row undo POSTs answer 410 BEFORE any write per V10,
+the language PATCH is an idempotent set, the token mint's orphaned
+secret is swept by L1) or verify-then-retry (`mkGrant` reuses a killed
+attempt's grant by its run-unique name — a 1102 kill leaves the
+apply-state ambiguous, so no blind re-POST could double-create);
+smoke-tested 17 proofs (in-memory stubs: recover / fail-through /
+no-blip / app-vs-CF discrimination / the name-reuse path). The push's CI
+hit the e2e-shard 15-min runner timeout once (the `ci` gate job itself
+green — infra flake; rerun green, CD redeployed, dev probed). Ride 9 —
+the FINAL final (`z74g0ui1d`, 03:09–04:29, 4805s): **103 PASS · 0 FAIL ·
+8 NOT RUN.** L1–L4 cleanup green, zero residue, non-test users
+identical, and zero retries even needed to fire. The 8 NOT RUN are the
+justified set (G9 + J1–J4 needing Ali's machine + K1–K3 being Stage A's
+lane). One arithmetic note: the scheduled task's brief expected
+"102/0/8" — that estimate subtracted dff6nlb9d's single FAIL from its
+own pass count; the suite's true total is 111 scenarios, and all 103
+that ran are green. The day's write budget closed at 44,489/100,000
+(44.5%) — two full rides plus the storm record, honestly spent. The two
+placeholders are now filled (the REPORT's v2 journey table row +
+this paragraph); MCP v2 Phase 5 is CLOSED — local 105/0/5, dev
+103/0/8, prod 19/0/0. The desktop island stays untouched (Phase 6's
+lane). Evidence hygiene this close: the final green ride + dev-8e8poc5ko
++ dev-33nzlbzur (the storm record) + dev-ui12p3vmp (the second strike —
+its journey row cites it) are kept; the eight v1-era dev evidence dirs
+and their screenshots/seed-manifests are deleted (their v1 REPORT
+references stay intact in text).
+
+## Session S278 — MCP v2 Phase 6 CLOSED: desktop sync + the final ritual (2026-12-03)
+
+**The round:** the last phase (spec §16 Phase 6: "Desktop sync + docs +
+deploy + final ritual — both islands live"). The web side needed NO runtime
+change (the v2 surface was proven end-to-end in Phase 5 — local 105/0/5, dev
+103/0/8, prod 19/0/0); the desktop half + the docs were the whole ask, and
+the desktop repo carried the code (its worklog's S278-desktop entry records
+the full round):
+
+1. **The explicit attribution landed on the desktop wire:** the desktop's Go
+   client now sends `X-Hibana-Client: desktop` on every round-trip (one line
+   in internal/api/client.go's do() builder — the builder the bridge, the
+   engine, and every island fetch ride), pinned by
+   TestXHibanaClientHeader; the journal's "You (desktop)" attribution now
+   reads the header first (userActorFromSignals), the Go-http-client UA
+   fallback stays as the belt for the earlier deployed builds.
+2. **The hard-delete-never-arrives probe pair (spec §12.3's deferred
+   verification, §18's proof item):** the engine lane
+   (TestPullAgentHardDeleteLosesRow — the agent's V8 hard delete never
+   arrives as an event; the next conditional pull answers the live 200 on
+   the rolled validator and the mirror's full-replace simply drops the row,
+   the 304 skip contract stable on both sides) + the island lane
+   (scripts/probe-harddelete.mjs, the 15th probe — the owner's exact
+   scenario on the real island bytes, 20/20 ALL PASS, zero page errors: the
+   board keeps the deleted card until the sync round lands the loss, then
+   the row is simply gone with the owner's card byte-intact; the settled
+   304 round claims nothing; the second delete empties the board cleanly;
+   the row-in direction lands on the FA/RTL dark board).
+3. **The Phase-6-close re-pin ritual:** the desktop island's pin moved
+   47e70cf2/v0.4.1.63 → 53315f85/v0.4.1.65 (this repo's Phase-5 close) — a
+   key-additive-zero move, mechanically proven: this repo's commits since
+   the S276 pin touched public/js/mcp-settings.js + public/settings.html +
+   public/sw.js ONLY (none island-pinned, RECON §12.3), and the desktop's
+   sync at the tip regenerated its island with all 56 web-copied files
+   BYTE-IDENTICAL (only the generated pin-carriers web-ref.json + the
+   settings sheet's version stamp changed); --check green twice; the desktop
+   probe family re-run green (harddelete, refresh, settings, login,
+   logout).
+4. **Both islands live + the deploy healed:** both repos went PUBLIC (the
+   owner's standing ask — Actions minutes are free for public repos),
+   ending the account-wide minutes exhaustion that had killed the uptime
+   prober, the error monitor, and every desktop build since Dec 1. Re-ran
+   green: uptime #369 + error monitor #54 (the healthchecks.io "Hibana
+   uptime" check recovered through the workflow's own ping, never a manual
+   green), the desktop lane cut + SHIPPED v0.1.60-desktop, and the Phase-6
+   push rode the autorelease lane to v0.1.61-desktop — the release carrying
+   the explicit header, the probe pair, and the re-pinned island.
+5. **The final ritual:** REPORT.md's v2 section gains the desktop sync
+   proof (§18's last item — the probe pair, the re-pin, the shipped
+   release), the "do not rely on yet" desktop-attribution caveat flips to
+   the shipped state, Ali's step 2 now names the live release; this entry +
+   the Changelogs row 278 close the phase.
+
+**Ali's one step (his machine, the live confirmation):** open the desktop
+app (v0.1.61-desktop), let its board sync run while an agent deletes a
+task, and confirm the task simply disappears from the desktop board — the
+automated pair proves both halves; his run is the live confirmation.
+
+**MCP v2 is CLOSED:** all six phases shipped — the spec'd surface live on
+both workers, proven local 105/0/5 · dev 103/0/8 · prod 19/0/0, the desktop
+half shipped and proven, both islands live at the same web truth. The
+remaining NOT RUN set is unchanged (G9 + J1–J4 need Ali's machine — run J
+by pointing a real claude/codex CLI at the MCP endpoint with the
+AGENT-RULES-SNIPPET; K1–K3 are Stage A's local-only lane, passed locally).

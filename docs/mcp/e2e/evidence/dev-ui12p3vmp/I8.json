@@ -1,0 +1,11 @@
+{
+  "id": "I8",
+  "what": "Consent screen and Connected apps (flows in Group G)",
+  "expected": "list renders",
+  "actual": "wire flows proven in G4-G9; UI list present",
+  "status": "PASS",
+  "reason": null,
+  "target": "dev",
+  "runId": "ui12p3vmp",
+  "captured": []
+}

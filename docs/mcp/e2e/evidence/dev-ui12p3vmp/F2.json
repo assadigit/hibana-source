@@ -1,0 +1,200 @@
+{
+  "id": "F2",
+  "what": "Global areas for scoped tokens: T3 gets none; T12 sees only the granted global areas",
+  "expected": "no global access without an explicit area grant",
+  "actual": "T3: no global tools + direct calls refused; T12: project tools hidden",
+  "status": "PASS",
+  "reason": null,
+  "target": "dev",
+  "runId": "ui12p3vmp",
+  "captured": [
+    {
+      "at": "2026-12-03T01:45:21.209Z",
+      "direction": "tools/list",
+      "detail": {
+        "label": "T3",
+        "count": 16,
+        "tools": [
+          "add_hurdle",
+          "add_progress_note",
+          "complete_task",
+          "create_task",
+          "get_next_tasks",
+          "get_project",
+          "get_task",
+          "list_columns",
+          "list_projects",
+          "list_tasks",
+          "move_task",
+          "resolve_hurdle",
+          "search",
+          "update_project",
+          "update_task",
+          "whoami"
+        ]
+      }
+    },
+    {
+      "at": "2026-12-03T01:45:22.574Z",
+      "direction": "session-retry",
+      "detail": {
+        "label": "T3",
+        "op": "tools/call",
+        "attempt": 1,
+        "waitMs": 2000,
+        "error": "Tool list_todos not found"
+      }
+    },
+    {
+      "at": "2026-12-03T01:45:27.180Z",
+      "direction": "mcp-connect",
+      "detail": {
+        "label": "T3",
+        "url": "https://hibana.aliassadi.workers.dev/mcp"
+      }
+    },
+    {
+      "at": "2026-12-03T01:45:28.527Z",
+      "direction": "session-retry",
+      "detail": {
+        "label": "T3",
+        "op": "tools/call",
+        "attempt": 2,
+        "waitMs": 8000,
+        "error": "Tool list_todos not found"
+      }
+    },
+    {
+      "at": "2026-12-03T01:45:39.187Z",
+      "direction": "mcp-connect",
+      "detail": {
+        "label": "T3",
+        "url": "https://hibana.aliassadi.workers.dev/mcp"
+      }
+    },
+    {
+      "at": "2026-12-03T01:45:40.510Z",
+      "direction": "session-retry",
+      "detail": {
+        "label": "T3",
+        "op": "tools/call",
+        "attempt": 3,
+        "waitMs": 20000,
+        "error": "Tool list_todos not found"
+      }
+    },
+    {
+      "at": "2026-12-03T01:46:03.154Z",
+      "direction": "mcp-connect",
+      "detail": {
+        "label": "T3",
+        "url": "https://hibana.aliassadi.workers.dev/mcp"
+      }
+    },
+    {
+      "at": "2026-12-03T01:46:04.519Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T3",
+        "name": "list_todos",
+        "args": {},
+        "transportError": "Tool list_todos not found"
+      }
+    },
+    {
+      "at": "2026-12-03T01:46:07.112Z",
+      "direction": "mcp-connect",
+      "detail": {
+        "label": "T3",
+        "url": "https://hibana.aliassadi.workers.dev/mcp"
+      }
+    },
+    {
+      "at": "2026-12-03T01:46:08.641Z",
+      "direction": "session-retry",
+      "detail": {
+        "label": "T3",
+        "op": "tools/call",
+        "attempt": 1,
+        "waitMs": 2000,
+        "error": "Tool read_note not found"
+      }
+    },
+    {
+      "at": "2026-12-03T01:46:13.344Z",
+      "direction": "mcp-connect",
+      "detail": {
+        "label": "T3",
+        "url": "https://hibana.aliassadi.workers.dev/mcp"
+      }
+    },
+    {
+      "at": "2026-12-03T01:46:14.683Z",
+      "direction": "session-retry",
+      "detail": {
+        "label": "T3",
+        "op": "tools/call",
+        "attempt": 2,
+        "waitMs": 8000,
+        "error": "Tool read_note not found"
+      }
+    },
+    {
+      "at": "2026-12-03T01:46:25.445Z",
+      "direction": "mcp-connect",
+      "detail": {
+        "label": "T3",
+        "url": "https://hibana.aliassadi.workers.dev/mcp"
+      }
+    },
+    {
+      "at": "2026-12-03T01:46:26.743Z",
+      "direction": "session-retry",
+      "detail": {
+        "label": "T3",
+        "op": "tools/call",
+        "attempt": 3,
+        "waitMs": 20000,
+        "error": "Tool read_note not found"
+      }
+    },
+    {
+      "at": "2026-12-03T01:46:49.399Z",
+      "direction": "mcp-connect",
+      "detail": {
+        "label": "T3",
+        "url": "https://hibana.aliassadi.workers.dev/mcp"
+      }
+    },
+    {
+      "at": "2026-12-03T01:46:50.740Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T3",
+        "name": "read_note",
+        "args": {
+          "note_id": "5d0e6ea7-385c-4126-b3ef-86a87c4b26ce"
+        },
+        "transportError": "Tool read_note not found"
+      }
+    },
+    {
+      "at": "2026-12-03T01:46:51.991Z",
+      "direction": "tools/list",
+      "detail": {
+        "label": "T12",
+        "count": 8,
+        "tools": [
+          "get_idea",
+          "list_events",
+          "list_ideas",
+          "list_notes",
+          "list_todos",
+          "read_note",
+          "search",
+          "whoami"
+        ]
+      }
+    }
+  ]
+}

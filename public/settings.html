@@ -12,19 +12,20 @@
   <link rel="stylesheet" href="/css/layout.css?v=67">
   <link rel="stylesheet" href="/css/dashboard.css?v=43">
   <link rel="stylesheet" href="/css/dashboard-todo.css?v=25">
-  <link rel="stylesheet" href="/css/components.css?v=9">
+  <link rel="stylesheet" href="/css/components.css?v=10">
   <link rel="stylesheet" href="/css/canvas.css?v=11">
-  <link rel="stylesheet" href="/css/quicknotes.css?v=50">
+  <link rel="stylesheet" href="/css/quicknotes.css?v=51">
   <link rel="stylesheet" href="/css/to-do-list.css?v=13">
   <link rel="stylesheet" href="/css/polish-ui.css?v=39">
   <link rel="stylesheet" href="/css/calendar.css?v=10">
   <link rel="stylesheet" href="/css/notifications.css?v=12">
-  <link rel="stylesheet" href="/css/polish-batch.css?v=29">
-  <link rel="stylesheet" href="/css/project-header.css?v=50">
-  <link rel="stylesheet" href="/css/devboard.css?v=34">
+  <link rel="stylesheet" href="/css/polish-batch.css?v=30">
+  <link rel="stylesheet" href="/css/project-header.css?v=51">
+  <link rel="stylesheet" href="/css/devboard.css?v=48">
   <link rel="stylesheet" href="/css/misc.css?v=24">
   <link rel="stylesheet" href="/css/themes.css?v=9">
-  <link rel="stylesheet" href="/css/claude-dark-theme.css?v=31">
+  <link rel="stylesheet" href="/css/claude-dark-theme.css?v=32">
+  <link rel="stylesheet" href="/css/mcp.css?v=2">
   <link rel="stylesheet" href="/css/rtl.css?v=5">
   <link rel="stylesheet" href="/vendor/manrope/font-face.css">
   <script src="/vendor/htmx.min.js" defer></script>
@@ -41,12 +42,13 @@
        with "prefs is not defined" etc. (~80 expression errors) and ALL settings interactivity
        was dead on a hard load (silent since the inline-script extraction, 317724e). The
        alpine:init backup inside the file only worked in the old pre-extraction timing too. -->
-  <script src="/js/settings-page.js?v=17" defer></script>
+  <script src="/js/settings-page.js?v=21" defer></script>
+  <script src="/js/mcp-settings.js?v=10" defer></script>
   <script src="/vendor/alpine.min.js" defer></script>
   <script src="/vendor/jalaali.min.js" defer></script>
-  <script src="/js/app.js?v=220" defer></script>
+  <script src="/js/app.js?v=222" defer></script>
   <script src="/js/hib-init.js?v=13" defer></script>
-  <script src="/js/touch-drag.js?v=1" defer></script>
+  <script src="/js/touch-drag.js?v=2" defer></script>
   <script src="/js/nav.js?v=45" defer></script>
   <script src="/js/command-palette.js?v=19" defer></script>
   <script src="/js/mobile-nav.js?v=17" defer></script>
@@ -54,8 +56,8 @@
   <script src="/js/micro-interactions.js?v=1" defer></script>
   <script src="/js/go-to.js?v=3" defer></script>
   <script src="/js/install-prompt.js?v=1" defer></script>
-  <script src="/js/i18n-en.js?v=100" defer></script>
-  <script src="/js/i18n.js?v=154" defer></script>
+  <script src="/js/i18n-en.js?v=118" defer></script>
+  <script src="/js/i18n.js?v=171" defer></script>
 </head>
 <body>
   <div data-nav></div>
@@ -68,6 +70,10 @@
       <button type="button" class="settings-tab" data-settings-tab="account" data-i18n="settings.tabAccount">Account</button>
       <button type="button" class="settings-tab" data-settings-tab="telegram" data-i18n="settings.tabTelegram">Telegram</button>
       <button type="button" class="settings-tab" data-settings-tab="data" data-i18n="settings.tabData">Data</button>
+      <button type="button" class="settings-tab" data-settings-tab="mcp" data-i18n="mcp.tab">AI Access</button>
+      <!-- MCP v2 (§13): the reversibleNow badge — set imperatively by mcpSettings.refresh()
+           (the tab bar sits outside the section's x-data scope). -->
+      <span id="mcp-tab-badge" class="mcp-nav-badge" hidden aria-hidden="true">0</span>
     </div>
 
     <section class="card settings-section" id="settings-prefs" x-data="prefs">
@@ -116,6 +122,19 @@
         </select>
         <span class="muted small" data-i18n="settings.ovTasksHint">Hides the donut + status-boxes summary on the dashboard and the projects page.</span>
       </label>
+      <!-- S237 (Focus Mode): the board's focus toggle — a pure client pref
+           (localStorage 'hibana-focus-mode' = 'on'|'off', default off — the SAME
+           key the desktop settings panel writes, so both platforms agree on one
+           switch). On: each board lane header grows a focus button (blur the
+           other four lanes) + an enlarge button (the lane as a centered sheet
+           with a quick-add). The board listens for the hibana:focus-mode event,
+           so a live board reacts instantly; a cold board reads the key at boot.
+           Off by default — off is byte-identical to today's board. -->
+      <label class="focus-mode-toggle">
+        <span data-i18n="db.focus.mode">Focus mode</span>
+        <input type="checkbox" id="db-focus-mode-toggle">
+        <span class="muted small" data-i18n="db.focus.hint">Adds focus and enlarge controls to each board column. Off by default.</span>
+      </label>
       <!-- S89 (owner request): the offline-sync status + retry moved HERE from the
            navbar — the pending chip left the rail and the mobile brand bar entirely;
            this row is its ONE home now. hib-init.js's wireSyncBadge wires every
@@ -133,12 +152,17 @@
           <span class="topbar-sync-label"></span>
         </button>
       </div>
-      <!-- Magic Button (idea §1) — free-tier model choice. Pure client pref (localStorage),
-           sent per-request by magic-wand.js. Registry fetched from GET /api/ai/models. -->
+      <!-- Magic Button (idea §1) — model choice. Pure client pref (localStorage), sent
+           per-request by magic-wand.js. S267 M2: the registry is the EVERGREEN catalog
+           (GET /api/ai/models → the D1 cache row, refreshed daily) — the default option
+           carries the auto-picked badge, a dead saved pick explains itself, and the
+           refreshed line names the last successful fetch. -->
       <label><span data-i18n="settings.aiSection">AI model (Cloudflare Workers AI)</span>
         <select id="ai-model-sel"></select>
         <span class="muted small" id="ai-model-note"></span>
-        <span class="muted small" data-i18n="settings.aiHint">Free-tier models only — no paid overage possible. Default is Qwen3 30B (best Persian).</span>
+        <span class="error small" id="ai-dead-pick" hidden></span>
+        <span class="muted small" id="ai-refreshed-at" hidden></span>
+        <span class="muted small" data-i18n="settings.aiHint">Free-tier models only — the best free model is auto-picked as the default and refreshed daily.</span>
       </label>
       <!-- Experimental: auto-polish on note capture. Off by default. The note saves FIRST
            (capture is never blocked); the AI polish runs after-save with an Undo toast. -->
@@ -284,7 +308,9 @@
       <button class="ghost" @click="generate()"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg> <span data-i18n="settings.generateInvite">Generate invite code</span></button>
       <ul id="invite-list" x-show="invites.length">
         <template x-for="inv in invites" :key="inv.id">
-          <li class="row spread"><code x-text="inv.code"></code><span class="muted small" x-text="(inv.used_at ? 'used' : 'available') + ' · ' + inv.created_at"></span></li>
+          <!-- S267 M1: the copy button rides every list row (a code older than one
+               page-load could previously only be re-typed from the screen). -->
+          <li class="row spread wrap invite-row"><code x-text="inv.code"></code><span class="muted small" x-text="(inv.used_at ? 'used' : 'available') + ' · ' + inv.created_at"></span><button type="button" class="ghost" @click="copyInvite(inv.code)" data-i18n="settings.copyCode">Copy code</button></li>
         </template>
       </ul>
       <p class="muted small" x-show="!invites.length && loaded" data-i18n="settings.noInvites">No invites yet — generate one above.</p>
@@ -393,6 +419,416 @@
       <div class="row wrap">
         <a class="btn" href="/admin.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v5c0 4.4-3.4 8.4-8 10-4.6-1.6-8-5.6-8-10V6l8-3Z"/><path d="M12 8v4M12 15h.01"/></svg> <span data-i18n="settings.adminPanel">Super-admin panel</span></a>
         <button class="ghost" hx-post="/api/admin/backup" hx-target="body" hx-swap="beforeend"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M17.5 18.5a4 4 0 0 0-.3-7.99A5.5 5.5 0 0 0 6.9 9.6 3.5 3.5 0 0 0 7 18.5Z"/></svg> <span data-i18n="settings.backup">Commit backup to GitHub (owner)</span></button>
+      </div>
+    </section>
+    <section class="card settings-section" id="settings-mcp" x-data="mcpSettings">
+      <h3 data-i18n="mcp.heading">AI Access (MCP)</h3>
+      <p class="muted" data-i18n="mcp.intro">Let AI agents read and update Hibana for you. You decide what each one can see and change, and you can switch everything off at any time.</p>
+
+      <!-- the master switch + status (§7.1) -->
+      <div class="mcp-master" x-show="loaded" x-cloak>
+        <div class="mcp-switch-wrap">
+          <button type="button" class="mcp-switch" role="switch" :aria-checked="overview && overview.enabled ? 'true' : 'false'"
+                  @click="toggleEnabled()" :disabled="working" :title="overview && overview.enabled ? $t ? '' : '' : ''"></button>
+          <strong data-i18n="mcp.masterSwitch">Let AI agents connect to Hibana</strong>
+        </div>
+        <button type="button" class="btn ghost" @click="newToken()" data-i18n="mcp.newToken">New access</button>
+      </div>
+
+      <div class="mcp-status-grid" x-show="loaded && overview" x-cloak>
+        <div class="mcp-status-tile">
+          <span class="k" data-i18n="mcp.serverUrl">Server URL</span>
+          <span class="v mcp-url-row"><code x-text="overview ? overview.url : ''"></code>
+            <button type="button" class="ghost small" @click="copyText(overview ? overview.url : '')" data-i18n="mcp.copy">Copy</button>
+          </span>
+        </div>
+        <div class="mcp-status-tile"><span class="k" data-i18n="mcp.activeTokens">Active tokens</span><span class="v" x-text="overview ? overview.activeTokens : 0"></span></div>
+        <div class="mcp-status-tile"><span class="k" data-i18n="mcp.pending">Waiting for approval</span><span class="v" x-text="overview ? overview.pendingApprovals : 0"></span></div>
+        <div class="mcp-status-tile"><span class="k" data-i18n="mcp.serverVersion">Server version</span><span class="v" x-text="overview ? overview.serverVersion : ''"></span></div>
+      </div>
+
+      <!-- the tokens list (§7.2) -->
+      <div class="row wrap" style="margin-block-start:1.2rem;align-items:center">
+        <h4 style="margin:0" data-i18n="mcp.tokens">Access tokens</h4>
+        <button type="button" class="btn ghost small" @click="newToken()" data-i18n="mcp.newToken">New access</button>
+        <button type="button" class="btn ghost small" @click="showActivity ? showActivity = false : openActivity()" data-i18n="mcp.activity">Activity</button>
+      </div>
+      <div class="mcp-list" x-show="loaded" x-cloak>
+        <p class="muted" x-show="grants.length === 0" data-i18n="mcp.noTokens">No access yet. Create one to let an agent work here.</p>
+        <template x-for="g in grants" :key="g.id">
+          <div class="mcp-item">
+            <div class="mcp-item-head">
+              <span class="mcp-item-name" x-text="esc(g.name)"></span>
+              <span class="mcp-badge" :class="g.status === 'active' ? 'is-on' : (g.status === 'expired' ? 'is-warn' : 'is-off')"
+                    x-text="g.status === 'active' ? $t('mcp.stActive','Active') : g.status === 'expired' ? $t('mcp.stExpired','Expired') : $t('mcp.stRevoked','Revoked')"></span>
+              <span class="mcp-badge" x-show="g.mode === 'approval'" data-i18n="mcp.modeApproval">Needs my approval</span>
+            </div>
+            <span class="mcp-item-summary" x-text="esc(g.summary)"></span>
+            <div class="mcp-item-meta">
+              <span x-text="g.expiresAt ? ($t('mcp.expires','Expires') + ' ' + fmtDate(g.expiresAt)) : $t('mcp.noExpiry','No expiry')"></span>
+              <span x-text="$t('mcp.tokensCount','Tokens') + ': ' + g.activeTokens"></span>
+            </div>
+            <div class="mcp-item-actions">
+              <button type="button" class="btn ghost small" @click="editToken(g.id)" data-i18n="mcp.edit">Edit access</button>
+              <button type="button" class="btn ghost small" @click="runTest(g.id)" :disabled="testing && testing.running" data-i18n="mcp.test">Test</button>
+              <button type="button" class="btn ghost small" x-show="g.status === 'active'" @click="rotateGrant(g.id)" data-i18n="mcp.rotate">Replace secret</button>
+              <button type="button" class="btn ghost small danger" x-show="g.status === 'active'" @click="revokeGrant(g.id)" data-i18n="mcp.revoke">Revoke</button>
+            </div>
+          </div>
+        </template>
+      </div>
+
+      <!-- the approval inbox (§7.5) -->
+      <div style="margin-block-start:1.4rem" x-show="loaded && pending.length" x-cloak>
+        <h4><span data-i18n="mcp.pendingHeading">Waiting for your approval</span>
+          <span class="mcp-badge is-warn" x-text="pending.length"></span></h4>
+        <div class="mcp-list">
+          <template x-for="p in pending" :key="p.id">
+            <div class="mcp-item">
+              <div class="mcp-item-head">
+                <span class="mcp-item-name" x-text="esc(p.summary)"></span>
+                <span class="mcp-badge" x-text="$t('mcp.pendingFrom','from') + ' ' + esc(grantNameOf(p.grantId))"></span>
+              </div>
+              <div class="mcp-item-meta">
+                <span x-text="timeAgo(p.createdAt)"></span>
+                <span x-text="$t('mcp.pendingExpires','expires') + ' ' + fmtDate(p.expiresAt)"></span>
+              </div>
+              <div class="mcp-item-actions">
+                <button type="button" class="btn small" @click="decidePending(p.id, true)" data-i18n="mcp.approve">Approve</button>
+                <button type="button" class="btn ghost small" @click="decidePending(p.id, false)" data-i18n="mcp.reject">Reject</button>
+                <button type="button" class="btn ghost small" x-show="pendingFromGrant(p.grantId).length > 1" @click="decideGrant(p.grantId, true)" x-text="$t('mcp.approveAll','Approve all from this agent')"></button>
+                <button type="button" class="btn ghost small" x-show="pendingFromGrant(p.grantId).length > 1" @click="decideGrant(p.grantId, false)" x-text="$t('mcp.rejectAll','Reject all')"></button>
+              </div>
+              <p class="muted small" style="margin:.2rem 0 0" x-show="decided[p.id]" x-text="decided[p.id]"></p>
+            </div>
+          </template>
+        </div>
+      </div>
+
+      <!-- the connected apps list (§7.4) -->
+      <div style="margin-block-start:1.4rem" x-show="loaded && apps.length" x-cloak>
+        <h4 data-i18n="mcp.appsHeading">Connected apps</h4>
+        <div class="mcp-list">
+          <template x-for="a in apps" :key="a.grantId">
+            <div class="mcp-item">
+              <div class="mcp-item-head">
+                <span class="mcp-item-name" x-text="esc(a.name)"></span>
+                <span class="mcp-badge" :class="a.revoked ? 'is-off' : 'is-on'" x-text="a.revoked ? $t('mcp.stRevoked','Revoked') : $t('mcp.stActive','Active')"></span>
+              </div>
+              <div class="mcp-item-meta">
+                <span x-text="$t('mcp.lastUsed','Last used') + ': ' + (a.lastUsed ? timeAgo(a.lastUsed) : $t('mcp.never','never'))"></span>
+              </div>
+              <div class="mcp-item-actions" x-show="!a.revoked">
+                <button type="button" class="btn ghost small danger" @click="revokeApp(a.grantId)" data-i18n="mcp.revoke">Revoke</button>
+              </div>
+            </div>
+          </template>
+        </div>
+      </div>
+
+      <!-- the connectivity checklist (§7.7) -->
+      <div class="mcp-checks" x-show="testing && !testing.running && testing.checks.length" x-cloak>
+        <h4 style="margin-block:1rem 0 .25rem" x-text="testing ? $t('mcp.testFor','Test results') + ' — ' + esc(testing.name) : ''"></h4>
+        <template x-for="c in (testing ? testing.checks : [])" :key="c.id">
+          <div class="mcp-check" :class="checkClass(c.state)">
+            <span class="mcp-check-mark" x-text="checkMark(c.state)"></span>
+            <span>
+              <span class="mcp-check-name" x-text="esc(c.name)"></span>
+              <span class="mcp-check-detail" x-text="esc(c.detail)"></span>
+            </span>
+          </div>
+        </template>
+      </div>
+
+      <!-- the Activity tab (§13 — the MERGED timeline replacing the flat audit list:
+           journal rows (agent + user, with actor badges and undo state) + audit rows
+           (reads/denials), filter chips, cursor pagination, the undo sheet below) -->
+      <div x-show="showActivity" x-cloak style="margin-block-start:1.2rem">
+        <h4 data-i18n="mcp.activityHeading">Everything that happened</h4>
+        <p class="muted small" style="margin-block:.2rem .5rem" data-i18n="mcp.actIntro">Both the agents and you — what changed, who did it, and whether it can still be undone.</p>
+
+        <div class="mcp-act-filters" role="group" aria-label="Activity filters">
+          <div class="mcp-chip-row" role="group" :aria-label="$t('mcp.fWho','Who')">
+            <button type="button" class="mcp-chip" :class="filters.actor === '' ? 'is-on' : ''" @click="filters.actor = ''; applyFilters()" data-i18n="mcp.fWhoAll">Everyone</button>
+            <button type="button" class="mcp-chip" :class="filters.actor === 'agent' ? 'is-on' : ''" @click="filters.actor = 'agent'; applyFilters()" data-i18n="mcp.fWhoAgents">Agents</button>
+            <button type="button" class="mcp-chip" :class="filters.actor === 'user' ? 'is-on' : ''" @click="filters.actor = 'user'; applyFilters()" data-i18n="mcp.fWhoYou">You</button>
+          </div>
+          <label class="mcp-filter-field"><span data-i18n="mcp.fToken">Token / app</span>
+            <select x-model="filters.grantId" @change="applyFilters()">
+              <option value="" data-i18n="mcp.fAll">All</option>
+              <template x-for="g in grants" :key="'t-' + g.id">
+                <option :value="g.id" x-text="esc(g.name)"></option>
+              </template>
+              <template x-for="a in apps" :key="'a-' + a.grantId">
+                <option :value="a.grantId" x-text="esc(a.name)"></option>
+              </template>
+            </select>
+          </label>
+          <label class="mcp-filter-field"><span data-i18n="mcp.fArea">Area</span>
+            <select x-model="filters.area" @change="applyFilters()">
+              <option value="" data-i18n="mcp.fAll">All</option>
+              <template x-for="a in areasList" :key="'ar-' + a.key">
+                <option :value="a.key" x-text="$t(a.labelKey, a.key)"></option>
+              </template>
+            </select>
+          </label>
+          <label class="mcp-filter-field"><span data-i18n="mcp.fKind">Kind</span>
+            <select x-model="filters.kind" @change="applyFilters()">
+              <option value="" data-i18n="mcp.fAll">All</option>
+              <template x-for="k in kindsList" :key="'k-' + k">
+                <option :value="k" x-text="$t('mcp.kind' + k.charAt(0).toUpperCase() + k.slice(1), k)"></option>
+              </template>
+            </select>
+          </label>
+          <label class="mcp-filter-field"><span data-i18n="mcp.fResult">Result</span>
+            <select x-model="filters.result" @change="applyFilters()">
+              <option value="" data-i18n="mcp.fAll">All</option>
+              <option value="ok" data-i18n="mcp.res_ok">Done</option>
+              <option value="denied" data-i18n="mcp.res_denied">Denied</option>
+              <option value="pending" data-i18n="mcp.res_pending">Waiting</option>
+              <option value="error" data-i18n="mcp.res_error">Failed</option>
+            </select>
+          </label>
+          <!-- the dual-calendar date filter: one calendar face at a time, the
+               other reads instantly in the row times (T8). Shamsi input takes
+               Persian digits (2025-12-01 / ۱۴۰۴-۰۹-۱۰). -->
+          <div class="mcp-filter-date" role="group" :aria-label="$t('mcp.fDate','Date')">
+            <select x-model="actCal" aria-label="Calendar">
+              <option value="gregorian" data-i18n="mcp.calGregorian">Gregorian</option>
+              <option value="shamsi" data-i18n="mcp.calShamsi">Shamsi</option>
+            </select>
+            <input type="date" x-show="actCal === 'gregorian'" x-model="filters.from" @change="applyFilters()" :aria-label="$t('mcp.fFrom','From')" :title="$t('mcp.fFrom','From')">
+            <input type="text" inputmode="numeric" x-show="actCal === 'shamsi'" x-model="filters.from" @change="applyFilters()" placeholder="۱۴۰۴-۰۹-۱۰" :aria-label="$t('mcp.fFrom','From')">
+            <span aria-hidden="true">→</span>
+            <input type="date" x-show="actCal === 'gregorian'" x-model="filters.to" @change="applyFilters()" :aria-label="$t('mcp.fTo','To')" :title="$t('mcp.fTo','To')">
+            <input type="text" inputmode="numeric" x-show="actCal === 'shamsi'" x-model="filters.to" @change="applyFilters()" placeholder="۱۴۰۴-۰۹-۱۱" :aria-label="$t('mcp.fTo','To')">
+          </div>
+          <button type="button" class="mcp-chip" x-show="activeFilterCount() > 0" @click="clearFilters()" data-i18n="mcp.fClear">Clear filters</button>
+        </div>
+
+        <p class="muted" x-show="activityLoaded && activity.length === 0" data-i18n="mcp.noActivity">No activity yet.</p>
+        <div class="mcp-act-list" x-show="activity.length">
+          <template x-for="e in activity" :key="e.id">
+            <div class="mcp-act-row">
+              <span class="mcp-act-icon" :class="'k-' + (e.kind || 'read')" :title="esc(e.kind || 'read')">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path :d="kindIcon(e.kind || 'read')" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+              </span>
+              <div class="mcp-act-body">
+                <span class="mcp-act-summary" x-text="esc(e.summary)"></span>
+                <div class="mcp-act-meta">
+                  <span class="mcp-badge" :class="actorBadge(e).cls" x-text="esc(actorBadge(e).text)"></span>
+                  <span class="mcp-badge" :class="resultClass(e)" x-text="$t('mcp.res_' + (e.result || 'ok'), e.result)"></span>
+                  <span class="mcp-act-time" x-text="dualTime(e.createdAt).rel + ' · ' + dualTime(e.createdAt).abs" :title="dualTime(e.createdAt).alt"></span>
+                  <span class="muted small" x-show="undoStateLabel(e)" x-text="undoStateLabel(e)"></span>
+                </div>
+              </div>
+              <button type="button" class="btn ghost small mcp-undo-btn" x-show="undoable(e)" @click="openUndo(e)" data-i18n="mcp.undo">Undo</button>
+            </div>
+          </template>
+        </div>
+        <div class="row" style="margin-block-start:.6rem">
+          <button type="button" class="btn ghost small" x-show="actMore" :disabled="actBusy" @click="loadMoreActivity()" data-i18n="mcp.actMore">Load more</button>
+          <span class="muted small" x-show="actBusy" data-i18n="mcp.actLoading">Loading…</span>
+        </div>
+      </div>
+
+      <!-- the undo confirm sheet (§13): what will be restored, the conflict flow
+           (T4 — 409 surfaces what changed + the Force option), provenance lines -->
+      <div class="mcp-modal-backdrop" x-show="undoSheet" x-cloak @keydown.escape.window="closeUndo()" @click.self="closeUndo()">
+        <div class="mcp-modal mcp-undo-modal" role="dialog" aria-modal="true" aria-label="Undo action">
+          <!-- the inner scope aliases the sheet ONCE at creation (x-if re-creates the
+               subtree on every open, and the sheet object is only ever mutated in
+               place) — so closing (undoSheet -> null) never null-reads these
+               bindings; only the x-if itself watches undoSheet. -->
+          <template x-if="undoSheet">
+            <div x-data="{ s: undoSheet }">
+              <h4 x-text="$t('mcp.undoTitle','Undo this action?')"></h4>
+              <p class="mcp-act-summary" x-text="esc(s.entry.summary)"></p>
+              <p class="muted small" x-show="undoProvenance(s.entry)" x-text="undoProvenance(s.entry)"></p>
+
+              <div class="mcp-diff" x-show="diffPairs(s.entry.before).length || diffPairs(s.entry.after).length">
+                <div class="mcp-diff-side">
+                  <strong data-i18n="mcp.undoBefore">Before (to be restored)</strong>
+                  <dl>
+                    <template x-for="p in diffPairs(s.entry.before)" :key="'b-' + p.k">
+                      <div class="mcp-diff-row"><dt x-text="esc(p.k)"></dt><dd x-text="esc(p.v)"></dd></div>
+                    </template>
+                  </dl>
+                  <p class="muted small" x-show="!diffPairs(s.entry.before).length" data-i18n="mcp.undoNoBefore">— nothing was there before</p>
+                </div>
+                <div class="mcp-diff-side">
+                  <strong data-i18n="mcp.undoAfter">Now (after the action)</strong>
+                  <dl>
+                    <template x-for="p in diffPairs(s.entry.after)" :key="'a-' + p.k">
+                      <div class="mcp-diff-row"><dt x-text="esc(p.k)"></dt><dd x-text="esc(p.v)"></dd></div>
+                    </template>
+                  </dl>
+                  <p class="muted small" x-show="!diffPairs(s.entry.after).length" data-i18n="mcp.undoNoAfter">— no snapshot kept (pruned after 7 days)</p>
+                </div>
+              </div>
+              <p class="muted small" x-show="!diffPairs(s.entry.before).length && !diffPairs(s.entry.after).length" data-i18n="mcp.undoNoDiff">The detailed snapshot for this entry is no longer stored — only its summary.</p>
+
+              <div class="mcp-undo-conflict" x-show="s.conflict" x-cloak>
+                <strong data-i18n="mcp.undoConflictTitle">This item changed since</strong>
+                <p class="small" x-text="esc(s.conflict ? s.conflict.detail : '')"></p>
+                <dl x-show="s.conflict && s.conflict.changed && Object.keys(s.conflict.changed).length">
+                  <template x-for="p in (s.conflict && s.conflict.changed ? diffPairs(s.conflict.changed) : [])" :key="'c-' + p.k">
+                    <div class="mcp-diff-row"><dt x-text="esc(p.k)"></dt><dd x-text="esc(p.v)"></dd></div>
+                  </template>
+                </dl>
+                <p class="small" data-i18n="mcp.forceNote">Force restore overwrites the newer change — the current state is journaled first, so even a force restore stays undoable.</p>
+              </div>
+              <p class="muted small" x-show="s.entry.undoState === 'conflicted' && !s.conflict" data-i18n="mcp.undoConflictHint">This item changed after the action — restoring may need the force option.</p>
+
+              <div class="mcp-modal-foot">
+                <button type="button" class="btn" :disabled="s.working" @click="confirmUndo(!!s.conflict)"
+                        x-text="s.conflict ? $t('mcp.forceRestore','Force restore') : $t('mcp.restore','Restore')"></button>
+                <button type="button" class="btn ghost" @click="closeUndo()" data-i18n="mcp.cancel">Cancel</button>
+              </div>
+            </div>
+          </template>
+        </div>
+      </div>
+
+      <!-- the editor dialog (§7.2 steps 1-7) -->
+      <div class="mcp-modal-backdrop" x-show="editing" x-cloak @keydown.escape.window="closeEditor()" @click.self="closeEditor()">
+        <div class="mcp-modal" role="dialog" aria-modal="true" aria-label="Access editor">
+          <template x-if="editing">
+            <div>
+              <h4 x-text="editing.id ? $t('mcp.editAccess','Edit access') : $t('mcp.newAccess','New access')"></h4>
+
+              <!-- the once-only secret reveal (§7.2 step 8) -->
+              <div class="mcp-secret" x-show="reveal">
+                <strong data-i18n="mcp.secretTitle">This is the only time you will see this token</strong>
+                <p class="muted small" style="margin-block:.35rem .5rem" data-i18n="mcp.secretWarn">Copy it now and keep it safe. For your eyes only — we store only a fingerprint.</p>
+                <div class="row wrap" style="gap:.5rem;align-items:center">
+                  <code x-text="reveal ? reveal.secret : ''"></code>
+                  <button type="button" class="btn small" @click="copyText(reveal ? reveal.secret : '')" data-i18n="mcp.copy">Copy</button>
+                </div>
+                <div class="mcp-snippets">
+                  <template x-for="s in snippets()" :key="s.title">
+                    <div class="mcp-snippet">
+                      <div class="mcp-snippet-title"><span x-text="s.title"></span>
+                        <button type="button" class="ghost small" @click="copyText(s.code)" data-i18n="mcp.copy">Copy</button>
+                      </div>
+                      <pre x-text="s.code"></pre>
+                    </div>
+                  </template>
+                </div>
+                <p class="muted small" style="margin-block:.6rem 0" data-i18n="mcp.chatAppsNote">Chat apps (like claude.ai) connect through sign-in instead — see the guide after you finish here.</p>
+                <button type="button" class="btn" @click="closeEditor()" data-i18n="mcp.done">Done</button>
+              </div>
+
+              <form x-show="!reveal" @submit.prevent="saveEditor()">
+                <label class="mcp-field">
+                  <span data-i18n="mcp.fName">Name (for example “Claude Code — Hibana repo”)</span>
+                  <input type="text" x-model="editing.name" maxlength="120" required>
+                </label>
+
+                <label class="mcp-field" x-show="!editing.id">
+                  <span data-i18n="mcp.fPreset">Starting point</span>
+                  <select x-model="editing.preset" @change="applyPreset()">
+                    <option value="nothing" data-i18n="mcp.presetNothing">Nothing</option>
+                    <option value="readonly" data-i18n="mcp.presetReadonly">Read everything</option>
+                    <option value="kanban" data-i18n="mcp.presetKanban">Kanban worker</option>
+                    <option value="full" data-i18n="mcp.presetFull">Full access</option>
+                    <option value="custom" data-i18n="mcp.presetCustom">Custom</option>
+                  </select>
+                </label>
+
+                <div class="mcp-field">
+                  <span data-i18n="mcp.fProjects">Which projects</span>
+                  <div class="mcp-radio-row">
+                    <label><input type="radio" value="all" x-model="editing.scope"> <span data-i18n="mcp.scopeAll">All my projects</span></label>
+                    <label><input type="radio" value="selected" x-model="editing.scope"> <span data-i18n="mcp.scopeSelected">Only these</span></label>
+                  </div>
+                  <div class="mcp-projects" x-show="editing.scope === 'selected'">
+                    <template x-for="p in projects" :key="p.id">
+                      <label><input type="checkbox" :value="p.id" x-model="editing.projectIds">
+                        <span x-text="esc(p.title)"></span></label>
+                    </template>
+                    <p class="muted small" style="margin:.2rem 0" data-i18n="mcp.noProjectsPick">No projects yet.</p>
+                  </div>
+                </div>
+
+                <!-- the verb matrix (§13: the Cloudflare/GitHub feel, in Hibana's
+                     plain language). T1 dependencies animate in setVerb(); V9's
+                     Protected-areas card frames the matrix; every enabled
+                     hard-delete checkbox carries the amber warning tone. -->
+                <div class="mcp-field">
+                  <span data-i18n="mcp.fWhat">What can this agent do?</span>
+                  <div class="mcp-protected">
+                    <strong data-i18n="mcp.protectedTitle">Protected areas</strong>
+                    <p class="mcp-protected-body" data-i18n="mcp.protectedBody">Projects are the spine of Hibana — agents can never hard-delete them (they archive instead). We recommend keeping hard delete off everywhere: soft-deleted items are always recoverable from trash, and hard-deleted ones only from this activity log for 7 days.</p>
+                  </div>
+                  <div class="mcp-matrix-wrap">
+                    <table class="mcp-matrix">
+                      <thead><tr>
+                        <th></th>
+                        <th data-i18n="mcp.vRead">Read</th>
+                        <th data-i18n="mcp.vWrite">Write</th>
+                        <th><span data-i18n="mcp.vSoft">Soft delete</span><span class="mcp-col-note" data-i18n="mcp.hintSoft">The agent asks you first; when you approve, the item goes to trash (recoverable).</span></th>
+                        <th><span data-i18n="mcp.vHard">Hard delete</span><span class="mcp-col-note" data-i18n="mcp.hintHard">Deleted immediately; recoverable for 7 days only from the activity log.</span></th>
+                      </tr></thead>
+                      <tbody>
+                        <template x-for="a in areasList" :key="a.key">
+                          <tr>
+                            <td class="mcp-area-name">
+                              <span x-text="$t(a.labelKey, a.key)"></span>
+                              <span class="mcp-area-note" x-show="!a.writable" data-i18n="mcp.viewOnly">view only</span>
+                              <span class="mcp-area-note" x-show="a.global && editing.scope === 'selected'" data-i18n="mcp.areaGlobalNote">Not part of any project. Off by default for single-project access.</span>
+                              <!-- the projects row's extra status flag (§7.2: the
+                                   separate status_change verb, OFF by default even
+                                   with write) -->
+                              <label class="mcp-status-flag" x-show="a.statusFlag">
+                                <input type="checkbox" :checked="editing.verbs.projects.status_change" @change="setVerb('projects', 'status_change', $event.target.checked)">
+                                <span data-i18n="mcp.colStatus">Change status</span>
+                              </label>
+                            </td>
+                            <td><label class="mcp-verb" :class="flash[a.key + ':read'] ? 'is-flash' : ''"><input type="checkbox" :checked="editing.verbs[a.key].read" @change="setVerb(a.key, 'read', $event.target.checked)"></label></td>
+                            <td><label class="mcp-verb" :class="flash[a.key + ':write'] ? 'is-flash' : ''"><input type="checkbox" :disabled="!a.writable" :checked="editing.verbs[a.key].write" @change="setVerb(a.key, 'write', $event.target.checked)"></label></td>
+                            <td><label class="mcp-verb" :class="flash[a.key + ':soft_delete'] ? 'is-flash' : ''"><input type="checkbox" :disabled="!a.writable" :checked="editing.verbs[a.key].soft_delete" @change="setVerb(a.key, 'soft_delete', $event.target.checked)"></label></td>
+                            <td><label class="mcp-verb" :class="[flash[a.key + ':hard_delete'] ? 'is-flash' : '', editing.verbs[a.key].hard_delete ? 'is-hard' : '']"
+                                       :title="a.hardDeletable ? $t('mcp.amberWarnShort', 'Skips the trash — immediate, recoverable only from the activity log for 7 days.') : $t('mcp.protectedProjects', 'Projects are never hard-deleted — they archive instead (protected).')">
+                              <input type="checkbox" :disabled="!a.hardDeletable" :checked="editing.verbs[a.key].hard_delete" @change="setVerb(a.key, 'hard_delete', $event.target.checked)"></label></td>
+                          </tr>
+                        </template>
+                      </tbody>
+                    </table>
+                  </div>
+                  <!-- the live plain-language permission sentence (§13) + the amber
+                       hard-delete warning line whenever any hard-delete box is on -->
+                  <div class="mcp-summary">
+                    <p x-text="summaryParts().sentence"></p>
+                    <p class="mcp-summary-warn" x-show="summaryParts().warn" data-i18n="mcp.amberWarn">Hard delete skips the trash and applies immediately — no approval step. Recoverable for 7 days only from this log. Grant it only to agents you fully trust.</p>
+                  </div>
+                </div>
+
+                <div class="mcp-field">
+                  <span data-i18n="mcp.fApproval">Changes</span>
+                  <div class="mcp-radio-row">
+                    <label><input type="radio" value="direct" x-model="editing.approval"> <span data-i18n="mcp.apprDirect">Apply immediately</span></label>
+                    <label><input type="radio" value="approval" x-model="editing.approval"> <span data-i18n="mcp.apprApproval">Wait for my approval</span></label>
+                  </div>
+                </div>
+
+                <label class="mcp-field">
+                  <span data-i18n="mcp.fExpiry">Expires after</span>
+                  <select x-model.number="editing.expiryDays">
+                    <template x-for="e in expiryList" :key="e.days">
+                      <option :value="e.days" x-text="$t(e.key, e.days)"></option>
+                    </template>
+                  </select>
+                </label>
+
+                <div class="row wrap" style="margin-block-start:1.2rem;gap:.5rem">
+                  <button type="submit" class="btn" :disabled="working" x-text="editing.id ? $t('mcp.save','Save') : $t('mcp.create','Create')"></button>
+                  <button type="button" class="btn ghost" @click="closeEditor()" data-i18n="mcp.cancel">Cancel</button>
+                </div>
+              </form>
+            </div>
+          </template>
+        </div>
       </div>
     </section>
   </main>

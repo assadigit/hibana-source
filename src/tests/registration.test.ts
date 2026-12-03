@@ -261,3 +261,70 @@ describe('registration (spec §4.14)', () => {
     }
   })
 })
+// S267 M1 — the invite polish: the ?code= email link + the copy buttons on both
+// htmx fragments, with the label riding the server-side i18n (en + fa).
+describe('invite polish (S267 M1)', () => {
+  it('inviteEmailHtml: the CTA link carries ?code= (the pre-fill enabler); the visible label stays the bare host/signup', async () => {
+    const { inviteEmailHtml } = await import('../services/email')
+    const html = inviteEmailHtml('abc123def456', 'Ali', 'https://hibana.ir')
+    // the link pre-fills /signup (signup-page.js reads the param)
+    expect(html).toContain('href="https://hibana.ir/signup?code=abc123def456"')
+    // the visible label is unchanged — the code is still shown big in the body
+    expect(html).toContain('>hibana.ir/signup</a>')
+    expect(html).toContain('abc123def456')
+    // a code with URL-special characters still round-trips encoded (defense in depth)
+    const weird = inviteEmailHtml('a%b&c', undefined, 'https://hibana.ir')
+    expect(weird).toContain('href="https://hibana.ir/signup?code=a%25b%26c"')
+  })
+
+  it('GET /invites htmx fragment: every list row carries a copy button with the EN label', async () => {
+    const { db, close } = makeTestDb()
+    try {
+      const owner = await makeUser(db)
+      const app = makeApp(db)
+      // two invites: one available, one burned
+      await app.fetch(post('/api/auth/invites', {}, { cookie: `__Host-hibana_session=${await createSession(db, owner)}` }))
+      const first = await db.query<{ code: string; id: string }>('SELECT code, id FROM invites LIMIT 1')
+      await db.execute('UPDATE invites SET used_at = ?, used_by = ? WHERE id = ?', [new Date().toISOString(), owner, first[0].id])
+      await app.fetch(post('/api/auth/invites', {}, { cookie: `__Host-hibana_session=${await createSession(db, owner)}` }))
+
+      const res = await app.fetch(
+        new Request('http://local/api/auth/invites', { headers: { 'HX-Request': 'true', Cookie: `__Host-hibana_session=${await createSession(db, owner)}` } }),
+      )
+      expect(res.status).toBe(200)
+      const html = await res.text()
+      // every row carries the copy button (2 rows), the label is the EN dictionary
+      // string, and the onclick carries the row's own code
+      expect((html.match(/class="ghost" onclick="navigator\.clipboard\.writeText\('/g) ?? []).length).toBe(2)
+      expect(html).toContain('>Copy code</button>')
+      expect(html).toContain(`writeText('${first[0].code}')`)
+    } finally {
+      close()
+    }
+  })
+
+  it('the fragments are localized: an fa user gets the FA copy label on BOTH the list and the generated row', async () => {
+    const { db, close } = makeTestDb()
+    try {
+      const owner = await makeUser(db)
+      await db.execute("UPDATE users SET language_pref = 'fa' WHERE id = ?", [owner])
+      const app = makeApp(db)
+      const cookie = `__Host-hibana_session=${await createSession(db, owner)}`
+
+      // the generated-row fragment (POST, htmx)
+      const gen = await app.fetch(
+        new Request('http://local/api/auth/invites', { method: 'POST', headers: { 'HX-Request': 'true', Origin: 'http://local', Cookie: cookie } }),
+      )
+      expect(gen.status).toBe(200)
+      expect(await gen.text()).toContain('>کپی کد</button>')
+
+      // the list fragment (GET, htmx)
+      const list = await app.fetch(
+        new Request('http://local/api/auth/invites', { headers: { 'HX-Request': 'true', Cookie: cookie } }),
+      )
+      expect(await list.text()).toContain('>کپی کد</button>')
+    } finally {
+      close()
+    }
+  })
+})

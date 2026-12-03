@@ -1,0 +1,202 @@
+{
+  "id": "G6",
+  "what": "The OAuth access token behaves exactly like T4 (same tools, reads fine, writes queue)",
+  "expected": "identical permission engine behavior",
+  "actual": "whoami healthy (mode=needs_approval); 17 tools; write queued for approval",
+  "status": "PASS",
+  "reason": null,
+  "target": "local",
+  "runId": "3mplum7bh",
+  "captured": [
+    {
+      "at": "2026-12-01T19:38:01.568Z",
+      "direction": "mcp-connect",
+      "detail": {
+        "label": "oauth",
+        "url": "http://localhost:8891/mcp"
+      }
+    },
+    {
+      "at": "2026-12-01T19:38:01.574Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "oauth",
+        "name": "whoami",
+        "args": {},
+        "isError": false,
+        "structured": {
+          "token": "E2E claude-connector 3mplum7bh (app)",
+          "access": "change projects, change Kanban · 1 selected project",
+          "areas": {
+            "projects": "write",
+            "tasks": "write"
+          },
+          "verbs": {
+            "projects": {
+              "read": true,
+              "write": true,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "tasks": {
+              "read": true,
+              "write": true,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "todo": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "ideas": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "notes": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "sticky": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "calendar": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "tags": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            }
+          },
+          "mode": "needs_approval",
+          "can_delete": false,
+          "can_change_project_status": false,
+          "project_scope": [
+            "c51e3140-d208-46e1-bae0-be97d5d45ce5"
+          ],
+          "expires_at": "2027-03-01T19:38:01.555Z",
+          "server_version": "0.4.1.63",
+          "server_time": "2026-12-01T19:38:01.573Z",
+          "healthy": true
+        },
+        "text": "Token \"E2E claude-connector 3mplum7bh (app)\" — change projects, change Kanban · 1 selected project."
+      }
+    },
+    {
+      "at": "2026-12-01T19:38:01.582Z",
+      "direction": "tools/list",
+      "detail": {
+        "label": "oauth",
+        "count": 17,
+        "tools": [
+          "add_hurdle",
+          "add_progress_note",
+          "complete_task",
+          "create_task",
+          "get_change_status",
+          "get_next_tasks",
+          "get_project",
+          "get_task",
+          "list_columns",
+          "list_projects",
+          "list_tasks",
+          "move_task",
+          "resolve_hurdle",
+          "search",
+          "update_project",
+          "update_task",
+          "whoami"
+        ]
+      }
+    },
+    {
+      "at": "2026-12-01T19:38:01.587Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "oauth",
+        "name": "move_task",
+        "args": {
+          "task_id": "efb0547d-52ff-4476-850d-22c934adfeb8",
+          "to_column": "done"
+        },
+        "isError": false,
+        "structured": {
+          "status": "pending_approval",
+          "change_id": "8d5329e0-26d2-47fe-ae71-d46d933cdccc",
+          "message": "This change waits for the owner's approval."
+        },
+        "text": "Queued for approval."
+      }
+    },
+    {
+      "at": "2026-12-01T19:38:01.589Z",
+      "direction": "http",
+      "detail": {
+        "method": "GET",
+        "path": "/api/mcp-settings/pending",
+        "status": 200,
+        "location": null,
+        "response": {
+          "pending": [
+            {
+              "id": "8d5329e0-26d2-47fe-ae71-d46d933cdccc",
+              "grantId": "86af9e3a-728b-4eec-8ac9-2a8adf41aacd",
+              "tool": "move_task",
+              "targetType": "task",
+              "targetId": "efb0547d-52ff-4476-850d-22c934adfeb8",
+              "targetTitle": "Second in-progress task",
+              "projectId": "c51e3140-d208-46e1-bae0-be97d5d45ce5",
+              "summary": "Move a task to done",
+              "proposed": {
+                "task_id": "efb0547d-52ff-4476-850d-22c934adfeb8",
+                "to_column": "done"
+              },
+              "beforeVersion": "2026-12-01T19:37:37.372Z",
+              "createdAt": "2026-12-01T19:38:01.586Z",
+              "expiresAt": "2026-12-08T19:38:01.586Z",
+              "grantName": "E2E claude-connector 3mplum7bh (app)",
+              "grantMode": "approval"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "at": "2026-12-01T19:38:01.592Z",
+      "direction": "http",
+      "detail": {
+        "method": "POST",
+        "path": "/api/mcp-settings/pending/8d5329e0-26d2-47fe-ae71-d46d933cdccc/approve",
+        "status": 200,
+        "location": null,
+        "requestBody": {},
+        "response": {
+          "ok": true,
+          "state": "applied",
+          "detail": "Task moved to done."
+        }
+      }
+    }
+  ]
+}

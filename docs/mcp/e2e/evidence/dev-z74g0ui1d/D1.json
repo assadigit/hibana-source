@@ -1,0 +1,69 @@
+{
+  "id": "D1",
+  "what": "move_task/add_progress_note/create_task with T4 return pending_approval + change_id; data unchanged",
+  "expected": "three queued changes; nothing applied",
+  "actual": "3 changes queued (move=5c732bc4…); task still in_progress",
+  "status": "PASS",
+  "reason": null,
+  "target": "dev",
+  "runId": "z74g0ui1d",
+  "captured": [
+    {
+      "at": "2026-12-03T03:50:26.393Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T4",
+        "name": "move_task",
+        "args": {
+          "task_id": "52e3dcb7-6859-46fc-b772-ea36f8192059",
+          "to_column": "planned"
+        },
+        "isError": false,
+        "structured": {
+          "status": "pending_approval",
+          "change_id": "5c732bc4-6fae-49cb-9805-8ff9f32d921b",
+          "message": "This change waits for the owner's approval."
+        },
+        "text": "Queued for approval."
+      }
+    },
+    {
+      "at": "2026-12-03T03:50:28.309Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T4",
+        "name": "add_progress_note",
+        "args": {
+          "project_id": "874b8dad-d8d9-4382-9655-a401aa9b2cf1",
+          "note": "D1 approval note"
+        },
+        "isError": false,
+        "structured": {
+          "status": "pending_approval",
+          "change_id": "3316dad2-b59c-4df1-8f07-338318179e22",
+          "message": "This change waits for the owner's approval."
+        },
+        "text": "Queued for approval."
+      }
+    },
+    {
+      "at": "2026-12-03T03:50:30.286Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T4",
+        "name": "create_task",
+        "args": {
+          "project_id": "874b8dad-d8d9-4382-9655-a401aa9b2cf1",
+          "title": "D1 queued task"
+        },
+        "isError": false,
+        "structured": {
+          "status": "pending_approval",
+          "change_id": "33d9e5bc-0e66-4fb6-9a80-7af7dcc8711c",
+          "message": "This change waits for the owner's approval."
+        },
+        "text": "Queued for approval."
+      }
+    }
+  ]
+}

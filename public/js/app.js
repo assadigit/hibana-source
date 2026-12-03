@@ -322,6 +322,158 @@ window.hibana = (() => {
     if (ms > 0) setTimeout(() => { if (el.parentNode) el.remove() }, ms)
   }
 
+  // S258 (FE-6, the audit's a11y gap): the ONE shared focus-trap + focus-restore
+  // helper for the custom-modal family (the div-based overlays that don't get the
+  // native <dialog>'s focus containment): the S210 hibana.confirm here, devboard.js's
+  // task editor (buildModal), the board's task view + enlarge sheet, and the sprint
+  // page's strategy modal — every one an aria-modal overlay that Tab used to walk
+  // straight out of (focus escaping to the page behind the backdrop), and none of
+  // which restored focus to the opener on close (confirm even parked it on <body>).
+  //
+  // Contract: hibana.focusTrap(overlay, opts?) → release().
+  //   - ON: a keydown listener on the overlay wraps Tab — focus past the last
+  //     focusable lands back on the first (and Shift+Tab past the first lands on
+  //     the last); a Tab issued while focus sits OUTSIDE the overlay (e.g. on
+  //     <body>) is pulled back INSIDE.
+  //   - ON: the caller's activeElement is remembered (or the explicit
+  //     opts.restoreTo element — a more precise opener like the clicked card).
+  //   - OFF: release() unbinds the wrap AND restores focus to that remembered
+  //     element, best-effort (still in the document and focusable; a re-render
+  //     may have replaced it — then focus stays wherever the browser left it,
+  //     the same graceful degradation the sheet's manual restore had).
+  //   - opts.restore === false → release unbinds without restoring (an opener
+  //     that hands focus elsewhere on purpose, e.g. the task view's Edit → the
+  //     editor takes focus).
+  // Desktop parity: the island's shim carries a 1:1 port (desktop-shim.js —
+  // app.js is stripped there; the port is the established toast/confirm pattern).
+  const FOCUSABLE_SEL = 'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+  function focusTrap(overlay, opts) {
+    if (!(overlay instanceof Element)) return () => {}
+    const o = opts || {}
+    const prev = o.restoreTo instanceof Element ? o.restoreTo : (document.activeElement instanceof Element ? document.activeElement : null)
+    const focusables = () => Array.prototype.filter.call(overlay.querySelectorAll(FOCUSABLE_SEL), (el) => {
+      // visible = has layout (the hidden overlay's own display:none makes every
+      // child answer false — the trap is only consulted while open anyway)
+      return el.offsetWidth > 0 || el.offsetHeight > 0 || el.getClientRects().length > 0
+    })
+    const onKeydown = (e) => {
+      if (e.key !== 'Tab' || e.ctrlKey || e.metaKey || e.altKey) return
+      const list = focusables()
+      if (!list.length) { e.preventDefault(); return }
+      const first = list[0]
+      const last = list[list.length - 1]
+      const active = document.activeElement
+      if (!overlay.contains(active)) { e.preventDefault(); first.focus(); return } // escaped → pull back in
+      if (e.shiftKey && (active === first || !overlay.contains(active))) { e.preventDefault(); last.focus() }
+      else if (!e.shiftKey && active === last) { e.preventDefault(); first.focus() }
+    }
+    overlay.addEventListener('keydown', onKeydown)
+    let released = false
+    return function release() {
+      if (released) return
+      released = true
+      overlay.removeEventListener('keydown', onKeydown)
+      if (o.restore === false) return
+      if (prev && document.contains(prev)) { try { prev.focus() } catch { /* detached/unfocusable — leave focus where the browser has it */ } }
+    }
+  }
+
+  // S210: the Hibana confirm modal — a centered, design-system replacement for the
+  // native window.confirm() box (which broke the design language: square corners, no
+  // backdrop, top-anchored, OS-themed). Returns a Promise<boolean> so callers keep the
+  // exact `if (!await hibana.confirm(...)) return` shape the inline confirm() had —
+  // or `hibana.confirm(...).then(ok => ...)` for non-async call sites.
+  //
+  //   hibana.confirm('Delete this task?')                                   → Cancel/OK, neutral
+  //   hibana.confirm('Permanently delete?', { danger:true, confirmLabel:'Delete' })
+  //   hibana.confirm('Archive 7 done tasks?', { title:'Archive', confirmLabel:'Archive' })
+  //
+  // opts: { title?:string, danger?:boolean, confirmLabel?:string, cancelLabel?:string }
+  // One overlay at a time: a second call supersedes the first (resolves false — the
+  // caller's action is abandoned, matching how window.confirm behaves under stacking).
+  let _confirmOverlay = null
+  function confirm(message, opts = {}) {
+    const o = opts || {}
+    // escape the message + labels — they're inserted as text, never HTML
+    const title = o.title ? esc(o.title) : ''
+    const confirmLabel = o.confirmLabel ? esc(o.confirmLabel) : (o.danger ? _t('common.delete', 'Delete') : _t('common.ok', 'OK'))
+    const cancelLabel = o.cancelLabel ? esc(o.cancelLabel) : _t('common.cancel', 'Cancel')
+    // supersede any open confirm (a second confirm resolves the first as false)
+    if (_confirmOverlay) {
+      if (_confirmOverlay._resolve) _confirmOverlay._resolve(false)
+      if (_confirmOverlay._releaseTrap) _confirmOverlay._releaseTrap() // S258 (FE-6): the superseded opener gets its focus back too
+      _confirmOverlay.remove(); _confirmOverlay = null
+    }
+    return new Promise((resolve) => {
+      const overlay = document.createElement('div')
+      overlay.className = 'hib-confirm-overlay'
+      overlay.setAttribute('role', 'dialog')
+      overlay.setAttribute('aria-modal', 'true')
+      overlay.setAttribute('aria-labelledby', title ? 'hib-confirm-title' : 'hib-confirm-msg')
+      const card = document.createElement('div')
+      card.className = 'hib-confirm-card' + (o.danger ? ' is-danger' : '')
+      const iconSvg = o.danger
+        ? '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/></svg>'
+        : '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 9v4M12 17h.01"/><circle cx="12" cy="12" r="9"/></svg>'
+      // S233 (the owner ask: every modal carries a close on its top right): the
+      // head row — the title (when present) on the inline start, the ✕ on the
+      // inline end. The ✕ is the cancel path's corner twin (close(false) — the
+      // caller's action is abandoned, exactly like the Cancel button/backdrop/
+      // Esc); its OWN data value keeps the e2e cancel locators single-match.
+      card.innerHTML =
+        '<div class="hib-confirm-head">' +
+          (title ? '<h2 class="hib-confirm-title" id="hib-confirm-title">' + iconSvg + title + '</h2>' : '') +
+          '<button type="button" class="ghost hib-confirm-x" data-hib-confirm="x" aria-label="' + esc(_t('common.close', 'Close')) + '">✕</button>' +
+        '</div>' +
+        '<p class="hib-confirm-message" id="hib-confirm-msg">' + esc(String(message ?? '')) + '</p>' +
+        '<div class="hib-confirm-actions">' +
+          '<button type="button" class="ghost" data-hib-confirm="cancel">' + cancelLabel + '</button>' +
+          '<button type="button" data-hib-confirm="ok">' + confirmLabel + '</button>' +
+        '</div>'
+      // a destructive confirm renders the OK button as a danger ghost (red ink on the
+      // danger-soft fill) — S186 keeps ONE primary per view, and a destructive primary
+      // speaks the danger palette rather than the teal CTA.
+      if (o.danger) {
+        const okBtn = card.querySelector('[data-hib-confirm="ok"]')
+        if (okBtn) { okBtn.className = 'ghost danger'; okBtn.style.background = ''; okBtn.style.color = '' }
+      }
+      overlay.appendChild(card)
+      document.body.appendChild(overlay)
+      _confirmOverlay = overlay
+      // S258 (FE-6): the trap wraps Tab inside the card + remembers the opener —
+      // release() restores focus there (replacing the old body.focus() park).
+      const releaseTrap = focusTrap(overlay)
+      overlay._releaseTrap = releaseTrap
+      overlay._resolve = (val) => { resolve(val); _confirmOverlay = null }
+      const close = (val) => {
+        if (!overlay.parentNode) return
+        overlay._resolve(val)
+        overlay.remove()
+        // S258 (FE-6): restore focus to the element that opened the dialog (the
+        // shared trap's release — was body.focus(), which parked focus nowhere)
+        if (overlay._releaseTrap) overlay._releaseTrap()
+      }
+      // wire the buttons
+      card.querySelector('[data-hib-confirm="cancel"]').addEventListener('click', () => close(false))
+      card.querySelector('[data-hib-confirm="ok"]').addEventListener('click', () => close(true))
+      // S233: the corner ✕ — the cancel path's top-right twin (never the confirm)
+      card.querySelector('[data-hib-confirm="x"]').addEventListener('click', () => close(false))
+      // backdrop click (outside the card) cancels
+      overlay.addEventListener('click', (e) => { if (e.target === overlay) close(false) })
+      // Escape cancels; Enter confirms (parity with the native confirm's keyboard contract)
+      overlay.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(false) }
+        else if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); close(true) }
+      })
+      // focus the confirm button (the trailing primary) so Enter fires confirm + the
+      // dialog is screen-reader-announced immediately
+      requestAnimationFrame(() => {
+        const focusTarget = card.querySelector('[data-hib-confirm="ok"]')
+        if (focusTarget) focusTarget.focus()
+      })
+    })
+  }
+
   // S158: page identity must match BOTH URL forms. Cloudflare's assets binding
   // (html_handling auto-trailing-slash) 307s every /page.html to /page on live, so a
   // hard load always runs extensionless (/sparks — verified: curl /sparks.html → 307
@@ -1224,11 +1376,13 @@ window.hibana = (() => {
           toast(_t(target === 'idea' ? 'notes.movedIdea' : 'notes.movedTodo', target === 'idea' ? 'Moved to your ideas' : 'Moved to your to-do list'), 'info', 6000, [{
             label: _t('common.undo', 'Undo'),
             onClick: () => {
+              // P2-a F3 (Phase 2): surface restore failures (was a silent swallow).
               fetch(`/api/notes/${id}/restore`, { method: 'POST' })
                 .then((r2) => {
-                  if (r2.ok && window.htmx) window.htmx.ajax('GET', notesWidgetUrl(), { target: '#notebook', swap: 'outerHTML' })
+                  if (!r2.ok) { handle401(r2); throw new Error('restore failed') }
+                  if (window.htmx) window.htmx.ajax('GET', notesWidgetUrl(), { target: '#notebook', swap: 'outerHTML' })
                 })
-                .catch(() => {})
+                .catch(() => toast(_t('notes.restoreFailed', 'Could not restore.'), 'err'))
             },
           }])
         })
@@ -1299,13 +1453,15 @@ window.hibana = (() => {
           toast(_t('notes.deleted', 'Note deleted'), 'info', 6000, [{
             label: _t('common.undo', 'Undo'),
             onClick: () => {
+              // P2-a F3 (Phase 2): surface restore failures (was a silent swallow).
               fetch(`/api/notes/${id}/restore`, { method: 'POST' })
                 .then((r2) => {
-                  if (r2.ok && window.htmx) {
+                  if (!r2.ok) { handle401(r2); throw new Error('restore failed') }
+                  if (window.htmx) {
                     window.htmx.ajax('GET', notesWidgetUrl(), { target: '#notebook', swap: 'outerHTML' })
                   }
                 })
-                .catch(() => {})
+                .catch(() => toast(_t('notes.restoreFailed', 'Could not restore.'), 'err'))
             },
           }])
         })
@@ -4256,6 +4412,6 @@ window.hibana = (() => {
   else announceShareCapture()
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', consumeShareTarget, { once: true })
   else consumeShareTarget()
-  Object.assign(window.__hib, { _t, esc, escHtml, toast, handle401, currentTheme, setTheme, paintThemeButton, toggleTheme, buildQuickAdd, openQuickAdd, buildProjectAdd, openProjectAdd, buildTaskAdd, openTaskAdd, buildQuickNoteAdd, openQuickNoteAdd, draftLines, DRAFT_X, renderDraft, syncStatCarousel, initStatCarousel, getCollapsed, setCollapsed, initCollapseButtons, dashQuadPhone, dashQuadGrid, dashQuadIndex, syncDashQuadDots, goToDashQuad, hideDashSwipeHint, wireDashSwipeHint, buildDashQuadDots, refreshDashboard, syncDashTodoFades, closeDashMenu, dashTaskRequest, refreshTaskSurface, setDashQuickaddReady, closeDashNoteBubble, closeDashNotePanel, openDashNoteBubble, dashNoteFmt, dashNoteEditStart, dashNoteEditRestore, dashNoteDelete, dashNoteRow, dashNoteAnchorRect, placeDashNotePanel, openDashNotePanel, closeOpenDashMenus, placeDashMenu, clearDashTaskDropTargets, dashTaskList, updateDashTaskEmpty, persistDashOrder, updateDashTaskCounter, showDashTaskMoveError, autosizeNote, buildNoteReader, enterNoteEdit, openNoteReader, injectNoteMenus, closeNoteMenus, buildNoteEditor, applyNoteView, applyNoteSize, applyNoteControlsOpen, markClampedNotes, fabEl, setFabOpen })
-  return { toast, handle401, openQuickAdd, openProjectAdd, openTaskAdd, setTheme, toggleTheme, paintThemeButton, currentTheme, esc }
+  Object.assign(window.__hib, { _t, esc, escHtml, toast, confirm, focusTrap, handle401, currentTheme, setTheme, paintThemeButton, toggleTheme, buildQuickAdd, openQuickAdd, buildProjectAdd, openProjectAdd, buildTaskAdd, openTaskAdd, buildQuickNoteAdd, openQuickNoteAdd, draftLines, DRAFT_X, renderDraft, syncStatCarousel, initStatCarousel, getCollapsed, setCollapsed, initCollapseButtons, dashQuadPhone, dashQuadGrid, dashQuadIndex, syncDashQuadDots, goToDashQuad, hideDashSwipeHint, wireDashSwipeHint, buildDashQuadDots, refreshDashboard, syncDashTodoFades, closeDashMenu, dashTaskRequest, refreshTaskSurface, setDashQuickaddReady, closeDashNoteBubble, closeDashNotePanel, openDashNoteBubble, dashNoteFmt, dashNoteEditStart, dashNoteEditRestore, dashNoteDelete, dashNoteRow, dashNoteAnchorRect, placeDashNotePanel, openDashNotePanel, closeOpenDashMenus, placeDashMenu, clearDashTaskDropTargets, dashTaskList, updateDashTaskEmpty, persistDashOrder, updateDashTaskCounter, showDashTaskMoveError, autosizeNote, buildNoteReader, enterNoteEdit, openNoteReader, injectNoteMenus, closeNoteMenus, buildNoteEditor, applyNoteView, applyNoteSize, applyNoteControlsOpen, markClampedNotes, fabEl, setFabOpen })
+  return { toast, confirm, focusTrap, handle401, openQuickAdd, openProjectAdd, openTaskAdd, setTheme, toggleTheme, paintThemeButton, currentTheme, esc }
 })()

@@ -1,0 +1,141 @@
+{
+  "id": "PS-D1",
+  "what": "An approval-mode write queues (nothing applied) in production",
+  "expected": "pending_approval; data unchanged",
+  "actual": "queued=pending_approval; project note untouched",
+  "status": "PASS",
+  "reason": null,
+  "target": "prod-smoke",
+  "runId": "a9takkgse",
+  "captured": [
+    {
+      "at": "2026-12-01T22:45:15.862Z",
+      "direction": "http",
+      "detail": {
+        "method": "POST",
+        "path": "/api/mcp-settings/grants",
+        "status": 201,
+        "location": null,
+        "requestBody": {
+          "name": "E2E PS approval",
+          "areas": {
+            "projects": "write",
+            "tasks": "write"
+          },
+          "scope": "selected",
+          "projectIds": [
+            "dae2ad6c-fe1b-43ea-bf0c-4ce057a66a45"
+          ],
+          "approval": "approval",
+          "expiryDays": 7
+        },
+        "response": {
+          "ok": true,
+          "id": "81074e1d-94f6-4485-bb4f-b5438e51688f",
+          "verbs": {
+            "projects": {
+              "read": true,
+              "write": true,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "tasks": {
+              "read": true,
+              "write": true,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "todo": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "ideas": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "notes": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "sticky": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "calendar": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "tags": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            }
+          }
+        }
+      }
+    },
+    {
+      "at": "2026-12-01T22:45:17.344Z",
+      "direction": "http",
+      "detail": {
+        "method": "POST",
+        "path": "/api/mcp-settings/grants/81074e1d-94f6-4485-bb4f-b5438e51688f/tokens",
+        "status": 201,
+        "location": null,
+        "requestBody": {},
+        "response": {
+          "ok": true,
+          "secret": "hib****iAlw",
+          "prefix": "hib_hNQd",
+          "last4": "iAlw"
+        }
+      }
+    },
+    {
+      "at": "2026-12-01T22:45:19.957Z",
+      "direction": "mcp-connect",
+      "detail": {
+        "label": "PS-T4",
+        "url": "https://hibana.ir/mcp"
+      }
+    },
+    {
+      "at": "2026-12-01T22:45:22.106Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "PS-T4",
+        "name": "add_progress_note",
+        "args": {
+          "project_id": "dae2ad6c-fe1b-43ea-bf0c-4ce057a66a45",
+          "note": "prod-smoke queued note"
+        },
+        "isError": false,
+        "structured": {
+          "status": "pending_approval",
+          "change_id": "5ee7bf62-9c55-4855-9a1b-3799f676b61e",
+          "message": "This change waits for the owner's approval."
+        },
+        "text": "Queued for approval."
+      }
+    }
+  ]
+}

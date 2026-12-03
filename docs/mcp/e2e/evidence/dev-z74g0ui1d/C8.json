@@ -1,0 +1,193 @@
+{
+  "id": "C8",
+  "what": "create_project: T1 creates; T3 (single project) denied or cannot see it",
+  "expected": "T1 creates; T3 denied",
+  "actual": "create_project tool EXISTS for T1; T3 denied (T1 created 4522269b-ca33-4fa1-b87d-76da8d270469)",
+  "status": "PASS",
+  "reason": null,
+  "target": "dev",
+  "runId": "z74g0ui1d",
+  "captured": [
+    {
+      "at": "2026-12-03T03:43:28.972Z",
+      "direction": "http",
+      "detail": {
+        "method": "PATCH",
+        "path": "/api/devtasks/5ea897d9-0fec-433a-a91f-cd9ab870d8a4",
+        "status": 200,
+        "location": null,
+        "requestBody": {
+          "title": "Alpha in-progress task"
+        },
+        "response": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "at": "2026-12-03T03:43:31.226Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T1",
+        "name": "create_project",
+        "args": {
+          "title": "C8 agent project",
+          "status": "planning"
+        },
+        "isError": false,
+        "structured": {
+          "ok": true,
+          "id": "4522269b-ca33-4fa1-b87d-76da8d270469",
+          "status": "planning"
+        },
+        "text": "Project \"C8 agent project\" created."
+      }
+    },
+    {
+      "at": "2026-12-03T03:43:32.684Z",
+      "direction": "tools/list",
+      "detail": {
+        "label": "T1",
+        "count": 32,
+        "tools": [
+          "add_hurdle",
+          "add_progress_note",
+          "complete_task",
+          "complete_todo",
+          "create_folder",
+          "create_idea",
+          "create_note",
+          "create_project",
+          "create_task",
+          "create_todo",
+          "get_idea",
+          "get_next_tasks",
+          "get_project",
+          "get_task",
+          "list_columns",
+          "list_events",
+          "list_ideas",
+          "list_notes",
+          "list_projects",
+          "list_tasks",
+          "list_todos",
+          "move_task",
+          "read_note",
+          "rename_folder",
+          "resolve_hurdle",
+          "search",
+          "update_idea",
+          "update_note",
+          "update_project",
+          "update_task",
+          "update_todo",
+          "whoami"
+        ]
+      }
+    },
+    {
+      "at": "2026-12-03T03:43:33.991Z",
+      "direction": "session-retry",
+      "detail": {
+        "label": "T3",
+        "op": "tools/call",
+        "attempt": 1,
+        "waitMs": 2000,
+        "error": "Tool create_project not found"
+      }
+    },
+    {
+      "at": "2026-12-03T03:43:38.678Z",
+      "direction": "mcp-connect",
+      "detail": {
+        "label": "T3",
+        "url": "https://hibana.aliassadi.workers.dev/mcp"
+      }
+    },
+    {
+      "at": "2026-12-03T03:43:40.012Z",
+      "direction": "session-retry",
+      "detail": {
+        "label": "T3",
+        "op": "tools/call",
+        "attempt": 2,
+        "waitMs": 8000,
+        "error": "Tool create_project not found"
+      }
+    },
+    {
+      "at": "2026-12-03T03:43:50.817Z",
+      "direction": "mcp-connect",
+      "detail": {
+        "label": "T3",
+        "url": "https://hibana.aliassadi.workers.dev/mcp"
+      }
+    },
+    {
+      "at": "2026-12-03T03:43:52.432Z",
+      "direction": "session-retry",
+      "detail": {
+        "label": "T3",
+        "op": "tools/call",
+        "attempt": 3,
+        "waitMs": 20000,
+        "error": "Tool create_project not found"
+      }
+    },
+    {
+      "at": "2026-12-03T03:44:15.477Z",
+      "direction": "mcp-connect",
+      "detail": {
+        "label": "T3",
+        "url": "https://hibana.aliassadi.workers.dev/mcp"
+      }
+    },
+    {
+      "at": "2026-12-03T03:44:16.903Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T3",
+        "name": "create_project",
+        "args": {
+          "title": "C8 should fail",
+          "status": "planning"
+        },
+        "transportError": "Tool create_project not found"
+      }
+    },
+    {
+      "at": "2026-12-03T03:44:19.533Z",
+      "direction": "mcp-connect",
+      "detail": {
+        "label": "T3",
+        "url": "https://hibana.aliassadi.workers.dev/mcp"
+      }
+    },
+    {
+      "at": "2026-12-03T03:44:20.878Z",
+      "direction": "tools/list",
+      "detail": {
+        "label": "T3",
+        "count": 16,
+        "tools": [
+          "add_hurdle",
+          "add_progress_note",
+          "complete_task",
+          "create_task",
+          "get_next_tasks",
+          "get_project",
+          "get_task",
+          "list_columns",
+          "list_projects",
+          "list_tasks",
+          "move_task",
+          "resolve_hurdle",
+          "search",
+          "update_project",
+          "update_task",
+          "whoami"
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "id": "L3",
+  "what": "Non-test users identical before and after the run (per-user row counts)",
+  "expected": "zero diffs",
+  "actual": "all non-test users byte-identical",
+  "status": "PASS",
+  "reason": null,
+  "target": "dev",
+  "runId": "ui12p3vmp",
+  "captured": []
+}

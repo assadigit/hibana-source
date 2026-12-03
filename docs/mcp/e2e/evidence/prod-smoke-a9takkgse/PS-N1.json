@@ -1,0 +1,227 @@
+{
+  "id": "PS-N1",
+  "what": "The verb-matrix round-trip in production: a least-privilege kanban read-only matrix saves, loads normalized, and lists exactly the read tools",
+  "expected": "matrix + exact tools/list",
+  "actual": "8×5 normalized matrix on create + detail; tools/list exactly the read tools",
+  "status": "PASS",
+  "reason": null,
+  "target": "prod-smoke",
+  "runId": "a9takkgse",
+  "captured": [
+    {
+      "at": "2026-12-01T22:45:30.114Z",
+      "direction": "http",
+      "detail": {
+        "method": "POST",
+        "path": "/api/mcp-settings/grants",
+        "status": 201,
+        "location": null,
+        "requestBody": {
+          "name": "E2E PS-N1 kanban read a9takkgse",
+          "verbs": {
+            "projects": {
+              "read": true
+            },
+            "tasks": {
+              "read": true
+            }
+          },
+          "scope": "all",
+          "approval": "direct",
+          "expiryDays": 90
+        },
+        "response": {
+          "ok": true,
+          "id": "39ffb466-dd8a-4988-aeb4-31940f8715da",
+          "verbs": {
+            "projects": {
+              "read": true,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "tasks": {
+              "read": true,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "todo": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "ideas": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "notes": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "sticky": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "calendar": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "tags": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            }
+          }
+        }
+      }
+    },
+    {
+      "at": "2026-12-01T22:45:31.643Z",
+      "direction": "http",
+      "detail": {
+        "method": "GET",
+        "path": "/api/mcp-settings/grants/39ffb466-dd8a-4988-aeb4-31940f8715da/detail",
+        "status": 200,
+        "location": null,
+        "response": {
+          "areas": {
+            "projects": "read",
+            "tasks": "read",
+            "todo": "none",
+            "ideas": "none",
+            "notes": "none",
+            "sticky": "none",
+            "calendar": "none",
+            "tags": "none"
+          },
+          "scope": "all",
+          "projectIds": [],
+          "approval": "direct",
+          "allowDelete": false,
+          "allowStatusChange": false,
+          "name": "E2E PS-N1 kanban read a9takkgse",
+          "verbs": {
+            "projects": {
+              "read": true,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "tasks": {
+              "read": true,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "todo": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "ideas": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "notes": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "sticky": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "calendar": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "tags": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            }
+          }
+        }
+      }
+    },
+    {
+      "at": "2026-12-01T22:45:33.182Z",
+      "direction": "http",
+      "detail": {
+        "method": "POST",
+        "path": "/api/mcp-settings/grants/39ffb466-dd8a-4988-aeb4-31940f8715da/tokens",
+        "status": 201,
+        "location": null,
+        "requestBody": {},
+        "response": {
+          "ok": true,
+          "secret": "hib****Lml8",
+          "prefix": "hib_lypA",
+          "last4": "Lml8"
+        }
+      }
+    },
+    {
+      "at": "2026-12-01T22:45:35.800Z",
+      "direction": "mcp-connect",
+      "detail": {
+        "label": "PS-N1",
+        "url": "https://hibana.ir/mcp"
+      }
+    },
+    {
+      "at": "2026-12-01T22:45:37.219Z",
+      "direction": "tools/list",
+      "detail": {
+        "label": "PS-N1",
+        "count": 8,
+        "tools": [
+          "get_next_tasks",
+          "get_project",
+          "get_task",
+          "list_columns",
+          "list_projects",
+          "list_tasks",
+          "search",
+          "whoami"
+        ]
+      }
+    }
+  ]
+}

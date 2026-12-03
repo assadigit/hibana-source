@@ -1,17 +1,19 @@
 import { Hono } from 'hono'
 import { z } from 'zod'
 import { requireAuth } from '../auth/middleware'
-import { jsonBody, extForMime, mimeForPath, sniffImageMime } from '../lib/http'
+import { jsonBody, extForMime, mimeForPath, sniffImageMime, isHtmx } from '../lib/http'
 import { toastHtml } from '../lib/html'
 import { localeOf, trFor } from '../lib/i18n'
 import { calendarFor } from '../lib/jalali'
 import { uuid } from '../lib/ids'
 import { githubClient, type GitHubConfig } from '../services/github'
-import { FREE_TIER_MODELS, DEFAULT_AI_MODEL } from '../services/ai'
+import { getRegistry } from '../services/ai-catalog'
 import { TELEGRAM_BOT } from './integrations/telegram-helpers'
 import { purgeShotBytes } from '../services/shotstore'
 import { clientIp, hitRateLimit, RATE_RULES } from '../services/ratelimit'
 import type { Config, UserRow, InviteRow } from '../types'
+import { errJson, ErrorCode } from '../lib/errors'
+import { uuidSchema } from '../validation/schemas'
 
 // Settings (spec §5.8): language/calendar/timezone live on the user record (multi-device).
 // Theme is a per-device preference and stays in localStorage (§14) — no schema change needed.
@@ -173,8 +175,9 @@ export function settingsRoutes(cfg: Config) {
       },
       // Same shape as GET /api/auth/invites (JSON path).
       invites: inviteRows,
-      // Same shape as GET /api/ai/models.
-      ai: { models: FREE_TIER_MODELS, default: DEFAULT_AI_MODEL },
+      // Same shape as GET /api/ai/models (S267 M2: the evergreen registry — models +
+      // default keep their pre-M2 meaning; fetchedAt + source are additive).
+      ai: await getRegistry(cfg.db),
       // Same shape as GET /api/telegram/status.
       telegram: { ok: true, bot: TELEGRAM_BOT.handle, botUrl: TELEGRAM_BOT.url, linked: !!user.telegram_chat_id, chat_id: user.telegram_chat_id },
       // Same shape as GET /api/settings/trash.
@@ -184,7 +187,7 @@ export function settingsRoutes(cfg: Config) {
 
   app.patch('/', async (c) => {
     const body = await jsonBody<z.infer<typeof prefsSchema>>(c, prefsSchema)
-    if (!body) return c.json({ error: 'invalid_input' }, 400)
+    if (!body) return errJson(c, ErrorCode.invalid_input)
     const user = c.get('user')
     const t = trFor(c)
     const sets: string[] = []
@@ -200,7 +203,7 @@ export function settingsRoutes(cfg: Config) {
     params.push(calendarFor(body.language_pref ?? c.get('user').language_pref))
     params.push(user.id)
     await cfg.db.execute(`UPDATE users SET ${sets.join(', ')} WHERE id = ?`, params)
-    if (c.req.header('HX-Request')) return c.html(toastHtml(t('Preferences saved', 'ترجیحات ذخیره شد'), localeOf(c), undefined, 'ok'))
+    if (isHtmx(c)) return c.html(toastHtml(t('Preferences saved', 'ترجیحات ذخیره شد'), localeOf(c), undefined, 'ok'))
     return c.json({ ok: true })
   })
 
@@ -209,16 +212,16 @@ export function settingsRoutes(cfg: Config) {
     // M8 fix (2026-09-10): wire the upload rate limiter — avatar uploads push bytes into
     // the GitHub assets repo. 30 req/60s per IP.
     if (await hitRateLimit(cfg.db, RATE_RULES.upload, clientIp(c))) {
-      return c.json({ error: 'rate_limited', message: 'Too many uploads — wait a minute and try again.' }, 429)
+      return c.json({ error: ErrorCode.rate_limited, message: 'Too many uploads — wait a minute and try again.' }, 429)
     }
     const body = await jsonBody<z.infer<typeof avatarUploadSchema>>(c, avatarUploadSchema)
-    if (!body) return c.json({ error: 'invalid_input' }, 400)
+    if (!body) return errJson(c, ErrorCode.invalid_input)
     const user = c.get('user')
-    if (!cfg.github.token) return c.json({ error: 'github_not_configured' }, 503)
+    if (!cfg.github.token) return errJson(c, ErrorCode.github_not_configured)
     // SEC-9 (S198/S199): sniff the leading bytes — the declared mimeType must match
     // the actual container (a mislabeled or scripted payload dies here, before any push).
     const sniffed = sniffImageMime(Uint8Array.from(atob(body.dataBase64.slice(0, 64)), (ch) => ch.charCodeAt(0)))
-    if (sniffed !== body.mimeType) return c.json({ error: 'invalid_image' }, 400)
+    if (sniffed !== body.mimeType) return errJson(c, ErrorCode.invalid_image)
     const path = `avatars/${user.id}/avatar-${Date.now()}-${uuid().slice(0, 8)}${extForMime(body.mimeType)}`
     await removeRemote(user.avatar_path)
     await gh().pushFile(path, body.dataBase64, 'Hibana profile picture')
@@ -229,7 +232,7 @@ export function settingsRoutes(cfg: Config) {
   // Serve the avatar bytes (rule 7: raw Accept header for files over 1MB — cheap here).
   app.get('/avatar/file', async (c) => {
     const user = c.get('user')
-    if (!user.avatar_path) return c.json({ error: 'not_found' }, 404)
+    if (!user.avatar_path) return errJson(c, ErrorCode.not_found)
     const bytes = await gh().readBinary(user.avatar_path)
     return new Response(bytes, {
       headers: { 'Content-Type': mimeForPath(user.avatar_path), 'Cache-Control': 'private, max-age=3600' },
@@ -266,21 +269,27 @@ export function settingsRoutes(cfg: Config) {
   // delete flow first), everything is user_id-scoped (rule 1), and the vault's OWN
   // notes keep their dedicated /api/vault/notes/:id/purge (they are not in this panel).
   const PURGE_TABLES = { project: 'projects', note: 'quick_notes', todo: 'sadhana_tasks' } as const
-  const purgeSchema = z.object({ kind: z.enum(['project', 'note', 'todo']), id: z.string().uuid() })
+  const purgeSchema = z.object({ kind: z.enum(['project', 'note', 'todo']), id: uuidSchema })
 
   app.post('/trash/purge', async (c) => {
     const user = c.get('user')
     const body = await jsonBody<z.infer<typeof purgeSchema>>(c, purgeSchema)
-    if (!body) return c.json({ error: 'invalid_input' }, 400)
+    if (!body) return errJson(c, ErrorCode.invalid_input)
     const { kind, id } = body
     const table = PURGE_TABLES[kind]
     const row = await cfg.db.query<{ id: string }>(
       `SELECT id FROM ${table} WHERE id = ? AND user_id = ? AND deleted_at IS NOT NULL`,
       [id, user.id],
     )
-    if (!row.length) return c.json({ error: 'not_found' }, 404)
+    if (!row.length) return errJson(c, ErrorCode.not_found)
     if (kind === 'project') await purgeShotBytes(cfg, [id]) // best-effort, same order as the cron
-    await cfg.db.execute(`DELETE FROM ${table} WHERE id = ? AND user_id = ?`, [id, user.id])
+    await cfg.db.transaction(async (tx) => {
+      tx.sql(`DELETE FROM ${table} WHERE id = ? AND user_id = ?`, [id, user.id])
+      // AP-32: attached notes must not keep a dead project id (the attach chip and
+      // deep link degrade silently otherwise — spark-folder delete nulls folder_id,
+      // category delete nulls dev_tasks; this is the same discipline).
+      if (kind === 'project') tx.sql('UPDATE quick_notes SET project_id = NULL WHERE project_id = ?', [id])
+    })
     return c.json({ ok: true, kind, id })
   })
 
@@ -302,6 +311,14 @@ export function settingsRoutes(cfg: Config) {
     )
     await purgeShotBytes(cfg, goneProjects.map((g) => g.id)) // best-effort; delete proceeds
     await cfg.db.transaction(async (tx) => {
+      // AP-32: same null-out as the single purge — no dangling note attach ids. Runs
+      // BEFORE the projects DELETE (the subquery reads the rows being removed).
+      tx.sql('UPDATE quick_notes SET project_id = NULL WHERE user_id = ? AND project_id IN (SELECT id FROM projects WHERE user_id = ? AND deleted_at IS NOT NULL)', [user.id, user.id])
+      // S253 (audit DB-3): project_archives has NO FK (0046) — sweep this user's
+      // purged projects' archive rows BEFORE the projects DELETE (the subquery reads
+      // the rows being removed). CASCADE-consistent with every other child table;
+      // the audit plan's only destructive-semantics change (flagged in the Changelogs).
+      tx.sql('DELETE FROM project_archives WHERE project_id IN (SELECT id FROM projects WHERE user_id = ? AND deleted_at IS NOT NULL)', [user.id])
       tx.sql('DELETE FROM projects WHERE user_id = ? AND deleted_at IS NOT NULL', [user.id]) // children cascade
       tx.sql('DELETE FROM quick_notes WHERE user_id = ? AND deleted_at IS NOT NULL', [user.id])
       tx.sql('DELETE FROM sadhana_tasks WHERE user_id = ? AND deleted_at IS NOT NULL', [user.id]) // journal/tags/logs cascade

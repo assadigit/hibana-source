@@ -1,0 +1,76 @@
+{
+  "id": "PS-F1",
+  "what": "Isolation: the token cannot read the other throwaway user's project",
+  "expected": "NOT_FOUND",
+  "actual": "→ NOT_FOUND",
+  "status": "PASS",
+  "reason": null,
+  "target": "prod-smoke",
+  "runId": "a9takkgse",
+  "captured": [
+    {
+      "at": "2026-12-01T22:45:24.876Z",
+      "direction": "http",
+      "detail": {
+        "method": "GET",
+        "path": "/api/mcp-settings/pending",
+        "status": 200,
+        "location": null,
+        "response": {
+          "pending": [
+            {
+              "id": "5ee7bf62-9c55-4855-9a1b-3799f676b61e",
+              "grantId": "81074e1d-94f6-4485-bb4f-b5438e51688f",
+              "tool": "add_progress_note",
+              "targetType": "project",
+              "targetId": "dae2ad6c-fe1b-43ea-bf0c-4ce057a66a45",
+              "targetTitle": "",
+              "projectId": "dae2ad6c-fe1b-43ea-bf0c-4ce057a66a45",
+              "summary": "Add a progress note",
+              "proposed": {
+                "project_id": "dae2ad6c-fe1b-43ea-bf0c-4ce057a66a45",
+                "note": "prod-smoke queued note"
+              },
+              "beforeVersion": "2026-12-01T22:45:12.873Z",
+              "createdAt": "2026-12-01T22:45:21.662Z",
+              "expiresAt": "2026-12-08T22:45:21.662Z",
+              "grantName": "E2E PS approval",
+              "grantMode": "approval"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "at": "2026-12-01T22:45:26.330Z",
+      "direction": "http",
+      "detail": {
+        "method": "POST",
+        "path": "/api/mcp-settings/pending/5ee7bf62-9c55-4855-9a1b-3799f676b61e/reject",
+        "status": 200,
+        "location": null,
+        "requestBody": {},
+        "response": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "at": "2026-12-01T22:45:28.328Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T1",
+        "name": "get_project",
+        "args": {
+          "project_id": "ce740fd4-2e1d-4566-a2e9-400c8f39e6b0"
+        },
+        "isError": true,
+        "structured": {
+          "code": "NOT_FOUND",
+          "message": "Not found."
+        },
+        "text": "Not found."
+      }
+    }
+  ]
+}

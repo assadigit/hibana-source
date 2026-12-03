@@ -1,0 +1,11 @@
+{
+  "id": "L2",
+  "what": "Both e2e- users deleted with ZERO residue in every table (audit, pending, trash, OAuth included)",
+  "expected": "no rows left anywhere",
+  "actual": "zero rows for both user ids across every user-owned table",
+  "status": "PASS",
+  "reason": null,
+  "target": "local",
+  "runId": "co91t8532",
+  "captured": []
+}

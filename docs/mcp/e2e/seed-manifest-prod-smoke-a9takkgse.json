@@ -1,0 +1,21 @@
+{
+  "runId": "a9takkgse",
+  "owner": {
+    "projects": {
+      "alpha": "dae2ad6c-fe1b-43ea-bf0c-4ce057a66a45"
+    },
+    "alphaTasks": {
+      "idea": "da6ada26-6e26-4d73-afa0-43b623cbc55c"
+    }
+  },
+  "other": {},
+  "canaries": {
+    "secret": "CANARY_SECRET_a9takkgse",
+    "injection": "CANARY_INJECTION_a9takkgse",
+    "other": "OTHER-CANARY-a9takkgse"
+  },
+  "counts": {
+    "projects": 1,
+    "tasks": 1
+  }
+}

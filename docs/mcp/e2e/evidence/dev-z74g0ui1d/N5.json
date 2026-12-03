@@ -1,0 +1,285 @@
+{
+  "id": "N5",
+  "what": "A v1-shaped grant derives the matrix on the wire: write→read+write; allow_delete→soft_delete; status flag → projects-only; whoami gains the additive verbs key",
+  "expected": "the derived matrix drives tools/list + whoami exactly; deletes still pend",
+  "actual": "derived matrix verified on create + whoami; 18 tools (incl. delete_item + set_project_status + folders + get_change_status); delete pended",
+  "status": "PASS",
+  "reason": null,
+  "target": "dev",
+  "runId": "z74g0ui1d",
+  "captured": [
+    {
+      "at": "2026-12-03T04:23:12.574Z",
+      "direction": "http",
+      "detail": {
+        "method": "POST",
+        "path": "/api/mcp-settings/grants",
+        "status": 201,
+        "location": null,
+        "requestBody": {
+          "name": "E2E N5 legacy z74g0ui1d",
+          "areas": {
+            "projects": "write",
+            "notes": "write"
+          },
+          "allowDelete": true,
+          "allowStatusChange": true,
+          "scope": "all",
+          "approval": "direct",
+          "expiryDays": 90
+        },
+        "response": {
+          "ok": true,
+          "id": "a215da83-2c9b-4444-b943-aab1557ac90c",
+          "verbs": {
+            "projects": {
+              "read": true,
+              "write": true,
+              "soft_delete": true,
+              "hard_delete": false,
+              "status_change": true
+            },
+            "tasks": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "todo": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "ideas": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "notes": {
+              "read": true,
+              "write": true,
+              "soft_delete": true,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "sticky": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "calendar": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "tags": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            }
+          }
+        }
+      }
+    },
+    {
+      "at": "2026-12-03T04:23:14.094Z",
+      "direction": "http",
+      "detail": {
+        "method": "POST",
+        "path": "/api/mcp-settings/grants/a215da83-2c9b-4444-b943-aab1557ac90c/tokens",
+        "status": 201,
+        "location": null,
+        "requestBody": {},
+        "response": {
+          "ok": true,
+          "secret": "hib****Kgso",
+          "prefix": "hib_xsEr",
+          "last4": "Kgso"
+        }
+      }
+    },
+    {
+      "at": "2026-12-03T04:23:16.746Z",
+      "direction": "mcp-connect",
+      "detail": {
+        "label": "N5",
+        "url": "https://hibana.aliassadi.workers.dev/mcp"
+      }
+    },
+    {
+      "at": "2026-12-03T04:23:18.167Z",
+      "direction": "tools/list",
+      "detail": {
+        "label": "N5",
+        "count": 18,
+        "tools": [
+          "add_hurdle",
+          "add_progress_note",
+          "create_folder",
+          "create_note",
+          "create_project",
+          "delete_item",
+          "get_change_status",
+          "get_project",
+          "list_notes",
+          "list_projects",
+          "read_note",
+          "rename_folder",
+          "resolve_hurdle",
+          "search",
+          "set_project_status",
+          "update_note",
+          "update_project",
+          "whoami"
+        ]
+      }
+    },
+    {
+      "at": "2026-12-03T04:23:19.747Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "N5",
+        "name": "whoami",
+        "args": {},
+        "isError": false,
+        "structured": {
+          "token": "E2E N5 legacy z74g0ui1d",
+          "access": "change projects, change notes · all projects",
+          "areas": {
+            "projects": "write",
+            "notes": "write"
+          },
+          "verbs": {
+            "projects": {
+              "read": true,
+              "write": true,
+              "soft_delete": true,
+              "hard_delete": false,
+              "status_change": true
+            },
+            "tasks": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "todo": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "ideas": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "notes": {
+              "read": true,
+              "write": true,
+              "soft_delete": true,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "sticky": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "calendar": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "tags": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            }
+          },
+          "mode": "direct",
+          "can_delete": true,
+          "can_change_project_status": true,
+          "project_scope": "all_projects",
+          "expires_at": "2027-03-03T04:23:11.927Z",
+          "server_version": "0.4.1.63",
+          "server_time": "2026-12-03T04:23:19.730Z",
+          "healthy": true
+        },
+        "text": "Token \"E2E N5 legacy z74g0ui1d\" — change projects, change notes · all projects."
+      }
+    },
+    {
+      "at": "2026-12-03T04:23:21.908Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "N5",
+        "name": "create_note",
+        "args": {
+          "title": "N5 doomed note",
+          "content": "x"
+        },
+        "isError": false,
+        "structured": {
+          "ok": true,
+          "id": "eac85733-9aeb-44a1-ab68-66e16cee01cb"
+        },
+        "text": "Note \"N5 doomed note\" created."
+      }
+    },
+    {
+      "at": "2026-12-03T04:23:23.946Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "N5",
+        "name": "delete_item",
+        "args": {
+          "type": "note",
+          "id": "eac85733-9aeb-44a1-ab68-66e16cee01cb"
+        },
+        "isError": false,
+        "structured": {
+          "status": "pending_approval",
+          "change_id": "b6d0b768-ba7b-4d47-8c09-22900dc3920a",
+          "message": "This change waits for the owner's approval."
+        },
+        "text": "Queued for approval."
+      }
+    },
+    {
+      "at": "2026-12-03T04:23:25.488Z",
+      "direction": "http",
+      "detail": {
+        "method": "POST",
+        "path": "/api/mcp-settings/pending/b6d0b768-ba7b-4d47-8c09-22900dc3920a/reject",
+        "status": 200,
+        "location": null,
+        "requestBody": {},
+        "response": {
+          "ok": true
+        }
+      }
+    }
+  ]
+}

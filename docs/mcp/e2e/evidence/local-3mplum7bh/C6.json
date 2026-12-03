@@ -1,0 +1,135 @@
+{
+  "id": "C6",
+  "what": "create_note, update_note replace + append; stale expected_updated_at → CONFLICT with current version",
+  "expected": "conflict carries current values; retry works; append keeps history at top",
+  "actual": "replace + append correct; stale edit → CONFLICT with the current version",
+  "status": "PASS",
+  "reason": null,
+  "target": "local",
+  "runId": "3mplum7bh",
+  "captured": [
+    {
+      "at": "2026-12-01T19:37:39.994Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T1",
+        "name": "create_note",
+        "args": {
+          "title": "C6 note",
+          "content": "version one"
+        },
+        "isError": false,
+        "structured": {
+          "ok": true,
+          "id": "6a2032d4-1f0c-4f6f-b1aa-4a7341884e5f"
+        },
+        "text": "Note \"C6 note\" created."
+      }
+    },
+    {
+      "at": "2026-12-01T19:37:39.998Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T1",
+        "name": "read_note",
+        "args": {
+          "note_id": "6a2032d4-1f0c-4f6f-b1aa-4a7341884e5f"
+        },
+        "isError": false,
+        "structured": {
+          "id": "6a2032d4-1f0c-4f6f-b1aa-4a7341884e5f",
+          "title": "C6 note",
+          "content": "version one",
+          "tags": [],
+          "starred": false,
+          "created_at": "2026-12-01T19:37:39.993Z",
+          "updated_at": "2026-12-01T19:37:39.993Z"
+        },
+        "text": "Note \"C6 note\" (2 words)."
+      }
+    },
+    {
+      "at": "2026-12-01T19:37:40.002Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T1",
+        "name": "update_note",
+        "args": {
+          "note_id": "6a2032d4-1f0c-4f6f-b1aa-4a7341884e5f",
+          "content": "stale write",
+          "expected_updated_at": "2026-12-01T18:37:39.998Z"
+        },
+        "isError": true,
+        "structured": {
+          "code": "CONFLICT",
+          "message": "update_note changed since you last read it — read it again and retry.",
+          "current_updated_at": "2026-12-01T19:37:39.993Z"
+        },
+        "text": "update_note changed since you last read it — read it again and retry."
+      }
+    },
+    {
+      "at": "2026-12-01T19:37:40.007Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T1",
+        "name": "update_note",
+        "args": {
+          "note_id": "6a2032d4-1f0c-4f6f-b1aa-4a7341884e5f",
+          "content": "version two",
+          "expected_updated_at": "2026-12-01T19:37:39.993Z"
+        },
+        "isError": false,
+        "structured": {
+          "ok": true,
+          "note_id": "6a2032d4-1f0c-4f6f-b1aa-4a7341884e5f",
+          "updated_at": "2026-12-01T19:37:40.006Z"
+        },
+        "text": "Note \"C6 note\" updated."
+      }
+    },
+    {
+      "at": "2026-12-01T19:37:40.011Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T1",
+        "name": "update_note",
+        "args": {
+          "note_id": "6a2032d4-1f0c-4f6f-b1aa-4a7341884e5f",
+          "content": "\nappended line",
+          "mode": "append",
+          "expected_updated_at": "2026-12-01T19:37:40.006Z"
+        },
+        "isError": false,
+        "structured": {
+          "ok": true,
+          "note_id": "6a2032d4-1f0c-4f6f-b1aa-4a7341884e5f",
+          "updated_at": "2026-12-01T19:37:40.010Z"
+        },
+        "text": "Note \"C6 note\" updated."
+      }
+    },
+    {
+      "at": "2026-12-01T19:37:40.015Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T1",
+        "name": "read_note",
+        "args": {
+          "note_id": "6a2032d4-1f0c-4f6f-b1aa-4a7341884e5f"
+        },
+        "isError": false,
+        "structured": {
+          "id": "6a2032d4-1f0c-4f6f-b1aa-4a7341884e5f",
+          "title": "C6 note",
+          "content": "version two\n\n\nappended line",
+          "tags": [],
+          "starred": false,
+          "created_at": "2026-12-01T19:37:39.993Z",
+          "updated_at": "2026-12-01T19:37:40.010Z"
+        },
+        "text": "Note \"C6 note\" (4 words)."
+      }
+    }
+  ]
+}

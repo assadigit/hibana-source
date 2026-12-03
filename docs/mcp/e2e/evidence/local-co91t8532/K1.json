@@ -1,0 +1,11 @@
+{
+  "id": "K1",
+  "what": "npm run verify: node --check sw.js + tsc + eslint 0 + vitest + build + portability + fn-shape + boundaries",
+  "expected": "green with real counts",
+  "actual": "verify green; vitest 1121 tests passed (live count from this run)",
+  "status": "PASS",
+  "reason": null,
+  "target": "local",
+  "runId": "co91t8532",
+  "captured": []
+}

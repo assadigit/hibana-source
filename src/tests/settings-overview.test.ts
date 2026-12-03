@@ -26,7 +26,7 @@ type Overview = {
   prefs: Record<string, unknown>
   me: { user: Record<string, unknown> }
   invites: unknown[]
-  ai: { models: unknown[]; default: string }
+  ai: { models: unknown[]; default: string; fetchedAt: string; source: string }
   telegram: { ok: boolean; bot: string; botUrl: string; linked: boolean; chat_id: string | null }
   trash: { items: unknown[] }
 }
@@ -62,10 +62,13 @@ describe('settings overview (S75 consolidation)', () => {
       expect(body.me.user).toHaveProperty('created_at')
       // invites — same shape as GET /api/auth/invites (owner sees all; empty here).
       expect(Array.isArray(body.invites)).toBe(true)
-      // ai — same shape as GET /api/ai/models.
+      // ai — same shape as GET /api/ai/models (S267 M2: the evergreen registry — the
+      // additive fetchedAt/source ride the embed; models/default keep their meaning).
       expect(Array.isArray(body.ai.models)).toBe(true)
       expect(typeof body.ai.default).toBe('string')
       expect(body.ai.default.length).toBeGreaterThan(0)
+      expect(typeof body.ai.fetchedAt).toBe('string')
+      expect(['seed', 'binding']).toContain(body.ai.source)
       // telegram — same shape as GET /api/telegram/status.
       expect(body.telegram).toMatchObject({ ok: true, bot: '@Hibana_PM_bot', botUrl: 'https://t.me/Hibana_PM_bot', linked: false, chat_id: null })
       // trash — same shape as GET /api/settings/trash.

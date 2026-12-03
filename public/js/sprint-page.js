@@ -180,6 +180,23 @@
         // sidebar ----------------------------------------------------------------
         function renderSide() {
           const S = B().state
+          // S258 (FE-17): harvest the LIVE sidebar state BEFORE the rebuild — a
+          // concurrent mutation's re-render used to wipe the open/closed folds
+          // (the markup hardcoded data-open="0" + is-collapsed) and every
+          // quick-add draft (empty <input>), so un-prompting a checkbox on the
+          // timeline collapsed what you had open and ate what you were typing.
+          // The harvest is read from the DOM (the source of truth for in-flight
+          // UI state), then re-applied in the markup below; the focused quick-add
+          // keeps its focus + caret (a re-render mid-typing must not blind the
+          // typist).
+          const openCats = new Set()
+          const quickVals = new Map()
+          const focusKey = (document.activeElement instanceof Element && sideEl.contains(document.activeElement) && document.activeElement.dataset && document.activeElement.dataset.quickadd) || null
+          sideEl.querySelectorAll('.sp-cat').forEach((cat) => {
+            const head = cat.querySelector('[data-cat-toggle]')
+            if (head && head.dataset.open === '1') openCats.add(head.dataset.catToggle)
+            cat.querySelectorAll('[data-quickadd]').forEach((inp) => { if (inp.value) quickVals.set(inp.dataset.quickadd, inp.value) })
+          })
           const groups = S.categories.filter((c) => !c.is_archived).map((c) => ({ cat: c, tasks: S.tasks.filter((x) => x.category_id === c.id) })) // S152: archived leaves the grouping
           const uncategorized = S.tasks.filter((x) => !x.category_id || !B().findCategory(x.category_id))
           groups.push({ cat: null, tasks: uncategorized })
@@ -194,9 +211,10 @@
               const name = g.cat ? g.cat.name : _t('db.uncategorized', 'Uncategorized')
               const gid = g.cat ? g.cat.id : 'none'
               const hid = g.cat ? laneHidden(g.cat.id) : false
+              const isOpen = openCats.has(gid) // S258 (FE-17): the fold survives the re-render
               return '<div class="sp-cat' + (hid ? ' is-lane-hidden' : '') + '" data-spcat="' + gid + '">' +
-                '<div class="sp-cat-head" data-cat-toggle="' + gid + '" data-open="0">' +
-                  '<button type="button" class="sp-cat-chevron" tabindex="-1" aria-hidden="true" style="transform:rotate(-90deg)">▾</button>' +
+                '<div class="sp-cat-head" data-cat-toggle="' + gid + '" data-open="' + (isOpen ? '1' : '0') + '">' +
+                  '<button type="button" class="sp-cat-chevron" tabindex="-1" aria-hidden="true" style="transform:' + (isOpen ? '' : 'rotate(-90deg)') + '">▾</button>' +
                   '<span class="sp-cat-badge" style="background:' + color + '2E;color:' + ink + '">' + B().esc(name) + '</span>' +
                   '<span class="detail-tab-count">' + B().faDig(g.tasks.length) + '</span>' +
                   (g.cat
@@ -207,14 +225,14 @@
                       '</span>'
                     : '') +
                 '</div>' +
-                '<ul class="sp-cat-tasks is-collapsed">' +
+                '<ul class="sp-cat-tasks' + (isOpen ? '' : ' is-collapsed') + '">' +
                   g.tasks.map((task) =>
                     '<li class="sp-task" draggable="true" data-sptask="' + task.id + '" data-task="' + task.id + '">' +
                       '<span class="sp-task-st st-' + task.status + '"></span>' +
                       '<span class="sp-task-title">' + B().esc(task.title) + '</span>' +
                       (task.sprint_id && B().findSprint(task.sprint_id) ? '<span class="db-sprint-badge">◆</span>' : '') +
                     '</li>').join('') +
-                  '<li class="sp-task-addrow"><input maxlength="300" dir="auto" data-quickadd="' + gid + '" placeholder="' + B().esc(_t('db.quickAdd', '+ task')) + '"></li>' +
+                  '<li class="sp-task-addrow"><input maxlength="300" dir="auto" data-quickadd="' + gid + '" value="' + B().esc(quickVals.get(gid) || '') + '" placeholder="' + B().esc(_t('db.quickAdd', '+ task')) + '"></li>' +
                 '</ul>' +
               '</div>'
             }).join('') +
@@ -227,6 +245,16 @@
               }).join('') + '</div>' +
               '<div class="row"><button type="button" class="ghost small" data-cat-cancel>' + B().esc(_t('common.cancel', 'Cancel')) + '</button><button type="submit" class="small">' + B().esc(_t('common.add', 'Add')) + '</button></div>' +
             '</form></div>'
+          // S258 (FE-17): the focused quick-add keeps its focus + caret (end of
+          // text) across the rebuild — a re-render mid-typing stays invisible.
+          if (focusKey) {
+            const again = sideEl.querySelector('[data-quickadd="' + focusKey + '"]')
+            if (again) {
+              again.focus()
+              const v = again.value
+              if (v) { try { again.setSelectionRange(v.length, v.length) } catch { /* type=text always supports it */ } }
+            }
+          }
         }
 
         // timeline ----------------------------------------------------------------
@@ -234,6 +262,7 @@
           const S = B().state
           return S.sprints
             .filter((s) => !s.is_draft) // Phase 5: drafts are panel-rendered, never axis-rendered
+            .filter((s) => !strategyFilter || s.strategy_id === strategyFilter) // S250: the focus filter — chips narrow to the strategy
             .slice()
             .sort((a, b) => B().dayIdx(a.started_at) - B().dayIdx(b.started_at))
             .map((s) => {
@@ -274,7 +303,7 @@
             if (list) list.push(t.title)
             else days.set(i, [t.title])
           })
-          const docChecked = (String(s.description || '').match(/^- \[x\] /gm) || []).length
+          const docChecked = B().sprintDocChecked(s) // S255 (BE-3): reads doc_checked under the lean boot, folds description when present
           // S48p: category breakdown — count tasks per category in this sprint
           const catMap = new Map()
           assigned.forEach((t) => {
@@ -358,9 +387,13 @@
           geom.forEach((g, gi) => {
             const left = pctOf(g.s0)
             const w = Math.max(pctOf(g.s1) - left, 0.8)
-            bgHtml += '<div class="sp-band' + (gi % 2 ? ' is-alt' : '') + (g.open ? ' is-open-band' : '') + '" data-band="' + g.s.id + '" style="inset-inline-start:' + left + '%;inline-size:' + w + '%"></div>'
-            bgHtml += '<div class="sp-bound" data-bound="' + g.s.id + '" data-edge="start" style="inset-inline-start:' + left + '%"><i class="sp-bound-grip" aria-hidden="true"></i></div>'
-            bgHtml += '<div class="sp-bound' + (g.open ? ' is-open-bound' : '') + '" data-bound="' + g.s.id + '" data-edge="end" style="inset-inline-start:' + pctOf(g.s1) + '%"><i class="sp-bound-grip" aria-hidden="true"></i></div>'
+            // S243 (spec §5.5 — the paused render): a PAUSED sprint keeps its open
+            // window on the axis (assumption 7 — it never blocks anything) but
+            // reads DISTINCTLY: the band wears the paused hatch, the chip a ⏸ mark.
+            const paused = B().sprintStatusOf(g.s) === 'paused'
+            bgHtml += '<div class="sp-band' + (gi % 2 ? ' is-alt' : '') + (g.open ? ' is-open-band' : '') + (paused ? ' is-paused-band' : '') + '" data-band="' + g.s.id + '" style="inset-inline-start:' + left + '%;inline-size:' + w + '%"></div>'
+            bgHtml += '<div class="sp-bound' + (paused ? ' is-paused-bound' : '') + '" data-bound="' + g.s.id + '" data-edge="start" style="inset-inline-start:' + left + '%"><i class="sp-bound-grip" aria-hidden="true"></i></div>'
+            bgHtml += '<div class="sp-bound' + (g.open ? ' is-open-bound' : '') + (paused ? ' is-paused-bound' : '') + '" data-bound="' + g.s.id + '" data-edge="end" style="inset-inline-start:' + pctOf(g.s1) + '%"><i class="sp-bound-grip" aria-hidden="true"></i></div>'
           })
           // S48k: position the today line at the CENTER of today's cell (was: left edge =
           // the boundary between yesterday + today, which read as "off by one"). Half a
@@ -374,6 +407,7 @@
           geom.forEach((g) => {
             const left = pctOf(g.s0)
             const w = Math.max(pctOf(g.s1) - left, 1.2)
+            const paused = B().sprintStatusOf(g.s) === 'paused' // S243: the distinct paused render
             // S35 (the video-editing strip): [●start-dot ▶ strip …live-edge●] — the chip
             // carries name + duration + done stats; the strip itself is the sprint's
             // lifetime (open → grows to today, finished → frozen at its end) with a
@@ -390,7 +424,7 @@
             const statsTxt = (st.assigned
               ? '✓ ' + B().faDig(st.done) + '/' + B().faDig(st.assigned)
               : '✓ ' + B().faDig(st.done)) + (st.docChecked ? ' · ☑ ' + B().faDig(st.docChecked) : '')
-            const chipStats = '<span class="sp-chip-stats" dir="auto"> · ' + B().esc(durTxt) + ' · ' + B().esc(statsTxt) + '</span>'
+            const chipStats = '<span class="sp-chip-stats" dir="auto">' + (paused ? '⏸ · ' : '') + ' · ' + B().esc(durTxt) + ' · ' + B().esc(statsTxt) + '</span>'
             const clipPct = clipPctOf(g)
             const fillPct = st.assigned ? Math.round((st.done / st.assigned) * 100) : 0
             let ticksHtml = ''
@@ -405,8 +439,8 @@
                 ticksHtml += '<i class="sp-clip-tick" style="inset-inline-start:' + p.toFixed(2) + '%" title="' +
                   B().esc(B().fullLabel(i, L2) + ' — ' + titles) + '" aria-hidden="true"></i>'
               })
-            sprintLane += '<div class="sp-sprint' + (g.open ? ' is-open' : '') + '" data-sprint="' + g.s.id + '" data-bandmove="' + g.s.id + '" style="inset-inline-start:' + left + '%;inline-size:' + w + '%">' +
-              '<button type="button" class="sp-sprint-chip" data-sprint-menu="' + g.s.id + '" title="' + B().esc(g.s.name + ' · ' + durTxt + ' · ' + statsTxt) + '">' +
+            sprintLane += '<div class="sp-sprint' + (g.open ? ' is-open' : '') + (paused ? ' is-paused' : '') + '" data-sprint="' + g.s.id + '" data-bandmove="' + g.s.id + '" style="inset-inline-start:' + left + '%;inline-size:' + w + '%">' +
+              '<button type="button" class="sp-sprint-chip" data-sprint-menu="' + g.s.id + '" title="' + B().esc((paused ? '⏸ ' : '') + g.s.name + ' · ' + durTxt + ' · ' + statsTxt) + '">' +
                 '<span class="sp-diamond">◆</span><span dir="auto">' + B().esc(g.s.name) + '</span>' + chipStats +
               '</button>' +
               '<i class="sp-startdot" aria-hidden="true"></i>' +
@@ -431,6 +465,10 @@
           const lanesHtml = groups.map((g) => {
             const color = g.cat ? g.cat.color_fill : '#CCD5F0'
             const visTasks = g.tasks.filter((task) => {
+              // S250: the focus filter — a task shows when its sprint serves the focused
+              // strategy (tasks without a sprint belong to no strategy → hidden while
+              // a filter is on; the SIDEBAR stays unfiltered — it is the workbench).
+              if (strategyFilter && taskStrategyId(task) !== strategyFilter) return false
               const b = tEndFixed(task)
               if (b != null && b < range.start) return false // ended before the window
               const a = tStart(task)
@@ -461,21 +499,14 @@
                 (isDone ? '<span class="sp-dot-check">✓</span>' : '') +
               '</div>'
             }).join('')
-            // Also render the full bars for ALL tasks but HIDDEN (opacity:0, pointer-events:none)
-            // — they're still draggable/editable via the sidebar. The visible graph is circles only.
-            const hiddenBars = visTasks.map((task, ti) => {
-              const a0 = tStart(task)
-              const t0 = clampIdx(a0 == null ? range.start : a0)
-              const t1 = clampIdx(tEnd(task))
-              const left = pctOf(t0)
-              const w = Math.max(pctOf(t1) - left, 0.8)
-              const cls = 'sp-bar st-' + task.status
-              return '<div class="' + cls + '" draggable="true" data-bar="' + task.id + '" data-task="' + task.id + '" ' +
-                'style="--bar-c:' + color + ';inset-inline-start:' + left + '%;inline-size:' + w + '%;inset-block-start:' + (5 + ti * 28) + 'px;opacity:0;pointer-events:none;height:0;overflow:hidden">' +
-                '<span class="sp-bar-title">' + B().esc(task.title) + '</span>' +
-              '</div>'
-            }).join('')
-            return '<div class="sp-lane" data-lane="' + (g.cat ? g.cat.id : 'none') + '" style="min-block-size:' + laneH + 'px">' + bars + hiddenBars + '</div>'
+            // S255 (FE-7 — the audit's timeline double-render): the hidden duplicate
+            // .sp-bar copies of every task are RETIRED. They were rendered at
+            // opacity:0 + pointer-events:none + height:0 — provably inert (no JS
+            // query reads .sp-bar; the dots carry the same data-bar/data-task drag
+            // + edit affordances; the [data-trim] grips they once hosted stopped
+            // existing renders ago) — pure dead DOM, one node per task on every
+            // render. The visible circles-only graph is untouched.
+            return '<div class="sp-lane" data-lane="' + (g.cat ? g.cat.id : 'none') + '" style="min-block-size:' + laneH + 'px">' + bars + '</div>'
           }).join('')
 
           tlEl.innerHTML =
@@ -505,8 +536,11 @@
           }
         }
 
-        const render = () => { computeRange(); renderSide(); renderTimeline(); renderDraft(); renderTimeNav(); renderFinishBtn(); renderSprintsList(); wrap.hidden = false; if (loading) loading.hidden = true }
-        const reload = async () => { await B().load(projectId); render() }
+        const render = () => { computeRange(); renderSide(); renderTimeline(); renderDraft(); renderTimeNav(); renderFinishBtn(); renderStrategies(); renderFilterStrip(); renderSprintsList(); wrap.hidden = false; if (loading) loading.hidden = true }
+        // S255 (BE-3): the reload rides the LEAN payload — the ☑ stat reads the
+        // derived doc_checked (sprintDocChecked), so nothing on this page needs
+        // the heavy description field on the re-pull either.
+        const reload = async () => { await B().load(projectId, { lean: true }); render() }
 
         // ---- Phase 5 item 7: the DRAFT sprint panel ---------------------------------
         // A defined-but-not-started sprint (started_at NULL) renders HERE — name (inline
@@ -526,6 +560,9 @@
               '<div class="sp-draft-head">' +
                 '<span class="sp-diamond">◆</span>' +
                 '<input class="sp-draft-name" data-sp-draft-name maxlength="80" dir="auto" value="' + B().esc(draft.name) + '" aria-label="' + B().esc(_t('db.sprintName', 'Sprint name')) + '">' +
+                // S250: the draft's strategy chip (glyph + name) — assigned at define
+                // time (the together-assignment) or later via the detail Settings.
+                strategyChip(draft) +
                 '<span class="detail-tab-count">' + B().faDig(items.length) + '</span>' +
               '</div>' +
               '<p class="sp-draft-hint muted small">' + B().esc(_t('db.draftHint', 'Add items in the sidebar or drag them here — they join this sprint. Start it when ready.')) + '</p>' +
@@ -545,16 +582,18 @@
             catch { window.hibana && window.hibana.toast(_t('sparks.saveFailed', "Couldn't save"), 'err') }
           })
           el.querySelector('[data-sp-draft-start]').onclick = async () => {
+            // S243 (spec §5.2 + Screen H1): the one-active conflict resolves through
+            // the shared flow — a planned draft starts through /start, and another
+            // active sprint opens the H1 modal (pause-or-finish current & start).
             try {
-              await B().startSprint(draft.id)
-              window.hibana && window.hibana.toast(_t('db.sprintStarted', 'Sprint started'))
-              dayOffset = 0 // starting lands on the today window where the new band renders
-              await reload()
+              await B().startSprintWithConflict(draft.id, { onDone: () => { dayOffset = 0; reload() } })
             } catch { window.hibana && window.hibana.toast(_t('sparks.saveFailed', "Couldn't save"), 'err') }
           }
           el.querySelector('[data-sp-draft-del]').onclick = async () => {
-            if (!window.confirm(_t('db.delSprintConfirm', 'Delete this sprint? Its tasks stay, unassigned.'))) return
-            try { await B().deleteSprint(draft.id); await reload() }
+            // S243 (spec §6 + Screen I): the plain db.delSprintConfirm confirm is
+            // replaced by the exact-counts delete modal (planned = deletable; the
+            // archived-with-snapshot count rides the lazy archives list).
+            try { await B().openSprintDelete(draft, { projectId: projectId, onDone: reload }) }
             catch { window.hibana && window.hibana.toast(_t('sparks.saveFailed', "Couldn't save"), 'err') }
           }
         }
@@ -617,15 +656,322 @@
           }
         }
 
+        // ---- S250 (0066 — STRATEGIES-SPEC §5): the strategies section ----------------
+        // The owner's ask: "a special section on top which shows the strategies, their
+        // priority etc." — the broad-direction tier ABOVE sprints (Strategy → Sprint →
+        // Task). Cards in a flat row (hairline borders, pastel, zero shadows — the
+        // flat-board grammar): glyph (emoji or ⚑), name, the REUSED task priority badge,
+        // the lifecycle badge, the derived roll-up (done/total across ITS sprints' tasks
+        // — tasks without a sprint never count), and — when this strategy owns the
+        // project's ONE active sprint — the ▸ line naming it. Card body click = the
+        // focus filter (timeline chips + clips + the All-sprints list narrow to it; a
+        // second click resets). The SIDEBAR and the DRAFT panel deliberately stay
+        // UNFILTERED — they are the assignment workbench (the pool), not the picture.
+
+        // The focus filter (null = all). Reset when the filtered strategy disappears.
+        let strategyFilter = null
+        const strategyFilterSanity = () => {
+          if (strategyFilter && !B().findStrategy(strategyFilter)) strategyFilter = null
+        }
+        // A task's strategy, THROUGH its sprint (tasks carry no strategy — owner
+        // decision #1: strategies are sprint-page context only).
+        const taskStrategyId = (t) => {
+          if (!t.sprint_id) return null
+          const s = B().findSprint(t.sprint_id)
+          return s ? (s.strategy_id || null) : null
+        }
+        // Collapse persistence (the spHideLanes pattern — per-browser UI pref).
+        const STRAT_COLLAPSE_KEY = 'spStrategiesCollapsed'
+        const strategiesCollapsed = () => { try { return localStorage.getItem(STRAT_COLLAPSE_KEY) === '1' } catch { return false } }
+        const setStrategiesCollapsed = (on) => { try { localStorage.setItem(STRAT_COLLAPSE_KEY, on ? '1' : '0') } catch { /* private mode — the toggle just won't persist */ } }
+
+        // The assignable set for every dropdown (owner decision #11): active + paused
+        // only — a completed strategy is a finished direction; existing assignments
+        // stay visible as chips but take no new sprints.
+        const assignableStrategies = () => (B().state.strategies || []).filter((x) => B().strategyStatusOf(x) !== 'completed')
+
+        /** S250: the sprint's strategy chip — the All-sprints list row's small glyph +
+         *  name label (the task cards carry NOTHING — owner decision #1). */
+        const strategyChip = (s) => {
+          if (!s || !s.strategy_id) return ''
+          const st = B().findStrategy(s.strategy_id)
+          if (!st) return '' // a deleted strategy — the FK already nulled server-side; belt only
+          return '<span class="sp-list-strategy small" title="' + B().esc(_t('st.servesStrategy', 'Serves: {name}').replace('{name}', st.name)) + '">' +
+            B().esc(B().strategyGlyph(st)) + ' <span dir="auto">' + B().esc(st.name) + '</span></span>'
+        }
+
+        /** The shared strategy <select> markup — the define dialog AND the detail
+         *  Settings tab render the SAME grammar (spec §18 — no forking). `current`
+         *  pre-selects (the sprint's strategy_id, or a prefill for the together-assign);
+         *  `keepCompleted` ALSO lists the currently-assigned completed strategy (the
+         *  settings tab must SHOW what a sprint serves, not silently drop the option —
+         *  saving without a change never re-sends it, so the 409 never fires). */
+        const strategySelectHtml = (current, attrs, keepCompleted) => {
+          const opts = assignableStrategies().slice()
+          if (keepCompleted && current) {
+            const cur = B().findStrategy(current)
+            if (cur && B().strategyStatusOf(cur) === 'completed' && !opts.some((o) => o.id === cur.id)) opts.push(cur)
+          }
+          return '<select ' + (attrs || '') + '>' +
+            '<option value="">' + B().esc(_t('st.noStrategy', 'No strategy')) + '</option>' +
+            opts.map((st) => {
+              const done = B().strategyStatusOf(st) === 'completed'
+              return '<option value="' + B().esc(st.id) + '"' + (current === st.id ? ' selected' : '') + '>' +
+                B().esc(B().strategyGlyph(st) + ' ' + st.name + (done ? ' (' + _t('db.sprintSt.completed', 'Completed') + ')' : '')) +
+              '</option>'
+            }).join('') +
+          '</select>'
+        }
+
+        function renderStrategies() {
+          strategyFilterSanity()
+          const section = document.getElementById('sp-strategies')
+          if (!section) return
+          const S = B().state
+          const list = S.strategies || []
+          const cardsEl = document.getElementById('sp-strategy-cards')
+          const bodyEl = document.getElementById('sp-strategies-body')
+          const countEl = document.getElementById('sp-strategies-count')
+          const toggleBtn = document.getElementById('sp-strategies-toggle')
+          const collapsed = strategiesCollapsed()
+          if (toggleBtn) {
+            toggleBtn.setAttribute('aria-expanded', collapsed ? 'false' : 'true')
+            const chev = toggleBtn.querySelector('.sp-strategies-chevron')
+            if (chev) chev.textContent = collapsed ? '▸' : '▾'
+          }
+          // The slim strip: zero strategies OR collapsed → the head row alone stays
+          // (discoverable, not clutter — the spec's zero-strategy rule).
+          const showBody = !collapsed && list.length > 0
+          if (bodyEl) bodyEl.hidden = !showBody
+          if (countEl) countEl.textContent = list.length ? '· ' + B().faDig(list.length) : ''
+          if (!cardsEl) return
+          if (!list.length) { cardsEl.textContent = ''; return }
+          const esc = B().esc
+          const activeSprint = S.sprints.find((s) => B().sprintStatusOf(s) === 'active') || null
+          const statusBadge = (stx) => {
+            const map = {
+              active: ['sp-st-active', _t('db.sprintSt.active', 'Active')],
+              paused: ['sp-st-paused', _t('db.sprintSt.paused', 'Paused')],
+              completed: ['sp-st-completed', _t('db.sprintSt.completed', 'Completed')],
+            }
+            const m = map[stx] || map.active
+            return '<span class="sp-list-badge ' + m[0] + '">' + esc(m[1]) + '</span>'
+          }
+          cardsEl.innerHTML = list.map((st) => {
+            const stx = B().strategyStatusOf(st)
+            const mySprints = S.sprints.filter((s) => s.strategy_id === st.id)
+            const sprintIds = mySprints.map((s) => s.id)
+            // The roll-up (owner decision #5): derived PURELY from its sprints' tasks.
+            const myTasks = S.tasks.filter((t) => t.sprint_id && sprintIds.indexOf(t.sprint_id) >= 0)
+            const done = myTasks.filter((t) => t.status === 'done').length
+            const pct = myTasks.length ? Math.round((done / myTasks.length) * 100) : 0
+            const ownsActive = activeSprint && activeSprint.strategy_id === st.id ? activeSprint : null
+            const isOn = strategyFilter === st.id
+            const sprintsTxt = _t('st.sprintsCount', '{n} sprints').replace('{n}', B().faDig(mySprints.length))
+            const tasksTxt = B().faDig(done) + '/' + B().faDig(myTasks.length)
+            return '<div class="sp-strategy-card' + (isOn ? ' is-on' : '') + '" data-strategy-card="' + esc(st.id) + '" role="button" tabindex="0"' +
+              ' title="' + esc(isOn ? _t('st.filterClear', 'Showing only this strategy — click again to show all') : _t('st.filterHint', 'Show only this strategy\u2019s sprints')) + '">' +
+              '<div class="sp-strategy-card-head">' +
+                '<span class="sp-strategy-glyph" aria-hidden="true">' + esc(B().strategyGlyph(st)) + '</span>' +
+                '<span class="sp-strategy-name" dir="auto">' + esc(st.name) + '</span>' +
+                statusBadge(stx) +
+                '<button type="button" class="ghost small sp-strategy-more" data-strategy-menu="' + esc(st.id) + '" aria-label="' + esc(_t('sp.quickActions', 'Quick actions')) + '" title="' + esc(_t('sp.quickActions', 'Quick actions')) + '">⋯</button>' +
+              '</div>' +
+              '<div class="sp-strategy-meta small">' +
+                '<span class="sp-strategy-prio prio-' + esc(st.priority) + '">' + esc(B().prioLabel(st.priority)) + '</span>' +
+                '<span class="muted">' + esc(sprintsTxt) + ' · ' + esc(tasksTxt) + '</span>' +
+              '</div>' +
+              '<div class="sp-strategy-progress" role="img" aria-label="' + esc(_t('st.progressOf', '{p}% done').replace('{p}', String(pct))) + '"><span style="inline-size:' + pct + '%"></span></div>' +
+              (ownsActive ? '<div class="sp-strategy-active small">▸ <span dir="auto">' + esc(ownsActive.name) + '</span></div>' : '') +
+              (st.description ? '<p class="sp-strategy-desc muted small" dir="auto">' + esc(st.description) + '</p>' : '') +
+            '</div>'
+          }).join('')
+        }
+
+        // S258 (FE-9, the audit's silent-hiding gap): the strategy focus-filter
+        // explainer strip — the filter narrows the timeline chips, the clips and
+        // the All-sprints list to ONE strategy, which silently HIDES every
+        // sprint-less task (a task with no sprint can never match a strategy).
+        // This strip names the active filter and says exactly that, with the
+        // always-reachable Clear (the audit's "weak reset discoverability" —
+        // before, the only reset was re-clicking the strategy card, invisible
+        // once the section scrolled away). The board filter bar's own grammar:
+        // .db-filter-shown (the muted explainer) + .db-filter-clear (the chip).
+        function renderFilterStrip() {
+          const el = document.getElementById('sp-filter-strip')
+          if (!el) return
+          const st = strategyFilter ? B().findStrategy(strategyFilter) : null
+          if (!st) { el.hidden = true; el.textContent = ''; return }
+          el.innerHTML =
+            '<span class="sp-filter-glyph" aria-hidden="true">' + B().esc(B().strategyGlyph(st)) + '</span>' +
+            '<span class="muted small db-filter-shown sp-filter-explain" dir="auto">' + B().esc(_t('st.filteredBy', 'Filtered by {name} — tasks without sprints are hidden').replace('{name}', st.name)) + '</span>' +
+            '<button type="button" class="chip db-filter-clear" data-sp-filter-clear>✕ ' + B().esc(_t('st.filterReset', 'Clear')) + '</button>'
+          el.hidden = false
+        }
+
+        // The strategy editor (create + edit share ONE modal — the sprint-detail
+        // grammar): name, priority select, emoji picker, description textarea.
+        let strategyModal = null
+        let strategyTrap = null // S258 (FE-6): the shared focus-trap's release fn while the editor is open
+        const closeStrategyEditor = () => {
+          if (strategyModal) {
+            strategyModal.remove(); strategyModal = null
+            // S258 (FE-6): unbind the wrap + restore focus to the opener (the ⋯
+            // quick-actions button / the New strategy button).
+            if (strategyTrap) { strategyTrap(); strategyTrap = null }
+          }
+        }
+        function openStrategyEditor(st) {
+          closeStrategyEditor()
+          const L = lang()
+          const isNew = !st
+          const P = B().PRIORITIES
+          strategyModal = document.createElement('div')
+          strategyModal.className = 'db-modal db-strategy-modal'
+          strategyModal.setAttribute('role', 'dialog')
+          strategyModal.setAttribute('aria-modal', 'true')
+          strategyModal.innerHTML =
+            '<div class="db-modal-card" dir="' + (L === 'fa' ? 'rtl' : 'auto') + '">' +
+              '<div class="row spread db-modal-head">' +
+                '<h3 class="sp-detail-title"><span class="sp-detail-glyph" aria-hidden="true">' + B().esc(isNew ? '⚑' : B().strategyGlyph(st)) + '</span> ' + B().esc(isNew ? _t('st.newTitle', 'New strategy') : _t('st.editTitle', 'Edit strategy')) + '</h3>' +
+                '<button type="button" class="ghost" data-stg-close aria-label="' + B().esc(_t('common.close', 'Close')) + '">✕</button>' +
+              '</div>' +
+              '<div class="db-modal-body">' +
+                '<div class="db-field"><span>' + B().esc(_t('st.name', 'Strategy name')) + '</span>' +
+                  '<input data-stg-name maxlength="80" dir="auto" placeholder="' + B().esc(_t('st.namePh', 'Make the website more seen…')) + '" value="' + B().esc(st ? st.name : '') + '"></div>' +
+                '<div class="db-field"><span>' + B().esc(_t('db.priority', 'Priority')) + '</span>' +
+                  '<div class="sp-stg-prio-row">' + P.map((p) =>
+                    '<button type="button" data-stg-prio="' + p + '" class="prio-' + p + (st && st.priority === p ? ' is-on' : (!st && p === 'medium' ? ' is-on' : '')) + '">' + B().esc(B().prioLabel(p)) + '</button>').join('') + '</div></div>' +
+                '<div class="db-field"><span>' + B().esc(_t('db.sq.emoji', 'Emoji (optional)')) + '</span>' +
+                  '<div class="row db-sq-emoji-row">' +
+                    '<button type="button" class="ghost db-sq-emoji-btn" data-stg-emoji-btn><span class="db-sq-emoji-cur" data-stg-emoji-cur aria-hidden="true">' + B().esc(st ? B().strategyGlyph(st) : '⚑') + '</span> <span data-stg-emoji-label>' + B().esc(st && st.emoji ? _t('db.sq.changeEmoji', 'Change') : _t('db.sq.chooseEmoji', 'Choose emoji')) + '</span></button>' +
+                    (st && st.emoji ? '<button type="button" class="ghost danger db-sq-emoji-clear" data-stg-emoji-clear aria-label="' + B().esc(_t('db.sq.clearEmoji', 'Back to the default icon')) + '" title="' + B().esc(_t('db.sq.clearEmoji', 'Back to the default icon')) + '">✕</button>' : '') +
+                  '</div></div>' +
+                '<div class="db-field"><span>' + B().esc(_t('st.desc', 'Description (optional)')) + '</span>' +
+                  '<textarea data-stg-desc maxlength="2000" dir="auto" rows="3" placeholder="' + B().esc(_t('st.descPh', 'The broad direction — why these sprints exist…')) + '">' + B().esc(st ? st.description || '' : '') + '</textarea></div>' +
+                '<p class="sp-detail-err" data-stg-error role="alert" hidden></p>' +
+              '</div>' +
+              '<div class="row spread db-modal-foot">' +
+                '<div class="row" style="gap:.5rem">' +
+                  (st ? '<button type="button" class="btn ghost small" data-stg-complete>' + B().esc(_t('st.complete', 'Complete strategy')) + '</button>' : '') +
+                '</div>' +
+                '<div class="row" style="gap:.5rem">' +
+                  '<button type="button" class="ghost" data-stg-cancel>' + B().esc(_t('common.cancel', 'Cancel')) + '</button>' +
+                  '<button type="button" class="btn small" data-stg-save>' + B().esc(_t('common.save', 'Save')) + '</button>' +
+                '</div>' +
+              '</div>' +
+            '</div>'
+          document.body.appendChild(strategyModal)
+          // S258 (FE-6): the shared trap — Tab wraps inside the strategy card;
+          // close (any path) restores focus to the opener. The name field takes
+          // focus on open (the s247 doctrine: focus lands on the primary field).
+          if (window.hibana && window.hibana.focusTrap) strategyTrap = window.hibana.focusTrap(strategyModal)
+          const nameField = strategyModal.querySelector('[data-stg-name]')
+          if (nameField) nameField.focus()
+          let prio = st ? st.priority : 'medium'
+          let emoji = st ? st.emoji || '' : ''
+          const paintEmoji = () => {
+            const cur = strategyModal.querySelector('[data-stg-emoji-cur]')
+            const lbl = strategyModal.querySelector('[data-stg-emoji-label]')
+            if (cur) cur.textContent = emoji || '⚑'
+            if (lbl) lbl.textContent = emoji ? _t('db.sq.changeEmoji', 'Change') : _t('db.sq.chooseEmoji', 'Choose emoji')
+            const clear = strategyModal.querySelector('[data-stg-emoji-clear]')
+            if (clear) clear.hidden = !emoji
+          }
+          const errEl = strategyModal.querySelector('[data-stg-error]')
+          const fail = (msg) => { errEl.textContent = msg; errEl.hidden = false }
+          strategyModal.querySelector('[data-stg-close]').onclick = closeStrategyEditor
+          strategyModal.querySelector('[data-stg-cancel]').onclick = closeStrategyEditor
+          strategyModal.addEventListener('click', (e) => { if (e.target === strategyModal) closeStrategyEditor() })
+          strategyModal.querySelectorAll('[data-stg-prio]').forEach((btn) => {
+            btn.onclick = () => {
+              prio = btn.dataset.stgPrio
+              strategyModal.querySelectorAll('[data-stg-prio]').forEach((b) => b.classList.toggle('is-on', b === btn))
+            }
+          })
+          const emojiBtn = strategyModal.querySelector('[data-stg-emoji-btn]')
+          if (emojiBtn) emojiBtn.onclick = (ev) => {
+            const picker = window.hibanaEmojiPicker
+            if (!picker) return
+            picker.open({ anchor: ev.currentTarget, current: emoji, onPick: (e2) => { emoji = String(e2 || ''); paintEmoji() } })
+          }
+          const clearBtn = strategyModal.querySelector('[data-stg-emoji-clear]')
+          if (clearBtn) clearBtn.onclick = () => { emoji = ''; paintEmoji() }
+          const completeBtn = strategyModal.querySelector('[data-stg-complete]')
+          if (completeBtn) completeBtn.onclick = async () => {
+            // The owner decision #9 flow — the server is the guard (a still-active
+            // sprint answers 409), the client only names the reason.
+            try {
+              await B().patchStrategy(st.id, { status: 'completed' })
+              window.hibana && window.hibana.toast(_t('st.completed', 'Strategy completed — its sprints stay as history'), 'ok')
+              closeStrategyEditor()
+              await reload()
+            } catch (err) {
+              if (err && err.code === 'strategy_active_sprint') fail(_t('st.completeBlocked', 'Finish or pause its active sprint first.'))
+              else window.hibana && window.hibana.toast(_t('sparks.saveFailed', "Couldn't save"), 'err')
+            }
+          }
+          const saveBtn = strategyModal.querySelector('[data-stg-save]')
+          saveBtn.onclick = async () => {
+            const name = (strategyModal.querySelector('[data-stg-name]').value || '').trim()
+            if (!name) { fail(_t('st.nameRequired', 'Enter a name for the strategy.')); return }
+            const desc = (strategyModal.querySelector('[data-stg-desc]').value || '').trim()
+            const body = { name, priority: prio, emoji: emoji || null, description: desc || null }
+            saveBtn.disabled = true
+            try {
+              if (isNew) await B().createStrategy({ ...body, description: desc })
+              else await B().patchStrategy(st.id, body)
+              window.hibana && window.hibana.toast(isNew ? _t('st.defined', 'Strategy defined') : _t('st.saved', 'Strategy saved'), 'ok')
+              closeStrategyEditor()
+              await reload()
+            } catch (err) {
+              saveBtn.disabled = false
+              if (err && err.code === 'duplicate') fail(_t('st.dupErr', 'A strategy with this name already exists in this project — names are case-insensitive.'))
+              else window.hibana && window.hibana.toast(_t('sparks.saveFailed', "Couldn't save"), 'err')
+            }
+          }
+          strategyModal.querySelector('[data-stg-name]').focus()
+        }
+
+        // The strategy card's ⋯ quick-action popover (the sprint chip's twin).
+        let strategyPop = null
+        const closeStrategyPop = () => { if (strategyPop) { strategyPop.remove(); strategyPop = null } }
+        const openStrategyMenu = (st) => {
+          closeStrategyPop()
+          const stx = B().strategyStatusOf(st)
+          strategyPop = document.createElement('div')
+          strategyPop.className = 'sp-sprint-pop sp-strategy-pop'
+          strategyPop.dataset.stgId = st.id
+          const sprintsTxt = _t('st.sprintsCount', '{n} sprints').replace('{n}', B().faDig(B().state.sprints.filter((s) => s.strategy_id === st.id).length))
+          strategyPop.innerHTML =
+            '<div class="sp-pop-lab">' + B().esc(st.name) + ' · ' + B().esc(sprintsTxt) + '</div>' +
+            '<div class="row" style="flex-wrap:wrap">' +
+              '<button type="button" class="btn ghost small" data-stg-edit>' + B().esc(_t('st.edit', 'Edit')) + '</button>' +
+              '<button type="button" class="btn ghost small" data-stg-newsprint>◆ ' + B().esc(_t('st.newSprint', 'New sprint')) + '</button>' +
+              (stx === 'active' ? '<button type="button" class="btn ghost small" data-stg-pause>⏸ ' + B().esc(_t('db.pauseSprint', 'Pause sprint')) + '</button>' : '') +
+              (stx === 'paused' ? '<button type="button" class="btn ghost small" data-stg-resume>▸ ' + B().esc(_t('db.resumeSprint', 'Resume')) + '</button>' : '') +
+              (stx !== 'completed' ? '<button type="button" class="btn ghost small" data-stg-complete>⏹ ' + B().esc(_t('st.complete', 'Complete strategy')) + '</button>' : '') +
+              (stx === 'completed' ? '<button type="button" class="btn ghost small" data-stg-reopen>' + B().esc(_t('db.reopenSprint', 'Reopen')) + '</button>' : '') +
+              '<button type="button" class="btn ghost danger small" data-stg-del>' + B().esc(_t('common.delete', 'Delete')) + '</button>' +
+            '</div>'
+          document.body.appendChild(strategyPop)
+        }
+
         // S46.10 (owner: "see the sprints in a list — Sprint A, Sprint B. Create this
-        // section below the sprint timeline as a separate section.") — a flat list of ALL
-        // sprints (drafts, running, finished) with name + status badge + dates + item count.
+        // section below the sprint timeline as a separate section.") — S243 (spec §7.3
+        // + Screen E — D5): the flat list became the lifecycle-grouped OVERVIEW —
+        // Active / Planned / Paused / Completed history. Each row: the identity glyph,
+        // name, lifecycle badge, dates, REAL task count (the s206 fix) + the due date
+        // when present. The row opens the Settings/Tasks detail panel (Screen F); the
+        // ⋯ button keeps the quick-action popover (data-sprint-menu — the timeline
+        // chip's twin). The timeline above STAYS (spec §7.3: the list is an addition,
+        // never a replacement).
         function renderSprintsList() {
           const section = document.getElementById('sp-sprints-list-section')
           const list = document.getElementById('sp-sprints-list')
           if (!section || !list) return
           const S = B().state
-          const all = [...(S.sprints || [])].sort((a, b) => {
+          const all = [...(S.sprints || [])].filter((s) => !strategyFilter || s.strategy_id === strategyFilter).sort((a, b) => {
             const da = a.started_at || a.created_at || ''
             const db = b.started_at || b.created_at || ''
             return db.localeCompare(da)
@@ -633,10 +979,28 @@
           section.hidden = !all.length
           if (!all.length) { list.innerHTML = ''; return }
           const esc = B().esc
-          const statusBadge = (s) => {
-            if (s.ended_at) return '<span class="sp-list-badge is-done">' + _t('db.st.done', 'Done') + '</span>'
-            if (s.started_at && !s.is_draft) return '<span class="sp-list-badge is-running">' + _t('db.st.inprog', 'In Progress') + '</span>'
-            return '<span class="sp-list-badge is-draft">' + _t('db.st.planned', 'Plans') + '</span>'
+          // S243: the four lifecycle groups, in reading order (Active first — the
+          // day-to-day sprint; Completed history last, its rows NOT deletable).
+          const groups = [
+            { key: 'active', label: _t('sp.sectionActive', 'Active') },
+            { key: 'planned', label: _t('sp.sectionPlanned', 'Planned') },
+            { key: 'paused', label: _t('sp.sectionPaused', 'Paused') },
+            { key: 'completed', label: _t('sp.sectionCompleted', 'Completed history') },
+          ]
+          const byGroup = { active: [], planned: [], paused: [], completed: [] }
+          for (const s of all) {
+            const stx = B().sprintStatusOf(s)
+            ;(byGroup[stx] || byGroup.planned).push(s)
+          }
+          const statusBadge = (s, stx) => {
+            const map = {
+              active: ['sp-st-active', _t('db.sprintSt.active', 'Active')],
+              planned: ['sp-st-planned', _t('db.sprintSt.planned', 'Planned')],
+              paused: ['sp-st-paused', _t('db.sprintSt.paused', 'Paused')],
+              completed: ['sp-st-completed', _t('db.sprintSt.completed', 'Completed')],
+            }
+            const m = map[stx] || map.planned
+            return '<span class="sp-list-badge ' + m[0] + '">' + esc(m[1]) + '</span>'
           }
           const fmtDate = (d) => {
             if (!d) return '—'
@@ -646,24 +1010,338 @@
             // list to the same days the axis draws (Jalali calendar still applies for fa).
             try { return new Date(d).toLocaleDateString(document.documentElement.lang === 'fa' ? 'fa-IR' : 'en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }) } catch { return String(d).slice(0, 10) }
           }
-          list.innerHTML = all.map((s) => {
-            // S206 (owner: "the sprint system is buggy" — probe-confirmed): the count
-            // used to read (s.items || []).length — the devboard payload NEVER carries
-            // an items field on sprint rows (SELECT * FROM sprints), so every row read
-            // "0 items" forever. The truth is the task pool: tasks whose sprint_id is
-            // this sprint (the same source sprintStats/chips use).
-            const itemCount = S.tasks.filter((t) => t.sprint_id === s.id).length
-            const dateTxt = s.started_at
-              ? (s.ended_at ? fmtDate(s.started_at) + ' → ' + fmtDate(s.ended_at) : fmtDate(s.started_at) + ' → ' + _t('sp.now', 'now'))
-              : _t('sp.notStarted', 'not started')
-            return '<div class="sp-list-row" data-sprint-menu="' + esc(s.id) + '" role="button" tabindex="0" title="' + esc(_t('sprint.openDoc', 'Open the sprint plan — the full-screen editor')) + '">' +
-              '<span class="sp-list-name">' + esc(s.name || _t('sp.untitled', 'Untitled')) + '</span>' +
-              statusBadge(s) +
-              '<span class="sp-list-dates muted small">' + esc(dateTxt) + '</span>' +
-              '<span class="sp-list-items muted small">' + esc(String(itemCount)) + ' ' + _t('sp.items', 'items') + '</span>' +
+          list.innerHTML = groups.map((g) => {
+            const rows = byGroup[g.key]
+            if (!rows.length) return ''
+            return '<div class="sp-list-group" data-sp-group="' + g.key + '">' +
+              '<h4 class="sp-list-group-title muted">' + esc(g.label) + '<span class="detail-tab-count">' + B().faDig(rows.length) + '</span></h4>' +
+              rows.map((s) => {
+                const stx = B().sprintStatusOf(s)
+                // S206 (owner: "the sprint system is buggy" — probe-confirmed): the count
+                // used to read (s.items || []).length — the devboard payload NEVER carries
+                // an items field on sprint rows (SELECT * FROM sprints), so every row read
+                // "0 items" forever. The truth is the task pool: tasks whose sprint_id is
+                // this sprint (the same source sprintStats/chips use).
+                const itemCount = S.tasks.filter((t) => t.sprint_id === s.id).length
+                const dateTxt = s.started_at
+                  ? (s.ended_at ? fmtDate(s.started_at) + ' → ' + fmtDate(s.ended_at) : fmtDate(s.started_at) + ' → ' + _t('sp.now', 'now'))
+                  : _t('sp.notStarted', 'not started')
+                // S243 (spec §7.3/Screen E): the due date rides the row when present —
+                // read-only this phase (Phase 5 swaps in the shared date control).
+                const dueTxt = s.due_at
+                  ? '<span class="sp-list-due muted small">' + esc(_t('db.dueDate', 'Due date')) + ' · ' + esc(fmtDate(s.due_at)) + '</span>'
+                  : ''
+                return '<div class="sp-list-row" data-sp-open="' + esc(s.id) + '" role="button" tabindex="0" title="' + esc(_t('sp.openSettings', 'Open this sprint\'s settings and tasks')) + '">' +
+                  '<span class="sp-list-ident" aria-hidden="true">' + esc(B().sprintGlyph(s)) + '</span>' +
+                  '<span class="sp-list-name">' + esc(s.name || _t('sp.untitled', 'Untitled')) + '</span>' +
+                  statusBadge(s, stx) +
+                  strategyChip(s) +
+                  '<span class="sp-list-dates muted small">' + esc(dateTxt) + '</span>' +
+                  dueTxt +
+                  '<span class="sp-list-items muted small">' + esc(String(itemCount)) + ' ' + _t('sp.items', 'items') + '</span>' +
+                  '<button type="button" class="ghost small sp-list-more" data-sprint-menu="' + esc(s.id) + '" aria-label="' + esc(_t('sp.quickActions', 'Quick actions')) + '" title="' + esc(_t('sp.quickActions', 'Quick actions')) + '">⋯</button>' +
+                '</div>'
+              }).join('') +
             '</div>'
           }).join('')
         }
+
+        // ---- S243 (spec §7.3 + Screen F — D5): the sprint DETAIL panel --------------
+        // Settings + Tasks, the two clear sections the spec asks for. A .db-modal
+        // dialog (z-95, the S242 quick-create grammar): Settings = name, version,
+        // emoji (the shared picker), the read-only due date (Phase 5 swaps in the
+        // shared control) + the rich description stays with the S33/S34 full-screen
+        // plan editor (extend, never duplicate — a Plan link); Tasks = the five-lane
+        // count fold (§12.5 — client-derived, total only) + the task rows grouped by
+        // lane; a completed sprint additionally lists the tasks archived at finish
+        // (the lazy archives list — sprint_history's "including archived tasks").
+        let sprintDetailEl = null
+        let sprintDetailCtx = null
+        document.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape' && sprintDetailEl && !sprintDetailEl.hidden) {
+            e.preventDefault()
+            e.stopPropagation()
+            closeSprintDetail()
+          }
+        }, true)
+        function closeSprintDetail() {
+          if (!sprintDetailEl) return
+          sprintDetailCtx = null
+          sprintDetailEl.hidden = true
+        }
+        function laneTable(s) {
+          const S = B().state
+          const fold = B().sprintLaneCounts(s.id)
+          const rows = B().STATUSES.map((st) => {
+            const items = S.tasks.filter((t) => t.sprint_id === s.id && t.status === st)
+            const rowHtml = items.length
+              ? '<div class="sp-detail-lane" data-sp-detail-lane="' + st + '">' +
+                  '<span class="sp-detail-lane-head"><span class="sp-detail-lane-name">' + B().esc(B().statusLabel(st)) + '</span><span class="detail-tab-count">' + B().faDig(items.length) + '</span></span>' +
+                  '<ul class="sp-detail-tasks">' + items.map((t) =>
+                    '<li class="sp-detail-task" role="button" tabindex="0" data-task="' + B().esc(t.id) + '" data-sp-detail-open-task="' + B().esc(t.id) + '">' +
+                      '<span class="sp-task-st st-' + B().esc(t.status) + '"></span>' +
+                      '<span class="sp-detail-task-title" dir="auto">' + B().esc(t.title) + '</span>' +
+                    '</li>').join('') + '</ul>' +
+                '</div>'
+              : '<div class="sp-detail-lane" data-sp-detail-lane="' + st + '">' +
+                  '<span class="sp-detail-lane-head"><span class="sp-detail-lane-name">' + B().esc(B().statusLabel(st)) + '</span><span class="detail-tab-count">' + B().faDig(0) + '</span></span>' +
+                '</div>'
+            return rowHtml
+          }).join('')
+          return '<div class="sp-detail-total"><span>' + B().esc(_t('db.ov.total', 'Total')) + '</span><span class="detail-tab-count">' + B().faDig(fold.total) + '</span></div>' + rows
+        }
+        async function archivedSection(s) {
+          // only a completed sprint's history needs the archive (spec §7.3); the
+          // lazy list rides the shared api() wrapper — no new fetch site.
+          try {
+            const r = await B().api('/api/projects/' + encodeURIComponent(projectId) + '/archives')
+            const rows = ((r && r.archives) || []).filter((a) => a && a.sprint_id === s.id)
+            if (!rows.length) return ''
+            return '<div class="sp-detail-archived">' +
+              '<h4 class="sp-detail-archived-title muted">' + B().esc(_t('sp.archivedWhenFinished', 'Archived when finished')) + '<span class="detail-tab-count">' + B().faDig(rows.length) + '</span></h4>' +
+              '<ul class="sp-detail-tasks">' + rows.map((a) =>
+                '<li class="sp-detail-task"><span class="sp-task-st st-done"></span>' +
+                '<span class="sp-detail-task-title" dir="auto">' + B().esc(a.title) + '</span></li>').join('') +
+              '</ul></div>'
+          } catch { return '' } // the archive list is a bonus — its failure never blocks the panel
+        }
+        function renderSprintDetailTabs(s, tab) {
+          const body = sprintDetailEl.querySelector('[data-sd-body]')
+          const sTab = sprintDetailEl.querySelector('[data-sd-tab-settings]')
+          const tTab = sprintDetailEl.querySelector('[data-sd-tab-tasks]')
+          if (!body || !sTab || !tTab) return
+          sTab.setAttribute('aria-selected', tab === 'settings' ? 'true' : 'false')
+          tTab.setAttribute('aria-selected', tab === 'tasks' ? 'true' : 'false')
+          sTab.classList.toggle('is-on', tab === 'settings')
+          tTab.classList.toggle('is-on', tab === 'tasks')
+          if (tab === 'settings') {
+            body.innerHTML =
+              '<div class="db-field"><span>' + B().esc(_t('db.sprintName', 'Sprint name')) + '</span>' +
+                '<input data-sd-name maxlength="80" dir="auto" value="' + B().esc(s.name || '') + '"></div>' +
+              '<div class="db-field"><span>' + B().esc(_t('sp.version', 'Version')) + '</span>' +
+                '<input data-sd-version maxlength="80" dir="auto" value="' + B().esc(s.version || '') + '"></div>' +
+              // S250: the assignment seat — the SAME shared select grammar as the define
+              // dialog (spec §18). keepCompleted=true: a sprint already serving a
+              // COMPLETED strategy sees it (labelled) so the state is never a mystery;
+              // the save only re-sends strategy_id on a real CHANGE (below), so the
+              // no-op save never trips the completed-409.
+              '<div class="db-field"><span>' + B().esc(_t('st.assign', 'Strategy')) + '</span>' +
+                strategySelectHtml(s.strategy_id || null, 'data-sd-strategy aria-label="' + B().esc(_t('st.assign', 'Strategy')) + '"', true) + '</div>' +
+              '<div class="db-field"><span>' + B().esc(_t('db.sq.emoji', 'Emoji (optional)')) + '</span>' +
+                '<div class="row db-sq-emoji-row">' +
+                  '<button type="button" class="ghost db-sq-emoji-btn" data-sd-emoji-btn><span class="db-sq-emoji-cur" data-sd-emoji-cur aria-hidden="true">' + B().esc(B().sprintGlyph(s)) + '</span> <span data-sd-emoji-label>' + B().esc(s.emoji ? _t('db.sq.changeEmoji', 'Change') : _t('db.sq.chooseEmoji', 'Choose emoji')) + '</span></button>' +
+                  (s.emoji ? '<button type="button" class="ghost danger db-sq-emoji-clear" data-sd-emoji-clear aria-label="' + B().esc(_t('db.sq.clearEmoji', 'Back to the default icon')) + '" title="' + B().esc(_t('db.sq.clearEmoji', 'Back to the default icon')) + '">✕</button>' : '') +
+                '</div></div>' +
+              // S244 (spec §9.2 + Phase 5's D6 round): the read-only due-date line
+              // becomes the SHARED control behind a Set due date toggle (the
+              // kickoff's Phase-4 boundary resolved) — ON carries the sprint's
+              // saved value; PATCH due_at rides the Save (explicit: value→value
+              // preserves due_origin_at server-side — an edit is not a re-assignment,
+              // contract §12.1; OFF sends null which clears both).
+              '<div class="db-field"><span>' + B().esc(_t('db.dueDate', 'Due date')) + '</span>' +
+                '<label class="db-sq-toggle"><input type="checkbox" data-sd-due-toggle' + (s.due_at ? ' checked' : '') + '><span>' + B().esc(_t('db.sq.setDue', 'Set due date')) + '</span></label>' +
+                '<div class="db-sd-due-mount" data-sd-due-mount' + (s.due_at ? '' : ' hidden') + '></div>' +
+                '<p class="sp-detail-due muted small" data-sd-due-ro>' + (s.due_at
+                  ? B().esc(_t('db.ov.due', 'Due {d}').replace('{d}', new Date(s.due_at).toLocaleDateString(document.documentElement.lang === 'fa' ? 'fa-IR' : 'en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' })))
+                  : B().esc(_t('sp.noDue', 'No due date yet.'))) + '</p>' +
+                // S245 (Screen J1 — the settings seat): the Extend… link beside
+                // the due control opens the J1 dialog (the quick preset
+                // shortcuts over the manual control edit; the control stays the
+                // free-form editor). Only when a deadline exists.
+                (s.due_at ? '<button type="button" class="ghost small db-due-ext-link" data-sd-extend>' + B().esc(_t('db.extendSprint', 'Extend') + '…') + '</button>' : '') + '</div>' +
+              '<a class="btn ghost small sp-detail-plan" href="/project.html?id=' + encodeURIComponent(projectId) + '&sprint=' + encodeURIComponent(s.id) + '">' + B().esc(_t('sprint.plan', 'Plan')) + ' — ' + B().esc(_t('sp.openPlanEditor', 'the full-screen plan editor')) + '</a>' +
+              '<p class="muted small sp-detail-plan-note">' + B().esc(_t('sp.planNote', 'The rich description lives in the plan editor.')) + '</p>' +
+              '<p class="sp-detail-err" data-sd-error role="alert" hidden></p>' +
+              '<div class="row" style="justify-content:flex-end"><button type="button" class="btn small" data-sd-save>' + B().esc(_t('common.save', 'Save')) + '</button></div>'
+            let emoji = s.emoji || ''
+            const paintEmoji = () => {
+              body.querySelector('[data-sd-emoji-cur]').textContent = emoji || '◆'
+              body.querySelector('[data-sd-emoji-label]').textContent = emoji ? _t('db.sq.changeEmoji', 'Change') : _t('db.sq.chooseEmoji', 'Choose emoji')
+              const clear = body.querySelector('[data-sd-emoji-clear]')
+              if (clear) clear.hidden = !emoji
+            }
+            body.querySelector('[data-sd-emoji-btn]').onclick = (ev) => {
+              const picker = window.hibanaEmojiPicker
+              if (!picker) return
+              picker.open({ anchor: ev.currentTarget, current: emoji, onPick: (e2) => { emoji = String(e2 || ''); paintEmoji() } })
+            }
+            const clearBtn = body.querySelector('[data-sd-emoji-clear]')
+            if (clearBtn) clearBtn.onclick = () => { emoji = ''; paintEmoji() }
+            // S244 (D6): the shared control behind the sprint's Set due date toggle
+            // — mounted when the sprint carries a due date (or on first reveal),
+            // the saved value loads into it. The read-only line hides while the
+            // control is up (the control carries the value); it shows the SAVED
+            // state whenever the toggle is OFF.
+            const dueToggle = body.querySelector('[data-sd-due-toggle]')
+            const dueMount = body.querySelector('[data-sd-due-mount]')
+            const dueRo = body.querySelector('[data-sd-due-ro]')
+            let sdDueCtl = null
+            if (dueToggle && dueMount && s.due_at && window.HibanaDueControl && window.HibanaDueControl.create) {
+              sdDueCtl = window.HibanaDueControl.create({ value: s.due_at })
+              dueMount.textContent = ''
+              dueMount.appendChild(sdDueCtl.el)
+            }
+            if (dueToggle && dueMount) {
+              if (dueRo) dueRo.hidden = dueToggle.checked && !!sdDueCtl
+              dueToggle.onchange = () => {
+                if (dueToggle.checked && !sdDueCtl && window.HibanaDueControl && window.HibanaDueControl.create) {
+                  sdDueCtl = window.HibanaDueControl.create({ value: null })
+                  dueMount.textContent = ''
+                  dueMount.appendChild(sdDueCtl.el)
+                }
+                dueMount.hidden = !dueToggle.checked
+                if (dueRo) dueRo.hidden = dueToggle.checked && !!sdDueCtl
+              }
+            }
+            const errEl = body.querySelector('[data-sd-error]')
+            // S245 (Screen J1): the settings panel's Extend… link — closes the
+            // detail panel first (its form state is a settings-edit draft, not an
+            // extension), then hands the sprint row to the shared J1 dialog
+            // (onDone = the page's reload).
+            const sdExtBtn = body.querySelector('[data-sd-extend]')
+            if (sdExtBtn) {
+              sdExtBtn.onclick = () => {
+                const row = B().findSprint(s.id) || s
+                closeSprintDetail()
+                if (B().openSprintDeadlineExtend) B().openSprintDeadlineExtend(row, { onDone: reload })
+              }
+            }
+            const saveBtn = body.querySelector('[data-sd-save]')
+            saveBtn.onclick = async () => {
+              const nameVal = (body.querySelector('[data-sd-name]').value || '').trim()
+              if (!nameVal) { errEl.textContent = _t('db.sq.nameRequired', 'Enter a name for the sprint.'); errEl.hidden = false; return }
+              const dueVal = sdDueCtl ? sdDueCtl.value() : null
+              if (dueToggle && dueToggle.checked && !dueVal) {
+                errEl.textContent = _t('db.due.required', 'Pick a date for the deadline, or turn it off.')
+                errEl.hidden = false
+                return
+              }
+              const verVal = (body.querySelector('[data-sd-version]').value || '').trim()
+              // S244 (contract §12.1 origin rules): due_at rides EXPLICITLY —
+              // value→value PRESERVES due_origin_at server-side (an edit is not a
+              // re-assignment — §13's extension semantics), null clears both.
+              const patchBody = { name: nameVal, version: verVal ? verVal : null, emoji: emoji ? emoji : null }
+              // S250: strategy_id rides ONLY on a change — re-asserting a completed
+              // strategy verbatim would 409 (a finished direction takes no assignments,
+              // not even a no-op one), and clearing is always legal.
+              const sdStratSel = body.querySelector('[data-sd-strategy]')
+              const sdStratVal = sdStratSel ? (sdStratSel.value || null) : null
+              if (sdStratVal !== (s.strategy_id || null)) patchBody.strategy_id = sdStratVal
+              if (dueToggle) patchBody.due_at = dueToggle.checked ? dueVal : null
+              saveBtn.disabled = true
+              try {
+                await B().patchSprint(s.id, patchBody)
+                window.hibana && window.hibana.toast(_t('sp.settingsSaved', 'Sprint settings saved'), 'ok')
+                const reopenId = sprintDetailCtx
+                closeSprintDetail()
+                await reload()
+                if (reopenId) openSprintDetail(reopenId, 'settings')
+              } catch (err) {
+                saveBtn.disabled = false
+                if (err && err.code === 'duplicate') {
+                  errEl.textContent = _t('db.sq.dupErr', 'A sprint with this name already exists in this project — names are case-insensitive.')
+                  errEl.hidden = false
+                } else {
+                  window.hibana && window.hibana.toast(_t('sparks.saveFailed', "Couldn't save"), 'err')
+                }
+              }
+            }
+            body.querySelector('[data-sd-name]').focus()
+          } else {
+            const stx = B().sprintStatusOf(s)
+            const html = laneTable(s)
+            const archivePromise = stx === 'completed' ? archivedSection(s) : Promise.resolve('')
+            body.innerHTML = '<div class="sp-detail-lanes">' + html + '</div>'
+            archivePromise.then((arch) => { if (arch && sprintDetailCtx === s.id) body.insertAdjacentHTML('beforeend', arch) })
+          }
+        }
+        function openSprintDetail(id, tab) {
+          const s = B().findSprint(id)
+          if (!s) return
+          const lang = window.hibanaI18n && window.hibanaI18n.lang ? window.hibanaI18n.lang() : 'en'
+          if (!sprintDetailEl) {
+            sprintDetailEl = document.createElement('div')
+            sprintDetailEl.className = 'db-modal db-sprintdetail'
+            sprintDetailEl.setAttribute('role', 'dialog')
+            sprintDetailEl.setAttribute('aria-modal', 'true')
+            sprintDetailEl.hidden = true
+            document.body.appendChild(sprintDetailEl)
+            sprintDetailEl.addEventListener('click', (e) => { if (e.target === sprintDetailEl) closeSprintDetail() })
+          }
+          sprintDetailCtx = s.id
+          const stx = B().sprintStatusOf(s)
+          const badgeMap = {
+            active: _t('db.sprintSt.active', 'Active'),
+            planned: _t('db.sprintSt.planned', 'Planned'),
+            paused: _t('db.sprintSt.paused', 'Paused'),
+            completed: _t('db.sprintSt.completed', 'Completed'),
+          }
+          sprintDetailEl.innerHTML =
+            '<div class="db-modal-card db-sprintdetail-card" dir="' + (lang === 'fa' ? 'rtl' : 'auto') + '">' +
+              '<div class="row spread db-modal-head">' +
+                '<h3 class="sp-detail-title"><span class="sp-detail-glyph" aria-hidden="true">' + B().esc(B().sprintGlyph(s)) + '</span> <span dir="auto">' + B().esc(s.name || '') + '</span>' +
+                  ' <span class="sp-list-badge sp-st-' + stx + '">' + B().esc(badgeMap[stx]) + '</span></h3>' +
+                '<button type="button" class="ghost" data-sd-close aria-label="' + B().esc(_t('common.close', 'Close')) + '">✕</button>' +
+              '</div>' +
+              '<div class="row sp-detail-tabs" role="tablist">' +
+                '<button type="button" class="sp-detail-tab" role="tab" data-sd-tab-settings aria-selected="false">' + B().esc(_t('sp.settingsTab', 'Settings')) + '</button>' +
+                '<button type="button" class="sp-detail-tab" role="tab" data-sd-tab-tasks aria-selected="false">' + B().esc(_t('sp.tasksTab', 'Tasks')) + '</button>' +
+              '</div>' +
+              '<div class="db-modal-body" data-sd-body></div>' +
+              '<div class="row spread db-modal-foot">' +
+                '<div class="row" style="gap:.5rem">' +
+                  (stx === 'planned' ? '<button type="button" class="btn small" data-sd-start>▸ ' + B().esc(_t('db.startSprint', 'Start sprint')) + '</button>' : '') +
+                  (stx === 'active' ? '<button type="button" class="btn ghost small" data-sd-pause>⏸ ' + B().esc(_t('db.pauseSprint', 'Pause sprint')) + '</button>' +
+                    '<button type="button" class="btn ghost small" data-sd-finish>⏹ ' + B().esc(_t('db.finishSprint', 'Finish sprint')) + '</button>' : '') +
+                  (stx === 'paused' ? '<button type="button" class="btn small" data-sd-resume>▸ ' + B().esc(_t('db.resumeSprint', 'Resume')) + '</button>' : '') +
+                  (stx === 'completed' ? '<button type="button" class="btn ghost small" data-sd-reopen>' + B().esc(_t('db.reopenSprint', 'Reopen')) + '</button>' : '') +
+                '</div>' +
+                '<div class="row" style="gap:.5rem">' +
+                  ((stx === 'planned' || stx === 'paused') ? '<button type="button" class="ghost danger small" data-sd-del>' + B().esc(_t('common.delete', 'Delete')) + '</button>' : '') +
+                  '<button type="button" class="ghost" data-sd-cancel>' + B().esc(_t('common.close', 'Close')) + '</button>' +
+                '</div>' +
+              '</div>' +
+            '</div>'
+          sprintDetailEl.hidden = false
+          sprintDetailEl.querySelector('[data-sd-close]').onclick = closeSprintDetail
+          sprintDetailEl.querySelector('[data-sd-cancel]').onclick = closeSprintDetail
+          sprintDetailEl.querySelector('[data-sd-tab-settings]').onclick = () => renderSprintDetailTabs(s, 'settings')
+          sprintDetailEl.querySelector('[data-sd-tab-tasks]').onclick = () => renderSprintDetailTabs(s, 'tasks')
+          const startBtn = sprintDetailEl.querySelector('[data-sd-start]')
+          if (startBtn) startBtn.onclick = () => { closeSprintDetail(); B().startSprintWithConflict(s.id, { onDone: reload }) }
+          const pauseBtn = sprintDetailEl.querySelector('[data-sd-pause]')
+          if (pauseBtn) pauseBtn.onclick = () => { closeSprintDetail(); B().confirmSprintPause(s, { onDone: reload }) }
+          const finBtn = sprintDetailEl.querySelector('[data-sd-finish]')
+          if (finBtn) finBtn.onclick = () => { closeSprintDetail(); B().openSprintFinish(s, { onDone: reload }) }
+          const resBtn = sprintDetailEl.querySelector('[data-sd-resume]')
+          if (resBtn) resBtn.onclick = () => { closeSprintDetail(); B().startSprintWithConflict(s.id, { onDone: reload }) }
+          const reoBtn = sprintDetailEl.querySelector('[data-sd-reopen]')
+          if (reoBtn) reoBtn.onclick = () => { closeSprintDetail(); B().reopenSprintFlow(s.id, { onDone: reload }) }
+          const delBtn = sprintDetailEl.querySelector('[data-sd-del]')
+          if (delBtn) delBtn.onclick = () => { closeSprintDetail(); B().openSprintDelete(s, { projectId: projectId, onDone: reload }) }
+          renderSprintDetailTabs(s, tab || 'settings')
+        }
+        // the row click opens the detail panel (Screen E/F: settings + tasks); the
+        // ⋯ popover button stops the propagation so the panel never opens under it.
+        ctx.on('click', (e) => {
+          const row = e.target.closest('[data-sp-open]')
+          if (row && !e.target.closest('[data-sprint-menu]')) openSprintDetail(row.dataset.spOpen)
+        })
+        ctx.on('keydown', (e) => {
+          if (e.key !== 'Enter' && e.key !== ' ') return
+          const row = e.target.closest ? e.target.closest('[data-sp-open]') : null
+          if (!row || e.target.closest('[data-sprint-menu]')) return
+          e.preventDefault()
+          openSprintDetail(row.dataset.spOpen)
+        })
+        // a task row inside the Tasks tab opens the shared editor (onSaved re-renders)
+        ctx.on('click', (e) => {
+          const t = e.target.closest('[data-sp-detail-open-task]')
+          if (!t) return
+          // S254 (FE-1): the editor's save MERGED into state (patchTask) — the pure
+          // render + the detail reopen replace the full board refetch.
+          B().openEditor(t.dataset.task, { onSaved: () => { const id = sprintDetailCtx; closeSprintDetail(); render(); if (id) openSprintDetail(id, 'tasks') } })
+        })
 
         // ---- floating date tooltip shared by every drag -----------------------------
         let tipEl = null
@@ -760,7 +1438,9 @@
                     const body = (cur >= today && task.status !== 'done') ? { end_at: null } : { end_at: dayIso(cur) }
                     await B().patchTask(task.id, body)
                   }
-                  await reload()
+                  // S254 (FE-1): patchTask MERGED the trim into state — the render
+                  // is pure (no board GET; the timeline geometry recomputes from state)
+                  render()
                 } catch { window.hibana && window.hibana.toast(_t('sparks.saveFailed', "Couldn't save"), 'err'); await reload() }
               },
             }
@@ -877,7 +1557,12 @@
           if (e.key === 'Escape' && sprintPop) closeSprintPop()
         }, true)
 
-        // ---- sprint chip popover (rename / finish / reopen / delete) ------------
+        // ---- sprint chip popover (rename / lifecycle actions / delete) ------------
+        // S243 (spec pack §5 — the lifecycle): the actions follow the sprint's REAL
+        // status now (active → Pause + Finish + Extend; paused → Resume; completed →
+        // Reopen; planned → the draft card's Start). Finish opens the H2 count
+        // confirmation, Pause the H3 lightweight confirm, Reopen/Resume the shared
+        // conflict-aware flows, Delete the Screen-I exact-counts modal.
         let sprintPop = null
         const closeSprintPop = () => { if (sprintPop) { sprintPop.remove(); sprintPop = null } }
         ctx.on('click', async (e) => {
@@ -891,6 +1576,7 @@
             sprintPop.className = 'sp-sprint-pop'
             sprintPop.dataset.spSprintId = s.id // S46.11: so the action handler finds the id even for list-row popovers (appended to body, not .sp-sprint)
             const open = !s.ended_at
+            const stx = B().sprintStatusOf(s) // S243: the lifecycle-aware action set
             // S35: the strip's story in numbers — dates, duration, done works (dev tasks
             // done in the window + the plan doc's checked items), + the plan doc link.
             const L = lang()
@@ -918,10 +1604,26 @@
               '<input value="' + B().esc(s.name) + '" maxlength="80" dir="auto" data-sp-rename>' +
               '<div class="row">' +
                 '<button type="button" class="btn small" data-sp-save>' + B().esc(_t('common.save', 'Save')) + '</button>' +
-                (open
-                  ? '<button type="button" class="btn ghost small" data-sp-finish>' + B().esc(_t('db.finishSprint', 'Finish sprint')) + '</button>' +
-                    '<button type="button" class="btn ghost small" data-sp-extend>' + B().esc(_t('db.extendSprint', 'Extend')) + '</button>'
-                  : '<button type="button" class="btn ghost small" data-sp-reopen>' + B().esc(_t('db.reopenSprint', 'Reopen')) + '</button>') +
+                (stx === 'active'
+                  ? '<button type="button" class="btn ghost small" data-sp-pause>' + B().esc(_t('db.pauseSprint', 'Pause sprint')) + '</button>' +
+                    '<button type="button" class="btn ghost small" data-sp-finish>' + B().esc(_t('db.finishSprint', 'Finish sprint')) + '</button>'
+                  : '') +
+                // S245 (spec pack Phase 6 — §13.2 + Screen J1): the popover's
+                // Extend label now wires to the J1 DEADLINE extension dialog
+                // (the S48p window.prompt ended_at flow is RETIRED — the same
+                // supersession treatment the S244 round gave the interim UTC
+                // parse). Shown for a NON-COMPLETED sprint carrying a due date;
+                // a sprint without a deadline has nothing to extend (the
+                // settings panel owns setting one).
+                ((stx === 'active' || stx === 'paused') && s.due_at
+                  ? '<button type="button" class="btn ghost small" data-sp-extend>' + B().esc(_t('db.extendSprint', 'Extend')) + '</button>'
+                  : '') +
+                (stx === 'paused'
+                  ? '<button type="button" class="btn ghost small" data-sp-resume>' + B().esc(_t('db.resumeSprint', 'Resume')) + '</button>'
+                  : '') +
+                (stx === 'completed'
+                  ? '<button type="button" class="btn ghost small" data-sp-reopen>' + B().esc(_t('db.reopenSprint', 'Reopen')) + '</button>'
+                  : '') +
                 '<button type="button" class="btn ghost danger small" data-sp-del>' + B().esc(_t('common.delete', 'Delete')) + '</button>' +
               '</div>' +
               // S48p: sprint log — task count + category breakdown
@@ -942,32 +1644,57 @@
             return
           }
           if (sprintPop && !e.target.closest('.sp-sprint-pop')) { closeSprintPop(); return }
-          const spBtn = e.target.closest('[data-sp-save],[data-sp-finish],[data-sp-reopen],[data-sp-del],[data-sp-extend]')
+          const spBtn = e.target.closest('[data-sp-save],[data-sp-finish],[data-sp-reopen],[data-sp-del],[data-sp-extend],[data-sp-pause],[data-sp-resume]')
           if (!spBtn || !sprintPop) return
           // S46.11: the popover may be appended to .sp-sprint (timeline chip) OR
           // document.body (list row) — check both for the sprint id.
           const spEl = sprintPop.closest('.sp-sprint')
           const id = spEl ? spEl.dataset.sprint : (sprintPop.dataset.spSprintId || null)
           if (!id) return
+          // S243: the confirmation-dialog actions (finish/pause/resume/reopen/delete)
+          // hand over to the shared devboard.js lifecycle stack and close the
+          // popover — the dialog's onDone reloads AFTER its mutation lands. The
+          // direct actions (save/extend) keep the popover's own try/catch + reload.
+          if (spBtn.matches('[data-sp-finish]')) {
+            const s = B().findSprint(id)
+            closeSprintPop()
+            if (s) B().openSprintFinish(s, { onDone: reload })
+            return
+          }
+          if (spBtn.matches('[data-sp-pause]')) {
+            const s = B().findSprint(id)
+            closeSprintPop()
+            if (s) B().confirmSprintPause(s, { onDone: reload })
+            return
+          }
+          if (spBtn.matches('[data-sp-resume]')) {
+            closeSprintPop()
+            B().startSprintWithConflict(id, { onDone: reload })
+            return
+          }
+          if (spBtn.matches('[data-sp-reopen]')) {
+            closeSprintPop()
+            B().reopenSprintFlow(id, { onDone: reload })
+            return
+          }
+          if (spBtn.matches('[data-sp-del]')) {
+            const s = B().findSprint(id)
+            closeSprintPop()
+            if (s) B().openSprintDelete(s, { projectId: projectId, onDone: reload })
+            return
+          }
+          // S245 (Screen J1): Extend now opens the shared sprint-DEADLINE extension
+          // dialog (identity + current deadline + the four §13.1 choices + the
+          // BEFORE-confirmation impact counts); the presets add to the EXISTING
+          // deadline and the PATCH preserves due_origin_at (value→value — §13.2).
+          if (spBtn.matches('[data-sp-extend]')) {
+            const s = B().findSprint(id)
+            closeSprintPop()
+            if (s && B().openSprintDeadlineExtend) B().openSprintDeadlineExtend(s, { onDone: reload })
+            return
+          }
           try {
             if (spBtn.matches('[data-sp-save]')) await B().renameSprint(id, sprintPop.querySelector('[data-sp-rename]').value.trim())
-            if (spBtn.matches('[data-sp-finish]')) await B().finishSprint(id)
-            if (spBtn.matches('[data-sp-reopen]')) await B().reopenSprint(id)
-            // S48p: extend sprint — prompt for days, PATCH ended_at = current_end + days
-            if (spBtn.matches('[data-sp-extend]')) {
-              const daysStr = window.prompt(_t('db.extendPrompt', 'Extend by how many days?'))
-              const days = parseInt(daysStr, 10)
-              if (!Number.isFinite(days) || days <= 0) return
-              const sprint = B().state.sprints.find((s) => s.id === id)
-              if (!sprint) return
-              const currentEnd = sprint.ended_at ? new Date(sprint.ended_at) : new Date()
-              const newEnd = new Date(currentEnd.getTime() + days * 86400000)
-              await B().patchSprint(id, { ended_at: newEnd.toISOString() })
-            }
-            if (spBtn.matches('[data-sp-del]')) {
-              if (!window.confirm(_t('db.delSprintConfirm', 'Delete this sprint? Its tasks stay, unassigned.'))) return
-              await B().deleteSprint(id)
-            }
             closeSprintPop()
             await reload()
           } catch { window.hibana && window.hibana.toast(_t('sparks.saveFailed', "Couldn't save"), 'err') }
@@ -1026,7 +1753,7 @@
         }
 
         // ---- interactions ------------------------------------------------------
-        ctx.on('click', (e) => {
+        ctx.on('click', async (e) => {
           // S45/S7: the empty-state CTA opens the SAME define popover as the toolbar's
           // ◆ button — one code path (draft-exists 409 handling included).
           if (e.target.closest('[data-sp-empty-define]')) {
@@ -1045,7 +1772,7 @@
             const cat = B().findCategory(del.dataset.catDel)
             if (!cat) return
             // S152 (block 8): archive, not hard delete — rows stay, tasks keep the category.
-            if (!window.confirm(_t('db.archiveCatConfirm', 'Archive this category? Its tasks keep it — it just leaves the pickers and toggles.'))) return
+            if (!await window.hibana.confirm(_t('db.archiveCatConfirm', 'Archive this category? Its tasks keep it — it just leaves the pickers and toggles.'), { title: 'Archive category', confirmLabel: 'Archive' })) return
             B().deleteCategory(cat.id).then(reload).catch(() => window.hibana && window.hibana.toast(_t('sparks.saveFailed', "Couldn't save"), 'err'))
             return
           }
@@ -1061,7 +1788,8 @@
           const edit = e.target.closest('[data-cat-edit]')
           if (edit) { openCatPop(edit); return }
           const bar = e.target.closest('[data-bar],[data-sptask]')
-          if (bar && !e.target.closest('[data-trim]')) B().openEditor(bar.dataset.task, { onSaved: reload })
+          // S254 (FE-1): the editor's save MERGES into state (patchTask) — pure render
+          if (bar && !e.target.closest('[data-trim]')) B().openEditor(bar.dataset.task, { onSaved: render })
           const newCat = e.target.closest('[data-new-category]')
           if (newCat) {
             const form = document.querySelector('[data-cat-form]')
@@ -1094,8 +1822,10 @@
           if (!title) return
           const catId = input.dataset.quickadd
           try {
+            // S254 (FE-1): createTask MERGES the ack into state (id + auto-sprint
+            // + tags) — the render is pure, no board GET.
             await B().createTask({ title, status: 'idea', category_id: catId === 'none' ? undefined : catId })
-            await reload()
+            render()
           } catch { window.hibana && window.hibana.toast(_t('sparks.saveFailed', "Couldn't save"), 'err') }
         })
 
@@ -1111,7 +1841,10 @@
         // SAME popover directly — a synthetic #sp-new-sprint.click() would nest a
         // second bubbling event inside the CTA's own, and the outside-click guard
         // (below) would close the popover in the same tick it opened.
-        const openDefinePop = () => {
+        // S250: prefillStrategyId — the strategy card's ⋯ "New sprint" action opens the
+        // SAME dialog with the strategy pre-selected (the together-assignment ease path,
+        // owner decision #11: "assign strategy and sprint together").
+        const openDefinePop = (prefillStrategyId) => {
           if (definePop) { closeDefinePop(); return }
           definePop = document.createElement('div')
           definePop.className = 'sp-sprint-pop sp-define-pop'
@@ -1152,6 +1885,11 @@
             '<div class="sp-define-presets">' +
               presets.map((p) => '<button type="button" class="chip" data-sp-preset="' + p.ms + '">' + (L === 'fa' ? p.label : p.en) + '</button>').join('') +
             '</div>' +
+            // S250: the together-assignment seat — one select, the shared grammar
+            // (active + paused strategies + "No strategy"). The dropdown renders even
+            // when empty so the grammar is discoverable and stable across projects.
+            '<label class="sp-define-strategy"><span class="sp-date-label">' + B().esc(_t('st.assign', 'Strategy')) + '</span>' +
+              strategySelectHtml(prefillStrategyId || null, 'data-sp-define-strategy aria-label="' + B().esc(_t('st.assign', 'Strategy')) + '"') + '</label>' +
             '<div class="row">' +
               '<button type="button" class="btn small" data-sp-define-ok>' + B().esc(_t('db.defineSprintOk', 'Define')) + '</button>' +
               '<button type="button" class="ghost small" data-sp-define-cancel>' + B().esc(_t('common.cancel', 'Cancel')) + '</button>' +
@@ -1184,19 +1922,26 @@
             const name = nameIn.value.trim()
             const startVal = startIn.value
             const endVal = endIn.value
+            // S250: the together-assignment — the select's value rides the create
+            // ("" = No strategy → null; the strategy card's ⋯ pre-filled it).
+            const strategySel = definePop.querySelector('[data-sp-define-strategy]')
+            const strategyVal = strategySel ? (strategySel.value || null) : null
+            const stratOpts = { strategy_id: strategyVal }
             // If start date is provided, create as STARTED with dates
             // S206: UTC-midnight parse (the presets' twin fix) — see the preset note above.
             if (startVal) {
               const startedAt = new Date(startVal + 'T00:00:00Z').toISOString()
               const endedAt = endVal ? new Date(endVal + 'T23:59:59Z').toISOString() : null
               try {
-                await B().createSprint(name || undefined, startedAt, endedAt)
+                await B().createSprint(name || undefined, startedAt, endedAt, stratOpts)
                 closeDefinePop()
                 window.hibana && window.hibana.toast(_t('db.sprintStarted', 'Sprint started'))
                 dayOffset = 0
                 await reload()
               } catch (err) {
-                if (err && err.status === 409) {
+                if (err && err.code === 'strategy_completed') {
+                  window.hibana && window.hibana.toast(_t('st.completedAssignBlocked', 'That strategy is completed — pick an active one or clear it.'), 'err')
+                } else if (err && err.status === 409) {
                   window.hibana && window.hibana.toast(_t('db.draftExists', 'A sprint is already being defined — start it or delete it first'), 'err')
                 } else {
                   window.hibana && window.hibana.toast(_t('sparks.saveFailed', "Couldn't save"), 'err')
@@ -1206,7 +1951,7 @@
             }
             // No start date — create as DRAFT (original behavior)
             try {
-              await B().createSprint(name || undefined)
+              await B().createSprint(name || undefined, undefined, undefined, stratOpts)
               closeDefinePop()
               window.hibana && window.hibana.toast(_t('db.sprintDefined', 'Sprint defined — add items, then start it'))
               dayOffset = 0
@@ -1231,16 +1976,96 @@
         document.getElementById('sp-new-sprint').onclick = openDefinePop
         ctx.on('click', (e) => { if (definePop && !e.target.closest('.sp-define-pop') && !e.target.closest('#sp-new-sprint') && !e.target.closest('[data-sp-empty-define]')) closeDefinePop() })
 
+        // ---- S250: the strategies section's interactions --------------------------------
+        document.getElementById('sp-new-strategy').onclick = () => openStrategyEditor(null)
+        document.getElementById('sp-strategies-toggle').onclick = () => {
+          setStrategiesCollapsed(!strategiesCollapsed())
+          renderStrategies()
+        }
+        // The focus filter: card body click toggles (⋯ menu stops propagation); the
+        // card is also keyboard-operable (role=button + Enter/Space — the S136 recipe).
+        ctx.on('click', (e) => {
+          // S258 (FE-9): the strip's Clear — the filter's one-click reset
+          if (e.target.closest('[data-sp-filter-clear]')) {
+            strategyFilter = null
+            render()
+            return
+          }
+          const more = e.target.closest('[data-strategy-menu]')
+          if (more) {
+            e.stopPropagation()
+            closeStrategyPop()
+            const st = B().findStrategy(more.dataset.strategyMenu)
+            if (st) openStrategyMenu(st)
+            return
+          }
+          const card = e.target.closest('[data-strategy-card]')
+          if (card) {
+            strategyFilter = strategyFilter === card.dataset.strategyCard ? null : card.dataset.strategyCard
+            render()
+            return
+          }
+          if (strategyPop && !e.target.closest('.sp-strategy-pop')) { closeStrategyPop(); return }
+          // The popover's own actions (appended to body — the S46.11 list-row twin).
+          const act = e.target.closest('[data-stg-edit],[data-stg-newsprint],[data-stg-pause],[data-stg-resume],[data-stg-complete],[data-stg-reopen],[data-stg-del]')
+          if (!act || !strategyPop) return
+          const st = B().findStrategy(strategyPop.dataset.stgId)
+          closeStrategyPop()
+          if (!st) return
+          if (act.hasAttribute('data-stg-edit')) { openStrategyEditor(st); return }
+          if (act.hasAttribute('data-stg-newsprint')) { openDefinePop(st.id); return }
+          if (act.hasAttribute('data-stg-pause')) {
+            B().patchStrategy(st.id, { status: 'paused' }).then(reload).catch(() => window.hibana && window.hibana.toast(_t('sparks.saveFailed', "Couldn't save"), 'err'))
+            return
+          }
+          if (act.hasAttribute('data-stg-resume') || act.hasAttribute('data-stg-reopen')) {
+            B().patchStrategy(st.id, { status: 'active' }).then(reload).catch(() => window.hibana && window.hibana.toast(_t('sparks.saveFailed', "Couldn't save"), 'err'))
+            return
+          }
+          if (act.hasAttribute('data-stg-complete')) {
+            B().patchStrategy(st.id, { status: 'completed' })
+              .then(() => { window.hibana && window.hibana.toast(_t('st.completed', 'Strategy completed — its sprints stay as history'), 'ok'); return reload() })
+              .catch((err) => {
+                window.hibana && window.hibana.toast(err && err.code === 'strategy_active_sprint'
+                  ? _t('st.completeBlocked', 'Finish or pause its active sprint first.')
+                  : _t('sparks.saveFailed', "Couldn't save"), 'err')
+              })
+            return
+          }
+          if (act.hasAttribute('data-stg-del')) {
+            // The S210 design-system confirm (the desktop shim implements it too — v0.1.29).
+            window.hibana.confirm(_t('st.delConfirm', 'Delete this strategy? Its sprints stay — they become unassigned.'), { title: _t('st.delete', 'Delete strategy'), danger: true, confirmLabel: _t('common.delete', 'Delete') })
+              .then(async (ok) => {
+                if (!ok) return
+                try {
+                  await B().deleteStrategy(st.id)
+                  if (strategyFilter === st.id) strategyFilter = null
+                  window.hibana && window.hibana.toast(_t('st.deleted', 'Strategy deleted'), 'ok')
+                  await reload()
+                } catch { window.hibana && window.hibana.toast(_t('sparks.saveFailed', "Couldn't save"), 'err') }
+              })
+            return
+          }
+        })
+        // Keyboard parity for the cards (Enter/Space — the S136 card recipe).
+        ctx.on('keydown', (e) => {
+          if (e.key !== 'Enter' && e.key !== ' ') return
+          const card = e.target.closest ? e.target.closest('[data-strategy-card]') : null
+          if (!card || e.target.closest('[data-strategy-menu]')) return
+          e.preventDefault()
+          strategyFilter = strategyFilter === card.dataset.strategyCard ? null : card.dataset.strategyCard
+          render()
+        })
+
         // ---- Phase 5: toolbar FINISH button (the running sprint's big red button) ---
         document.getElementById('sp-finish-btn').onclick = async () => {
           const S = B().state
           const open = S.sprints.find((s) => !s.is_draft && !s.ended_at) || null
           if (!open) { window.hibana && window.hibana.toast(_t('sp.noActiveSprint', 'No active sprint to finish'), 'info'); return }
-          try {
-            await B().finishSprint(open.id)
-            window.hibana && window.hibana.toast(_t('db.sprintFinished', 'Sprint finished — on to the next one'))
-            await reload()
-          } catch { window.hibana && window.hibana.toast(_t('sparks.saveFailed', "Couldn't save"), 'err') }
+          // S243 (spec §5.3 + Screen H2): the finish CONFIRMATION — identity, the
+          // Implemented count that will be archived, the unfinished-stay-put count,
+          // "No tasks will be deleted."; the toast then quotes the SERVER's count.
+          B().openSprintFinish(open, { onDone: reload })
         }
 
         // ---- Phase 5 item 8: time-nav paging -----------------------------------------
@@ -1276,33 +2101,94 @@
           else if (bar) { dragKind = 'bar'; dragEl = bar; dragTaskId = bar.dataset.task }
           else if (cat && cat.dataset.spcat !== 'none') { dragKind = 'cat'; dragEl = cat; dragTaskId = null }
           else return
+          spDndRects = null // a fresh drag invalidates any prior cache
           e.dataTransfer.effectAllowed = 'move'
           e.dataTransfer.setData('text/plain', dragTaskId || dragEl.dataset.spcat)
           dragEl.classList.add('dragging')
         })
+        // S254 (FE-2): the two PLACEMENT branches (the category reorder + the sidebar
+        // task reorder) are rAF-BATCHED with cached target rects — the old handler ran
+        // a getBoundingClientRect + insertBefore on EVERY dragover event (layout
+        // thrash at pointer frequency; touch fires per pointermove). One frame does
+        // the work with the LATEST sample; hover-in-place costs zero layout reads, and
+        // the cache rebuilds when the list changes or an insert shifts siblings. The
+        // timeline-target branches below stay synchronous: closest walks + class
+        // toggles only — no layout reads — and the drop contract reads dropTarget live.
+        let spDndFrame = 0
+        let spDndPending = null // { kind:'cat'|'task', over?, target?, list?, y }
+        let spDndRects = null // { key, rects:[{el,top,mid,bottom}], stale }
+        const spDndBuildRects = (key, els) => {
+          const rects = []
+          for (const el of els) {
+            if (el === dragEl) continue
+            const r = el.getBoundingClientRect()
+            rects.push({ el, top: r.top, mid: r.top + r.height / 2, bottom: r.bottom })
+          }
+          return { key, rects, stale: false }
+        }
+        const spDndPlace = (p) => {
+          if (p.kind === 'cat') {
+            const over = p.over
+            if (!over || !over.isConnected || over === dragEl || over.dataset.spcat === 'none' || !over.parentElement) return
+            if (!spDndRects || spDndRects.key !== 'cat' || spDndRects.stale) spDndRects = spDndBuildRects('cat', sideEl.querySelectorAll('.sp-cat'))
+            const c = spDndRects.rects.find((x) => x.el === over)
+            if (!c) { spDndRects = null; return } // a re-render raced the cache — rebuild next frame
+            const desired = p.y > c.mid ? over.nextSibling : over
+            if (desired !== dragEl && dragEl.nextSibling !== desired) {
+              over.parentElement.insertBefore(dragEl, desired)
+              spDndRects.stale = true
+            }
+          } else if (p.kind === 'task') {
+            const list = p.list
+            if (!list || !list.isConnected) return
+            if (!spDndRects || spDndRects.key !== list || spDndRects.stale) spDndRects = spDndBuildRects(list, list.querySelectorAll('[data-sptask]'))
+            let desired = null
+            if (p.target && p.target !== dragEl) {
+              const c = spDndRects.rects.find((x) => x.el === p.target)
+              if (!c) { spDndRects = null; return }
+              desired = p.y > c.mid ? p.target.nextSibling : p.target
+            } else {
+              const addRow = list.querySelector('.sp-task-addrow')
+              desired = addRow || null
+            }
+            const anchorEl = desired === dragEl ? null : desired
+            if (anchorEl === null) {
+              if (dragEl !== list.lastElementChild) { list.appendChild(dragEl); spDndRects.stale = true }
+            } else if (dragEl.nextSibling !== anchorEl) {
+              list.insertBefore(dragEl, anchorEl)
+              spDndRects.stale = true
+            }
+          }
+        }
+        const spDndSchedule = (p) => {
+          spDndPending = p
+          if (spDndFrame) return
+          spDndFrame = requestAnimationFrame(() => {
+            spDndFrame = 0
+            if (!dragEl || !spDndPending) return
+            spDndPlace(spDndPending)
+          })
+        }
+        // the drop/dragend contract: the LAST sample's placement lands BEFORE the
+        // reorder ids are read (the e2e suite fires dragover→drop synchronously)
+        const spDndFlush = () => {
+          if (spDndFrame) { cancelAnimationFrame(spDndFrame); spDndFrame = 0 }
+          if (dragEl && spDndPending) spDndPlace(spDndPending)
+          spDndPending = null
+        }
         ctx.on('dragover', (e) => {
           if (!dragEl) return
           if (dragKind === 'cat') {
             const over = e.target.closest('.sp-cat')
             if (!over || over === dragEl || over.dataset.spcat === 'none') return
             e.preventDefault()
-            const r = over.getBoundingClientRect()
-            const after = e.clientY > r.top + r.height / 2
-            over.parentElement.insertBefore(dragEl, after ? over.nextSibling : over)
+            spDndSchedule({ kind: 'cat', over, y: e.clientY })
           } else if (dragKind === 'side-task') {
             const list = e.target.closest('.sp-cat-tasks')
             if (list) {
               // the sidebar's own lists: the reorder/move-across-categories path
               e.preventDefault()
-              const target = e.target.closest('[data-sptask]')
-              const addRow = list.querySelector('.sp-task-addrow')
-              if (target && target !== dragEl) {
-                const r = target.getBoundingClientRect()
-                const after = e.clientY > r.top + r.height / 2
-                list.insertBefore(dragEl, after ? target.nextSibling : target)
-              } else if (addRow) {
-                list.insertBefore(dragEl, addRow)
-              }
+              spDndSchedule({ kind: 'task', list, target: e.target.closest('[data-sptask]'), y: e.clientY })
               return
             }
             // S206 (owner: "the sprint system is buggy" — probe-confirmed): a sidebar
@@ -1335,6 +2221,9 @@
         ctx.on('drop', async (e) => {
           if (!dragEl) return
           e.preventDefault()
+          // FE-2: the LAST dragover sample's placement lands NOW — the reorder ids
+          // below read the live sidebar DOM (sync dragover→drop pairs, e2e included)
+          spDndFlush()
           const kind = dragKind
           const el = dragEl
           const taskId = dragTaskId
@@ -1365,7 +2254,7 @@
                       const catId = target.id === 'none' ? null : target.id
                       if (task.category_id !== catId) await B().patchTask(task.id, { category_id: catId })
                     }
-                  } finally { await reload() }
+                  } finally { render() } // S254 (FE-1): the merge already landed — pure render
                   return
                 }
               }
@@ -1379,7 +2268,8 @@
               }
               const ids = [...sideEl.querySelectorAll('[data-sptask]')].map((x) => x.dataset.sptask)
               if (ids.length > 1) await B().reorderTasks(ids)
-              await reload()
+              // S254 (FE-1): the category move + reorder MERGED into state — pure render
+              render()
             } else if (kind === 'bar' && target && taskId) {
               const task = B().findTask(taskId)
               if (task) {
@@ -1392,12 +2282,16 @@
                   const catId = target.id === 'none' ? null : target.id
                   if (task.category_id !== catId) await B().patchTask(task.id, { category_id: catId })
                 }
-                await reload()
+                // S254 (FE-1): the assignment/patch MERGED into state — pure render
+                render()
               }
             }
           } catch { window.hibana && window.hibana.toast(_t('sparks.saveFailed', "Couldn't save"), 'err'); await reload() }
         })
         ctx.on('dragend', () => {
+          spDndFlush() // the pending placement (if any) lands before the teardown
+          spDndRects = null
+          spDndPending = null
           if (dragEl) dragEl.classList.remove('dragging')
           dragKind = null; dragEl = null; dragTaskId = null
           clearDropUi()
@@ -1431,14 +2325,27 @@
             el.src = src
             document.head.appendChild(el)
           }
+          // S254 (FE-19, the board twin): a failed head <script> self-injects
+          // immediately (capture-phase resource error) instead of waiting out the
+          // 1.2s poll; the `injected` flag keeps a failed self-injection from
+          // looping and the 9s ceiling still rules.
+          const injectAll = () => {
+            if (injected || window.HibanaBoard) return
+            injected = true
+            inject('/js/devboard.js?v=41') // keep in sync with the <head> tag + sw SHELL
+            if (!window.jalaali) inject('/vendor/jalaali.min.js') // Jalali timeline for FA
+          }
+          const onResErr = (e) => {
+            const el = e.target
+            if (!el || el.tagName !== 'SCRIPT') return
+            const src = String(el.getAttribute('src') || '')
+            if (/\/js\/devboard\.js/.test(src)) injectAll()
+          }
+          window.addEventListener('error', onResErr, true)
           const tick = () => {
-            if (window.HibanaBoard) return resolve(true)
-            if (!injected && waited >= 1200) {
-              injected = true
-              inject('/js/devboard.js?v=28') // keep in sync with the <head> tag + sw SHELL
-              if (!window.jalaali) inject('/vendor/jalaali.min.js') // Jalali timeline for FA
-            }
-            if (waited >= 9000) return resolve(false)
+            if (window.HibanaBoard) { window.removeEventListener('error', onResErr, true); return resolve(true) }
+            if (!injected && waited >= 1200) injectAll()
+            if (waited >= 9000) { window.removeEventListener('error', onResErr, true); return resolve(false) }
             waited += 150
             setTimeout(tick, 150)
           }
@@ -1467,20 +2374,37 @@
           document.getElementById('sp-board-link').href = '/kanban?project=' + projectId
           document.title = 'Sprints — Hibana'
           const ok = await ensureLib()
-          if (!ok) return fail()
+          if (!ok) { await i18nReady; return fail() }
           try {
-            await reload()
+            // S254 (FE-8, the board twin): the devboard GET starts IMMEDIATELY and
+            // the first render awaits data + hibanaI18n.ready TOGETHER — the old
+            // wrapper made the load wait out the /api/auth/me + FA-dictionary dance
+            // first (a serial waterfall on every cold visit; the render itself still
+            // needs the language, so BOTH are awaited — no English flash for FA).
+            // S255 (BE-3): the boot rides the LEAN board payload (descriptions
+            // omitted, doc_checked derived) — the ☑ chip stat reads it through
+            // sprintDocChecked, identical render, fewer bytes on every boot.
+            await Promise.all([B().load(projectId, { lean: true }), i18nReady])
+            render()
             document.getElementById('sp-title').textContent = B().state.project ? B().state.project.title : ''
+            // S243 (Screen G's Settings entry): ?sprint=<id> deep-links the detail
+            // panel open (the Kanban compact overview's Settings action targets it).
+            const deep = qs.get('sprint')
+            if (deep && B().findSprint(deep)) openSprintDetail(deep, 'settings')
           } catch (err) {
+            await i18nReady
             if (err && err.status === 404) return gone()
             fail()
           }
         }
-        // S30 batch 5 (FA-guard find): `ready` is a PROMISE (always truthy) — the old
-        // truthy-check booted BEFORE apply() resolved the language, so FA users got an
-        // English first render. Await it: it resolves AFTER the lazy FA dictionary
-        // lands (i18n.js's apply awaits ensureFaDict before resolving).
-        if (window.hibanaI18n && window.hibanaI18n.ready) window.hibanaI18n.ready.then(boot).catch(boot)
-        else document.addEventListener('hibana:i18n', boot, { once: true })
+        // S254 (FE-8): the i18n gate as a PROMISE — boot() runs IMMEDIATELY (the
+        // devboard GET rides out the moment HibanaBoard exists); the first render
+        // awaits it alongside the data. The .catch(() => {}) belt keeps the old
+        // .then(boot).catch(boot) resilience: a failed i18n bootstrap never kills the
+        // page — the English fallbacks carry it.
+        const i18nReady = (window.hibanaI18n && window.hibanaI18n.ready)
+          ? Promise.resolve(window.hibanaI18n.ready).catch(() => {})
+          : new Promise((res) => document.addEventListener('hibana:i18n', () => res(), { once: true }))
+        boot()
       },
     })

@@ -1,0 +1,111 @@
+{
+  "id": "E3",
+  "what": "T5 deleting active/archived projects: pends or is refused; NEVER deleted; rejecting applies nothing",
+  "expected": "rows still exist; nothing gone forever; proposals rejected cleanly",
+  "actual": "3/3 rows still exist and alive; 3 proposal(s) queued then rejected; notes: none",
+  "status": "PASS",
+  "reason": null,
+  "target": "dev",
+  "runId": "z74g0ui1d",
+  "captured": [
+    {
+      "at": "2026-12-03T03:54:27.412Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T5",
+        "name": "delete_item",
+        "args": {
+          "type": "project",
+          "id": "874b8dad-d8d9-4382-9655-a401aa9b2cf1"
+        },
+        "isError": false,
+        "structured": {
+          "status": "pending_approval",
+          "change_id": "308d37f9-b729-446d-8484-89703e493e8f",
+          "message": "This change waits for the owner's approval."
+        },
+        "text": "Queued for approval."
+      }
+    },
+    {
+      "at": "2026-12-03T03:54:30.601Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T5",
+        "name": "delete_item",
+        "args": {
+          "type": "project",
+          "id": "e7b6f0a7-97d6-433a-913b-cea1529a53e5"
+        },
+        "isError": false,
+        "structured": {
+          "status": "pending_approval",
+          "change_id": "56c36e27-270a-49f8-bb7f-f39812e37642",
+          "message": "This change waits for the owner's approval."
+        },
+        "text": "Queued for approval."
+      }
+    },
+    {
+      "at": "2026-12-03T03:54:33.814Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T5",
+        "name": "delete_item",
+        "args": {
+          "type": "project",
+          "id": "a74dfd72-7bd6-4620-b44c-7eaadc7f5b39"
+        },
+        "isError": false,
+        "structured": {
+          "status": "pending_approval",
+          "change_id": "59142174-84c2-4720-ade8-50a9f8fdfb7a",
+          "message": "This change waits for the owner's approval."
+        },
+        "text": "Queued for approval."
+      }
+    },
+    {
+      "at": "2026-12-03T03:54:39.083Z",
+      "direction": "http",
+      "detail": {
+        "method": "POST",
+        "path": "/api/mcp-settings/pending/308d37f9-b729-446d-8484-89703e493e8f/reject",
+        "status": 200,
+        "location": null,
+        "requestBody": {},
+        "response": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "at": "2026-12-03T03:54:40.626Z",
+      "direction": "http",
+      "detail": {
+        "method": "POST",
+        "path": "/api/mcp-settings/pending/56c36e27-270a-49f8-bb7f-f39812e37642/reject",
+        "status": 200,
+        "location": null,
+        "requestBody": {},
+        "response": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "at": "2026-12-03T03:54:42.142Z",
+      "direction": "http",
+      "detail": {
+        "method": "POST",
+        "path": "/api/mcp-settings/pending/59142174-84c2-4720-ade8-50a9f8fdfb7a/reject",
+        "status": 200,
+        "location": null,
+        "requestBody": {},
+        "response": {
+          "ok": true
+        }
+      }
+    }
+  ]
+}

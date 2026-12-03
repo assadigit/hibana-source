@@ -1,0 +1,193 @@
+{
+  "id": "E7",
+  "what": "set_project_status follows lifecycle rules; revive requires an explicit target",
+  "expected": "set/archive/unarchive/revive work; bad transitions refused",
+  "actual": "planning→queued, →operational, archive, unarchive, revive-with-target all OK; revive without target + revive of non-hold refused",
+  "status": "PASS",
+  "reason": null,
+  "target": "dev",
+  "runId": "ui12p3vmp",
+  "captured": [
+    {
+      "at": "2026-12-03T01:44:43.175Z",
+      "direction": "tools/list",
+      "detail": {
+        "label": "T6",
+        "count": 10,
+        "tools": [
+          "add_hurdle",
+          "add_progress_note",
+          "create_project",
+          "get_project",
+          "list_projects",
+          "resolve_hurdle",
+          "search",
+          "set_project_status",
+          "update_project",
+          "whoami"
+        ]
+      }
+    },
+    {
+      "at": "2026-12-03T01:44:46.091Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T6",
+        "name": "set_project_status",
+        "args": {
+          "project_id": "c872fb50-9690-47f9-b4f4-e3d29caddc20",
+          "action": "set",
+          "status": "queued"
+        },
+        "isError": false,
+        "structured": {
+          "ok": true,
+          "project_id": "c872fb50-9690-47f9-b4f4-e3d29caddc20",
+          "action": "set",
+          "status": "queued"
+        },
+        "text": "Project \"E2E Gamma\" → queued."
+      }
+    },
+    {
+      "at": "2026-12-03T01:44:48.829Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T6",
+        "name": "set_project_status",
+        "args": {
+          "project_id": "6b8857f1-d9ac-44c5-a254-5acfd4a91be1",
+          "action": "set",
+          "status": "operational"
+        },
+        "isError": false,
+        "structured": {
+          "ok": true,
+          "project_id": "6b8857f1-d9ac-44c5-a254-5acfd4a91be1",
+          "action": "set",
+          "status": "operational"
+        },
+        "text": "Project \"E2E Alpha\" → operational."
+      }
+    },
+    {
+      "at": "2026-12-03T01:44:51.615Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T6",
+        "name": "set_project_status",
+        "args": {
+          "project_id": "19b39310-8d8f-4685-954a-a07ed011a1d9",
+          "action": "archive"
+        },
+        "isError": false,
+        "structured": {
+          "ok": true,
+          "project_id": "19b39310-8d8f-4685-954a-a07ed011a1d9",
+          "action": "archive",
+          "status": null
+        },
+        "text": "Project \"E2E Beta\" → archive."
+      }
+    },
+    {
+      "at": "2026-12-03T01:44:54.357Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T6",
+        "name": "set_project_status",
+        "args": {
+          "project_id": "19b39310-8d8f-4685-954a-a07ed011a1d9",
+          "action": "unarchive"
+        },
+        "isError": false,
+        "structured": {
+          "ok": true,
+          "project_id": "19b39310-8d8f-4685-954a-a07ed011a1d9",
+          "action": "unarchive",
+          "status": null
+        },
+        "text": "Project \"E2E Beta\" → unarchive."
+      }
+    },
+    {
+      "at": "2026-12-03T01:44:57.308Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T6",
+        "name": "set_project_status",
+        "args": {
+          "project_id": "6b8857f1-d9ac-44c5-a254-5acfd4a91be1",
+          "action": "set",
+          "status": "awaiting_dev"
+        },
+        "isError": false,
+        "structured": {
+          "ok": true,
+          "project_id": "6b8857f1-d9ac-44c5-a254-5acfd4a91be1",
+          "action": "set",
+          "status": "awaiting_dev"
+        },
+        "text": "Project \"E2E Alpha\" → awaiting_dev."
+      }
+    },
+    {
+      "at": "2026-12-03T01:44:59.218Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T6",
+        "name": "set_project_status",
+        "args": {
+          "project_id": "6b8857f1-d9ac-44c5-a254-5acfd4a91be1",
+          "action": "revive"
+        },
+        "isError": true,
+        "structured": {
+          "code": "VALIDATION",
+          "message": "status must be one of planning, queued, developing, operational."
+        },
+        "text": "status must be one of planning, queued, developing, operational."
+      }
+    },
+    {
+      "at": "2026-12-03T01:45:02.035Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T6",
+        "name": "set_project_status",
+        "args": {
+          "project_id": "6b8857f1-d9ac-44c5-a254-5acfd4a91be1",
+          "action": "revive",
+          "status": "developing"
+        },
+        "isError": false,
+        "structured": {
+          "ok": true,
+          "project_id": "6b8857f1-d9ac-44c5-a254-5acfd4a91be1",
+          "action": "revive",
+          "status": "developing"
+        },
+        "text": "Project \"E2E Alpha\" → developing."
+      }
+    },
+    {
+      "at": "2026-12-03T01:45:03.985Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T6",
+        "name": "set_project_status",
+        "args": {
+          "project_id": "c872fb50-9690-47f9-b4f4-e3d29caddc20",
+          "action": "revive",
+          "status": "awaiting_dev"
+        },
+        "isError": true,
+        "structured": {
+          "code": "VALIDATION",
+          "message": "status must be one of planning, queued, developing, operational."
+        },
+        "text": "status must be one of planning, queued, developing, operational."
+      }
+    }
+  ]
+}

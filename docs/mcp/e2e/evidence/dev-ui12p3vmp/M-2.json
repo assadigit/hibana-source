@@ -1,0 +1,2144 @@
+{
+  "id": "M-2",
+  "what": "50 concurrent small calls from two tokens: correct results, no cross-talk",
+  "expected": "all answered correctly",
+  "actual": "44/50 clean responses; zero cross-talk",
+  "status": "PASS",
+  "reason": null,
+  "target": "dev",
+  "runId": "ui12p3vmp",
+  "captured": [
+    {
+      "at": "2026-12-03T02:06:04.606Z",
+      "direction": "http",
+      "detail": {
+        "method": "POST",
+        "path": "/api/mcp-settings/grants",
+        "status": 201,
+        "location": null,
+        "requestBody": {
+          "name": "E2E M2 concurrent A",
+          "areas": {
+            "todo": "read"
+          },
+          "scope": "all",
+          "approval": "direct",
+          "expiryDays": 90
+        },
+        "response": {
+          "ok": true,
+          "id": "13a21139-670f-4e37-8ff6-4628f1fe068e",
+          "verbs": {
+            "projects": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "tasks": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "todo": {
+              "read": true,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "ideas": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "notes": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "sticky": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "calendar": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "tags": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            }
+          }
+        }
+      }
+    },
+    {
+      "at": "2026-12-03T02:06:06.087Z",
+      "direction": "http",
+      "detail": {
+        "method": "POST",
+        "path": "/api/mcp-settings/grants/13a21139-670f-4e37-8ff6-4628f1fe068e/tokens",
+        "status": 201,
+        "location": null,
+        "requestBody": {},
+        "response": {
+          "ok": true,
+          "secret": "hib****NCag",
+          "prefix": "hib_s2DL",
+          "last4": "NCag"
+        }
+      }
+    },
+    {
+      "at": "2026-12-03T02:06:08.025Z",
+      "direction": "http",
+      "detail": {
+        "method": "POST",
+        "path": "/api/mcp-settings/grants",
+        "status": 201,
+        "location": null,
+        "requestBody": {
+          "name": "E2E M2 concurrent B",
+          "areas": {
+            "ideas": "read"
+          },
+          "scope": "all",
+          "approval": "direct",
+          "expiryDays": 90
+        },
+        "response": {
+          "ok": true,
+          "id": "c5184530-3a46-4e76-9144-f57aa96a845b",
+          "verbs": {
+            "projects": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "tasks": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "todo": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "ideas": {
+              "read": true,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "notes": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "sticky": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "calendar": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "tags": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            }
+          }
+        }
+      }
+    },
+    {
+      "at": "2026-12-03T02:06:09.510Z",
+      "direction": "http",
+      "detail": {
+        "method": "POST",
+        "path": "/api/mcp-settings/grants/c5184530-3a46-4e76-9144-f57aa96a845b/tokens",
+        "status": 201,
+        "location": null,
+        "requestBody": {},
+        "response": {
+          "ok": true,
+          "secret": "hib****r30Q",
+          "prefix": "hib_Id1S",
+          "last4": "r30Q"
+        }
+      }
+    },
+    {
+      "at": "2026-12-03T02:06:10.730Z",
+      "direction": "raw-rpc",
+      "detail": {
+        "url": "https://hibana.aliassadi.workers.dev/mcp",
+        "method": "POST",
+        "status": 503,
+        "headers": {
+          "alt-svc": "h3=\":443\"; ma=86400",
+          "cache-control": "private, max-age=0, no-store, no-cache, must-revalidate, post-check=0, pre-check=0",
+          "cf-ray": "a63f02adcad05168-HKG",
+          "connection": "keep-alive",
+          "content-length": "828",
+          "content-type": "application/json; charset=utf-8",
+          "date": "Thu, 03 Dec 2026 02:06:10 GMT",
+          "expires": "Thu, 01 Jan 1970 00:00:01 GMT",
+          "referrer-policy": "same-origin",
+          "server": "cloudflare",
+          "x-frame-options": "SAMEORIGIN"
+        },
+        "requestBody": {
+          "jsonrpc": "2.0",
+          "id": 12,
+          "method": "tools/call",
+          "params": {
+            "name": "whoami",
+            "arguments": {}
+          }
+        },
+        "responseText": "{\"type\":\"https://developers.cloudflare.com/support/troubleshooting/http-status-codes/cloudflare-1xxx-errors/error-1102/\",\"title\":\"Error 1102: Worker exceeded resource limits\",\"status\":503,\"detail\":\"A Worker script configured by the website owner exceeded its resource limits (CPU time or memory) and was terminated.\",\"instance\":\"a63f02adcad05168\",\"error_code\":1102,\"error_name\":\"worker_exceeded_resources\",\"error_category\":\"worker\",\"ray_id\":\"a63f02adcad05168\",\"timestamp\":\"2026-12-03T02:06:10Z\",\"zone\":\"hibana.aliassadi.workers.dev\",\"cloudflare_error\":true,\"retryable\":false,\"owner_action_required\":true,\"what_you_should_do\":\"**Do not retry.** The same request will hit the same resource limits. The site owner must optimize the Worker script.\",\"footer\":\"This error was generated by Cloudflare on behalf of the website owner.\"}\n"
+      }
+    },
+    {
+      "at": "2026-12-03T02:06:10.862Z",
+      "direction": "raw-rpc",
+      "detail": {
+        "url": "https://hibana.aliassadi.workers.dev/mcp",
+        "method": "POST",
+        "status": 503,
+        "headers": {
+          "alt-svc": "h3=\":443\"; ma=86400",
+          "cache-control": "private, max-age=0, no-store, no-cache, must-revalidate, post-check=0, pre-check=0",
+          "cf-ray": "a63f02ae5ac15dce-HKG",
+          "connection": "keep-alive",
+          "content-length": "828",
+          "content-type": "application/json; charset=utf-8",
+          "date": "Thu, 03 Dec 2026 02:06:10 GMT",
+          "expires": "Thu, 01 Jan 1970 00:00:01 GMT",
+          "referrer-policy": "same-origin",
+          "server": "cloudflare",
+          "x-frame-options": "SAMEORIGIN"
+        },
+        "requestBody": {
+          "jsonrpc": "2.0",
+          "id": 11,
+          "method": "tools/call",
+          "params": {
+            "name": "whoami",
+            "arguments": {}
+          }
+        },
+        "responseText": "{\"type\":\"https://developers.cloudflare.com/support/troubleshooting/http-status-codes/cloudflare-1xxx-errors/error-1102/\",\"title\":\"Error 1102: Worker exceeded resource limits\",\"status\":503,\"detail\":\"A Worker script configured by the website owner exceeded its resource limits (CPU time or memory) and was terminated.\",\"instance\":\"a63f02ae5ac15dce\",\"error_code\":1102,\"error_name\":\"worker_exceeded_resources\",\"error_category\":\"worker\",\"ray_id\":\"a63f02ae5ac15dce\",\"timestamp\":\"2026-12-03T02:06:10Z\",\"zone\":\"hibana.aliassadi.workers.dev\",\"cloudflare_error\":true,\"retryable\":false,\"owner_action_required\":true,\"what_you_should_do\":\"**Do not retry.** The same request will hit the same resource limits. The site owner must optimize the Worker script.\",\"footer\":\"This error was generated by Cloudflare on behalf of the website owner.\"}\n"
+      }
+    },
+    {
+      "at": "2026-12-03T02:06:11.046Z",
+      "direction": "raw-rpc",
+      "detail": {
+        "url": "https://hibana.aliassadi.workers.dev/mcp",
+        "method": "POST",
+        "status": 200,
+        "headers": {
+          "alt-svc": "h3=\":443\"; ma=86400",
+          "cache-control": "no-cache, no-transform",
+          "cf-ray": "a63f02ad98ff6e55-HKG",
+          "connection": "keep-alive",
+          "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://cloudflareinsights.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+          "content-type": "text/event-stream",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "date": "Thu, 03 Dec 2026 02:06:10 GMT",
+          "nel": "{\"report_to\":\"cf-nel\",\"success_fraction\":0.0,\"max_age\":604800}",
+          "permissions-policy": "camera=(), geolocation=(), payment=(), usb=()",
+          "referrer-policy": "strict-origin-when-cross-origin",
+          "report-to": "{\"group\":\"cf-nel\",\"max_age\":604800,\"endpoints\":[{\"url\":\"https://a.nel.cloudflare.com/report/v4?s=IUbcywIhP9Y3NcxGkSx7tHOFNjuA1mZGHjdpcK3QYIEIP5yx%2BiLOYUoVZ9nfgdLQq%2BPklwOqO23TmspMSov7Yk4dalgrWIDwtDhf%2FG6VqfTrS8MV9ptUzvkkDuOWDRgBHRwP9aIiylmgZFUG7oDR\"}]}",
+          "server": "cloudflare",
+          "strict-transport-security": "max-age=15552000; preload",
+          "transfer-encoding": "chunked",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "SAMEORIGIN"
+        },
+        "requestBody": {
+          "jsonrpc": "2.0",
+          "id": 0,
+          "method": "tools/call",
+          "params": {
+            "name": "whoami",
+            "arguments": {}
+          }
+        },
+        "responseText": "event: message\ndata: {\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"Token \\\"E2E M2 concurrent A\\\" — read to-do list · all projects.\"}],\"structuredContent\":{\"token\":\"E2E M2 concurrent A\",\"access\":\"read to-do list · all projects\",\"areas\":{\"todo\":\"read\"},\"verbs\":{\"projects\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"tasks\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"todo\":{\"read\":true,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"ideas\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"notes\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"sticky\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"calendar\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"tags\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false}},\"mode\":\"direct\",\"can_delete\":false,\"can_change_project_status\":false,\"project_scope\":\"all_projects\",\"expires_at\":\"2027-03-03T02:06:03.934Z\",\"server_version\":\"0.4.1.63\",\"server_time\":\"2026-12-03T02:06:11.033Z\",\"healthy\":true}},\"jsonrpc\":\"2.0\",\"id\":0}\n\n"
+      }
+    },
+    {
+      "at": "2026-12-03T02:06:11.121Z",
+      "direction": "raw-rpc",
+      "detail": {
+        "url": "https://hibana.aliassadi.workers.dev/mcp",
+        "method": "POST",
+        "status": 200,
+        "headers": {
+          "alt-svc": "h3=\":443\"; ma=86400",
+          "cache-control": "no-cache, no-transform",
+          "cf-ray": "a63f02ae0e2dcabc-HKG",
+          "connection": "keep-alive",
+          "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://cloudflareinsights.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+          "content-type": "text/event-stream",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "date": "Thu, 03 Dec 2026 02:06:10 GMT",
+          "nel": "{\"report_to\":\"cf-nel\",\"success_fraction\":0.0,\"max_age\":604800}",
+          "permissions-policy": "camera=(), geolocation=(), payment=(), usb=()",
+          "referrer-policy": "strict-origin-when-cross-origin",
+          "report-to": "{\"group\":\"cf-nel\",\"max_age\":604800,\"endpoints\":[{\"url\":\"https://a.nel.cloudflare.com/report/v4?s=ckso65VSapSMneo%2Bd30IHSbsQ%2BY97J9S%2BRU5ZN9fGQlNnCS1SaWSdtj1TLI7rqGKNM7ly9Ylt%2FH3gLKiILjPMIGIG0X7wm9yv3rBY9BLd4Z%2FA%2FD0bbkRCwZmU%2Fs%2BLz%2Ff%2FaQvBnX9ktrH%2BezQxmKC\"}]}",
+          "server": "cloudflare",
+          "strict-transport-security": "max-age=15552000; preload",
+          "transfer-encoding": "chunked",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "SAMEORIGIN"
+        },
+        "requestBody": {
+          "jsonrpc": "2.0",
+          "id": 6,
+          "method": "tools/call",
+          "params": {
+            "name": "whoami",
+            "arguments": {}
+          }
+        },
+        "responseText": "event: message\ndata: {\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"Token \\\"E2E M2 concurrent B\\\" — read ideas · all projects.\"}],\"structuredContent\":{\"token\":\"E2E M2 concurrent B\",\"access\":\"read ideas · all projects\",\"areas\":{\"ideas\":\"read\"},\"verbs\":{\"projects\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"tasks\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"todo\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"ideas\":{\"read\":true,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"notes\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"sticky\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"calendar\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"tags\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false}},\"mode\":\"direct\",\"can_delete\":false,\"can_change_project_status\":false,\"project_scope\":\"all_projects\",\"expires_at\":\"2027-03-03T02:06:07.268Z\",\"server_version\":\"0.4.1.63\",\"server_time\":\"2026-12-03T02:06:11.097Z\",\"healthy\":true}},\"jsonrpc\":\"2.0\",\"id\":6}\n\n"
+      }
+    },
+    {
+      "at": "2026-12-03T02:06:11.164Z",
+      "direction": "raw-rpc",
+      "detail": {
+        "url": "https://hibana.aliassadi.workers.dev/mcp",
+        "method": "POST",
+        "status": 200,
+        "headers": {
+          "alt-svc": "h3=\":443\"; ma=86400",
+          "cache-control": "no-cache, no-transform",
+          "cf-ray": "a63f02adcfb1dd49-HKG",
+          "connection": "keep-alive",
+          "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://cloudflareinsights.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+          "content-type": "text/event-stream",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "date": "Thu, 03 Dec 2026 02:06:10 GMT",
+          "nel": "{\"report_to\":\"cf-nel\",\"success_fraction\":0.0,\"max_age\":604800}",
+          "permissions-policy": "camera=(), geolocation=(), payment=(), usb=()",
+          "referrer-policy": "strict-origin-when-cross-origin",
+          "report-to": "{\"group\":\"cf-nel\",\"max_age\":604800,\"endpoints\":[{\"url\":\"https://a.nel.cloudflare.com/report/v4?s=gt8LGz2FMAFKM9lZZ0xsEKeCdEKak9bV7uOOc6DiacSUwcfx28zvp55KgYRxUumf84SG123862BYmL3PSkr1RNkvZkDcwiS4OUrC0XYiBkeosMnxGPfeLlwrOkIABCMzaOtOM5wVgoazmj%2BW4267\"}]}",
+          "server": "cloudflare",
+          "strict-transport-security": "max-age=15552000; preload",
+          "transfer-encoding": "chunked",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "SAMEORIGIN"
+        },
+        "requestBody": {
+          "jsonrpc": "2.0",
+          "id": 10,
+          "method": "tools/call",
+          "params": {
+            "name": "whoami",
+            "arguments": {}
+          }
+        },
+        "responseText": "event: message\ndata: {\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"Token \\\"E2E M2 concurrent A\\\" — read to-do list · all projects.\"}],\"structuredContent\":{\"token\":\"E2E M2 concurrent A\",\"access\":\"read to-do list · all projects\",\"areas\":{\"todo\":\"read\"},\"verbs\":{\"projects\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"tasks\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"todo\":{\"read\":true,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"ideas\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"notes\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"sticky\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"calendar\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"tags\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false}},\"mode\":\"direct\",\"can_delete\":false,\"can_change_project_status\":false,\"project_scope\":\"all_projects\",\"expires_at\":\"2027-03-03T02:06:03.934Z\",\"server_version\":\"0.4.1.63\",\"server_time\":\"2026-12-03T02:06:11.151Z\",\"healthy\":true}},\"jsonrpc\":\"2.0\",\"id\":10}\n\n"
+      }
+    },
+    {
+      "at": "2026-12-03T02:06:11.178Z",
+      "direction": "raw-rpc",
+      "detail": {
+        "url": "https://hibana.aliassadi.workers.dev/mcp",
+        "method": "POST",
+        "status": 200,
+        "headers": {
+          "alt-svc": "h3=\":443\"; ma=86400",
+          "cache-control": "no-cache, no-transform",
+          "cf-ray": "a63f02ae08a20467-HKG",
+          "connection": "keep-alive",
+          "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://cloudflareinsights.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+          "content-type": "text/event-stream",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "date": "Thu, 03 Dec 2026 02:06:10 GMT",
+          "nel": "{\"report_to\":\"cf-nel\",\"success_fraction\":0.0,\"max_age\":604800}",
+          "permissions-policy": "camera=(), geolocation=(), payment=(), usb=()",
+          "referrer-policy": "strict-origin-when-cross-origin",
+          "report-to": "{\"group\":\"cf-nel\",\"max_age\":604800,\"endpoints\":[{\"url\":\"https://a.nel.cloudflare.com/report/v4?s=EV6I97aPyGIArN1gXcgEwX9WNabcjKNs7o9LQT9fOCeLhy%2BmnIumXmRPmT4X4pzncyo7uG08falpCZ2yrhMXdLHiVfulEIWicfxTzLFxvakntDeKklTh7AjWm03L2LkmT6VKDB6RPpQ7eEmtufBr\"}]}",
+          "server": "cloudflare",
+          "strict-transport-security": "max-age=15552000; preload",
+          "transfer-encoding": "chunked",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "SAMEORIGIN"
+        },
+        "requestBody": {
+          "jsonrpc": "2.0",
+          "id": 21,
+          "method": "tools/call",
+          "params": {
+            "name": "whoami",
+            "arguments": {}
+          }
+        },
+        "responseText": "event: message\ndata: {\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"Token \\\"E2E M2 concurrent A\\\" — read to-do list · all projects.\"}],\"structuredContent\":{\"token\":\"E2E M2 concurrent A\",\"access\":\"read to-do list · all projects\",\"areas\":{\"todo\":\"read\"},\"verbs\":{\"projects\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"tasks\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"todo\":{\"read\":true,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"ideas\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"notes\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"sticky\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"calendar\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"tags\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false}},\"mode\":\"direct\",\"can_delete\":false,\"can_change_project_status\":false,\"project_scope\":\"all_projects\",\"expires_at\":\"2027-03-03T02:06:03.934Z\",\"server_version\":\"0.4.1.63\",\"server_time\":\"2026-12-03T02:06:11.155Z\",\"healthy\":true}},\"jsonrpc\":\"2.0\",\"id\":21}\n\n"
+      }
+    },
+    {
+      "at": "2026-12-03T02:06:11.179Z",
+      "direction": "raw-rpc",
+      "detail": {
+        "url": "https://hibana.aliassadi.workers.dev/mcp",
+        "method": "POST",
+        "status": 503,
+        "headers": {
+          "alt-svc": "h3=\":443\"; ma=86400",
+          "cache-control": "private, max-age=0, no-store, no-cache, must-revalidate, post-check=0, pre-check=0",
+          "cf-ray": "a63f02ae4f9f09a1-HKG",
+          "connection": "keep-alive",
+          "content-length": "828",
+          "content-type": "application/json; charset=utf-8",
+          "date": "Thu, 03 Dec 2026 02:06:11 GMT",
+          "expires": "Thu, 01 Jan 1970 00:00:01 GMT",
+          "referrer-policy": "same-origin",
+          "server": "cloudflare",
+          "x-frame-options": "SAMEORIGIN"
+        },
+        "requestBody": {
+          "jsonrpc": "2.0",
+          "id": 13,
+          "method": "tools/call",
+          "params": {
+            "name": "whoami",
+            "arguments": {}
+          }
+        },
+        "responseText": "{\"type\":\"https://developers.cloudflare.com/support/troubleshooting/http-status-codes/cloudflare-1xxx-errors/error-1102/\",\"title\":\"Error 1102: Worker exceeded resource limits\",\"status\":503,\"detail\":\"A Worker script configured by the website owner exceeded its resource limits (CPU time or memory) and was terminated.\",\"instance\":\"a63f02ae4f9f09a1\",\"error_code\":1102,\"error_name\":\"worker_exceeded_resources\",\"error_category\":\"worker\",\"ray_id\":\"a63f02ae4f9f09a1\",\"timestamp\":\"2026-12-03T02:06:11Z\",\"zone\":\"hibana.aliassadi.workers.dev\",\"cloudflare_error\":true,\"retryable\":false,\"owner_action_required\":true,\"what_you_should_do\":\"**Do not retry.** The same request will hit the same resource limits. The site owner must optimize the Worker script.\",\"footer\":\"This error was generated by Cloudflare on behalf of the website owner.\"}\n"
+      }
+    },
+    {
+      "at": "2026-12-03T02:06:11.185Z",
+      "direction": "raw-rpc",
+      "detail": {
+        "url": "https://hibana.aliassadi.workers.dev/mcp",
+        "method": "POST",
+        "status": 200,
+        "headers": {
+          "alt-svc": "h3=\":443\"; ma=86400",
+          "cache-control": "no-cache, no-transform",
+          "cf-ray": "a63f02ae3c588b35-HKG",
+          "connection": "keep-alive",
+          "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://cloudflareinsights.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+          "content-type": "text/event-stream",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "date": "Thu, 03 Dec 2026 02:06:10 GMT",
+          "nel": "{\"report_to\":\"cf-nel\",\"success_fraction\":0.0,\"max_age\":604800}",
+          "permissions-policy": "camera=(), geolocation=(), payment=(), usb=()",
+          "referrer-policy": "strict-origin-when-cross-origin",
+          "report-to": "{\"group\":\"cf-nel\",\"max_age\":604800,\"endpoints\":[{\"url\":\"https://a.nel.cloudflare.com/report/v4?s=p%2FT3jNEvMzJtUYjTemgV96EcRS21s6gNb%2Fp7kJ7lNNVXXw48fWy6LIA7ClugF7dXZ%2B0BJ%2FyvG%2FUVRJreR4WdNqhRvHaeZwzCxbHUK1cvrJXI%2FI5IPF4XfMBKNFQYBrC4uw6%2FtQ55HUM79PPJnPKZ\"}]}",
+          "server": "cloudflare",
+          "strict-transport-security": "max-age=15552000; preload",
+          "transfer-encoding": "chunked",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "SAMEORIGIN"
+        },
+        "requestBody": {
+          "jsonrpc": "2.0",
+          "id": 19,
+          "method": "tools/call",
+          "params": {
+            "name": "whoami",
+            "arguments": {}
+          }
+        },
+        "responseText": "event: message\ndata: {\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"Token \\\"E2E M2 concurrent B\\\" — read ideas · all projects.\"}],\"structuredContent\":{\"token\":\"E2E M2 concurrent B\",\"access\":\"read ideas · all projects\",\"areas\":{\"ideas\":\"read\"},\"verbs\":{\"projects\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"tasks\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"todo\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"ideas\":{\"read\":true,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"notes\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"sticky\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"calendar\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"tags\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false}},\"mode\":\"direct\",\"can_delete\":false,\"can_change_project_status\":false,\"project_scope\":\"all_projects\",\"expires_at\":\"2027-03-03T02:06:07.268Z\",\"server_version\":\"0.4.1.63\",\"server_time\":\"2026-12-03T02:06:11.176Z\",\"healthy\":true}},\"jsonrpc\":\"2.0\",\"id\":19}\n\n"
+      }
+    },
+    {
+      "at": "2026-12-03T02:06:11.185Z",
+      "direction": "raw-rpc",
+      "detail": {
+        "url": "https://hibana.aliassadi.workers.dev/mcp",
+        "method": "POST",
+        "status": 503,
+        "headers": {
+          "alt-svc": "h3=\":443\"; ma=86400",
+          "cache-control": "private, max-age=0, no-store, no-cache, must-revalidate, post-check=0, pre-check=0",
+          "cf-ray": "a63f02ae2fe88527-HKG",
+          "connection": "keep-alive",
+          "content-length": "828",
+          "content-type": "application/json; charset=utf-8",
+          "date": "Thu, 03 Dec 2026 02:06:11 GMT",
+          "expires": "Thu, 01 Jan 1970 00:00:01 GMT",
+          "referrer-policy": "same-origin",
+          "server": "cloudflare",
+          "x-frame-options": "SAMEORIGIN"
+        },
+        "requestBody": {
+          "jsonrpc": "2.0",
+          "id": 7,
+          "method": "tools/call",
+          "params": {
+            "name": "whoami",
+            "arguments": {}
+          }
+        },
+        "responseText": "{\"type\":\"https://developers.cloudflare.com/support/troubleshooting/http-status-codes/cloudflare-1xxx-errors/error-1102/\",\"title\":\"Error 1102: Worker exceeded resource limits\",\"status\":503,\"detail\":\"A Worker script configured by the website owner exceeded its resource limits (CPU time or memory) and was terminated.\",\"instance\":\"a63f02ae2fe88527\",\"error_code\":1102,\"error_name\":\"worker_exceeded_resources\",\"error_category\":\"worker\",\"ray_id\":\"a63f02ae2fe88527\",\"timestamp\":\"2026-12-03T02:06:11Z\",\"zone\":\"hibana.aliassadi.workers.dev\",\"cloudflare_error\":true,\"retryable\":false,\"owner_action_required\":true,\"what_you_should_do\":\"**Do not retry.** The same request will hit the same resource limits. The site owner must optimize the Worker script.\",\"footer\":\"This error was generated by Cloudflare on behalf of the website owner.\"}\n"
+      }
+    },
+    {
+      "at": "2026-12-03T02:06:11.186Z",
+      "direction": "raw-rpc",
+      "detail": {
+        "url": "https://hibana.aliassadi.workers.dev/mcp",
+        "method": "POST",
+        "status": 200,
+        "headers": {
+          "alt-svc": "h3=\":443\"; ma=86400",
+          "cache-control": "no-cache, no-transform",
+          "cf-ray": "a63f02addd338520-HKG",
+          "connection": "keep-alive",
+          "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://cloudflareinsights.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+          "content-type": "text/event-stream",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "date": "Thu, 03 Dec 2026 02:06:10 GMT",
+          "nel": "{\"report_to\":\"cf-nel\",\"success_fraction\":0.0,\"max_age\":604800}",
+          "permissions-policy": "camera=(), geolocation=(), payment=(), usb=()",
+          "referrer-policy": "strict-origin-when-cross-origin",
+          "report-to": "{\"group\":\"cf-nel\",\"max_age\":604800,\"endpoints\":[{\"url\":\"https://a.nel.cloudflare.com/report/v4?s=IWVXZHwtD8cKccyd0rLbWjZnHbo6ngQs18tDiF2dh7oeI%2BWZ4E%2Fj%2FJeFJ8IEUTrTxNcHmQOJd%2FFwnpv2we3y4i4RGA1CfoLzcd9EWCrvRbH%2FVBgWdNVJLyYsC%2BnUvpsQnfZWAv99LFd0yOmeYXzF\"}]}",
+          "server": "cloudflare",
+          "strict-transport-security": "max-age=15552000; preload",
+          "transfer-encoding": "chunked",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "SAMEORIGIN"
+        },
+        "requestBody": {
+          "jsonrpc": "2.0",
+          "id": 13,
+          "method": "tools/call",
+          "params": {
+            "name": "whoami",
+            "arguments": {}
+          }
+        },
+        "responseText": "event: message\ndata: {\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"Token \\\"E2E M2 concurrent A\\\" — read to-do list · all projects.\"}],\"structuredContent\":{\"token\":\"E2E M2 concurrent A\",\"access\":\"read to-do list · all projects\",\"areas\":{\"todo\":\"read\"},\"verbs\":{\"projects\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"tasks\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"todo\":{\"read\":true,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"ideas\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"notes\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"sticky\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"calendar\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"tags\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false}},\"mode\":\"direct\",\"can_delete\":false,\"can_change_project_status\":false,\"project_scope\":\"all_projects\",\"expires_at\":\"2027-03-03T02:06:03.934Z\",\"server_version\":\"0.4.1.63\",\"server_time\":\"2026-12-03T02:06:11.155Z\",\"healthy\":true}},\"jsonrpc\":\"2.0\",\"id\":13}\n\n"
+      }
+    },
+    {
+      "at": "2026-12-03T02:06:11.197Z",
+      "direction": "raw-rpc",
+      "detail": {
+        "url": "https://hibana.aliassadi.workers.dev/mcp",
+        "method": "POST",
+        "status": 200,
+        "headers": {
+          "alt-svc": "h3=\":443\"; ma=86400",
+          "cache-control": "no-cache, no-transform",
+          "cf-ray": "a63f02ae38b01a5b-HKG",
+          "connection": "keep-alive",
+          "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://cloudflareinsights.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+          "content-type": "text/event-stream",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "date": "Thu, 03 Dec 2026 02:06:10 GMT",
+          "nel": "{\"report_to\":\"cf-nel\",\"success_fraction\":0.0,\"max_age\":604800}",
+          "permissions-policy": "camera=(), geolocation=(), payment=(), usb=()",
+          "referrer-policy": "strict-origin-when-cross-origin",
+          "report-to": "{\"group\":\"cf-nel\",\"max_age\":604800,\"endpoints\":[{\"url\":\"https://a.nel.cloudflare.com/report/v4?s=nsKe9iXyBaaY7qJLLpdjnMkWBeI6nIjJjSE%2FaPaBn8gPo9n5Z3RV3NuK81SzWGNpbl7RlnKZp9Do1c40wVeY%2FCH98HxmXHonZqM6qMhf4YvDw%2FEibSu3DRl%2BACjPaFHASw87m4WdNiZCFq1JjkgT\"}]}",
+          "server": "cloudflare",
+          "strict-transport-security": "max-age=15552000; preload",
+          "transfer-encoding": "chunked",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "SAMEORIGIN"
+        },
+        "requestBody": {
+          "jsonrpc": "2.0",
+          "id": 21,
+          "method": "tools/call",
+          "params": {
+            "name": "whoami",
+            "arguments": {}
+          }
+        },
+        "responseText": "event: message\ndata: {\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"Token \\\"E2E M2 concurrent B\\\" — read ideas · all projects.\"}],\"structuredContent\":{\"token\":\"E2E M2 concurrent B\",\"access\":\"read ideas · all projects\",\"areas\":{\"ideas\":\"read\"},\"verbs\":{\"projects\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"tasks\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"todo\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"ideas\":{\"read\":true,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"notes\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"sticky\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"calendar\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"tags\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false}},\"mode\":\"direct\",\"can_delete\":false,\"can_change_project_status\":false,\"project_scope\":\"all_projects\",\"expires_at\":\"2027-03-03T02:06:07.268Z\",\"server_version\":\"0.4.1.63\",\"server_time\":\"2026-12-03T02:06:11.190Z\",\"healthy\":true}},\"jsonrpc\":\"2.0\",\"id\":21}\n\n"
+      }
+    },
+    {
+      "at": "2026-12-03T02:06:11.225Z",
+      "direction": "raw-rpc",
+      "detail": {
+        "url": "https://hibana.aliassadi.workers.dev/mcp",
+        "method": "POST",
+        "status": 200,
+        "headers": {
+          "alt-svc": "h3=\":443\"; ma=86400",
+          "cache-control": "no-cache, no-transform",
+          "cf-ray": "a63f02ae2ed37a89-HKG",
+          "connection": "keep-alive",
+          "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://cloudflareinsights.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+          "content-type": "text/event-stream",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "date": "Thu, 03 Dec 2026 02:06:11 GMT",
+          "nel": "{\"report_to\":\"cf-nel\",\"success_fraction\":0.0,\"max_age\":604800}",
+          "permissions-policy": "camera=(), geolocation=(), payment=(), usb=()",
+          "referrer-policy": "strict-origin-when-cross-origin",
+          "report-to": "{\"group\":\"cf-nel\",\"max_age\":604800,\"endpoints\":[{\"url\":\"https://a.nel.cloudflare.com/report/v4?s=srQc6PVXurvL5dpjYKaRprh4wgLViP405kyj2WJHMj%2Fj969nkVCxdhibRDpTKgnYZs58maOabId9ZwipDZJazcp0fkkDTuzXMO2qI6jL27xulKDUEQk6f4uuVPw02NVo5GHOItct%2BDP7%2FTGNWk78\"}]}",
+          "server": "cloudflare",
+          "strict-transport-security": "max-age=15552000; preload",
+          "transfer-encoding": "chunked",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "SAMEORIGIN"
+        },
+        "requestBody": {
+          "jsonrpc": "2.0",
+          "id": 8,
+          "method": "tools/call",
+          "params": {
+            "name": "whoami",
+            "arguments": {}
+          }
+        },
+        "responseText": "event: message\ndata: {\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"Token \\\"E2E M2 concurrent B\\\" — read ideas · all projects.\"}],\"structuredContent\":{\"token\":\"E2E M2 concurrent B\",\"access\":\"read ideas · all projects\",\"areas\":{\"ideas\":\"read\"},\"verbs\":{\"projects\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"tasks\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"todo\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"ideas\":{\"read\":true,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"notes\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"sticky\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"calendar\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"tags\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false}},\"mode\":\"direct\",\"can_delete\":false,\"can_change_project_status\":false,\"project_scope\":\"all_projects\",\"expires_at\":\"2027-03-03T02:06:07.268Z\",\"server_version\":\"0.4.1.63\",\"server_time\":\"2026-12-03T02:06:11.212Z\",\"healthy\":true}},\"jsonrpc\":\"2.0\",\"id\":8}\n\n"
+      }
+    },
+    {
+      "at": "2026-12-03T02:06:11.226Z",
+      "direction": "raw-rpc",
+      "detail": {
+        "url": "https://hibana.aliassadi.workers.dev/mcp",
+        "method": "POST",
+        "status": 200,
+        "headers": {
+          "alt-svc": "h3=\":443\"; ma=86400",
+          "cache-control": "no-cache, no-transform",
+          "cf-ray": "a63f02ae3d390982-HKG",
+          "connection": "keep-alive",
+          "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://cloudflareinsights.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+          "content-type": "text/event-stream",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "date": "Thu, 03 Dec 2026 02:06:10 GMT",
+          "nel": "{\"report_to\":\"cf-nel\",\"success_fraction\":0.0,\"max_age\":604800}",
+          "permissions-policy": "camera=(), geolocation=(), payment=(), usb=()",
+          "referrer-policy": "strict-origin-when-cross-origin",
+          "report-to": "{\"group\":\"cf-nel\",\"max_age\":604800,\"endpoints\":[{\"url\":\"https://a.nel.cloudflare.com/report/v4?s=N1bQEgIBXW6x68vgLyy%2BfREmQ0k8Mzr4HqfxIWqAjIZVmTAtzKPRVm2voNCS%2Bs2Wj1VSkpQOTV57hUi1cl2OlDlbWMQSsIToz%2FK3%2FQ5UCEYc3%2FIgpPVeReP%2FOYa%2FMijr%2BqVmRVNNW3rQ3sAAptEM\"}]}",
+          "server": "cloudflare",
+          "strict-transport-security": "max-age=15552000; preload",
+          "transfer-encoding": "chunked",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "SAMEORIGIN"
+        },
+        "requestBody": {
+          "jsonrpc": "2.0",
+          "id": 23,
+          "method": "tools/call",
+          "params": {
+            "name": "whoami",
+            "arguments": {}
+          }
+        },
+        "responseText": "event: message\ndata: {\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"Token \\\"E2E M2 concurrent B\\\" — read ideas · all projects.\"}],\"structuredContent\":{\"token\":\"E2E M2 concurrent B\",\"access\":\"read ideas · all projects\",\"areas\":{\"ideas\":\"read\"},\"verbs\":{\"projects\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"tasks\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"todo\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"ideas\":{\"read\":true,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"notes\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"sticky\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"calendar\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"tags\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false}},\"mode\":\"direct\",\"can_delete\":false,\"can_change_project_status\":false,\"project_scope\":\"all_projects\",\"expires_at\":\"2027-03-03T02:06:07.268Z\",\"server_version\":\"0.4.1.63\",\"server_time\":\"2026-12-03T02:06:11.200Z\",\"healthy\":true}},\"jsonrpc\":\"2.0\",\"id\":23}\n\n"
+      }
+    },
+    {
+      "at": "2026-12-03T02:06:11.237Z",
+      "direction": "raw-rpc",
+      "detail": {
+        "url": "https://hibana.aliassadi.workers.dev/mcp",
+        "method": "POST",
+        "status": 503,
+        "headers": {
+          "alt-svc": "h3=\":443\"; ma=86400",
+          "cache-control": "private, max-age=0, no-store, no-cache, must-revalidate, post-check=0, pre-check=0",
+          "cf-ray": "a63f02ae1b61097b-HKG",
+          "connection": "keep-alive",
+          "content-length": "828",
+          "content-type": "application/json; charset=utf-8",
+          "date": "Thu, 03 Dec 2026 02:06:11 GMT",
+          "expires": "Thu, 01 Jan 1970 00:00:01 GMT",
+          "referrer-policy": "same-origin",
+          "server": "cloudflare",
+          "x-frame-options": "SAMEORIGIN"
+        },
+        "requestBody": {
+          "jsonrpc": "2.0",
+          "id": 12,
+          "method": "tools/call",
+          "params": {
+            "name": "whoami",
+            "arguments": {}
+          }
+        },
+        "responseText": "{\"type\":\"https://developers.cloudflare.com/support/troubleshooting/http-status-codes/cloudflare-1xxx-errors/error-1102/\",\"title\":\"Error 1102: Worker exceeded resource limits\",\"status\":503,\"detail\":\"A Worker script configured by the website owner exceeded its resource limits (CPU time or memory) and was terminated.\",\"instance\":\"a63f02ae1b61097b\",\"error_code\":1102,\"error_name\":\"worker_exceeded_resources\",\"error_category\":\"worker\",\"ray_id\":\"a63f02ae1b61097b\",\"timestamp\":\"2026-12-03T02:06:11Z\",\"zone\":\"hibana.aliassadi.workers.dev\",\"cloudflare_error\":true,\"retryable\":false,\"owner_action_required\":true,\"what_you_should_do\":\"**Do not retry.** The same request will hit the same resource limits. The site owner must optimize the Worker script.\",\"footer\":\"This error was generated by Cloudflare on behalf of the website owner.\"}\n"
+      }
+    },
+    {
+      "at": "2026-12-03T02:06:11.413Z",
+      "direction": "raw-rpc",
+      "detail": {
+        "url": "https://hibana.aliassadi.workers.dev/mcp",
+        "method": "POST",
+        "status": 200,
+        "headers": {
+          "alt-svc": "h3=\":443\"; ma=86400",
+          "cache-control": "no-cache, no-transform",
+          "cf-ray": "a63f02ae2efd02ca-HKG",
+          "connection": "keep-alive",
+          "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://cloudflareinsights.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+          "content-type": "text/event-stream",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "date": "Thu, 03 Dec 2026 02:06:11 GMT",
+          "nel": "{\"report_to\":\"cf-nel\",\"success_fraction\":0.0,\"max_age\":604800}",
+          "permissions-policy": "camera=(), geolocation=(), payment=(), usb=()",
+          "referrer-policy": "strict-origin-when-cross-origin",
+          "report-to": "{\"group\":\"cf-nel\",\"max_age\":604800,\"endpoints\":[{\"url\":\"https://a.nel.cloudflare.com/report/v4?s=jb1q5Y5K4%2BQtBnKMTS9%2F%2FvMxhcmX3H7AYI5SYiIBG49dG52bZGSCRlMjB%2FXJL%2FnwV2oROfQOJKXHxmuMD5M%2BW1xUQmfyfQ7wrJysqKKimH3MDkU%2BrwMfBwf%2FyasFRtTbhdyVPH15bTYVMRk%2BOBsq\"}]}",
+          "server": "cloudflare",
+          "strict-transport-security": "max-age=15552000; preload",
+          "transfer-encoding": "chunked",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "SAMEORIGIN"
+        },
+        "requestBody": {
+          "jsonrpc": "2.0",
+          "id": 17,
+          "method": "tools/call",
+          "params": {
+            "name": "whoami",
+            "arguments": {}
+          }
+        },
+        "responseText": "event: message\ndata: {\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"Token \\\"E2E M2 concurrent B\\\" — read ideas · all projects.\"}],\"structuredContent\":{\"token\":\"E2E M2 concurrent B\",\"access\":\"read ideas · all projects\",\"areas\":{\"ideas\":\"read\"},\"verbs\":{\"projects\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"tasks\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"todo\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"ideas\":{\"read\":true,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"notes\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"sticky\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"calendar\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"tags\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false}},\"mode\":\"direct\",\"can_delete\":false,\"can_change_project_status\":false,\"project_scope\":\"all_projects\",\"expires_at\":\"2027-03-03T02:06:07.268Z\",\"server_version\":\"0.4.1.63\",\"server_time\":\"2026-12-03T02:06:11.404Z\",\"healthy\":true}},\"jsonrpc\":\"2.0\",\"id\":17}\n\n"
+      }
+    },
+    {
+      "at": "2026-12-03T02:06:11.413Z",
+      "direction": "raw-rpc",
+      "detail": {
+        "url": "https://hibana.aliassadi.workers.dev/mcp",
+        "method": "POST",
+        "status": 200,
+        "headers": {
+          "alt-svc": "h3=\":443\"; ma=86400",
+          "cache-control": "no-cache, no-transform",
+          "cf-ray": "a63f02adbddab8ce-HKG",
+          "connection": "keep-alive",
+          "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://cloudflareinsights.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+          "content-type": "text/event-stream",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "date": "Thu, 03 Dec 2026 02:06:11 GMT",
+          "nel": "{\"report_to\":\"cf-nel\",\"success_fraction\":0.0,\"max_age\":604800}",
+          "permissions-policy": "camera=(), geolocation=(), payment=(), usb=()",
+          "referrer-policy": "strict-origin-when-cross-origin",
+          "report-to": "{\"group\":\"cf-nel\",\"max_age\":604800,\"endpoints\":[{\"url\":\"https://a.nel.cloudflare.com/report/v4?s=IJDQecG34x2MOKxsVw34%2Fb8DoSr%2Bf6s4seeM%2FOTK7kiqIMb3cliB6cj1WzxNw7RsgkgBT5M1JF1Z%2B37n6ErtrzPWFw14uFd0xBb%2BBvfFliS6mblciusU01vsL%2FNmgqBjbdIkST5OSrl8jCNP8bnu\"}]}",
+          "server": "cloudflare",
+          "strict-transport-security": "max-age=15552000; preload",
+          "transfer-encoding": "chunked",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "SAMEORIGIN"
+        },
+        "requestBody": {
+          "jsonrpc": "2.0",
+          "id": 5,
+          "method": "tools/call",
+          "params": {
+            "name": "whoami",
+            "arguments": {}
+          }
+        },
+        "responseText": "event: message\ndata: {\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"Token \\\"E2E M2 concurrent A\\\" — read to-do list · all projects.\"}],\"structuredContent\":{\"token\":\"E2E M2 concurrent A\",\"access\":\"read to-do list · all projects\",\"areas\":{\"todo\":\"read\"},\"verbs\":{\"projects\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"tasks\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"todo\":{\"read\":true,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"ideas\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"notes\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"sticky\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"calendar\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"tags\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false}},\"mode\":\"direct\",\"can_delete\":false,\"can_change_project_status\":false,\"project_scope\":\"all_projects\",\"expires_at\":\"2027-03-03T02:06:03.934Z\",\"server_version\":\"0.4.1.63\",\"server_time\":\"2026-12-03T02:06:11.400Z\",\"healthy\":true}},\"jsonrpc\":\"2.0\",\"id\":5}\n\n"
+      }
+    },
+    {
+      "at": "2026-12-03T02:06:11.414Z",
+      "direction": "raw-rpc",
+      "detail": {
+        "url": "https://hibana.aliassadi.workers.dev/mcp",
+        "method": "POST",
+        "status": 200,
+        "headers": {
+          "alt-svc": "h3=\":443\"; ma=86400",
+          "cache-control": "no-cache, no-transform",
+          "cf-ray": "a63f02adb9520436-HKG",
+          "connection": "keep-alive",
+          "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://cloudflareinsights.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+          "content-type": "text/event-stream",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "date": "Thu, 03 Dec 2026 02:06:11 GMT",
+          "nel": "{\"report_to\":\"cf-nel\",\"success_fraction\":0.0,\"max_age\":604800}",
+          "permissions-policy": "camera=(), geolocation=(), payment=(), usb=()",
+          "referrer-policy": "strict-origin-when-cross-origin",
+          "report-to": "{\"group\":\"cf-nel\",\"max_age\":604800,\"endpoints\":[{\"url\":\"https://a.nel.cloudflare.com/report/v4?s=Zm%2BkiNWCXwSS%2BaMCBaSwl3cwPwjQV6Ea%2BykAYEHcqozEt3OUks%2FWzAm3b%2FnmoGjTzHn%2BacOSnqz%2BvMqXa9SNGEHwXDL%2FmuJRlhNNqNcoImsRRnQfGdsgxCtF3caB8FAKt6YGTdKnojIlVNL9l42X\"}]}",
+          "server": "cloudflare",
+          "strict-transport-security": "max-age=15552000; preload",
+          "transfer-encoding": "chunked",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "SAMEORIGIN"
+        },
+        "requestBody": {
+          "jsonrpc": "2.0",
+          "id": 4,
+          "method": "tools/call",
+          "params": {
+            "name": "whoami",
+            "arguments": {}
+          }
+        },
+        "responseText": "event: message\ndata: {\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"Token \\\"E2E M2 concurrent A\\\" — read to-do list · all projects.\"}],\"structuredContent\":{\"token\":\"E2E M2 concurrent A\",\"access\":\"read to-do list · all projects\",\"areas\":{\"todo\":\"read\"},\"verbs\":{\"projects\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"tasks\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"todo\":{\"read\":true,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"ideas\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"notes\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"sticky\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"calendar\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"tags\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false}},\"mode\":\"direct\",\"can_delete\":false,\"can_change_project_status\":false,\"project_scope\":\"all_projects\",\"expires_at\":\"2027-03-03T02:06:03.934Z\",\"server_version\":\"0.4.1.63\",\"server_time\":\"2026-12-03T02:06:11.404Z\",\"healthy\":true}},\"jsonrpc\":\"2.0\",\"id\":4}\n\n"
+      }
+    },
+    {
+      "at": "2026-12-03T02:06:11.416Z",
+      "direction": "raw-rpc",
+      "detail": {
+        "url": "https://hibana.aliassadi.workers.dev/mcp",
+        "method": "POST",
+        "status": 200,
+        "headers": {
+          "alt-svc": "h3=\":443\"; ma=86400",
+          "cache-control": "no-cache, no-transform",
+          "cf-ray": "a63f02adbc32e2fd-HKG",
+          "connection": "keep-alive",
+          "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://cloudflareinsights.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+          "content-type": "text/event-stream",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "date": "Thu, 03 Dec 2026 02:06:11 GMT",
+          "nel": "{\"report_to\":\"cf-nel\",\"success_fraction\":0.0,\"max_age\":604800}",
+          "permissions-policy": "camera=(), geolocation=(), payment=(), usb=()",
+          "referrer-policy": "strict-origin-when-cross-origin",
+          "report-to": "{\"group\":\"cf-nel\",\"max_age\":604800,\"endpoints\":[{\"url\":\"https://a.nel.cloudflare.com/report/v4?s=LW2p7YVR7L1ldUcnr%2FtFtN%2BNXlgoc8PWcI5pMTtN58K0qW%2BhEaSFJpineEhAGrV2BkPIqpNe3wXUvr7%2BW0h2xI%2BZNGOsEL3QTD236H%2F08I0dCQECDLG1jUZSAwM2fGOD1LPFx7ZDuNBYjyy5I6%2FO\"}]}",
+          "server": "cloudflare",
+          "strict-transport-security": "max-age=15552000; preload",
+          "transfer-encoding": "chunked",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "SAMEORIGIN"
+        },
+        "requestBody": {
+          "jsonrpc": "2.0",
+          "id": 6,
+          "method": "tools/call",
+          "params": {
+            "name": "whoami",
+            "arguments": {}
+          }
+        },
+        "responseText": "event: message\ndata: {\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"Token \\\"E2E M2 concurrent A\\\" — read to-do list · all projects.\"}],\"structuredContent\":{\"token\":\"E2E M2 concurrent A\",\"access\":\"read to-do list · all projects\",\"areas\":{\"todo\":\"read\"},\"verbs\":{\"projects\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"tasks\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"todo\":{\"read\":true,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"ideas\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"notes\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"sticky\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"calendar\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"tags\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false}},\"mode\":\"direct\",\"can_delete\":false,\"can_change_project_status\":false,\"project_scope\":\"all_projects\",\"expires_at\":\"2027-03-03T02:06:03.934Z\",\"server_version\":\"0.4.1.63\",\"server_time\":\"2026-12-03T02:06:11.400Z\",\"healthy\":true}},\"jsonrpc\":\"2.0\",\"id\":6}\n\n"
+      }
+    },
+    {
+      "at": "2026-12-03T02:06:11.417Z",
+      "direction": "raw-rpc",
+      "detail": {
+        "url": "https://hibana.aliassadi.workers.dev/mcp",
+        "method": "POST",
+        "status": 200,
+        "headers": {
+          "alt-svc": "h3=\":443\"; ma=86400",
+          "cache-control": "no-cache, no-transform",
+          "cf-ray": "a63f02ae29d1035b-HKG",
+          "connection": "keep-alive",
+          "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://cloudflareinsights.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+          "content-type": "text/event-stream",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "date": "Thu, 03 Dec 2026 02:06:11 GMT",
+          "nel": "{\"report_to\":\"cf-nel\",\"success_fraction\":0.0,\"max_age\":604800}",
+          "permissions-policy": "camera=(), geolocation=(), payment=(), usb=()",
+          "referrer-policy": "strict-origin-when-cross-origin",
+          "report-to": "{\"group\":\"cf-nel\",\"max_age\":604800,\"endpoints\":[{\"url\":\"https://a.nel.cloudflare.com/report/v4?s=R%2F9pYgfcPsRm3OPLaiBxqMGpAqL42pTq%2Fb6r3xFceEe7MwllikUS278DD7kMt%2BSpLqJFVR6DyLiqny7QLARnbh9aZsTDg9w%2B2U%2FwJoXd68IVPcrI6s1HNHEUR89T5vTV4%2BdwCE%2FpqJ%2Bz685ZOx0t\"}]}",
+          "server": "cloudflare",
+          "strict-transport-security": "max-age=15552000; preload",
+          "transfer-encoding": "chunked",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "SAMEORIGIN"
+        },
+        "requestBody": {
+          "jsonrpc": "2.0",
+          "id": 24,
+          "method": "tools/call",
+          "params": {
+            "name": "whoami",
+            "arguments": {}
+          }
+        },
+        "responseText": "event: message\ndata: {\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"Token \\\"E2E M2 concurrent A\\\" — read to-do list · all projects.\"}],\"structuredContent\":{\"token\":\"E2E M2 concurrent A\",\"access\":\"read to-do list · all projects\",\"areas\":{\"todo\":\"read\"},\"verbs\":{\"projects\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"tasks\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"todo\":{\"read\":true,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"ideas\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"notes\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"sticky\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"calendar\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"tags\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false}},\"mode\":\"direct\",\"can_delete\":false,\"can_change_project_status\":false,\"project_scope\":\"all_projects\",\"expires_at\":\"2027-03-03T02:06:03.934Z\",\"server_version\":\"0.4.1.63\",\"server_time\":\"2026-12-03T02:06:11.406Z\",\"healthy\":true}},\"jsonrpc\":\"2.0\",\"id\":24}\n\n"
+      }
+    },
+    {
+      "at": "2026-12-03T02:06:11.417Z",
+      "direction": "raw-rpc",
+      "detail": {
+        "url": "https://hibana.aliassadi.workers.dev/mcp",
+        "method": "POST",
+        "status": 200,
+        "headers": {
+          "alt-svc": "h3=\":443\"; ma=86400",
+          "cache-control": "no-cache, no-transform",
+          "cf-ray": "a63f02ae0c35269e-HKG",
+          "connection": "keep-alive",
+          "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://cloudflareinsights.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+          "content-type": "text/event-stream",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "date": "Thu, 03 Dec 2026 02:06:11 GMT",
+          "nel": "{\"report_to\":\"cf-nel\",\"success_fraction\":0.0,\"max_age\":604800}",
+          "permissions-policy": "camera=(), geolocation=(), payment=(), usb=()",
+          "referrer-policy": "strict-origin-when-cross-origin",
+          "report-to": "{\"group\":\"cf-nel\",\"max_age\":604800,\"endpoints\":[{\"url\":\"https://a.nel.cloudflare.com/report/v4?s=iCzb%2BZ6wixnUdr0HXByvIAgjInJ3TosL3ma%2FdfnQaPz%2FhyyANIv6thkHzFfFBmWzyp8H7W4%2F2owTZL297bO1t5QipsO3opyOjlW0x2wpuPi90Dlxu9yRAUZ2Adh6QL0NSytDjIuf%2FJY%2Bp2QFKBXh\"}]}",
+          "server": "cloudflare",
+          "strict-transport-security": "max-age=15552000; preload",
+          "transfer-encoding": "chunked",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "SAMEORIGIN"
+        },
+        "requestBody": {
+          "jsonrpc": "2.0",
+          "id": 19,
+          "method": "tools/call",
+          "params": {
+            "name": "whoami",
+            "arguments": {}
+          }
+        },
+        "responseText": "event: message\ndata: {\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"Token \\\"E2E M2 concurrent A\\\" — read to-do list · all projects.\"}],\"structuredContent\":{\"token\":\"E2E M2 concurrent A\",\"access\":\"read to-do list · all projects\",\"areas\":{\"todo\":\"read\"},\"verbs\":{\"projects\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"tasks\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"todo\":{\"read\":true,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"ideas\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"notes\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"sticky\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"calendar\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"tags\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false}},\"mode\":\"direct\",\"can_delete\":false,\"can_change_project_status\":false,\"project_scope\":\"all_projects\",\"expires_at\":\"2027-03-03T02:06:03.934Z\",\"server_version\":\"0.4.1.63\",\"server_time\":\"2026-12-03T02:06:11.387Z\",\"healthy\":true}},\"jsonrpc\":\"2.0\",\"id\":19}\n\n"
+      }
+    },
+    {
+      "at": "2026-12-03T02:06:11.417Z",
+      "direction": "raw-rpc",
+      "detail": {
+        "url": "https://hibana.aliassadi.workers.dev/mcp",
+        "method": "POST",
+        "status": 200,
+        "headers": {
+          "alt-svc": "h3=\":443\"; ma=86400",
+          "cache-control": "no-cache, no-transform",
+          "cf-ray": "a63f02adfe6fccbf-HKG",
+          "connection": "keep-alive",
+          "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://cloudflareinsights.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+          "content-type": "text/event-stream",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "date": "Thu, 03 Dec 2026 02:06:11 GMT",
+          "nel": "{\"report_to\":\"cf-nel\",\"success_fraction\":0.0,\"max_age\":604800}",
+          "permissions-policy": "camera=(), geolocation=(), payment=(), usb=()",
+          "referrer-policy": "strict-origin-when-cross-origin",
+          "report-to": "{\"group\":\"cf-nel\",\"max_age\":604800,\"endpoints\":[{\"url\":\"https://a.nel.cloudflare.com/report/v4?s=9wgR0yTdqbGJOYObwlOkRf%2FvVvRjVUlaVV2Javg2E2U0zhYgixJ2JPhrSN6%2Bk1okHvpoF02oy9CEFnofdIs%2Bko%2FPFXOuWqsJqt6N53OAHFwFRCFvDmlHwyK6jGIUXtgs2%2FrcMErI6kGkMz0WojVb\"}]}",
+          "server": "cloudflare",
+          "strict-transport-security": "max-age=15552000; preload",
+          "transfer-encoding": "chunked",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "SAMEORIGIN"
+        },
+        "requestBody": {
+          "jsonrpc": "2.0",
+          "id": 1,
+          "method": "tools/call",
+          "params": {
+            "name": "whoami",
+            "arguments": {}
+          }
+        },
+        "responseText": "event: message\ndata: {\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"Token \\\"E2E M2 concurrent B\\\" — read ideas · all projects.\"}],\"structuredContent\":{\"token\":\"E2E M2 concurrent B\",\"access\":\"read ideas · all projects\",\"areas\":{\"ideas\":\"read\"},\"verbs\":{\"projects\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"tasks\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"todo\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"ideas\":{\"read\":true,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"notes\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"sticky\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"calendar\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"tags\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false}},\"mode\":\"direct\",\"can_delete\":false,\"can_change_project_status\":false,\"project_scope\":\"all_projects\",\"expires_at\":\"2027-03-03T02:06:07.268Z\",\"server_version\":\"0.4.1.63\",\"server_time\":\"2026-12-03T02:06:11.409Z\",\"healthy\":true}},\"jsonrpc\":\"2.0\",\"id\":1}\n\n"
+      }
+    },
+    {
+      "at": "2026-12-03T02:06:11.418Z",
+      "direction": "raw-rpc",
+      "detail": {
+        "url": "https://hibana.aliassadi.workers.dev/mcp",
+        "method": "POST",
+        "status": 200,
+        "headers": {
+          "alt-svc": "h3=\":443\"; ma=86400",
+          "cache-control": "no-cache, no-transform",
+          "cf-ray": "a63f02adc84ea880-HKG",
+          "connection": "keep-alive",
+          "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://cloudflareinsights.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+          "content-type": "text/event-stream",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "date": "Thu, 03 Dec 2026 02:06:11 GMT",
+          "nel": "{\"report_to\":\"cf-nel\",\"success_fraction\":0.0,\"max_age\":604800}",
+          "permissions-policy": "camera=(), geolocation=(), payment=(), usb=()",
+          "referrer-policy": "strict-origin-when-cross-origin",
+          "report-to": "{\"group\":\"cf-nel\",\"max_age\":604800,\"endpoints\":[{\"url\":\"https://a.nel.cloudflare.com/report/v4?s=LM%2B4VjOaz5MejxbFUlFsRCk2pKH%2BhgToHf40I2r7z%2BtWgVoJBhdTQdW49WSLvz1oidDvxdQcbQTyH6qJblrrjieXhhSZAPj2NoT%2FW9R%2FJbdenXB8UFp5ZFUSjg9NkhwoJku0jdv4kIKIYAWAs0TJ\"}]}",
+          "server": "cloudflare",
+          "strict-transport-security": "max-age=15552000; preload",
+          "transfer-encoding": "chunked",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "SAMEORIGIN"
+        },
+        "requestBody": {
+          "jsonrpc": "2.0",
+          "id": 9,
+          "method": "tools/call",
+          "params": {
+            "name": "whoami",
+            "arguments": {}
+          }
+        },
+        "responseText": "event: message\ndata: {\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"Token \\\"E2E M2 concurrent A\\\" — read to-do list · all projects.\"}],\"structuredContent\":{\"token\":\"E2E M2 concurrent A\",\"access\":\"read to-do list · all projects\",\"areas\":{\"todo\":\"read\"},\"verbs\":{\"projects\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"tasks\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"todo\":{\"read\":true,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"ideas\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"notes\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"sticky\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"calendar\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"tags\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false}},\"mode\":\"direct\",\"can_delete\":false,\"can_change_project_status\":false,\"project_scope\":\"all_projects\",\"expires_at\":\"2027-03-03T02:06:03.934Z\",\"server_version\":\"0.4.1.63\",\"server_time\":\"2026-12-03T02:06:11.390Z\",\"healthy\":true}},\"jsonrpc\":\"2.0\",\"id\":9}\n\n"
+      }
+    },
+    {
+      "at": "2026-12-03T02:06:11.419Z",
+      "direction": "raw-rpc",
+      "detail": {
+        "url": "https://hibana.aliassadi.workers.dev/mcp",
+        "method": "POST",
+        "status": 200,
+        "headers": {
+          "alt-svc": "h3=\":443\"; ma=86400",
+          "cache-control": "no-cache, no-transform",
+          "cf-ray": "a63f02adfb2077c5-HKG",
+          "connection": "keep-alive",
+          "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://cloudflareinsights.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+          "content-type": "text/event-stream",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "date": "Thu, 03 Dec 2026 02:06:11 GMT",
+          "nel": "{\"report_to\":\"cf-nel\",\"success_fraction\":0.0,\"max_age\":604800}",
+          "permissions-policy": "camera=(), geolocation=(), payment=(), usb=()",
+          "referrer-policy": "strict-origin-when-cross-origin",
+          "report-to": "{\"group\":\"cf-nel\",\"max_age\":604800,\"endpoints\":[{\"url\":\"https://a.nel.cloudflare.com/report/v4?s=Mn9vjFeg8Lf6AIMtqmf4JrH7H6XG2od7CHCUeT0XP1J6T91A9qTxTdOYSVt1okXPGwM56n12QgsHiMbnx%2BzF41ciZuMBKABfQU9LR3wEz4FN5XfmdA0Zko5Kirtrl4%2Bmql7nOraRsFpvKjwMM4j3\"}]}",
+          "server": "cloudflare",
+          "strict-transport-security": "max-age=15552000; preload",
+          "transfer-encoding": "chunked",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "SAMEORIGIN"
+        },
+        "requestBody": {
+          "jsonrpc": "2.0",
+          "id": 3,
+          "method": "tools/call",
+          "params": {
+            "name": "whoami",
+            "arguments": {}
+          }
+        },
+        "responseText": "event: message\ndata: {\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"Token \\\"E2E M2 concurrent B\\\" — read ideas · all projects.\"}],\"structuredContent\":{\"token\":\"E2E M2 concurrent B\",\"access\":\"read ideas · all projects\",\"areas\":{\"ideas\":\"read\"},\"verbs\":{\"projects\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"tasks\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"todo\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"ideas\":{\"read\":true,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"notes\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"sticky\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"calendar\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"tags\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false}},\"mode\":\"direct\",\"can_delete\":false,\"can_change_project_status\":false,\"project_scope\":\"all_projects\",\"expires_at\":\"2027-03-03T02:06:07.268Z\",\"server_version\":\"0.4.1.63\",\"server_time\":\"2026-12-03T02:06:11.395Z\",\"healthy\":true}},\"jsonrpc\":\"2.0\",\"id\":3}\n\n"
+      }
+    },
+    {
+      "at": "2026-12-03T02:06:11.419Z",
+      "direction": "raw-rpc",
+      "detail": {
+        "url": "https://hibana.aliassadi.workers.dev/mcp",
+        "method": "POST",
+        "status": 200,
+        "headers": {
+          "alt-svc": "h3=\":443\"; ma=86400",
+          "cache-control": "no-cache, no-transform",
+          "cf-ray": "a63f02addf430f18-HKG",
+          "connection": "keep-alive",
+          "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://cloudflareinsights.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+          "content-type": "text/event-stream",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "date": "Thu, 03 Dec 2026 02:06:11 GMT",
+          "nel": "{\"report_to\":\"cf-nel\",\"success_fraction\":0.0,\"max_age\":604800}",
+          "permissions-policy": "camera=(), geolocation=(), payment=(), usb=()",
+          "referrer-policy": "strict-origin-when-cross-origin",
+          "report-to": "{\"group\":\"cf-nel\",\"max_age\":604800,\"endpoints\":[{\"url\":\"https://a.nel.cloudflare.com/report/v4?s=OgQkmmYQ5QhsqfOhRD5UvWVak1Goy%2BmsLpabKguKOs6qzB3KAxXNy3Kp0v3isDVclG7WoQv1mxd2w6k97fb7otix%2FoKbY37ngv1b1jftNqo%2FepzFGnYJPNWpYL9dlM7It7Xye0WrLtDgIlaSpsd7\"}]}",
+          "server": "cloudflare",
+          "strict-transport-security": "max-age=15552000; preload",
+          "transfer-encoding": "chunked",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "SAMEORIGIN"
+        },
+        "requestBody": {
+          "jsonrpc": "2.0",
+          "id": 8,
+          "method": "tools/call",
+          "params": {
+            "name": "whoami",
+            "arguments": {}
+          }
+        },
+        "responseText": "event: message\ndata: {\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"Token \\\"E2E M2 concurrent A\\\" — read to-do list · all projects.\"}],\"structuredContent\":{\"token\":\"E2E M2 concurrent A\",\"access\":\"read to-do list · all projects\",\"areas\":{\"todo\":\"read\"},\"verbs\":{\"projects\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"tasks\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"todo\":{\"read\":true,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"ideas\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"notes\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"sticky\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"calendar\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"tags\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false}},\"mode\":\"direct\",\"can_delete\":false,\"can_change_project_status\":false,\"project_scope\":\"all_projects\",\"expires_at\":\"2027-03-03T02:06:03.934Z\",\"server_version\":\"0.4.1.63\",\"server_time\":\"2026-12-03T02:06:11.395Z\",\"healthy\":true}},\"jsonrpc\":\"2.0\",\"id\":8}\n\n"
+      }
+    },
+    {
+      "at": "2026-12-03T02:06:11.420Z",
+      "direction": "raw-rpc",
+      "detail": {
+        "url": "https://hibana.aliassadi.workers.dev/mcp",
+        "method": "POST",
+        "status": 200,
+        "headers": {
+          "alt-svc": "h3=\":443\"; ma=86400",
+          "cache-control": "no-cache, no-transform",
+          "cf-ray": "a63f02ae0b638623-HKG",
+          "connection": "keep-alive",
+          "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://cloudflareinsights.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+          "content-type": "text/event-stream",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "date": "Thu, 03 Dec 2026 02:06:11 GMT",
+          "nel": "{\"report_to\":\"cf-nel\",\"success_fraction\":0.0,\"max_age\":604800}",
+          "permissions-policy": "camera=(), geolocation=(), payment=(), usb=()",
+          "referrer-policy": "strict-origin-when-cross-origin",
+          "report-to": "{\"group\":\"cf-nel\",\"max_age\":604800,\"endpoints\":[{\"url\":\"https://a.nel.cloudflare.com/report/v4?s=Jr5VQTB%2FrOm9t935ygGAnLMxJdD3L0aU%2BEoFKcRLTjOoXFv6w1VN1kv73fX9aMZsvM7h339P%2F3JF6zf1Iq3r6tfz%2FgZERFYRSgaqlWwAoBQ%2BUjFYcTwH29b1hhz%2BtOnnc%2Bfv2oVcatHoxL%2BIDMnp\"}]}",
+          "server": "cloudflare",
+          "strict-transport-security": "max-age=15552000; preload",
+          "transfer-encoding": "chunked",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "SAMEORIGIN"
+        },
+        "requestBody": {
+          "jsonrpc": "2.0",
+          "id": 2,
+          "method": "tools/call",
+          "params": {
+            "name": "whoami",
+            "arguments": {}
+          }
+        },
+        "responseText": "event: message\ndata: {\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"Token \\\"E2E M2 concurrent B\\\" — read ideas · all projects.\"}],\"structuredContent\":{\"token\":\"E2E M2 concurrent B\",\"access\":\"read ideas · all projects\",\"areas\":{\"ideas\":\"read\"},\"verbs\":{\"projects\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"tasks\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"todo\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"ideas\":{\"read\":true,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"notes\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"sticky\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"calendar\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"tags\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false}},\"mode\":\"direct\",\"can_delete\":false,\"can_change_project_status\":false,\"project_scope\":\"all_projects\",\"expires_at\":\"2027-03-03T02:06:07.268Z\",\"server_version\":\"0.4.1.63\",\"server_time\":\"2026-12-03T02:06:11.372Z\",\"healthy\":true}},\"jsonrpc\":\"2.0\",\"id\":2}\n\n"
+      }
+    },
+    {
+      "at": "2026-12-03T02:06:11.422Z",
+      "direction": "raw-rpc",
+      "detail": {
+        "url": "https://hibana.aliassadi.workers.dev/mcp",
+        "method": "POST",
+        "status": 200,
+        "headers": {
+          "alt-svc": "h3=\":443\"; ma=86400",
+          "cache-control": "no-cache, no-transform",
+          "cf-ray": "a63f02ae09bd8487-HKG",
+          "connection": "keep-alive",
+          "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://cloudflareinsights.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+          "content-type": "text/event-stream",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "date": "Thu, 03 Dec 2026 02:06:11 GMT",
+          "nel": "{\"report_to\":\"cf-nel\",\"success_fraction\":0.0,\"max_age\":604800}",
+          "permissions-policy": "camera=(), geolocation=(), payment=(), usb=()",
+          "referrer-policy": "strict-origin-when-cross-origin",
+          "report-to": "{\"group\":\"cf-nel\",\"max_age\":604800,\"endpoints\":[{\"url\":\"https://a.nel.cloudflare.com/report/v4?s=1YZau%2FYfPUmt1yHXSGH5Epl1tpyCv9tKJilLsZR2kN0exsN1IQl%2FUDbGxOUKjknlvn9H7KfLjik3MCZNZuI9kw2oc2X6tlnNR%2BlpHslGFcaBaeJBTxadwSB2L%2FO6hzLbapSGoaMGIObHUGRpOj9q\"}]}",
+          "server": "cloudflare",
+          "strict-transport-security": "max-age=15552000; preload",
+          "transfer-encoding": "chunked",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "SAMEORIGIN"
+        },
+        "requestBody": {
+          "jsonrpc": "2.0",
+          "id": 18,
+          "method": "tools/call",
+          "params": {
+            "name": "whoami",
+            "arguments": {}
+          }
+        },
+        "responseText": "event: message\ndata: {\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"Token \\\"E2E M2 concurrent A\\\" — read to-do list · all projects.\"}],\"structuredContent\":{\"token\":\"E2E M2 concurrent A\",\"access\":\"read to-do list · all projects\",\"areas\":{\"todo\":\"read\"},\"verbs\":{\"projects\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"tasks\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"todo\":{\"read\":true,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"ideas\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"notes\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"sticky\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"calendar\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"tags\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false}},\"mode\":\"direct\",\"can_delete\":false,\"can_change_project_status\":false,\"project_scope\":\"all_projects\",\"expires_at\":\"2027-03-03T02:06:03.934Z\",\"server_version\":\"0.4.1.63\",\"server_time\":\"2026-12-03T02:06:11.386Z\",\"healthy\":true}},\"jsonrpc\":\"2.0\",\"id\":18}\n\n"
+      }
+    },
+    {
+      "at": "2026-12-03T02:06:11.422Z",
+      "direction": "raw-rpc",
+      "detail": {
+        "url": "https://hibana.aliassadi.workers.dev/mcp",
+        "method": "POST",
+        "status": 200,
+        "headers": {
+          "alt-svc": "h3=\":443\"; ma=86400",
+          "cache-control": "no-cache, no-transform",
+          "cf-ray": "a63f02adc9f41fb2-HKG",
+          "connection": "keep-alive",
+          "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://cloudflareinsights.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+          "content-type": "text/event-stream",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "date": "Thu, 03 Dec 2026 02:06:11 GMT",
+          "nel": "{\"report_to\":\"cf-nel\",\"success_fraction\":0.0,\"max_age\":604800}",
+          "permissions-policy": "camera=(), geolocation=(), payment=(), usb=()",
+          "referrer-policy": "strict-origin-when-cross-origin",
+          "report-to": "{\"group\":\"cf-nel\",\"max_age\":604800,\"endpoints\":[{\"url\":\"https://a.nel.cloudflare.com/report/v4?s=EgDs3jT1mG8pRUILc3RycIXn%2B%2BgdsUq8ZDxigaMXYU%2FEe6%2FTGJPMn06t0F3HS8VKAb%2Fc8AHI3dXslwNsxTw8MOKTNLjQx%2FUuoP%2Fc1LNmlWogud49s7rOjmKuIyV86EeuabHU6wv5KqAe5L%2BNw1Bj\"}]}",
+          "server": "cloudflare",
+          "strict-transport-security": "max-age=15552000; preload",
+          "transfer-encoding": "chunked",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "SAMEORIGIN"
+        },
+        "requestBody": {
+          "jsonrpc": "2.0",
+          "id": 2,
+          "method": "tools/call",
+          "params": {
+            "name": "whoami",
+            "arguments": {}
+          }
+        },
+        "responseText": "event: message\ndata: {\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"Token \\\"E2E M2 concurrent A\\\" — read to-do list · all projects.\"}],\"structuredContent\":{\"token\":\"E2E M2 concurrent A\",\"access\":\"read to-do list · all projects\",\"areas\":{\"todo\":\"read\"},\"verbs\":{\"projects\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"tasks\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"todo\":{\"read\":true,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"ideas\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"notes\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"sticky\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"calendar\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"tags\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false}},\"mode\":\"direct\",\"can_delete\":false,\"can_change_project_status\":false,\"project_scope\":\"all_projects\",\"expires_at\":\"2027-03-03T02:06:03.934Z\",\"server_version\":\"0.4.1.63\",\"server_time\":\"2026-12-03T02:06:11.382Z\",\"healthy\":true}},\"jsonrpc\":\"2.0\",\"id\":2}\n\n"
+      }
+    },
+    {
+      "at": "2026-12-03T02:06:11.423Z",
+      "direction": "raw-rpc",
+      "detail": {
+        "url": "https://hibana.aliassadi.workers.dev/mcp",
+        "method": "POST",
+        "status": 200,
+        "headers": {
+          "alt-svc": "h3=\":443\"; ma=86400",
+          "cache-control": "no-cache, no-transform",
+          "cf-ray": "a63f02ae1f780901-HKG",
+          "connection": "keep-alive",
+          "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://cloudflareinsights.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+          "content-type": "text/event-stream",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "date": "Thu, 03 Dec 2026 02:06:11 GMT",
+          "nel": "{\"report_to\":\"cf-nel\",\"success_fraction\":0.0,\"max_age\":604800}",
+          "permissions-policy": "camera=(), geolocation=(), payment=(), usb=()",
+          "referrer-policy": "strict-origin-when-cross-origin",
+          "report-to": "{\"group\":\"cf-nel\",\"max_age\":604800,\"endpoints\":[{\"url\":\"https://a.nel.cloudflare.com/report/v4?s=SjzlmxsYMId%2F0nqdiJ4X2qOVpvchVZ7OmWGYxlfRD8FSFU6vsZfo2v%2BivIHHTFc%2BqMOUyf5av08KmJIFWcbEvhvjtIJogOefoINEFDj3uChCg7K%2FpmtO3Kzs9Fcuc6k6YwQ1otjIkcxsPVK844mH\"}]}",
+          "server": "cloudflare",
+          "strict-transport-security": "max-age=15552000; preload",
+          "transfer-encoding": "chunked",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "SAMEORIGIN"
+        },
+        "requestBody": {
+          "jsonrpc": "2.0",
+          "id": 22,
+          "method": "tools/call",
+          "params": {
+            "name": "whoami",
+            "arguments": {}
+          }
+        },
+        "responseText": "event: message\ndata: {\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"Token \\\"E2E M2 concurrent B\\\" — read ideas · all projects.\"}],\"structuredContent\":{\"token\":\"E2E M2 concurrent B\",\"access\":\"read ideas · all projects\",\"areas\":{\"ideas\":\"read\"},\"verbs\":{\"projects\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"tasks\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"todo\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"ideas\":{\"read\":true,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"notes\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"sticky\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"calendar\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"tags\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false}},\"mode\":\"direct\",\"can_delete\":false,\"can_change_project_status\":false,\"project_scope\":\"all_projects\",\"expires_at\":\"2027-03-03T02:06:07.268Z\",\"server_version\":\"0.4.1.63\",\"server_time\":\"2026-12-03T02:06:11.406Z\",\"healthy\":true}},\"jsonrpc\":\"2.0\",\"id\":22}\n\n"
+      }
+    },
+    {
+      "at": "2026-12-03T02:06:11.424Z",
+      "direction": "raw-rpc",
+      "detail": {
+        "url": "https://hibana.aliassadi.workers.dev/mcp",
+        "method": "POST",
+        "status": 200,
+        "headers": {
+          "alt-svc": "h3=\":443\"; ma=86400",
+          "cache-control": "no-cache, no-transform",
+          "cf-ray": "a63f02ae0f751fbe-HKG",
+          "connection": "keep-alive",
+          "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://cloudflareinsights.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+          "content-type": "text/event-stream",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "date": "Thu, 03 Dec 2026 02:06:11 GMT",
+          "nel": "{\"report_to\":\"cf-nel\",\"success_fraction\":0.0,\"max_age\":604800}",
+          "permissions-policy": "camera=(), geolocation=(), payment=(), usb=()",
+          "referrer-policy": "strict-origin-when-cross-origin",
+          "report-to": "{\"group\":\"cf-nel\",\"max_age\":604800,\"endpoints\":[{\"url\":\"https://a.nel.cloudflare.com/report/v4?s=hbptbfyD90MitQUpubTBbzzFQ3xhpql%2FQUIaPGK9JY%2BusnwLrFed8W%2FjDpU4zWiwQ8YhhRukazbMvWXulHk2Ucz1LlegmRkExDzfGJqrJHcfg6EjEWc4c6HxhEhg9HE%2FceWinBcPFGkmmEW9Ac5O\"}]}",
+          "server": "cloudflare",
+          "strict-transport-security": "max-age=15552000; preload",
+          "transfer-encoding": "chunked",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "SAMEORIGIN"
+        },
+        "requestBody": {
+          "jsonrpc": "2.0",
+          "id": 5,
+          "method": "tools/call",
+          "params": {
+            "name": "whoami",
+            "arguments": {}
+          }
+        },
+        "responseText": "event: message\ndata: {\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"Token \\\"E2E M2 concurrent B\\\" — read ideas · all projects.\"}],\"structuredContent\":{\"token\":\"E2E M2 concurrent B\",\"access\":\"read ideas · all projects\",\"areas\":{\"ideas\":\"read\"},\"verbs\":{\"projects\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"tasks\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"todo\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"ideas\":{\"read\":true,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"notes\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"sticky\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"calendar\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"tags\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false}},\"mode\":\"direct\",\"can_delete\":false,\"can_change_project_status\":false,\"project_scope\":\"all_projects\",\"expires_at\":\"2027-03-03T02:06:07.268Z\",\"server_version\":\"0.4.1.63\",\"server_time\":\"2026-12-03T02:06:11.408Z\",\"healthy\":true}},\"jsonrpc\":\"2.0\",\"id\":5}\n\n"
+      }
+    },
+    {
+      "at": "2026-12-03T02:06:11.431Z",
+      "direction": "raw-rpc",
+      "detail": {
+        "url": "https://hibana.aliassadi.workers.dev/mcp",
+        "method": "POST",
+        "status": 200,
+        "headers": {
+          "alt-svc": "h3=\":443\"; ma=86400",
+          "cache-control": "no-cache, no-transform",
+          "cf-ray": "a63f02ae1f3704b7-HKG",
+          "connection": "keep-alive",
+          "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://cloudflareinsights.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+          "content-type": "text/event-stream",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "date": "Thu, 03 Dec 2026 02:06:11 GMT",
+          "nel": "{\"report_to\":\"cf-nel\",\"success_fraction\":0.0,\"max_age\":604800}",
+          "permissions-policy": "camera=(), geolocation=(), payment=(), usb=()",
+          "referrer-policy": "strict-origin-when-cross-origin",
+          "report-to": "{\"group\":\"cf-nel\",\"max_age\":604800,\"endpoints\":[{\"url\":\"https://a.nel.cloudflare.com/report/v4?s=mE2yBfw0O9VaCSPn3ck5CRhi5c0wGvW%2FCO9HHoy4ndVb7V6dTlD%2B45k8B8L8Jab8qxtWN8G3bnwp2QNlhcUmjvpJM1P8NTzpO4TL%2BZk3zA39LDfBHFzG8hJSh8ctw%2BNMib4Acf35K2NNHFQ%2FWcUf\"}]}",
+          "server": "cloudflare",
+          "strict-transport-security": "max-age=15552000; preload",
+          "transfer-encoding": "chunked",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "SAMEORIGIN"
+        },
+        "requestBody": {
+          "jsonrpc": "2.0",
+          "id": 23,
+          "method": "tools/call",
+          "params": {
+            "name": "whoami",
+            "arguments": {}
+          }
+        },
+        "responseText": "event: message\ndata: {\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"Token \\\"E2E M2 concurrent A\\\" — read to-do list · all projects.\"}],\"structuredContent\":{\"token\":\"E2E M2 concurrent A\",\"access\":\"read to-do list · all projects\",\"areas\":{\"todo\":\"read\"},\"verbs\":{\"projects\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"tasks\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"todo\":{\"read\":true,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"ideas\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"notes\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"sticky\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"calendar\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"tags\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false}},\"mode\":\"direct\",\"can_delete\":false,\"can_change_project_status\":false,\"project_scope\":\"all_projects\",\"expires_at\":\"2027-03-03T02:06:03.934Z\",\"server_version\":\"0.4.1.63\",\"server_time\":\"2026-12-03T02:06:11.407Z\",\"healthy\":true}},\"jsonrpc\":\"2.0\",\"id\":23}\n\n"
+      }
+    },
+    {
+      "at": "2026-12-03T02:06:11.438Z",
+      "direction": "raw-rpc",
+      "detail": {
+        "url": "https://hibana.aliassadi.workers.dev/mcp",
+        "method": "POST",
+        "status": 200,
+        "headers": {
+          "alt-svc": "h3=\":443\"; ma=86400",
+          "cache-control": "no-cache, no-transform",
+          "cf-ray": "a63f02ae3f3a0466-HKG",
+          "connection": "keep-alive",
+          "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://cloudflareinsights.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+          "content-type": "text/event-stream",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "date": "Thu, 03 Dec 2026 02:06:11 GMT",
+          "nel": "{\"report_to\":\"cf-nel\",\"success_fraction\":0.0,\"max_age\":604800}",
+          "permissions-policy": "camera=(), geolocation=(), payment=(), usb=()",
+          "referrer-policy": "strict-origin-when-cross-origin",
+          "report-to": "{\"group\":\"cf-nel\",\"max_age\":604800,\"endpoints\":[{\"url\":\"https://a.nel.cloudflare.com/report/v4?s=KO0KRHHcZUSPlCzI9UUR4nAJcfCHQ4z778MrHvleuANLL38pco8nRcR6exk8I5v7rCL0SOoY35xfCUTMnJOTEKRe4jzGz%2BUtUjuEuCs17ii0FQ50kTE5kOU9d6M4n1%2BlbSl26wMgV1hAI%2BXF8x1q\"}]}",
+          "server": "cloudflare",
+          "strict-transport-security": "max-age=15552000; preload",
+          "transfer-encoding": "chunked",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "SAMEORIGIN"
+        },
+        "requestBody": {
+          "jsonrpc": "2.0",
+          "id": 24,
+          "method": "tools/call",
+          "params": {
+            "name": "whoami",
+            "arguments": {}
+          }
+        },
+        "responseText": "event: message\ndata: {\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"Token \\\"E2E M2 concurrent B\\\" — read ideas · all projects.\"}],\"structuredContent\":{\"token\":\"E2E M2 concurrent B\",\"access\":\"read ideas · all projects\",\"areas\":{\"ideas\":\"read\"},\"verbs\":{\"projects\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"tasks\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"todo\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"ideas\":{\"read\":true,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"notes\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"sticky\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"calendar\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"tags\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false}},\"mode\":\"direct\",\"can_delete\":false,\"can_change_project_status\":false,\"project_scope\":\"all_projects\",\"expires_at\":\"2027-03-03T02:06:07.268Z\",\"server_version\":\"0.4.1.63\",\"server_time\":\"2026-12-03T02:06:11.423Z\",\"healthy\":true}},\"jsonrpc\":\"2.0\",\"id\":24}\n\n"
+      }
+    },
+    {
+      "at": "2026-12-03T02:06:11.438Z",
+      "direction": "raw-rpc",
+      "detail": {
+        "url": "https://hibana.aliassadi.workers.dev/mcp",
+        "method": "POST",
+        "status": 200,
+        "headers": {
+          "alt-svc": "h3=\":443\"; ma=86400",
+          "cache-control": "no-cache, no-transform",
+          "cf-ray": "a63f02adeb2cc619-HKG",
+          "connection": "keep-alive",
+          "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://cloudflareinsights.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+          "content-type": "text/event-stream",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "date": "Thu, 03 Dec 2026 02:06:11 GMT",
+          "nel": "{\"report_to\":\"cf-nel\",\"success_fraction\":0.0,\"max_age\":604800}",
+          "permissions-policy": "camera=(), geolocation=(), payment=(), usb=()",
+          "referrer-policy": "strict-origin-when-cross-origin",
+          "report-to": "{\"group\":\"cf-nel\",\"max_age\":604800,\"endpoints\":[{\"url\":\"https://a.nel.cloudflare.com/report/v4?s=xlv64b9g9qbjncrfQg33DQccb3rq7Erf1FqGMgwvh0R70pNKLAwsDhen7az8u5zDT6NNKOPYj2ond6Ki5MKe8AnaxqWEqXkJ0Xg%2BRBTBJrLykJL2laC4ukXQiEtyxMo43yElGUgvbA7BKAw%2BXF5U\"}]}",
+          "server": "cloudflare",
+          "strict-transport-security": "max-age=15552000; preload",
+          "transfer-encoding": "chunked",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "SAMEORIGIN"
+        },
+        "requestBody": {
+          "jsonrpc": "2.0",
+          "id": 15,
+          "method": "tools/call",
+          "params": {
+            "name": "whoami",
+            "arguments": {}
+          }
+        },
+        "responseText": "event: message\ndata: {\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"Token \\\"E2E M2 concurrent A\\\" — read to-do list · all projects.\"}],\"structuredContent\":{\"token\":\"E2E M2 concurrent A\",\"access\":\"read to-do list · all projects\",\"areas\":{\"todo\":\"read\"},\"verbs\":{\"projects\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"tasks\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"todo\":{\"read\":true,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"ideas\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"notes\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"sticky\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"calendar\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"tags\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false}},\"mode\":\"direct\",\"can_delete\":false,\"can_change_project_status\":false,\"project_scope\":\"all_projects\",\"expires_at\":\"2027-03-03T02:06:03.934Z\",\"server_version\":\"0.4.1.63\",\"server_time\":\"2026-12-03T02:06:11.427Z\",\"healthy\":true}},\"jsonrpc\":\"2.0\",\"id\":15}\n\n"
+      }
+    },
+    {
+      "at": "2026-12-03T02:06:11.449Z",
+      "direction": "raw-rpc",
+      "detail": {
+        "url": "https://hibana.aliassadi.workers.dev/mcp",
+        "method": "POST",
+        "status": 200,
+        "headers": {
+          "alt-svc": "h3=\":443\"; ma=86400",
+          "cache-control": "no-cache, no-transform",
+          "cf-ray": "a63f02adde533d96-HKG",
+          "connection": "keep-alive",
+          "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://cloudflareinsights.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+          "content-type": "text/event-stream",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "date": "Thu, 03 Dec 2026 02:06:11 GMT",
+          "nel": "{\"report_to\":\"cf-nel\",\"success_fraction\":0.0,\"max_age\":604800}",
+          "permissions-policy": "camera=(), geolocation=(), payment=(), usb=()",
+          "referrer-policy": "strict-origin-when-cross-origin",
+          "report-to": "{\"group\":\"cf-nel\",\"max_age\":604800,\"endpoints\":[{\"url\":\"https://a.nel.cloudflare.com/report/v4?s=ojFbON1OZak4lsw6%2Fa%2B%2Bojm9WAcyY36A7aDDiunXNZAZnRDcajwwsu8AiaRPODn2l6NT5HWDurPLNxIzoMJ2qx2kM4rxAQ9ghB7n2c0GwXZHbp2yJwe%2F10D65WdEWfL0bcOGVuQ24ncprKuJIGli\"}]}",
+          "server": "cloudflare",
+          "strict-transport-security": "max-age=15552000; preload",
+          "transfer-encoding": "chunked",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "SAMEORIGIN"
+        },
+        "requestBody": {
+          "jsonrpc": "2.0",
+          "id": 3,
+          "method": "tools/call",
+          "params": {
+            "name": "whoami",
+            "arguments": {}
+          }
+        },
+        "responseText": "event: message\ndata: {\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"Token \\\"E2E M2 concurrent A\\\" — read to-do list · all projects.\"}],\"structuredContent\":{\"token\":\"E2E M2 concurrent A\",\"access\":\"read to-do list · all projects\",\"areas\":{\"todo\":\"read\"},\"verbs\":{\"projects\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"tasks\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"todo\":{\"read\":true,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"ideas\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"notes\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"sticky\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"calendar\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"tags\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false}},\"mode\":\"direct\",\"can_delete\":false,\"can_change_project_status\":false,\"project_scope\":\"all_projects\",\"expires_at\":\"2027-03-03T02:06:03.934Z\",\"server_version\":\"0.4.1.63\",\"server_time\":\"2026-12-03T02:06:11.416Z\",\"healthy\":true}},\"jsonrpc\":\"2.0\",\"id\":3}\n\n"
+      }
+    },
+    {
+      "at": "2026-12-03T02:06:11.458Z",
+      "direction": "raw-rpc",
+      "detail": {
+        "url": "https://hibana.aliassadi.workers.dev/mcp",
+        "method": "POST",
+        "status": 200,
+        "headers": {
+          "alt-svc": "h3=\":443\"; ma=86400",
+          "cache-control": "no-cache, no-transform",
+          "cf-ray": "a63f02adfc1802d2-HKG",
+          "connection": "keep-alive",
+          "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://cloudflareinsights.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+          "content-type": "text/event-stream",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "date": "Thu, 03 Dec 2026 02:06:11 GMT",
+          "nel": "{\"report_to\":\"cf-nel\",\"success_fraction\":0.0,\"max_age\":604800}",
+          "permissions-policy": "camera=(), geolocation=(), payment=(), usb=()",
+          "referrer-policy": "strict-origin-when-cross-origin",
+          "report-to": "{\"group\":\"cf-nel\",\"max_age\":604800,\"endpoints\":[{\"url\":\"https://a.nel.cloudflare.com/report/v4?s=kWiQnvspBrRkTzTklHOm153NUT1vvmbD%2FbUJLKQhrB5pfRaPvipO4%2FazolUe%2B7f7UGeDs0H%2Bui%2Bst2vW%2BPZntC%2BF6zMZkq%2BZA3sxKm9gAYA04UDbwqFeO2DWn9ikbpClPDejLRDihCk59Mqr4MKZ\"}]}",
+          "server": "cloudflare",
+          "strict-transport-security": "max-age=15552000; preload",
+          "transfer-encoding": "chunked",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "SAMEORIGIN"
+        },
+        "requestBody": {
+          "jsonrpc": "2.0",
+          "id": 17,
+          "method": "tools/call",
+          "params": {
+            "name": "whoami",
+            "arguments": {}
+          }
+        },
+        "responseText": "event: message\ndata: {\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"Token \\\"E2E M2 concurrent A\\\" — read to-do list · all projects.\"}],\"structuredContent\":{\"token\":\"E2E M2 concurrent A\",\"access\":\"read to-do list · all projects\",\"areas\":{\"todo\":\"read\"},\"verbs\":{\"projects\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"tasks\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"todo\":{\"read\":true,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"ideas\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"notes\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"sticky\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"calendar\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"tags\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false}},\"mode\":\"direct\",\"can_delete\":false,\"can_change_project_status\":false,\"project_scope\":\"all_projects\",\"expires_at\":\"2027-03-03T02:06:03.934Z\",\"server_version\":\"0.4.1.63\",\"server_time\":\"2026-12-03T02:06:11.449Z\",\"healthy\":true}},\"jsonrpc\":\"2.0\",\"id\":17}\n\n"
+      }
+    },
+    {
+      "at": "2026-12-03T02:06:11.463Z",
+      "direction": "raw-rpc",
+      "detail": {
+        "url": "https://hibana.aliassadi.workers.dev/mcp",
+        "method": "POST",
+        "status": 200,
+        "headers": {
+          "alt-svc": "h3=\":443\"; ma=86400",
+          "cache-control": "no-cache, no-transform",
+          "cf-ray": "a63f02adc8000930-HKG",
+          "connection": "keep-alive",
+          "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://cloudflareinsights.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+          "content-type": "text/event-stream",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "date": "Thu, 03 Dec 2026 02:06:11 GMT",
+          "nel": "{\"report_to\":\"cf-nel\",\"success_fraction\":0.0,\"max_age\":604800}",
+          "permissions-policy": "camera=(), geolocation=(), payment=(), usb=()",
+          "referrer-policy": "strict-origin-when-cross-origin",
+          "report-to": "{\"group\":\"cf-nel\",\"max_age\":604800,\"endpoints\":[{\"url\":\"https://a.nel.cloudflare.com/report/v4?s=EZgaZVZKLgpvWV%2FWZCYVl5XM8S6IEKYNLirCEKL%2FCATddpNPltoKAI5p7yqTTjBopuWaG7QOiwn98kwr1FYo%2FUPi%2BRwx%2BsXx%2FbYIt%2Fzp8w8uF9Opce2HSxKdZXlUqXxzNnQLKMMyMdjrpcHuRuII\"}]}",
+          "server": "cloudflare",
+          "strict-transport-security": "max-age=15552000; preload",
+          "transfer-encoding": "chunked",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "SAMEORIGIN"
+        },
+        "requestBody": {
+          "jsonrpc": "2.0",
+          "id": 7,
+          "method": "tools/call",
+          "params": {
+            "name": "whoami",
+            "arguments": {}
+          }
+        },
+        "responseText": "event: message\ndata: {\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"Token \\\"E2E M2 concurrent A\\\" — read to-do list · all projects.\"}],\"structuredContent\":{\"token\":\"E2E M2 concurrent A\",\"access\":\"read to-do list · all projects\",\"areas\":{\"todo\":\"read\"},\"verbs\":{\"projects\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"tasks\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"todo\":{\"read\":true,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"ideas\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"notes\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"sticky\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"calendar\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"tags\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false}},\"mode\":\"direct\",\"can_delete\":false,\"can_change_project_status\":false,\"project_scope\":\"all_projects\",\"expires_at\":\"2027-03-03T02:06:03.934Z\",\"server_version\":\"0.4.1.63\",\"server_time\":\"2026-12-03T02:06:11.448Z\",\"healthy\":true}},\"jsonrpc\":\"2.0\",\"id\":7}\n\n"
+      }
+    },
+    {
+      "at": "2026-12-03T02:06:11.476Z",
+      "direction": "raw-rpc",
+      "detail": {
+        "url": "https://hibana.aliassadi.workers.dev/mcp",
+        "method": "POST",
+        "status": 200,
+        "headers": {
+          "alt-svc": "h3=\":443\"; ma=86400",
+          "cache-control": "no-cache, no-transform",
+          "cf-ray": "a63f02adee6a49e4-HKG",
+          "connection": "keep-alive",
+          "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://cloudflareinsights.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+          "content-type": "text/event-stream",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "date": "Thu, 03 Dec 2026 02:06:11 GMT",
+          "nel": "{\"report_to\":\"cf-nel\",\"success_fraction\":0.0,\"max_age\":604800}",
+          "permissions-policy": "camera=(), geolocation=(), payment=(), usb=()",
+          "referrer-policy": "strict-origin-when-cross-origin",
+          "report-to": "{\"group\":\"cf-nel\",\"max_age\":604800,\"endpoints\":[{\"url\":\"https://a.nel.cloudflare.com/report/v4?s=bidyDEcUdF8irN9hPLzSvJ3cZtF6a2s%2BycimY2cBJC3rLaaTzOnmFO0uyxIc5JmWjqmeeMfQ3liv9utuMvnmuWTAxxjiKW764Z5K5xBOJt6QCDTHSWnEIfHjHAVOszvjn4lDjPObHGFqEUTmhGou\"}]}",
+          "server": "cloudflare",
+          "strict-transport-security": "max-age=15552000; preload",
+          "transfer-encoding": "chunked",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "SAMEORIGIN"
+        },
+        "requestBody": {
+          "jsonrpc": "2.0",
+          "id": 11,
+          "method": "tools/call",
+          "params": {
+            "name": "whoami",
+            "arguments": {}
+          }
+        },
+        "responseText": "event: message\ndata: {\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"Token \\\"E2E M2 concurrent A\\\" — read to-do list · all projects.\"}],\"structuredContent\":{\"token\":\"E2E M2 concurrent A\",\"access\":\"read to-do list · all projects\",\"areas\":{\"todo\":\"read\"},\"verbs\":{\"projects\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"tasks\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"todo\":{\"read\":true,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"ideas\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"notes\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"sticky\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"calendar\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"tags\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false}},\"mode\":\"direct\",\"can_delete\":false,\"can_change_project_status\":false,\"project_scope\":\"all_projects\",\"expires_at\":\"2027-03-03T02:06:03.934Z\",\"server_version\":\"0.4.1.63\",\"server_time\":\"2026-12-03T02:06:11.463Z\",\"healthy\":true}},\"jsonrpc\":\"2.0\",\"id\":11}\n\n"
+      }
+    },
+    {
+      "at": "2026-12-03T02:06:11.693Z",
+      "direction": "raw-rpc",
+      "detail": {
+        "url": "https://hibana.aliassadi.workers.dev/mcp",
+        "method": "POST",
+        "status": 200,
+        "headers": {
+          "alt-svc": "h3=\":443\"; ma=86400",
+          "cache-control": "no-cache, no-transform",
+          "cf-ray": "a63f02ae5c8704b4-HKG",
+          "connection": "keep-alive",
+          "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://cloudflareinsights.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+          "content-type": "text/event-stream",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "date": "Thu, 03 Dec 2026 02:06:11 GMT",
+          "nel": "{\"report_to\":\"cf-nel\",\"success_fraction\":0.0,\"max_age\":604800}",
+          "permissions-policy": "camera=(), geolocation=(), payment=(), usb=()",
+          "referrer-policy": "strict-origin-when-cross-origin",
+          "report-to": "{\"group\":\"cf-nel\",\"max_age\":604800,\"endpoints\":[{\"url\":\"https://a.nel.cloudflare.com/report/v4?s=UpbGuhj81bOLxg%2FcCHuOh8997keGPOBF%2FIVLUAzAXp1nR4wHj8SfupevutC7rnfwrL%2BF1UeeixDvpAEVxEDCWNqRhcGvWpcF%2FGyU97b1pCxGZAdZ9DuYNghBv3ZluGlGz%2Befh9j9kQF9QwMnKfKw\"}]}",
+          "server": "cloudflare",
+          "strict-transport-security": "max-age=15552000; preload",
+          "transfer-encoding": "chunked",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "SAMEORIGIN"
+        },
+        "requestBody": {
+          "jsonrpc": "2.0",
+          "id": 15,
+          "method": "tools/call",
+          "params": {
+            "name": "whoami",
+            "arguments": {}
+          }
+        },
+        "responseText": "event: message\ndata: {\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"Token \\\"E2E M2 concurrent B\\\" — read ideas · all projects.\"}],\"structuredContent\":{\"token\":\"E2E M2 concurrent B\",\"access\":\"read ideas · all projects\",\"areas\":{\"ideas\":\"read\"},\"verbs\":{\"projects\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"tasks\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"todo\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"ideas\":{\"read\":true,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"notes\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"sticky\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"calendar\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"tags\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false}},\"mode\":\"direct\",\"can_delete\":false,\"can_change_project_status\":false,\"project_scope\":\"all_projects\",\"expires_at\":\"2027-03-03T02:06:07.268Z\",\"server_version\":\"0.4.1.63\",\"server_time\":\"2026-12-03T02:06:11.683Z\",\"healthy\":true}},\"jsonrpc\":\"2.0\",\"id\":15}\n\n"
+      }
+    },
+    {
+      "at": "2026-12-03T02:06:11.694Z",
+      "direction": "raw-rpc",
+      "detail": {
+        "url": "https://hibana.aliassadi.workers.dev/mcp",
+        "method": "POST",
+        "status": 200,
+        "headers": {
+          "alt-svc": "h3=\":443\"; ma=86400",
+          "cache-control": "no-cache, no-transform",
+          "cf-ray": "a63f02ae1ddcf4fb-HKG",
+          "connection": "keep-alive",
+          "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://cloudflareinsights.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+          "content-type": "text/event-stream",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "date": "Thu, 03 Dec 2026 02:06:11 GMT",
+          "nel": "{\"report_to\":\"cf-nel\",\"success_fraction\":0.0,\"max_age\":604800}",
+          "permissions-policy": "camera=(), geolocation=(), payment=(), usb=()",
+          "referrer-policy": "strict-origin-when-cross-origin",
+          "report-to": "{\"group\":\"cf-nel\",\"max_age\":604800,\"endpoints\":[{\"url\":\"https://a.nel.cloudflare.com/report/v4?s=ydDf3oIk8LS6k8vzEo9CjK5aq8epXhwT2zQK5MgYsKfdnipVi5uJxbEoHC1o6rAgoimf2Ro12FzdADq0DtjzqYNyeMgDQnUrJYPixAjnriwgt%2B40XGMkupSx42w6R9SGX5nr9I%2FBS%2FdSntw0nZOG\"}]}",
+          "server": "cloudflare",
+          "strict-transport-security": "max-age=15552000; preload",
+          "transfer-encoding": "chunked",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "SAMEORIGIN"
+        },
+        "requestBody": {
+          "jsonrpc": "2.0",
+          "id": 22,
+          "method": "tools/call",
+          "params": {
+            "name": "whoami",
+            "arguments": {}
+          }
+        },
+        "responseText": "event: message\ndata: {\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"Token \\\"E2E M2 concurrent A\\\" — read to-do list · all projects.\"}],\"structuredContent\":{\"token\":\"E2E M2 concurrent A\",\"access\":\"read to-do list · all projects\",\"areas\":{\"todo\":\"read\"},\"verbs\":{\"projects\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"tasks\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"todo\":{\"read\":true,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"ideas\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"notes\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"sticky\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"calendar\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"tags\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false}},\"mode\":\"direct\",\"can_delete\":false,\"can_change_project_status\":false,\"project_scope\":\"all_projects\",\"expires_at\":\"2027-03-03T02:06:03.934Z\",\"server_version\":\"0.4.1.63\",\"server_time\":\"2026-12-03T02:06:11.681Z\",\"healthy\":true}},\"jsonrpc\":\"2.0\",\"id\":22}\n\n"
+      }
+    },
+    {
+      "at": "2026-12-03T02:06:11.696Z",
+      "direction": "raw-rpc",
+      "detail": {
+        "url": "https://hibana.aliassadi.workers.dev/mcp",
+        "method": "POST",
+        "status": 200,
+        "headers": {
+          "alt-svc": "h3=\":443\"; ma=86400",
+          "cache-control": "no-cache, no-transform",
+          "cf-ray": "a63f02ae4eb10540-HKG",
+          "connection": "keep-alive",
+          "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://cloudflareinsights.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+          "content-type": "text/event-stream",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "date": "Thu, 03 Dec 2026 02:06:11 GMT",
+          "nel": "{\"report_to\":\"cf-nel\",\"success_fraction\":0.0,\"max_age\":604800}",
+          "permissions-policy": "camera=(), geolocation=(), payment=(), usb=()",
+          "referrer-policy": "strict-origin-when-cross-origin",
+          "report-to": "{\"group\":\"cf-nel\",\"max_age\":604800,\"endpoints\":[{\"url\":\"https://a.nel.cloudflare.com/report/v4?s=BUrrFNRodmIr5da7smls4Wzb1apv7CZaJB6oz9CReW17oCjC1xvzFH%2Byaq8qkM2C2Ja6zvAfkCYvBdCKt8O%2FRkYVvdqOop8J6jBIsFL0MnD2OxbNc1kDvBglFAIEDCDe%2BOCnX5MPGpXVtWrM0sRi\"}]}",
+          "server": "cloudflare",
+          "strict-transport-security": "max-age=15552000; preload",
+          "transfer-encoding": "chunked",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "SAMEORIGIN"
+        },
+        "requestBody": {
+          "jsonrpc": "2.0",
+          "id": 20,
+          "method": "tools/call",
+          "params": {
+            "name": "whoami",
+            "arguments": {}
+          }
+        },
+        "responseText": "event: message\ndata: {\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"Token \\\"E2E M2 concurrent B\\\" — read ideas · all projects.\"}],\"structuredContent\":{\"token\":\"E2E M2 concurrent B\",\"access\":\"read ideas · all projects\",\"areas\":{\"ideas\":\"read\"},\"verbs\":{\"projects\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"tasks\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"todo\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"ideas\":{\"read\":true,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"notes\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"sticky\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"calendar\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"tags\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false}},\"mode\":\"direct\",\"can_delete\":false,\"can_change_project_status\":false,\"project_scope\":\"all_projects\",\"expires_at\":\"2027-03-03T02:06:07.268Z\",\"server_version\":\"0.4.1.63\",\"server_time\":\"2026-12-03T02:06:11.687Z\",\"healthy\":true}},\"jsonrpc\":\"2.0\",\"id\":20}\n\n"
+      }
+    },
+    {
+      "at": "2026-12-03T02:06:11.696Z",
+      "direction": "raw-rpc",
+      "detail": {
+        "url": "https://hibana.aliassadi.workers.dev/mcp",
+        "method": "POST",
+        "status": 200,
+        "headers": {
+          "alt-svc": "h3=\":443\"; ma=86400",
+          "cache-control": "no-cache, no-transform",
+          "cf-ray": "a63f02ae4ca15097-HKG",
+          "connection": "keep-alive",
+          "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://cloudflareinsights.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+          "content-type": "text/event-stream",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "date": "Thu, 03 Dec 2026 02:06:11 GMT",
+          "nel": "{\"report_to\":\"cf-nel\",\"success_fraction\":0.0,\"max_age\":604800}",
+          "permissions-policy": "camera=(), geolocation=(), payment=(), usb=()",
+          "referrer-policy": "strict-origin-when-cross-origin",
+          "report-to": "{\"group\":\"cf-nel\",\"max_age\":604800,\"endpoints\":[{\"url\":\"https://a.nel.cloudflare.com/report/v4?s=XJZ%2BL2mcco6%2B8gWiOHWzV4BH5ioAC6Bu3d3uashRrjJsF%2FwP%2Fcv0fIsUsTCc7eQk%2FZgcsgJ8Q7MhdeNDH8nd1iheGHSSlI%2BBrmXNdmDvY0VbJi%2F9JDQJA1u8sfTEQkFfmCzth%2Fjomh4wt84uzU1N\"}]}",
+          "server": "cloudflare",
+          "strict-transport-security": "max-age=15552000; preload",
+          "transfer-encoding": "chunked",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "SAMEORIGIN"
+        },
+        "requestBody": {
+          "jsonrpc": "2.0",
+          "id": 18,
+          "method": "tools/call",
+          "params": {
+            "name": "whoami",
+            "arguments": {}
+          }
+        },
+        "responseText": "event: message\ndata: {\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"Token \\\"E2E M2 concurrent B\\\" — read ideas · all projects.\"}],\"structuredContent\":{\"token\":\"E2E M2 concurrent B\",\"access\":\"read ideas · all projects\",\"areas\":{\"ideas\":\"read\"},\"verbs\":{\"projects\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"tasks\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"todo\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"ideas\":{\"read\":true,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"notes\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"sticky\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"calendar\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"tags\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false}},\"mode\":\"direct\",\"can_delete\":false,\"can_change_project_status\":false,\"project_scope\":\"all_projects\",\"expires_at\":\"2027-03-03T02:06:07.268Z\",\"server_version\":\"0.4.1.63\",\"server_time\":\"2026-12-03T02:06:11.681Z\",\"healthy\":true}},\"jsonrpc\":\"2.0\",\"id\":18}\n\n"
+      }
+    },
+    {
+      "at": "2026-12-03T02:06:11.697Z",
+      "direction": "raw-rpc",
+      "detail": {
+        "url": "https://hibana.aliassadi.workers.dev/mcp",
+        "method": "POST",
+        "status": 200,
+        "headers": {
+          "alt-svc": "h3=\":443\"; ma=86400",
+          "cache-control": "no-cache, no-transform",
+          "cf-ray": "a63f02adfdaf09d4-HKG",
+          "connection": "keep-alive",
+          "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://cloudflareinsights.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+          "content-type": "text/event-stream",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "date": "Thu, 03 Dec 2026 02:06:11 GMT",
+          "nel": "{\"report_to\":\"cf-nel\",\"success_fraction\":0.0,\"max_age\":604800}",
+          "permissions-policy": "camera=(), geolocation=(), payment=(), usb=()",
+          "referrer-policy": "strict-origin-when-cross-origin",
+          "report-to": "{\"group\":\"cf-nel\",\"max_age\":604800,\"endpoints\":[{\"url\":\"https://a.nel.cloudflare.com/report/v4?s=UI3MKwZvT2bmE7JFMKhpL7UB%2BZSbi6lZXeaEGCml30KsUR%2Bu0DwdF8fnote0%2FCbk8uTYzSIkbsqL0aPCCBxayJpRfqwBe8JIX0RDP1XK3XhhPzHMaLkhX6loq7zfrONv5jlVW6AylbAlVOYRBm17\"}]}",
+          "server": "cloudflare",
+          "strict-transport-security": "max-age=15552000; preload",
+          "transfer-encoding": "chunked",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "SAMEORIGIN"
+        },
+        "requestBody": {
+          "jsonrpc": "2.0",
+          "id": 20,
+          "method": "tools/call",
+          "params": {
+            "name": "whoami",
+            "arguments": {}
+          }
+        },
+        "responseText": "event: message\ndata: {\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"Token \\\"E2E M2 concurrent A\\\" — read to-do list · all projects.\"}],\"structuredContent\":{\"token\":\"E2E M2 concurrent A\",\"access\":\"read to-do list · all projects\",\"areas\":{\"todo\":\"read\"},\"verbs\":{\"projects\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"tasks\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"todo\":{\"read\":true,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"ideas\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"notes\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"sticky\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"calendar\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"tags\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false}},\"mode\":\"direct\",\"can_delete\":false,\"can_change_project_status\":false,\"project_scope\":\"all_projects\",\"expires_at\":\"2027-03-03T02:06:03.934Z\",\"server_version\":\"0.4.1.63\",\"server_time\":\"2026-12-03T02:06:11.684Z\",\"healthy\":true}},\"jsonrpc\":\"2.0\",\"id\":20}\n\n"
+      }
+    },
+    {
+      "at": "2026-12-03T02:06:11.701Z",
+      "direction": "raw-rpc",
+      "detail": {
+        "url": "https://hibana.aliassadi.workers.dev/mcp",
+        "method": "POST",
+        "status": 200,
+        "headers": {
+          "alt-svc": "h3=\":443\"; ma=86400",
+          "cache-control": "no-cache, no-transform",
+          "cf-ray": "a63f02ae2f980f18-HKG",
+          "connection": "keep-alive",
+          "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://cloudflareinsights.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+          "content-type": "text/event-stream",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "date": "Thu, 03 Dec 2026 02:06:11 GMT",
+          "nel": "{\"report_to\":\"cf-nel\",\"success_fraction\":0.0,\"max_age\":604800}",
+          "permissions-policy": "camera=(), geolocation=(), payment=(), usb=()",
+          "referrer-policy": "strict-origin-when-cross-origin",
+          "report-to": "{\"group\":\"cf-nel\",\"max_age\":604800,\"endpoints\":[{\"url\":\"https://a.nel.cloudflare.com/report/v4?s=zXzXa7XPuTbU%2Fbv8UHg9p%2Br2UdmkCfAJhL1cxeAHdJlR501GdDCO89uYFoFJV8baJJJ4Bt4F7Z2wFZMDuWRXuwOa6CgaSBrHiPkC%2FWG2B8BFW2osueMkaeoBBwqqC%2BIz7kizyeUHk5vBS0Swz1Zp\"}]}",
+          "server": "cloudflare",
+          "strict-transport-security": "max-age=15552000; preload",
+          "transfer-encoding": "chunked",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "SAMEORIGIN"
+        },
+        "requestBody": {
+          "jsonrpc": "2.0",
+          "id": 4,
+          "method": "tools/call",
+          "params": {
+            "name": "whoami",
+            "arguments": {}
+          }
+        },
+        "responseText": "event: message\ndata: {\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"Token \\\"E2E M2 concurrent B\\\" — read ideas · all projects.\"}],\"structuredContent\":{\"token\":\"E2E M2 concurrent B\",\"access\":\"read ideas · all projects\",\"areas\":{\"ideas\":\"read\"},\"verbs\":{\"projects\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"tasks\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"todo\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"ideas\":{\"read\":true,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"notes\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"sticky\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"calendar\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"tags\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false}},\"mode\":\"direct\",\"can_delete\":false,\"can_change_project_status\":false,\"project_scope\":\"all_projects\",\"expires_at\":\"2027-03-03T02:06:07.268Z\",\"server_version\":\"0.4.1.63\",\"server_time\":\"2026-12-03T02:06:11.657Z\",\"healthy\":true}},\"jsonrpc\":\"2.0\",\"id\":4}\n\n"
+      }
+    },
+    {
+      "at": "2026-12-03T02:06:11.702Z",
+      "direction": "raw-rpc",
+      "detail": {
+        "url": "https://hibana.aliassadi.workers.dev/mcp",
+        "method": "POST",
+        "status": 200,
+        "headers": {
+          "alt-svc": "h3=\":443\"; ma=86400",
+          "cache-control": "no-cache, no-transform",
+          "cf-ray": "a63f02adee3086ad-HKG",
+          "connection": "keep-alive",
+          "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://cloudflareinsights.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+          "content-type": "text/event-stream",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "date": "Thu, 03 Dec 2026 02:06:11 GMT",
+          "nel": "{\"report_to\":\"cf-nel\",\"success_fraction\":0.0,\"max_age\":604800}",
+          "permissions-policy": "camera=(), geolocation=(), payment=(), usb=()",
+          "referrer-policy": "strict-origin-when-cross-origin",
+          "report-to": "{\"group\":\"cf-nel\",\"max_age\":604800,\"endpoints\":[{\"url\":\"https://a.nel.cloudflare.com/report/v4?s=rSyLF%2BQ1bnoRdTZs6hqg3PZakWME2EMTn7ZxzkcFBF%2Bk2%2BU4VVJnik%2F4sto7peoBWjpXTyKf%2FpUTC3e5A9h343vrIytCa7475zmt%2BuQ%2Bhw9EXmt85TjRYKMP9%2F2MqVi0y60yyq34snhDmvYpd7%2Fs\"}]}",
+          "server": "cloudflare",
+          "strict-transport-security": "max-age=15552000; preload",
+          "transfer-encoding": "chunked",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "SAMEORIGIN"
+        },
+        "requestBody": {
+          "jsonrpc": "2.0",
+          "id": 16,
+          "method": "tools/call",
+          "params": {
+            "name": "whoami",
+            "arguments": {}
+          }
+        },
+        "responseText": "event: message\ndata: {\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"Token \\\"E2E M2 concurrent A\\\" — read to-do list · all projects.\"}],\"structuredContent\":{\"token\":\"E2E M2 concurrent A\",\"access\":\"read to-do list · all projects\",\"areas\":{\"todo\":\"read\"},\"verbs\":{\"projects\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"tasks\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"todo\":{\"read\":true,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"ideas\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"notes\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"sticky\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"calendar\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"tags\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false}},\"mode\":\"direct\",\"can_delete\":false,\"can_change_project_status\":false,\"project_scope\":\"all_projects\",\"expires_at\":\"2027-03-03T02:06:03.934Z\",\"server_version\":\"0.4.1.63\",\"server_time\":\"2026-12-03T02:06:11.664Z\",\"healthy\":true}},\"jsonrpc\":\"2.0\",\"id\":16}\n\n"
+      }
+    },
+    {
+      "at": "2026-12-03T02:06:11.702Z",
+      "direction": "raw-rpc",
+      "detail": {
+        "url": "https://hibana.aliassadi.workers.dev/mcp",
+        "method": "POST",
+        "status": 200,
+        "headers": {
+          "alt-svc": "h3=\":443\"; ma=86400",
+          "cache-control": "no-cache, no-transform",
+          "cf-ray": "a63f02ae486f09ef-HKG",
+          "connection": "keep-alive",
+          "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://cloudflareinsights.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+          "content-type": "text/event-stream",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "date": "Thu, 03 Dec 2026 02:06:11 GMT",
+          "nel": "{\"report_to\":\"cf-nel\",\"success_fraction\":0.0,\"max_age\":604800}",
+          "permissions-policy": "camera=(), geolocation=(), payment=(), usb=()",
+          "referrer-policy": "strict-origin-when-cross-origin",
+          "report-to": "{\"group\":\"cf-nel\",\"max_age\":604800,\"endpoints\":[{\"url\":\"https://a.nel.cloudflare.com/report/v4?s=XNtTPgICunK6gifN1BUG%2BfRRX%2BzGTzCmx5%2BE98siNyymS3m3Z1Br1J0lYJ7pgh1PhScWf8axObLEqH%2Fss34dTaNloaEYCdDsC2YW8SqTNdG87ixobA6frUL%2FzHPfoJWFGpFk%2BOx0KrjOwx62VFiI\"}]}",
+          "server": "cloudflare",
+          "strict-transport-security": "max-age=15552000; preload",
+          "transfer-encoding": "chunked",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "SAMEORIGIN"
+        },
+        "requestBody": {
+          "jsonrpc": "2.0",
+          "id": 16,
+          "method": "tools/call",
+          "params": {
+            "name": "whoami",
+            "arguments": {}
+          }
+        },
+        "responseText": "event: message\ndata: {\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"Token \\\"E2E M2 concurrent B\\\" — read ideas · all projects.\"}],\"structuredContent\":{\"token\":\"E2E M2 concurrent B\",\"access\":\"read ideas · all projects\",\"areas\":{\"ideas\":\"read\"},\"verbs\":{\"projects\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"tasks\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"todo\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"ideas\":{\"read\":true,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"notes\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"sticky\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"calendar\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"tags\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false}},\"mode\":\"direct\",\"can_delete\":false,\"can_change_project_status\":false,\"project_scope\":\"all_projects\",\"expires_at\":\"2027-03-03T02:06:07.268Z\",\"server_version\":\"0.4.1.63\",\"server_time\":\"2026-12-03T02:06:11.687Z\",\"healthy\":true}},\"jsonrpc\":\"2.0\",\"id\":16}\n\n"
+      }
+    },
+    {
+      "at": "2026-12-03T02:06:11.706Z",
+      "direction": "raw-rpc",
+      "detail": {
+        "url": "https://hibana.aliassadi.workers.dev/mcp",
+        "method": "POST",
+        "status": 200,
+        "headers": {
+          "alt-svc": "h3=\":443\"; ma=86400",
+          "cache-control": "no-cache, no-transform",
+          "cf-ray": "a63f02ae4ca35097-HKG",
+          "connection": "keep-alive",
+          "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://cloudflareinsights.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+          "content-type": "text/event-stream",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "date": "Thu, 03 Dec 2026 02:06:11 GMT",
+          "nel": "{\"report_to\":\"cf-nel\",\"success_fraction\":0.0,\"max_age\":604800}",
+          "permissions-policy": "camera=(), geolocation=(), payment=(), usb=()",
+          "referrer-policy": "strict-origin-when-cross-origin",
+          "report-to": "{\"group\":\"cf-nel\",\"max_age\":604800,\"endpoints\":[{\"url\":\"https://a.nel.cloudflare.com/report/v4?s=597c%2FLallPxCDhrpbC8Nh48zYtVLKrt2Mzyw24VVk8CE740JOgWAo9L5EMVFe%2BXaD2mrFTrzTiis%2BrMacVx%2FCupRdQbL%2BFpQWid%2BQomu%2FmBUdu1LVcaolyPQbuDfm5uklkpDf9BdIBRvLf3Vj68z\"}]}",
+          "server": "cloudflare",
+          "strict-transport-security": "max-age=15552000; preload",
+          "transfer-encoding": "chunked",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "SAMEORIGIN"
+        },
+        "requestBody": {
+          "jsonrpc": "2.0",
+          "id": 10,
+          "method": "tools/call",
+          "params": {
+            "name": "whoami",
+            "arguments": {}
+          }
+        },
+        "responseText": "event: message\ndata: {\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"Token \\\"E2E M2 concurrent B\\\" — read ideas · all projects.\"}],\"structuredContent\":{\"token\":\"E2E M2 concurrent B\",\"access\":\"read ideas · all projects\",\"areas\":{\"ideas\":\"read\"},\"verbs\":{\"projects\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"tasks\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"todo\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"ideas\":{\"read\":true,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"notes\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"sticky\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"calendar\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"tags\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false}},\"mode\":\"direct\",\"can_delete\":false,\"can_change_project_status\":false,\"project_scope\":\"all_projects\",\"expires_at\":\"2027-03-03T02:06:07.268Z\",\"server_version\":\"0.4.1.63\",\"server_time\":\"2026-12-03T02:06:11.659Z\",\"healthy\":true}},\"jsonrpc\":\"2.0\",\"id\":10}\n\n"
+      }
+    },
+    {
+      "at": "2026-12-03T02:06:11.708Z",
+      "direction": "raw-rpc",
+      "detail": {
+        "url": "https://hibana.aliassadi.workers.dev/mcp",
+        "method": "POST",
+        "status": 200,
+        "headers": {
+          "alt-svc": "h3=\":443\"; ma=86400",
+          "cache-control": "no-cache, no-transform",
+          "cf-ray": "a63f02adff6a6952-HKG",
+          "connection": "keep-alive",
+          "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://cloudflareinsights.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+          "content-type": "text/event-stream",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "date": "Thu, 03 Dec 2026 02:06:11 GMT",
+          "nel": "{\"report_to\":\"cf-nel\",\"success_fraction\":0.0,\"max_age\":604800}",
+          "permissions-policy": "camera=(), geolocation=(), payment=(), usb=()",
+          "referrer-policy": "strict-origin-when-cross-origin",
+          "report-to": "{\"group\":\"cf-nel\",\"max_age\":604800,\"endpoints\":[{\"url\":\"https://a.nel.cloudflare.com/report/v4?s=3e3YH0UOOqvkdI8%2BvOxXusl5PdX19fyBbEzgcFHYMIyEY3ge4EI4bplSEWGHowZC39lKzWWKpXqmnxGB2RGy1ptdxgB9otWqI7QvY5%2B7CNrA2OVz7h3HI2Q4%2F01u25nHN7FLGao4nNmvV%2B2SdnSJ\"}]}",
+          "server": "cloudflare",
+          "strict-transport-security": "max-age=15552000; preload",
+          "transfer-encoding": "chunked",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "SAMEORIGIN"
+        },
+        "requestBody": {
+          "jsonrpc": "2.0",
+          "id": 14,
+          "method": "tools/call",
+          "params": {
+            "name": "whoami",
+            "arguments": {}
+          }
+        },
+        "responseText": "event: message\ndata: {\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"Token \\\"E2E M2 concurrent A\\\" — read to-do list · all projects.\"}],\"structuredContent\":{\"token\":\"E2E M2 concurrent A\",\"access\":\"read to-do list · all projects\",\"areas\":{\"todo\":\"read\"},\"verbs\":{\"projects\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"tasks\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"todo\":{\"read\":true,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"ideas\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"notes\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"sticky\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"calendar\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"tags\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false}},\"mode\":\"direct\",\"can_delete\":false,\"can_change_project_status\":false,\"project_scope\":\"all_projects\",\"expires_at\":\"2027-03-03T02:06:03.934Z\",\"server_version\":\"0.4.1.63\",\"server_time\":\"2026-12-03T02:06:11.695Z\",\"healthy\":true}},\"jsonrpc\":\"2.0\",\"id\":14}\n\n"
+      }
+    },
+    {
+      "at": "2026-12-03T02:06:11.758Z",
+      "direction": "raw-rpc",
+      "detail": {
+        "url": "https://hibana.aliassadi.workers.dev/mcp",
+        "method": "POST",
+        "status": 200,
+        "headers": {
+          "alt-svc": "h3=\":443\"; ma=86400",
+          "cache-control": "no-cache, no-transform",
+          "cf-ray": "a63f02ae3b84097b-HKG",
+          "connection": "keep-alive",
+          "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://cloudflareinsights.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+          "content-type": "text/event-stream",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "date": "Thu, 03 Dec 2026 02:06:11 GMT",
+          "nel": "{\"report_to\":\"cf-nel\",\"success_fraction\":0.0,\"max_age\":604800}",
+          "permissions-policy": "camera=(), geolocation=(), payment=(), usb=()",
+          "referrer-policy": "strict-origin-when-cross-origin",
+          "report-to": "{\"group\":\"cf-nel\",\"max_age\":604800,\"endpoints\":[{\"url\":\"https://a.nel.cloudflare.com/report/v4?s=j89U9ITurBSVtAOhQi2Hg8A4E%2FpbYxqH91IWynjB1Sx1vkUCWsha2qVuKj%2BCV0mAIAvO3r4PiI6NhPvzhbBM5wDETrz2MSK1A9bCq1EaXANn03pk3XOusKunoinc%2BMykNZ7ohExam3MNsGEFUsBg\"}]}",
+          "server": "cloudflare",
+          "strict-transport-security": "max-age=15552000; preload",
+          "transfer-encoding": "chunked",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "SAMEORIGIN"
+        },
+        "requestBody": {
+          "jsonrpc": "2.0",
+          "id": 14,
+          "method": "tools/call",
+          "params": {
+            "name": "whoami",
+            "arguments": {}
+          }
+        },
+        "responseText": "event: message\ndata: {\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"Token \\\"E2E M2 concurrent B\\\" — read ideas · all projects.\"}],\"structuredContent\":{\"token\":\"E2E M2 concurrent B\",\"access\":\"read ideas · all projects\",\"areas\":{\"ideas\":\"read\"},\"verbs\":{\"projects\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"tasks\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"todo\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"ideas\":{\"read\":true,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"notes\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"sticky\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"calendar\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"tags\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false}},\"mode\":\"direct\",\"can_delete\":false,\"can_change_project_status\":false,\"project_scope\":\"all_projects\",\"expires_at\":\"2027-03-03T02:06:07.268Z\",\"server_version\":\"0.4.1.63\",\"server_time\":\"2026-12-03T02:06:11.701Z\",\"healthy\":true}},\"jsonrpc\":\"2.0\",\"id\":14}\n\n"
+      }
+    },
+    {
+      "at": "2026-12-03T02:06:11.911Z",
+      "direction": "raw-rpc",
+      "detail": {
+        "url": "https://hibana.aliassadi.workers.dev/mcp",
+        "method": "POST",
+        "status": 200,
+        "headers": {
+          "alt-svc": "h3=\":443\"; ma=86400",
+          "cache-control": "no-cache, no-transform",
+          "cf-ray": "a63f02ae19b376b3-HKG",
+          "connection": "keep-alive",
+          "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://cloudflareinsights.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+          "content-type": "text/event-stream",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "date": "Thu, 03 Dec 2026 02:06:11 GMT",
+          "nel": "{\"report_to\":\"cf-nel\",\"success_fraction\":0.0,\"max_age\":604800}",
+          "permissions-policy": "camera=(), geolocation=(), payment=(), usb=()",
+          "referrer-policy": "strict-origin-when-cross-origin",
+          "report-to": "{\"group\":\"cf-nel\",\"max_age\":604800,\"endpoints\":[{\"url\":\"https://a.nel.cloudflare.com/report/v4?s=xPS3IQog93xSe2a5zi4n5aKAy7JCbFSITz3f3rcRMFX%2F%2FNwgivPiA8730HPJpIhbNzMdGGOtYhFxGJxLdok9z%2BDa5%2BMbht8AL0ex775arOz13GSCHMNI2bG3Thqdl4CEy3wOI5BxgIvaGTvVogdT\"}]}",
+          "server": "cloudflare",
+          "strict-transport-security": "max-age=15552000; preload",
+          "transfer-encoding": "chunked",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "SAMEORIGIN"
+        },
+        "requestBody": {
+          "jsonrpc": "2.0",
+          "id": 0,
+          "method": "tools/call",
+          "params": {
+            "name": "whoami",
+            "arguments": {}
+          }
+        },
+        "responseText": "event: message\ndata: {\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"Token \\\"E2E M2 concurrent B\\\" — read ideas · all projects.\"}],\"structuredContent\":{\"token\":\"E2E M2 concurrent B\",\"access\":\"read ideas · all projects\",\"areas\":{\"ideas\":\"read\"},\"verbs\":{\"projects\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"tasks\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"todo\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"ideas\":{\"read\":true,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"notes\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"sticky\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"calendar\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"tags\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false}},\"mode\":\"direct\",\"can_delete\":false,\"can_change_project_status\":false,\"project_scope\":\"all_projects\",\"expires_at\":\"2027-03-03T02:06:07.268Z\",\"server_version\":\"0.4.1.63\",\"server_time\":\"2026-12-03T02:06:11.898Z\",\"healthy\":true}},\"jsonrpc\":\"2.0\",\"id\":0}\n\n"
+      }
+    },
+    {
+      "at": "2026-12-03T02:06:11.958Z",
+      "direction": "raw-rpc",
+      "detail": {
+        "url": "https://hibana.aliassadi.workers.dev/mcp",
+        "method": "POST",
+        "status": 503,
+        "headers": {
+          "alt-svc": "h3=\":443\"; ma=86400",
+          "cache-control": "private, max-age=0, no-store, no-cache, must-revalidate, post-check=0, pre-check=0",
+          "cf-ray": "a63f02b33b6707aa-HKG",
+          "connection": "keep-alive",
+          "content-length": "828",
+          "content-type": "application/json; charset=utf-8",
+          "date": "Thu, 03 Dec 2026 02:06:11 GMT",
+          "expires": "Thu, 01 Jan 1970 00:00:01 GMT",
+          "referrer-policy": "same-origin",
+          "server": "cloudflare",
+          "x-frame-options": "SAMEORIGIN"
+        },
+        "requestBody": {
+          "jsonrpc": "2.0",
+          "id": 1,
+          "method": "tools/call",
+          "params": {
+            "name": "whoami",
+            "arguments": {}
+          }
+        },
+        "responseText": "{\"type\":\"https://developers.cloudflare.com/support/troubleshooting/http-status-codes/cloudflare-1xxx-errors/error-1102/\",\"title\":\"Error 1102: Worker exceeded resource limits\",\"status\":503,\"detail\":\"A Worker script configured by the website owner exceeded its resource limits (CPU time or memory) and was terminated.\",\"instance\":\"a63f02b33b6707aa\",\"error_code\":1102,\"error_name\":\"worker_exceeded_resources\",\"error_category\":\"worker\",\"ray_id\":\"a63f02b33b6707aa\",\"timestamp\":\"2026-12-03T02:06:11Z\",\"zone\":\"hibana.aliassadi.workers.dev\",\"cloudflare_error\":true,\"retryable\":false,\"owner_action_required\":true,\"what_you_should_do\":\"**Do not retry.** The same request will hit the same resource limits. The site owner must optimize the Worker script.\",\"footer\":\"This error was generated by Cloudflare on behalf of the website owner.\"}\n"
+      }
+    },
+    {
+      "at": "2026-12-03T02:06:11.960Z",
+      "direction": "raw-rpc",
+      "detail": {
+        "url": "https://hibana.aliassadi.workers.dev/mcp",
+        "method": "POST",
+        "status": 200,
+        "headers": {
+          "alt-svc": "h3=\":443\"; ma=86400",
+          "cache-control": "no-cache, no-transform",
+          "cf-ray": "a63f02ae2dac0890-HKG",
+          "connection": "keep-alive",
+          "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://cloudflareinsights.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+          "content-type": "text/event-stream",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "date": "Thu, 03 Dec 2026 02:06:11 GMT",
+          "nel": "{\"report_to\":\"cf-nel\",\"success_fraction\":0.0,\"max_age\":604800}",
+          "permissions-policy": "camera=(), geolocation=(), payment=(), usb=()",
+          "referrer-policy": "strict-origin-when-cross-origin",
+          "report-to": "{\"group\":\"cf-nel\",\"max_age\":604800,\"endpoints\":[{\"url\":\"https://a.nel.cloudflare.com/report/v4?s=TI5OpaXnDgrs9IBs2do45N1F%2F4bpmT%2BCar3jga%2B2LL4YY4voGnvSD68BeCbNNAqmdVXsCN7TVGhCfReJ10sKZ5KCVhxIxFGn6t1uNUmTDt7QYthJ3YtovYzdFBt0DarQXzk%2Bzg2TDafesEK90Xh5\"}]}",
+          "server": "cloudflare",
+          "strict-transport-security": "max-age=15552000; preload",
+          "transfer-encoding": "chunked",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "SAMEORIGIN"
+        },
+        "requestBody": {
+          "jsonrpc": "2.0",
+          "id": 9,
+          "method": "tools/call",
+          "params": {
+            "name": "whoami",
+            "arguments": {}
+          }
+        },
+        "responseText": "event: message\ndata: {\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"Token \\\"E2E M2 concurrent B\\\" — read ideas · all projects.\"}],\"structuredContent\":{\"token\":\"E2E M2 concurrent B\",\"access\":\"read ideas · all projects\",\"areas\":{\"ideas\":\"read\"},\"verbs\":{\"projects\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"tasks\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"todo\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"ideas\":{\"read\":true,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"notes\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"sticky\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"calendar\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false},\"tags\":{\"read\":false,\"write\":false,\"soft_delete\":false,\"hard_delete\":false,\"status_change\":false}},\"mode\":\"direct\",\"can_delete\":false,\"can_change_project_status\":false,\"project_scope\":\"all_projects\",\"expires_at\":\"2027-03-03T02:06:07.268Z\",\"server_version\":\"0.4.1.63\",\"server_time\":\"2026-12-03T02:06:11.943Z\",\"healthy\":true}},\"jsonrpc\":\"2.0\",\"id\":9}\n\n"
+      }
+    },
+    {
+      "at": "2026-12-03T02:06:13.321Z",
+      "direction": "http",
+      "detail": {
+        "method": "POST",
+        "path": "/api/mcp-settings/grants/13a21139-670f-4e37-8ff6-4628f1fe068e/revoke",
+        "status": 200,
+        "location": null,
+        "requestBody": {},
+        "response": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "at": "2026-12-03T02:06:14.619Z",
+      "direction": "http",
+      "detail": {
+        "method": "POST",
+        "path": "/api/mcp-settings/grants/c5184530-3a46-4e76-9144-f57aa96a845b/revoke",
+        "status": 200,
+        "location": null,
+        "requestBody": {},
+        "response": {
+          "ok": true
+        }
+      }
+    }
+  ]
+}

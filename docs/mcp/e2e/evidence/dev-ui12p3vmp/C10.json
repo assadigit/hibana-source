@@ -1,0 +1,327 @@
+{
+  "id": "C10",
+  "what": "dry_run on every write tool: nothing changes, response describes what would happen",
+  "expected": "row counts and updated_at unchanged across all write tools",
+  "actual": "14 dry-run calls; zero data changes",
+  "status": "PASS",
+  "reason": null,
+  "target": "dev",
+  "runId": "ui12p3vmp",
+  "captured": [
+    {
+      "at": "2026-12-03T01:32:37.961Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T1",
+        "name": "read_note",
+        "args": {
+          "note_id": "5d0e6ea7-385c-4126-b3ef-86a87c4b26ce"
+        },
+        "isError": false,
+        "structured": {
+          "id": "5d0e6ea7-385c-4126-b3ef-86a87c4b26ce",
+          "title": "E2E Note plain",
+          "content": "A plain seeded note.",
+          "tags": [],
+          "starred": false,
+          "created_at": "2026-12-03T01:18:47.794Z",
+          "updated_at": "2026-12-03T01:18:47.794Z"
+        },
+        "text": "Note \"E2E Note plain\" (4 words)."
+      }
+    },
+    {
+      "at": "2026-12-03T01:32:39.639Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T1",
+        "name": "add_progress_note",
+        "args": {
+          "project_id": "6b8857f1-d9ac-44c5-a254-5acfd4a91be1",
+          "note": "dry run note",
+          "dry_run": true
+        },
+        "isError": false,
+        "structured": {
+          "dry_run": true,
+          "would": "add a dated progress note and pin it as the latest"
+        },
+        "text": "Dry-run: the note would be saved."
+      }
+    },
+    {
+      "at": "2026-12-03T01:32:41.366Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T1",
+        "name": "add_hurdle",
+        "args": {
+          "project_id": "6b8857f1-d9ac-44c5-a254-5acfd4a91be1",
+          "text": "dry hurdle",
+          "dry_run": true
+        },
+        "isError": false,
+        "structured": {
+          "dry_run": true,
+          "would": "add hurdle(s)",
+          "lines": 1
+        },
+        "text": "Dry-run: the hurdle(s) would be added."
+      }
+    },
+    {
+      "at": "2026-12-03T01:32:43.116Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T1",
+        "name": "update_project",
+        "args": {
+          "project_id": "6b8857f1-d9ac-44c5-a254-5acfd4a91be1",
+          "description": "dry",
+          "dry_run": true
+        },
+        "isError": false,
+        "structured": {
+          "dry_run": true,
+          "would": "update the project fields",
+          "fields": {
+            "title": false,
+            "description": true
+          }
+        },
+        "text": "Dry-run: the project would be updated."
+      }
+    },
+    {
+      "at": "2026-12-03T01:32:44.755Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T3",
+        "name": "create_task",
+        "args": {
+          "project_id": "6b8857f1-d9ac-44c5-a254-5acfd4a91be1",
+          "title": "dry task",
+          "dry_run": true
+        },
+        "isError": false,
+        "structured": {
+          "dry_run": true,
+          "would": "create the task",
+          "column": "idea"
+        },
+        "text": "Dry-run: the task would be created."
+      }
+    },
+    {
+      "at": "2026-12-03T01:32:46.700Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T3",
+        "name": "update_task",
+        "args": {
+          "task_id": "eff08d70-bf14-41c2-bddb-fd0d9e0a3883",
+          "title": "dry",
+          "dry_run": true
+        },
+        "isError": false,
+        "structured": {
+          "dry_run": true,
+          "would": "update the task",
+          "fields": [
+            "title"
+          ]
+        },
+        "text": "Dry-run: the task would be updated."
+      }
+    },
+    {
+      "at": "2026-12-03T01:32:48.596Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T3",
+        "name": "move_task",
+        "args": {
+          "task_id": "eff08d70-bf14-41c2-bddb-fd0d9e0a3883",
+          "to_column": "done",
+          "dry_run": true
+        },
+        "isError": false,
+        "structured": {
+          "dry_run": true,
+          "would": "move the task to done",
+          "task": {
+            "id": "eff08d70-bf14-41c2-bddb-fd0d9e0a3883",
+            "title": "Alpha idea task (idea lane)",
+            "column": "idea"
+          }
+        },
+        "text": "Dry-run: the task would move to done."
+      }
+    },
+    {
+      "at": "2026-12-03T01:32:50.720Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T3",
+        "name": "complete_task",
+        "args": {
+          "task_id": "eff08d70-bf14-41c2-bddb-fd0d9e0a3883",
+          "dry_run": true
+        },
+        "isError": false,
+        "structured": {
+          "dry_run": true,
+          "would": "move the task to done (Implemented)",
+          "task": {
+            "id": "eff08d70-bf14-41c2-bddb-fd0d9e0a3883",
+            "title": "Alpha idea task (idea lane)",
+            "column": "idea"
+          }
+        },
+        "text": "Dry-run: the task would be completed."
+      }
+    },
+    {
+      "at": "2026-12-03T01:32:52.179Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T1",
+        "name": "create_todo",
+        "args": {
+          "title": "dry todo",
+          "dry_run": true
+        },
+        "isError": false,
+        "structured": {
+          "dry_run": true,
+          "would": "add the to-do",
+          "quadrant": 1
+        },
+        "text": "Dry-run: the to-do would be added."
+      }
+    },
+    {
+      "at": "2026-12-03T01:32:53.703Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T1",
+        "name": "update_todo",
+        "args": {
+          "todo_id": "f1bf298a-dae8-48a8-a04a-376a9e30e937",
+          "title": "dry",
+          "dry_run": true
+        },
+        "isError": false,
+        "structured": {
+          "dry_run": true,
+          "would": "update the to-do"
+        },
+        "text": "Dry-run: the to-do would be updated."
+      }
+    },
+    {
+      "at": "2026-12-03T01:32:55.194Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T1",
+        "name": "complete_todo",
+        "args": {
+          "todo_id": "f1bf298a-dae8-48a8-a04a-376a9e30e937",
+          "dry_run": true
+        },
+        "isError": false,
+        "structured": {
+          "dry_run": true,
+          "would": "mark the to-do done"
+        },
+        "text": "Dry-run: the to-do would be completed."
+      }
+    },
+    {
+      "at": "2026-12-03T01:32:56.736Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T1",
+        "name": "create_note",
+        "args": {
+          "title": "dry note",
+          "content": "x",
+          "dry_run": true
+        },
+        "isError": false,
+        "structured": {
+          "dry_run": true,
+          "would": "create the note"
+        },
+        "text": "Dry-run: the note would be created."
+      }
+    },
+    {
+      "at": "2026-12-03T01:32:58.486Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T1",
+        "name": "update_note",
+        "args": {
+          "note_id": "5d0e6ea7-385c-4126-b3ef-86a87c4b26ce",
+          "content": "dry",
+          "expected_updated_at": "2026-12-03T01:18:47.794Z",
+          "dry_run": true
+        },
+        "isError": false,
+        "structured": {
+          "dry_run": true,
+          "would": "update the note (replace)",
+          "fields": {
+            "title": false,
+            "content": true,
+            "tags": false
+          }
+        },
+        "text": "Dry-run: the note would be updated."
+      }
+    },
+    {
+      "at": "2026-12-03T01:33:00.001Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T1",
+        "name": "create_idea",
+        "args": {
+          "title": "dry idea",
+          "dry_run": true
+        },
+        "isError": false,
+        "structured": {
+          "dry_run": true,
+          "would": "capture the idea",
+          "folder": null
+        },
+        "text": "Dry-run: the idea would be captured."
+      }
+    },
+    {
+      "at": "2026-12-03T01:33:01.669Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T1",
+        "name": "update_idea",
+        "args": {
+          "idea_id": "af900381-d57f-445a-bcac-582db1fcc065",
+          "title": "dry",
+          "dry_run": true
+        },
+        "isError": false,
+        "structured": {
+          "dry_run": true,
+          "would": "update the idea",
+          "fields": {
+            "title": true,
+            "description": false
+          }
+        },
+        "text": "Dry-run: the idea would be updated."
+      }
+    }
+  ]
+}

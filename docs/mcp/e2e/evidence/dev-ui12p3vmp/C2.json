@@ -1,0 +1,88 @@
+{
+  "id": "C2",
+  "what": "move_task: position respected; unknown column → VALIDATION listing valid columns; case-insensitive works",
+  "expected": "as specified",
+  "actual": "position + case-insensitive OK; unknown column refused with the column list",
+  "status": "PASS",
+  "reason": null,
+  "target": "dev",
+  "runId": "ui12p3vmp",
+  "captured": [
+    {
+      "at": "2026-12-03T01:30:15.521Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T3",
+        "name": "move_task",
+        "args": {
+          "task_id": "3c9aaec8-13ae-46a7-8979-1c1bc5042124",
+          "to_column": "planned",
+          "position": 0
+        },
+        "isError": false,
+        "structured": {
+          "ok": true,
+          "task_id": "3c9aaec8-13ae-46a7-8979-1c1bc5042124",
+          "column": "planned"
+        },
+        "text": "Task moved to planned."
+      }
+    },
+    {
+      "at": "2026-12-03T01:30:17.573Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T3",
+        "name": "move_task",
+        "args": {
+          "task_id": "3c9aaec8-13ae-46a7-8979-1c1bc5042124",
+          "to_column": "In Processing"
+        },
+        "isError": true,
+        "structured": {
+          "code": "VALIDATION",
+          "message": "Unknown column \"In Processing\". Valid columns: idea, bug, planned, in_progress, done."
+        },
+        "text": "Unknown column \"In Processing\". Valid columns: idea, bug, planned, in_progress, done."
+      }
+    },
+    {
+      "at": "2026-12-03T01:30:20.678Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T3",
+        "name": "move_task",
+        "args": {
+          "task_id": "3c9aaec8-13ae-46a7-8979-1c1bc5042124",
+          "to_column": "IN_PROGRESS"
+        },
+        "isError": false,
+        "structured": {
+          "ok": true,
+          "task_id": "3c9aaec8-13ae-46a7-8979-1c1bc5042124",
+          "column": "IN_PROGRESS"
+        },
+        "text": "Task moved to IN_PROGRESS."
+      }
+    },
+    {
+      "at": "2026-12-03T01:30:23.792Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T3",
+        "name": "move_task",
+        "args": {
+          "task_id": "3c9aaec8-13ae-46a7-8979-1c1bc5042124",
+          "to_column": "idea"
+        },
+        "isError": false,
+        "structured": {
+          "ok": true,
+          "task_id": "3c9aaec8-13ae-46a7-8979-1c1bc5042124",
+          "column": "idea"
+        },
+        "text": "Task moved to idea."
+      }
+    }
+  ]
+}

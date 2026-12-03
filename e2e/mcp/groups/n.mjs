@@ -26,6 +26,7 @@
 // TEST TOOLING ONLY — never part of the production bundle.
 
 import { join } from 'node:path'
+import { isPlatformNoise, retrySafeWrite, sleep, WEB_BACKOFF } from '../lib/core.mjs'
 
 export async function groupN(ctx, env) {
   const { webOwner, manifest } = env
@@ -33,16 +34,31 @@ export async function groupN(ctx, env) {
   const { McpSession } = await import('../lib/mcp.mjs')
 
   // ── the N grants (§12 endpoints — created inside the group, revoked by L1) ──
+  // Platform-noise-aware: a 1102 kill leaves the POST's apply-state ambiguous,
+  // so a re-POST could double-create. The grants list is the verify step — every
+  // grant name embeds ctx.runId (unique per run, unique within it), so on noise
+  // we look the name up first and REUSE a grant the killed attempt created; only
+  // a confirmed miss re-POSTs. (The ui12p3vmp storm killed N4-ui exactly here.)
   const mkGrant = async (body) => {
-    const r = await webOwner.fetch('/api/mcp-settings/grants', { method: 'POST', body })
-    if (r.status !== 201) throw new Error(`grant create failed ${r.status}: ${JSON.stringify(r.body).slice(0, 300)}`)
-    return r.body
+    for (let attempt = 0; ; attempt++) {
+      const r = await webOwner.fetch('/api/mcp-settings/grants', { method: 'POST', body })
+      if (r.status === 201) return r.body
+      if (!isPlatformNoise(r) || attempt >= WEB_BACKOFF.length) throw new Error(`grant create failed ${r.status}: ${JSON.stringify(r.body).slice(0, 300)}`)
+      ctx.log('grant-retry', { attempt: attempt + 1, waitMs: WEB_BACKOFF[attempt], name: body.name })
+      await sleep(WEB_BACKOFF[attempt])
+      const existing = (await webOwner.fetch('/api/mcp-settings/grants')).body.grants ?? []
+      const hit = existing.find((x) => x.name === body.name)
+      if (hit) { ctx.log('grant-retry-reused', { id: hit.id, name: body.name }); return hit }
+    }
   }
   const mkSession = async (body, label) => {
     const g = await mkGrant(body)
     // the create response carries { ok, id, verbs } only — carry the NAME the
     // caller asked for (the timeline badges + the UI token filter need it).
-    const token = await webOwner.fetch(`/api/mcp-settings/grants/${g.id}/tokens`, { method: 'POST', body: {} })
+    // Token mint on platform noise: retry plainly — a killed attempt's secret is
+    // simply lost (it showed once, to nobody); the orphaned token row is revoked
+    // by L1's sweep with every other test token.
+    const token = await retrySafeWrite(ctx, webOwner, `/api/mcp-settings/grants/${g.id}/tokens`, { method: 'POST', body: {} }, 'token mint (orphan secret swept by L1)')
     if (token.status !== 201) throw new Error(`token mint failed ${token.status}`)
     const s = new McpSession(ctx, ctx.secret(token.body.secret, 'hib'), label)
     return { g: { ...g, name: body.name }, s }
@@ -248,7 +264,10 @@ export async function groupN(ctx, env) {
     const userRow = usersOnly[0]
     if (userRow) {
       if (userRow.undoState !== 'not_undoable') problems.push('a user row carries an undo state other than not_undoable')
-      const u410 = await webOwner.fetch(`/api/mcp-settings/activity/${userRow.id}/undo`, { method: 'POST', body: {} })
+      // retrySafeWrite: the undo POST on a user row is rejected BEFORE any write
+      // (V10's contract — the very thing asserted here), so a platform-noise retry
+      // cannot double-apply; the ui12p3vmp storm 503'd this exact call.
+      const u410 = await retrySafeWrite(ctx, webOwner, `/api/mcp-settings/activity/${userRow.id}/undo`, { method: 'POST', body: {} }, 'user-row undo (410 before any write)')
       if (u410.status !== 410) problems.push(`undo on a user row → HTTP ${u410.status} (expected 410)`)
     }
     // area + kind filters
@@ -354,9 +373,10 @@ export async function groupN(ctx, env) {
       else if (!a1.summary) problems.push('expired row lost its summary (must keep it for the audit view)')
       const a2 = (await ctx.db.sql([{ sql: `SELECT COUNT(*) AS n FROM mcp_actions WHERE id = '${rows[1].id}'` }], { fetchRows: true }))[0]
       if (a2.n !== 0) problems.push('the 90-day row survived the sweep')
-      // the undo endpoint on the expired row → 410
+      // the undo endpoint on the expired row → 410 (retrySafeWrite: expired rows
+      // are rejected before any write, same V10 class as N4's user-row undo)
       if (a1) {
-        const u = await webOwner.fetch(`/api/mcp-settings/activity/${rows[0].id}/undo`, { method: 'POST', body: {} })
+        const u = await retrySafeWrite(ctx, webOwner, `/api/mcp-settings/activity/${rows[0].id}/undo`, { method: 'POST', body: {} }, 'expired-row undo (410 before any write)')
         if (u.status !== 410) problems.push(`undo on the expired row → HTTP ${u.status} (expected 410)`)
       }
     }
@@ -422,8 +442,11 @@ async function groupNui(ctx, env, { mkSession, webOwner }) {
   const consoleErrors = []
   const shot = (name) => join(ctx.screenshotDir, `${ctx.runId}-${name}.png`)
   try {
-    // I9 (Group I) left the account in FA — the UI pass reads English selectors
-    await webOwner.fetch('/api/settings', { method: 'PATCH', body: { language_pref: 'en' } })
+    // I9 (Group I) left the account in FA — the UI pass reads English selectors.
+    // (retrySafeWrite: an idempotent value set — a platform-noise 503 on the
+    // ui12p3vmp ride left the language stale and would have broken every
+    // English selector downstream; setting 'en' twice is always the same state.)
+    await retrySafeWrite(ctx, webOwner, '/api/settings', { method: 'PATCH', body: { language_pref: 'en' } }, 'language_pref=en (idempotent set)')
     // the conflict setup: an agent sticky note the owner then edits (T4's 409 path)
     const n4c = await mkSession({
       name: `E2E N4 conflict ${ctx.runId}`,

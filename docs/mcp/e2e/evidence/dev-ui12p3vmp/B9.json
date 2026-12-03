@@ -1,0 +1,77 @@
+{
+  "id": "B9",
+  "what": "Calendar window limit: oversized range refused with a clear VALIDATION error",
+  "expected": "range > cap → VALIDATION; a 365-day range works",
+  "actual": "731-day → VALIDATION \"The range is too wide — 400 days maximum.\"; 365-day → ok (4 events)",
+  "status": "PASS",
+  "reason": null,
+  "target": "dev",
+  "runId": "ui12p3vmp",
+  "captured": [
+    {
+      "at": "2026-12-03T01:28:57.512Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T1",
+        "name": "list_events",
+        "args": {
+          "start": "2026-01-01",
+          "end": "2028-01-01"
+        },
+        "isError": true,
+        "structured": {
+          "code": "VALIDATION",
+          "message": "The range is too wide — 400 days maximum."
+        },
+        "text": "The range is too wide — 400 days maximum."
+      }
+    },
+    {
+      "at": "2026-12-03T01:28:59.194Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T1",
+        "name": "list_events",
+        "args": {
+          "start": "2026-01-01",
+          "end": "2026-12-31"
+        },
+        "isError": false,
+        "structured": {
+          "start": "2026-01-01",
+          "end": "2026-12-31",
+          "count": 4,
+          "events": [
+            {
+              "date": "2026-11-29",
+              "kind": "todo_due",
+              "id": "dc156db7-67b8-4be3-859d-337f851e4961",
+              "title": "Todo past due",
+              "done": false
+            },
+            {
+              "date": "2026-12-03",
+              "kind": "day_note",
+              "id": "f3f312c1-3e70-45b1-ab5b-5f4a48f28899",
+              "title": "Quick note today"
+            },
+            {
+              "date": "2026-12-06",
+              "kind": "todo_due",
+              "id": "2f1c06d7-509f-4d1f-81b0-27abdbdc8d53",
+              "title": "Todo with due date",
+              "done": false
+            },
+            {
+              "date": "2026-12-13",
+              "kind": "day_note",
+              "id": "4ef4ee38-cc25-48cb-8e7f-00d65c38de8e",
+              "title": "Quick note future"
+            }
+          ]
+        },
+        "text": "4 item(s) between 2026-01-01 and 2026-12-31."
+      }
+    }
+  ]
+}

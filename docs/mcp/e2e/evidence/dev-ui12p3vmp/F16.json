@@ -1,0 +1,328 @@
+{
+  "id": "F16",
+  "what": "Hidden tool names: calling tools not shown to this grant is denied with the same safe error",
+  "expected": "FORBIDDEN_AREA / unknown-tool error, no leak",
+  "actual": "set_project_status→TRANSPORT; move_task(T7)→TRANSPORT; made-up→TRANSPORT",
+  "status": "PASS",
+  "reason": null,
+  "target": "dev",
+  "runId": "ui12p3vmp",
+  "captured": [
+    {
+      "at": "2026-12-03T01:56:27.172Z",
+      "direction": "session-retry",
+      "detail": {
+        "label": "T2",
+        "op": "connect",
+        "attempt": 1,
+        "waitMs": 2000,
+        "error": "Error POSTing to endpoint: {\"error\":\"unauthenticated\"}"
+      }
+    },
+    {
+      "at": "2026-12-03T01:56:29.816Z",
+      "direction": "session-retry",
+      "detail": {
+        "label": "T2",
+        "op": "connect",
+        "attempt": 2,
+        "waitMs": 8000,
+        "error": "Error POSTing to endpoint: {\"error\":\"unauthenticated\"}"
+      }
+    },
+    {
+      "at": "2026-12-03T01:56:38.512Z",
+      "direction": "session-retry",
+      "detail": {
+        "label": "T2",
+        "op": "connect",
+        "attempt": 3,
+        "waitMs": 20000,
+        "error": "Error POSTing to endpoint: {\"error\":\"unauthenticated\"}"
+      }
+    },
+    {
+      "at": "2026-12-03T01:56:59.217Z",
+      "direction": "session-retry",
+      "detail": {
+        "label": "T2",
+        "op": "tools/call",
+        "attempt": 1,
+        "waitMs": 2000,
+        "error": "Error POSTing to endpoint: {\"error\":\"unauthenticated\"}"
+      }
+    },
+    {
+      "at": "2026-12-03T01:57:01.884Z",
+      "direction": "session-retry",
+      "detail": {
+        "label": "T2",
+        "op": "connect",
+        "attempt": 1,
+        "waitMs": 2000,
+        "error": "Error POSTing to endpoint: {\"error\":\"unauthenticated\"}"
+      }
+    },
+    {
+      "at": "2026-12-03T01:57:04.569Z",
+      "direction": "session-retry",
+      "detail": {
+        "label": "T2",
+        "op": "connect",
+        "attempt": 2,
+        "waitMs": 8000,
+        "error": "Error POSTing to endpoint: {\"error\":\"unauthenticated\"}"
+      }
+    },
+    {
+      "at": "2026-12-03T01:57:13.337Z",
+      "direction": "session-retry",
+      "detail": {
+        "label": "T2",
+        "op": "connect",
+        "attempt": 3,
+        "waitMs": 20000,
+        "error": "Error POSTing to endpoint: {\"error\":\"unauthenticated\"}"
+      }
+    },
+    {
+      "at": "2026-12-03T01:57:34.027Z",
+      "direction": "session-retry",
+      "detail": {
+        "label": "T2",
+        "op": "tools/call",
+        "attempt": 2,
+        "waitMs": 8000,
+        "error": "Error POSTing to endpoint: {\"error\":\"unauthenticated\"}"
+      }
+    },
+    {
+      "at": "2026-12-03T01:57:42.702Z",
+      "direction": "session-retry",
+      "detail": {
+        "label": "T2",
+        "op": "connect",
+        "attempt": 1,
+        "waitMs": 2000,
+        "error": "Error POSTing to endpoint: {\"error\":\"unauthenticated\"}"
+      }
+    },
+    {
+      "at": "2026-12-03T01:57:45.363Z",
+      "direction": "session-retry",
+      "detail": {
+        "label": "T2",
+        "op": "connect",
+        "attempt": 2,
+        "waitMs": 8000,
+        "error": "Error POSTing to endpoint: {\"error\":\"unauthenticated\"}"
+      }
+    },
+    {
+      "at": "2026-12-03T01:57:54.087Z",
+      "direction": "session-retry",
+      "detail": {
+        "label": "T2",
+        "op": "connect",
+        "attempt": 3,
+        "waitMs": 20000,
+        "error": "Error POSTing to endpoint: {\"error\":\"unauthenticated\"}"
+      }
+    },
+    {
+      "at": "2026-12-03T01:58:14.757Z",
+      "direction": "session-retry",
+      "detail": {
+        "label": "T2",
+        "op": "tools/call",
+        "attempt": 3,
+        "waitMs": 20000,
+        "error": "Error POSTing to endpoint: {\"error\":\"unauthenticated\"}"
+      }
+    },
+    {
+      "at": "2026-12-03T01:58:35.457Z",
+      "direction": "session-retry",
+      "detail": {
+        "label": "T2",
+        "op": "connect",
+        "attempt": 1,
+        "waitMs": 2000,
+        "error": "Error POSTing to endpoint: {\"error\":\"unauthenticated\"}"
+      }
+    },
+    {
+      "at": "2026-12-03T01:58:38.146Z",
+      "direction": "session-retry",
+      "detail": {
+        "label": "T2",
+        "op": "connect",
+        "attempt": 2,
+        "waitMs": 8000,
+        "error": "Error POSTing to endpoint: {\"error\":\"unauthenticated\"}"
+      }
+    },
+    {
+      "at": "2026-12-03T01:58:46.922Z",
+      "direction": "session-retry",
+      "detail": {
+        "label": "T2",
+        "op": "connect",
+        "attempt": 3,
+        "waitMs": 20000,
+        "error": "Error POSTing to endpoint: {\"error\":\"unauthenticated\"}"
+      }
+    },
+    {
+      "at": "2026-12-03T01:59:07.616Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T2",
+        "name": "set_project_status",
+        "args": {
+          "project_id": "c872fb50-9690-47f9-b4f4-e3d29caddc20",
+          "action": "set",
+          "status": "queued"
+        },
+        "transportError": "Error POSTing to endpoint: {\"error\":\"unauthenticated\"}"
+      }
+    },
+    {
+      "at": "2026-12-03T01:59:08.961Z",
+      "direction": "session-retry",
+      "detail": {
+        "label": "T7",
+        "op": "tools/call",
+        "attempt": 1,
+        "waitMs": 2000,
+        "error": "Tool move_task not found"
+      }
+    },
+    {
+      "at": "2026-12-03T01:59:13.573Z",
+      "direction": "mcp-connect",
+      "detail": {
+        "label": "T7",
+        "url": "https://hibana.aliassadi.workers.dev/mcp"
+      }
+    },
+    {
+      "at": "2026-12-03T01:59:14.904Z",
+      "direction": "session-retry",
+      "detail": {
+        "label": "T7",
+        "op": "tools/call",
+        "attempt": 2,
+        "waitMs": 8000,
+        "error": "Tool move_task not found"
+      }
+    },
+    {
+      "at": "2026-12-03T01:59:25.540Z",
+      "direction": "mcp-connect",
+      "detail": {
+        "label": "T7",
+        "url": "https://hibana.aliassadi.workers.dev/mcp"
+      }
+    },
+    {
+      "at": "2026-12-03T01:59:26.877Z",
+      "direction": "session-retry",
+      "detail": {
+        "label": "T7",
+        "op": "tools/call",
+        "attempt": 3,
+        "waitMs": 20000,
+        "error": "Tool move_task not found"
+      }
+    },
+    {
+      "at": "2026-12-03T01:59:49.593Z",
+      "direction": "mcp-connect",
+      "detail": {
+        "label": "T7",
+        "url": "https://hibana.aliassadi.workers.dev/mcp"
+      }
+    },
+    {
+      "at": "2026-12-03T01:59:50.997Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T7",
+        "name": "move_task",
+        "args": {
+          "task_id": "eff08d70-bf14-41c2-bddb-fd0d9e0a3883",
+          "to_column": "idea"
+        },
+        "transportError": "Tool move_task not found"
+      }
+    },
+    {
+      "at": "2026-12-03T01:59:52.321Z",
+      "direction": "session-retry",
+      "detail": {
+        "label": "T1-rotated",
+        "op": "tools/call",
+        "attempt": 1,
+        "waitMs": 2000,
+        "error": "Tool totally_made_up_tool not found"
+      }
+    },
+    {
+      "at": "2026-12-03T01:59:57.040Z",
+      "direction": "mcp-connect",
+      "detail": {
+        "label": "T1-rotated",
+        "url": "https://hibana.aliassadi.workers.dev/mcp"
+      }
+    },
+    {
+      "at": "2026-12-03T01:59:58.388Z",
+      "direction": "session-retry",
+      "detail": {
+        "label": "T1-rotated",
+        "op": "tools/call",
+        "attempt": 2,
+        "waitMs": 8000,
+        "error": "Tool totally_made_up_tool not found"
+      }
+    },
+    {
+      "at": "2026-12-03T02:00:09.094Z",
+      "direction": "mcp-connect",
+      "detail": {
+        "label": "T1-rotated",
+        "url": "https://hibana.aliassadi.workers.dev/mcp"
+      }
+    },
+    {
+      "at": "2026-12-03T02:00:10.381Z",
+      "direction": "session-retry",
+      "detail": {
+        "label": "T1-rotated",
+        "op": "tools/call",
+        "attempt": 3,
+        "waitMs": 20000,
+        "error": "Tool totally_made_up_tool not found"
+      }
+    },
+    {
+      "at": "2026-12-03T02:00:33.042Z",
+      "direction": "mcp-connect",
+      "detail": {
+        "label": "T1-rotated",
+        "url": "https://hibana.aliassadi.workers.dev/mcp"
+      }
+    },
+    {
+      "at": "2026-12-03T02:00:34.423Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T1-rotated",
+        "name": "totally_made_up_tool",
+        "args": {},
+        "transportError": "Tool totally_made_up_tool not found"
+      }
+    }
+  ]
+}

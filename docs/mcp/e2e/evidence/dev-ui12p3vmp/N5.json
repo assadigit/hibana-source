@@ -1,0 +1,318 @@
+{
+  "id": "N5",
+  "what": "A v1-shaped grant derives the matrix on the wire: write→read+write; allow_delete→soft_delete; status flag → projects-only; whoami gains the additive verbs key",
+  "expected": "the derived matrix drives tools/list + whoami exactly; deletes still pend",
+  "actual": "derived matrix verified on create + whoami; 18 tools (incl. delete_item + set_project_status + folders + get_change_status); delete pended",
+  "status": "PASS",
+  "reason": null,
+  "target": "dev",
+  "runId": "ui12p3vmp",
+  "captured": [
+    {
+      "at": "2026-12-03T02:11:32.461Z",
+      "direction": "http",
+      "detail": {
+        "method": "POST",
+        "path": "/api/mcp-settings/grants",
+        "status": 201,
+        "location": null,
+        "requestBody": {
+          "name": "E2E N5 legacy ui12p3vmp",
+          "areas": {
+            "projects": "write",
+            "notes": "write"
+          },
+          "allowDelete": true,
+          "allowStatusChange": true,
+          "scope": "all",
+          "approval": "direct",
+          "expiryDays": 90
+        },
+        "response": {
+          "ok": true,
+          "id": "c6b8d4c9-840c-40bf-a52d-e0a9391ff634",
+          "verbs": {
+            "projects": {
+              "read": true,
+              "write": true,
+              "soft_delete": true,
+              "hard_delete": false,
+              "status_change": true
+            },
+            "tasks": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "todo": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "ideas": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "notes": {
+              "read": true,
+              "write": true,
+              "soft_delete": true,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "sticky": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "calendar": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "tags": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            }
+          }
+        }
+      }
+    },
+    {
+      "at": "2026-12-03T02:11:33.977Z",
+      "direction": "http",
+      "detail": {
+        "method": "POST",
+        "path": "/api/mcp-settings/grants/c6b8d4c9-840c-40bf-a52d-e0a9391ff634/tokens",
+        "status": 201,
+        "location": null,
+        "requestBody": {},
+        "response": {
+          "ok": true,
+          "secret": "hib****PNJk",
+          "prefix": "hib_DF8e",
+          "last4": "PNJk"
+        }
+      }
+    },
+    {
+      "at": "2026-12-03T02:11:36.552Z",
+      "direction": "session-retry",
+      "detail": {
+        "label": "N5",
+        "op": "connect",
+        "attempt": 1,
+        "waitMs": 2000,
+        "error": "Error POSTing to endpoint: {\"type\":\"https://developers.cloudflare.com/support/troubleshooting/http-status-codes/cloudflare-1xxx-errors/error-1102/\",\"title\":\"Error 1102: Worker exceeded resource limits\",\"status\":503,\"detail\":\"A Worker script configured by the website owner exceeded its resource limit"
+      }
+    },
+    {
+      "at": "2026-12-03T02:11:40.610Z",
+      "direction": "session-retry",
+      "detail": {
+        "label": "N5",
+        "op": "connect",
+        "attempt": 2,
+        "waitMs": 8000,
+        "error": "Error POSTing to endpoint: {\"type\":\"https://developers.cloudflare.com/support/troubleshooting/http-status-codes/cloudflare-1xxx-errors/error-1102/\",\"title\":\"Error 1102: Worker exceeded resource limits\",\"status\":503,\"detail\":\"A Worker script configured by the website owner exceeded its resource limit"
+      }
+    },
+    {
+      "at": "2026-12-03T02:11:48.704Z",
+      "direction": "session-retry",
+      "detail": {
+        "label": "N5",
+        "op": "connect",
+        "attempt": 3,
+        "waitMs": 20000,
+        "error": "Error POSTing to endpoint: {\"type\":\"https://developers.cloudflare.com/support/troubleshooting/http-status-codes/cloudflare-1xxx-errors/error-1102/\",\"title\":\"Error 1102: Worker exceeded resource limits\",\"status\":503,\"detail\":\"A Worker script configured by the website owner exceeded its resource limit"
+      }
+    },
+    {
+      "at": "2026-12-03T02:12:11.442Z",
+      "direction": "mcp-connect",
+      "detail": {
+        "label": "N5",
+        "url": "https://hibana.aliassadi.workers.dev/mcp"
+      }
+    },
+    {
+      "at": "2026-12-03T02:12:12.811Z",
+      "direction": "tools/list",
+      "detail": {
+        "label": "N5",
+        "count": 18,
+        "tools": [
+          "add_hurdle",
+          "add_progress_note",
+          "create_folder",
+          "create_note",
+          "create_project",
+          "delete_item",
+          "get_change_status",
+          "get_project",
+          "list_notes",
+          "list_projects",
+          "read_note",
+          "rename_folder",
+          "resolve_hurdle",
+          "search",
+          "set_project_status",
+          "update_note",
+          "update_project",
+          "whoami"
+        ]
+      }
+    },
+    {
+      "at": "2026-12-03T02:12:14.381Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "N5",
+        "name": "whoami",
+        "args": {},
+        "isError": false,
+        "structured": {
+          "token": "E2E N5 legacy ui12p3vmp",
+          "access": "change projects, change notes · all projects",
+          "areas": {
+            "projects": "write",
+            "notes": "write"
+          },
+          "verbs": {
+            "projects": {
+              "read": true,
+              "write": true,
+              "soft_delete": true,
+              "hard_delete": false,
+              "status_change": true
+            },
+            "tasks": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "todo": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "ideas": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "notes": {
+              "read": true,
+              "write": true,
+              "soft_delete": true,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "sticky": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "calendar": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            },
+            "tags": {
+              "read": false,
+              "write": false,
+              "soft_delete": false,
+              "hard_delete": false,
+              "status_change": false
+            }
+          },
+          "mode": "direct",
+          "can_delete": true,
+          "can_change_project_status": true,
+          "project_scope": "all_projects",
+          "expires_at": "2027-03-03T02:11:31.782Z",
+          "server_version": "0.4.1.63",
+          "server_time": "2026-12-03T02:12:14.352Z",
+          "healthy": true
+        },
+        "text": "Token \"E2E N5 legacy ui12p3vmp\" — change projects, change notes · all projects."
+      }
+    },
+    {
+      "at": "2026-12-03T02:12:16.689Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "N5",
+        "name": "create_note",
+        "args": {
+          "title": "N5 doomed note",
+          "content": "x"
+        },
+        "isError": false,
+        "structured": {
+          "ok": true,
+          "id": "904d32a4-bc96-4fb5-8326-74d10f2c3dcd"
+        },
+        "text": "Note \"N5 doomed note\" created."
+      }
+    },
+    {
+      "at": "2026-12-03T02:12:18.634Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "N5",
+        "name": "delete_item",
+        "args": {
+          "type": "note",
+          "id": "904d32a4-bc96-4fb5-8326-74d10f2c3dcd"
+        },
+        "isError": false,
+        "structured": {
+          "status": "pending_approval",
+          "change_id": "0cd2a29b-baf4-4fb8-a083-1178e0d21ce1",
+          "message": "This change waits for the owner's approval."
+        },
+        "text": "Queued for approval."
+      }
+    },
+    {
+      "at": "2026-12-03T02:12:20.230Z",
+      "direction": "http",
+      "detail": {
+        "method": "POST",
+        "path": "/api/mcp-settings/pending/0cd2a29b-baf4-4fb8-a083-1178e0d21ce1/reject",
+        "status": 200,
+        "location": null,
+        "requestBody": {},
+        "response": {
+          "ok": true
+        }
+      }
+    }
+  ]
+}

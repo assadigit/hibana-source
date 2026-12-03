@@ -1,0 +1,103 @@
+{
+  "id": "N6",
+  "what": "The sweep prunes the journal: the undo window flips open rows to expired + prunes their snapshots (summary kept); the 90-day clock deletes; the expired row answers 410",
+  "expected": "fixture-driven expiry + retention, both effects in one sweep",
+  "actual": "expired: state flipped, JSONs pruned, summary kept, undo → 410; the 92-day-old row deleted (deviation note: app-level time-travel — D1 Time-Travel cannot rewind app tables)",
+  "status": "PASS",
+  "reason": null,
+  "target": "dev",
+  "runId": "ui12p3vmp",
+  "captured": [
+    {
+      "at": "2026-12-03T02:12:22.922Z",
+      "direction": "mcp-connect",
+      "detail": {
+        "label": "N3",
+        "url": "https://hibana.aliassadi.workers.dev/mcp"
+      }
+    },
+    {
+      "at": "2026-12-03T02:12:25.347Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "N3",
+        "name": "create_sticky_note",
+        "args": {
+          "title": "N6 expiry fixture",
+          "text": "will expire"
+        },
+        "isError": false,
+        "structured": {
+          "ok": true,
+          "id": "f57cf315-0b8d-4878-b003-aab2ad5ef346",
+          "mode": "note"
+        },
+        "text": "Sticky note created."
+      }
+    },
+    {
+      "at": "2026-12-03T02:12:27.898Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "N3",
+        "name": "create_sticky_note",
+        "args": {
+          "title": "N6 retention fixture",
+          "text": "will be deleted"
+        },
+        "isError": false,
+        "structured": {
+          "ok": true,
+          "id": "5f0b8e48-5b88-4232-bef0-d0163249080c",
+          "mode": "note"
+        },
+        "text": "Sticky note created."
+      }
+    },
+    {
+      "at": "2026-12-03T02:12:35.726Z",
+      "direction": "http",
+      "detail": {
+        "method": "GET",
+        "path": "/api/mcp-settings/overview",
+        "status": 200,
+        "location": null,
+        "response": {
+          "enabled": true,
+          "url": "https://hibana.aliassadi.workers.dev/mcp",
+          "serverVersion": "0.4.1.63",
+          "activeTokens": 0,
+          "connectedApps": 1,
+          "pendingApprovals": 0,
+          "reversibleNow": 88,
+          "grants": 27,
+          "apps": [
+            {
+              "grantId": "1ac31926-3812-43f0-be82-fab8811eaff3",
+              "clientId": "8228467f-fb98-45e6-a0d1-08bda3065876",
+              "name": "E2E claude-connector ui12p3vmp",
+              "lastUsed": "2026-12-03T02:01:47.757Z",
+              "revoked": false,
+              "expiresAt": "2027-03-03T02:01:03.422Z"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "at": "2026-12-03T02:12:39.799Z",
+      "direction": "http",
+      "detail": {
+        "method": "POST",
+        "path": "/api/mcp-settings/activity/6111b94d-d842-4984-9db5-e6bf7a4ee914/undo",
+        "status": 410,
+        "location": null,
+        "requestBody": {},
+        "response": {
+          "state": "expired",
+          "detail": "The 7-day undo window for this action has passed."
+        }
+      }
+    }
+  ]
+}

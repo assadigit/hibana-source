@@ -1,0 +1,89 @@
+{
+  "id": "F3",
+  "what": "User isolation: owner token gets NOT_FOUND for the other user's ids; no canary text anywhere",
+  "expected": "clean NOT_FOUND; zero canary strings",
+  "actual": "project/task/note all NOT_FOUND; no canary in any captured response",
+  "status": "PASS",
+  "reason": null,
+  "target": "dev",
+  "runId": "ui12p3vmp",
+  "captured": [
+    {
+      "at": "2026-12-03T01:46:54.681Z",
+      "direction": "mcp-connect",
+      "detail": {
+        "label": "T1",
+        "url": "https://hibana.aliassadi.workers.dev/mcp"
+      }
+    },
+    {
+      "at": "2026-12-03T01:46:56.519Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T1",
+        "name": "get_project",
+        "args": {
+          "project_id": "d9b5a7a7-a7f3-4154-866a-dfaf5afb3140"
+        },
+        "isError": true,
+        "structured": {
+          "code": "NOT_FOUND",
+          "message": "Not found."
+        },
+        "text": "Not found."
+      }
+    },
+    {
+      "at": "2026-12-03T01:46:58.194Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T1",
+        "name": "get_task",
+        "args": {
+          "task_id": "379ba23f-4523-4da6-b011-78772cc02d12"
+        },
+        "isError": true,
+        "structured": {
+          "code": "NOT_FOUND",
+          "message": "Not found."
+        },
+        "text": "Not found."
+      }
+    },
+    {
+      "at": "2026-12-03T01:46:59.951Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T1",
+        "name": "read_note",
+        "args": {
+          "note_id": "049f1658-f9ed-42af-9277-e9b4fca7b6e9"
+        },
+        "isError": true,
+        "structured": {
+          "code": "NOT_FOUND",
+          "message": "Not found."
+        },
+        "text": "Not found."
+      }
+    },
+    {
+      "at": "2026-12-03T01:47:01.831Z",
+      "direction": "tools/call",
+      "detail": {
+        "label": "T1",
+        "name": "search",
+        "args": {
+          "q": "OTHER-CANARY"
+        },
+        "isError": false,
+        "structured": {
+          "query": "OTHER-CANARY",
+          "count": 0,
+          "results": []
+        },
+        "text": "0 result(s) for \"OTHER-CANARY\"."
+      }
+    }
+  ]
+}

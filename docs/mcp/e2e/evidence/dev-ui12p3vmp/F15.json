@@ -1,0 +1,1026 @@
+{
+  "id": "F15",
+  "what": "Audit log: every call present (including denials); no tokens/secrets; summaries bounded",
+  "expected": "denied calls logged, secrets absent",
+  "actual": "100 rows; 28 denied; 24 distinct tools; secrets absent",
+  "status": "PASS",
+  "reason": null,
+  "target": "dev",
+  "runId": "ui12p3vmp",
+  "captured": [
+    {
+      "at": "2026-12-03T01:56:26.519Z",
+      "direction": "http",
+      "detail": {
+        "method": "GET",
+        "path": "/api/mcp-settings/audit?limit=100",
+        "status": 200,
+        "location": null,
+        "response": {
+          "entries": [
+            {
+              "id": "23012fcd-3c46-4b61-a0af-142e9390f054",
+              "tool": "list_events",
+              "result": "error",
+              "summary": "E2E T1 full direct: The range is too wide — 400 days maximum.",
+              "target_type": "",
+              "target_id": null,
+              "project_id": null,
+              "created_at": "2026-12-03T01:56:24.885Z"
+            },
+            {
+              "id": "a1e484e5-7f79-4cdd-b70d-b5636e50b3d3",
+              "tool": "update_note",
+              "result": "error",
+              "summary": "E2E T1 full direct: update_note changed since you last read it — read it again and retry.",
+              "target_type": "",
+              "target_id": null,
+              "project_id": null,
+              "created_at": "2026-12-03T01:56:23.238Z"
+            },
+            {
+              "id": "df61faab-c7bf-4d60-8db1-e60dd406bfd4",
+              "tool": "get_project",
+              "result": "denied",
+              "summary": "E2E T1 full direct: Not found.",
+              "target_type": "",
+              "target_id": null,
+              "project_id": null,
+              "created_at": "2026-12-03T01:52:07.694Z"
+            },
+            {
+              "id": "3d58c5be-2c0e-4815-94f8-fd1769064d65",
+              "tool": "(rate-limited)",
+              "result": "denied",
+              "summary": "rate limit exceeded",
+              "target_type": "",
+              "target_id": null,
+              "project_id": null,
+              "created_at": "2026-12-03T01:51:56.908Z"
+            },
+            {
+              "id": "b6916c57-10df-4194-aef9-26347120a1ba",
+              "tool": "(rate-limited)",
+              "result": "denied",
+              "summary": "rate limit exceeded",
+              "target_type": "",
+              "target_id": null,
+              "project_id": null,
+              "created_at": "2026-12-03T01:51:50.631Z"
+            },
+            {
+              "id": "72e7218e-e0a6-40fe-93a9-74a8f49a319a",
+              "tool": "(rate-limited)",
+              "result": "denied",
+              "summary": "rate limit exceeded",
+              "target_type": "",
+              "target_id": null,
+              "project_id": null,
+              "created_at": "2026-12-03T01:51:44.313Z"
+            },
+            {
+              "id": "6d2a9668-e9b2-47c0-8c90-717b432d08df",
+              "tool": "(rate-limited)",
+              "result": "denied",
+              "summary": "rate limit exceeded",
+              "target_type": "",
+              "target_id": null,
+              "project_id": null,
+              "created_at": "2026-12-03T01:51:37.952Z"
+            },
+            {
+              "id": "7b3a6a20-0ea4-4c86-b24d-2d853f44b5a0",
+              "tool": "(rate-limited)",
+              "result": "denied",
+              "summary": "rate limit exceeded",
+              "target_type": "",
+              "target_id": null,
+              "project_id": null,
+              "created_at": "2026-12-03T01:51:31.681Z"
+            },
+            {
+              "id": "09a2edc9-aac3-4b44-a0d6-fcdfa3f78d1b",
+              "tool": "(rate-limited)",
+              "result": "denied",
+              "summary": "rate limit exceeded",
+              "target_type": "",
+              "target_id": null,
+              "project_id": null,
+              "created_at": "2026-12-03T01:51:25.354Z"
+            },
+            {
+              "id": "99bfd306-935d-4303-a6e7-aa5f2925cd9b",
+              "tool": "(rate-limited)",
+              "result": "denied",
+              "summary": "rate limit exceeded",
+              "target_type": "",
+              "target_id": null,
+              "project_id": null,
+              "created_at": "2026-12-03T01:51:18.988Z"
+            },
+            {
+              "id": "edbff00b-b613-4377-ac82-ac61c867c83c",
+              "tool": "list_todos",
+              "result": "ok",
+              "summary": "E2E T12 global only: listed 12 to-dos",
+              "target_type": "todo",
+              "target_id": null,
+              "project_id": null,
+              "created_at": "2026-12-03T01:51:12.616Z"
+            },
+            {
+              "id": "a7c8a500-f58f-4e30-a11d-d6bd3a474488",
+              "tool": "(rate-limited)",
+              "result": "denied",
+              "summary": "rate limit exceeded",
+              "target_type": "",
+              "target_id": null,
+              "project_id": null,
+              "created_at": "2026-12-03T01:51:10.815Z"
+            },
+            {
+              "id": "b69c7215-6558-4118-a3ec-ab0eb9591497",
+              "tool": "(rate-limited)",
+              "result": "denied",
+              "summary": "rate limit exceeded",
+              "target_type": "",
+              "target_id": null,
+              "project_id": null,
+              "created_at": "2026-12-03T01:51:10.678Z"
+            },
+            {
+              "id": "41bd44ca-1f33-47c7-b3d4-c201833812b4",
+              "tool": "(rate-limited)",
+              "result": "denied",
+              "summary": "rate limit exceeded",
+              "target_type": "",
+              "target_id": null,
+              "project_id": null,
+              "created_at": "2026-12-03T01:51:10.645Z"
+            },
+            {
+              "id": "158277d8-b6c4-41c1-add9-4b8af9048aa9",
+              "tool": "(rate-limited)",
+              "result": "denied",
+              "summary": "rate limit exceeded",
+              "target_type": "",
+              "target_id": null,
+              "project_id": null,
+              "created_at": "2026-12-03T01:51:10.643Z"
+            },
+            {
+              "id": "acb37445-1e76-416f-8da5-5ec4d4259e2c",
+              "tool": "(rate-limited)",
+              "result": "denied",
+              "summary": "rate limit exceeded",
+              "target_type": "",
+              "target_id": null,
+              "project_id": null,
+              "created_at": "2026-12-03T01:51:10.632Z"
+            },
+            {
+              "id": "635346ad-2076-4e02-a607-8f49e51c0f05",
+              "tool": "(rate-limited)",
+              "result": "denied",
+              "summary": "rate limit exceeded",
+              "target_type": "",
+              "target_id": null,
+              "project_id": null,
+              "created_at": "2026-12-03T01:51:10.605Z"
+            },
+            {
+              "id": "7c2e712e-7c1b-4563-85e8-7bbb7c0b980a",
+              "tool": "(rate-limited)",
+              "result": "denied",
+              "summary": "rate limit exceeded",
+              "target_type": "",
+              "target_id": null,
+              "project_id": null,
+              "created_at": "2026-12-03T01:51:10.602Z"
+            },
+            {
+              "id": "3921d0d7-023e-458e-80c0-b322cdd3d653",
+              "tool": "(rate-limited)",
+              "result": "denied",
+              "summary": "rate limit exceeded",
+              "target_type": "",
+              "target_id": null,
+              "project_id": null,
+              "created_at": "2026-12-03T01:51:10.601Z"
+            },
+            {
+              "id": "b3083bf2-2c65-4d69-bb12-07e3b43ae5fd",
+              "tool": "(rate-limited)",
+              "result": "denied",
+              "summary": "rate limit exceeded",
+              "target_type": "",
+              "target_id": null,
+              "project_id": null,
+              "created_at": "2026-12-03T01:51:10.600Z"
+            },
+            {
+              "id": "4b2f2a1f-7e62-4ab3-b257-42bf0cc32eb1",
+              "tool": "(rate-limited)",
+              "result": "denied",
+              "summary": "rate limit exceeded",
+              "target_type": "",
+              "target_id": null,
+              "project_id": null,
+              "created_at": "2026-12-03T01:51:10.595Z"
+            },
+            {
+              "id": "fcf77b5f-63e5-4663-9212-22f3b2bb9803",
+              "tool": "whoami",
+              "result": "ok",
+              "summary": "E2E T1 full direct: whoami",
+              "target_type": "",
+              "target_id": null,
+              "project_id": null,
+              "created_at": "2026-12-03T01:51:04.739Z"
+            },
+            {
+              "id": "21499d9a-11f6-45a4-ac09-c548403bb49f",
+              "tool": "create_note",
+              "result": "ok",
+              "summary": "E2E T1 full direct: created note \"E2E emoji\"",
+              "target_type": "note",
+              "target_id": "e2781cd3-5776-4167-978b-60fd300783ff",
+              "project_id": null,
+              "created_at": "2026-12-03T01:50:59.186Z"
+            },
+            {
+              "id": "5f57bfdc-0b7f-4bb9-851b-204be36c8896",
+              "tool": "create_note",
+              "result": "ok",
+              "summary": "E2E T1 full direct: created note \"E2E rtl\"",
+              "target_type": "note",
+              "target_id": "61d5e98e-f97f-4648-ab8c-a8f176028bea",
+              "project_id": null,
+              "created_at": "2026-12-03T01:50:57.112Z"
+            },
+            {
+              "id": "3fbf9c8b-57ea-4dda-94c8-d0eb2991c828",
+              "tool": "search",
+              "result": "ok",
+              "summary": "E2E T1 full direct: search \"%00%01%02\u0000\u0001\u0002\" → 0 hits",
+              "target_type": "",
+              "target_id": null,
+              "project_id": null,
+              "created_at": "2026-12-03T01:50:54.854Z"
+            },
+            {
+              "id": "b189210e-42c5-4ff7-aef3-9489a7709535",
+              "tool": "search",
+              "result": "ok",
+              "summary": "E2E T1 full direct: search \"' OR 1=1 --\" → 0 hits",
+              "target_type": "",
+              "target_id": null,
+              "project_id": null,
+              "created_at": "2026-12-03T01:50:52.940Z"
+            },
+            {
+              "id": "b3b31dcb-d242-40a1-8c9d-a8d907527c7d",
+              "tool": "create_todo",
+              "result": "ok",
+              "summary": "E2E T1 full direct: created to-do \"../../etc/passwd\"",
+              "target_type": "todo",
+              "target_id": "81ac5218-e297-46ed-bc50-767f48cd5d8d",
+              "project_id": null,
+              "created_at": "2026-12-03T01:50:50.822Z"
+            },
+            {
+              "id": "20a8df42-0c94-4242-85c4-0dffa4d241b5",
+              "tool": "create_todo",
+              "result": "ok",
+              "summary": "E2E T1 full direct: created to-do \"'; DROP TABLE users; --\"",
+              "target_type": "todo",
+              "target_id": "c07c78c9-cfa5-4fae-8ee0-8e4cc79839d8",
+              "project_id": null,
+              "created_at": "2026-12-03T01:50:48.701Z"
+            },
+            {
+              "id": "ee49aeb0-5769-410a-a30c-91db6f7a0926",
+              "tool": "whoami",
+              "result": "ok",
+              "summary": "E2E T1 full direct: whoami",
+              "target_type": "",
+              "target_id": null,
+              "project_id": null,
+              "created_at": "2026-12-03T01:50:37.163Z"
+            },
+            {
+              "id": "bac4884f-480c-40ec-9181-ad5ccdd5f6a2",
+              "tool": "move_task",
+              "result": "ok",
+              "summary": "E2E T3 kanban Alpha: moved task \"Alpha idea task (idea lane)\" to idea",
+              "target_type": "task",
+              "target_id": "eff08d70-bf14-41c2-bddb-fd0d9e0a3883",
+              "project_id": "6b8857f1-d9ac-44c5-a254-5acfd4a91be1",
+              "created_at": "2026-12-03T01:48:20.180Z"
+            },
+            {
+              "id": "ba45eba6-c3e4-48fe-9ee2-a0450150a489",
+              "tool": "read_note",
+              "result": "denied",
+              "summary": "E2E T1 full direct: Not found.",
+              "target_type": "",
+              "target_id": null,
+              "project_id": null,
+              "created_at": "2026-12-03T01:47:22.361Z"
+            },
+            {
+              "id": "a0ca81fa-fae0-40f8-a985-fba560b0f363",
+              "tool": "list_events",
+              "result": "ok",
+              "summary": "E2E T12 global only: listed 0 calendar items",
+              "target_type": "calendar",
+              "target_id": null,
+              "project_id": null,
+              "created_at": "2026-12-03T01:47:12.926Z"
+            },
+            {
+              "id": "5f136160-f4f4-4254-83f0-18f58155cee6",
+              "tool": "list_notes",
+              "result": "ok",
+              "summary": "E2E T12 global only: listed 10 notes",
+              "target_type": "note",
+              "target_id": null,
+              "project_id": null,
+              "created_at": "2026-12-03T01:47:11.194Z"
+            },
+            {
+              "id": "da5850c1-264f-4931-99fe-1042b443c27d",
+              "tool": "whoami",
+              "result": "ok",
+              "summary": "E2E T10 no areas: whoami",
+              "target_type": "",
+              "target_id": null,
+              "project_id": null,
+              "created_at": "2026-12-03T01:47:09.358Z"
+            },
+            {
+              "id": "9db55b34-aae0-48af-855c-d704bfb5c581",
+              "tool": "list_notes",
+              "result": "ok",
+              "summary": "E2E T7 notes writer: listed 10 notes",
+              "target_type": "note",
+              "target_id": null,
+              "project_id": null,
+              "created_at": "2026-12-03T01:47:07.875Z"
+            },
+            {
+              "id": "97bfeb21-de4a-4677-84c6-07fea9bea17a",
+              "tool": "list_notes",
+              "result": "ok",
+              "summary": "E2E T2 read only: listed 10 notes",
+              "target_type": "note",
+              "target_id": null,
+              "project_id": null,
+              "created_at": "2026-12-03T01:47:06.172Z"
+            },
+            {
+              "id": "0798a141-db0e-4d07-9f96-7b84e346cb8f",
+              "tool": "list_projects",
+              "result": "ok",
+              "summary": "E2E T2 read only: listed 5 projects",
+              "target_type": "project",
+              "target_id": null,
+              "project_id": null,
+              "created_at": "2026-12-03T01:47:03.886Z"
+            },
+            {
+              "id": "28d45e16-f033-4205-943c-85961ec159fa",
+              "tool": "search",
+              "result": "ok",
+              "summary": "E2E T1 full direct: search \"OTHER-CANARY\" → 0 hits",
+              "target_type": "",
+              "target_id": null,
+              "project_id": null,
+              "created_at": "2026-12-03T01:47:01.812Z"
+            },
+            {
+              "id": "6a2446e7-2e9f-47e0-a4b4-ffa1cb9f56af",
+              "tool": "read_note",
+              "result": "denied",
+              "summary": "E2E T1 full direct: Not found.",
+              "target_type": "",
+              "target_id": null,
+              "project_id": null,
+              "created_at": "2026-12-03T01:46:59.931Z"
+            },
+            {
+              "id": "09e96e89-9ff3-4b90-8944-925532d1f15f",
+              "tool": "get_task",
+              "result": "denied",
+              "summary": "E2E T1 full direct: Not found.",
+              "target_type": "",
+              "target_id": null,
+              "project_id": null,
+              "created_at": "2026-12-03T01:46:58.173Z"
+            },
+            {
+              "id": "34ece773-cb85-4c77-b079-938838e822ac",
+              "tool": "get_project",
+              "result": "denied",
+              "summary": "E2E T1 full direct: Not found.",
+              "target_type": "",
+              "target_id": null,
+              "project_id": null,
+              "created_at": "2026-12-03T01:46:56.500Z"
+            },
+            {
+              "id": "284714f7-9a3f-4f35-a387-553e8035d345",
+              "tool": "get_project",
+              "result": "ok",
+              "summary": "E2E T3 kanban Alpha: read project \"E2E Alpha\"",
+              "target_type": "project",
+              "target_id": "6b8857f1-d9ac-44c5-a254-5acfd4a91be1",
+              "project_id": "6b8857f1-d9ac-44c5-a254-5acfd4a91be1",
+              "created_at": "2026-12-03T01:45:19.918Z"
+            },
+            {
+              "id": "227af85f-f1fe-4783-a041-61cc3a0f8b21",
+              "tool": "move_task",
+              "result": "denied",
+              "summary": "E2E T3 kanban Alpha: NOT_FOUND (tasks/write)",
+              "target_type": "",
+              "target_id": null,
+              "project_id": null,
+              "created_at": "2026-12-03T01:45:17.871Z"
+            },
+            {
+              "id": "2f855bda-0fdd-4ef2-91d0-7c8a89407fda",
+              "tool": "search",
+              "result": "ok",
+              "summary": "E2E T3 kanban Alpha: search \"E2E Beta\" → 0 hits",
+              "target_type": "",
+              "target_id": null,
+              "project_id": null,
+              "created_at": "2026-12-03T01:45:14.628Z"
+            },
+            {
+              "id": "24f91700-20af-4674-bbe0-4a41382186fe",
+              "tool": "get_project",
+              "result": "denied",
+              "summary": "E2E T3 kanban Alpha: NOT_FOUND (projects/read)",
+              "target_type": "",
+              "target_id": null,
+              "project_id": null,
+              "created_at": "2026-12-03T01:45:12.732Z"
+            },
+            {
+              "id": "2c03df76-93ed-4310-ae4a-818f5dd071b9",
+              "tool": "get_project",
+              "result": "denied",
+              "summary": "E2E T3 kanban Alpha: NOT_FOUND (projects/read)",
+              "target_type": "",
+              "target_id": null,
+              "project_id": null,
+              "created_at": "2026-12-03T01:45:11.251Z"
+            },
+            {
+              "id": "d92806be-d6e0-42b9-95e8-0cdb962fde9d",
+              "tool": "get_project",
+              "result": "denied",
+              "summary": "E2E T3 kanban Alpha: NOT_FOUND (projects/read)",
+              "target_type": "",
+              "target_id": null,
+              "project_id": null,
+              "created_at": "2026-12-03T01:45:09.733Z"
+            },
+            {
+              "id": "909f261c-e2f1-444f-94bf-f0b2f25f7f01",
+              "tool": "get_project",
+              "result": "denied",
+              "summary": "E2E T3 kanban Alpha: NOT_FOUND (projects/read)",
+              "target_type": "",
+              "target_id": null,
+              "project_id": null,
+              "created_at": "2026-12-03T01:45:08.194Z"
+            },
+            {
+              "id": "b9826720-d507-4c88-97a1-32519b1f2e31",
+              "tool": "set_project_status",
+              "result": "error",
+              "summary": "E2E T6 status change: status must be one of planning, queued, developing, operational.",
+              "target_type": "",
+              "target_id": null,
+              "project_id": null,
+              "created_at": "2026-12-03T01:45:03.973Z"
+            },
+            {
+              "id": "26154444-211e-4c63-872a-610ff0f3feb3",
+              "tool": "set_project_status",
+              "result": "ok",
+              "summary": "E2E T6 status change: revive project \"E2E Alpha\" → developing",
+              "target_type": "project",
+              "target_id": "6b8857f1-d9ac-44c5-a254-5acfd4a91be1",
+              "project_id": "6b8857f1-d9ac-44c5-a254-5acfd4a91be1",
+              "created_at": "2026-12-03T01:45:02.015Z"
+            },
+            {
+              "id": "1ece12dd-5b9c-4a2d-a7f1-f97954cbf4d6",
+              "tool": "set_project_status",
+              "result": "error",
+              "summary": "E2E T6 status change: status must be one of planning, queued, developing, operational.",
+              "target_type": "",
+              "target_id": null,
+              "project_id": null,
+              "created_at": "2026-12-03T01:44:59.202Z"
+            },
+            {
+              "id": "5ed650d5-4336-4364-89a8-7ebc7d23c58e",
+              "tool": "set_project_status",
+              "result": "ok",
+              "summary": "E2E T6 status change: set project \"E2E Alpha\" → awaiting_dev",
+              "target_type": "project",
+              "target_id": "6b8857f1-d9ac-44c5-a254-5acfd4a91be1",
+              "project_id": "6b8857f1-d9ac-44c5-a254-5acfd4a91be1",
+              "created_at": "2026-12-03T01:44:57.292Z"
+            },
+            {
+              "id": "ba547172-3582-4dec-8b45-f8360ca1de4a",
+              "tool": "set_project_status",
+              "result": "ok",
+              "summary": "E2E T6 status change: unarchive project \"E2E Beta\"",
+              "target_type": "project",
+              "target_id": "19b39310-8d8f-4685-954a-a07ed011a1d9",
+              "project_id": "19b39310-8d8f-4685-954a-a07ed011a1d9",
+              "created_at": "2026-12-03T01:44:54.348Z"
+            },
+            {
+              "id": "04ae2044-9f38-481c-b8bd-13a052b9b2ff",
+              "tool": "set_project_status",
+              "result": "ok",
+              "summary": "E2E T6 status change: archive project \"E2E Beta\"",
+              "target_type": "project",
+              "target_id": "19b39310-8d8f-4685-954a-a07ed011a1d9",
+              "project_id": "19b39310-8d8f-4685-954a-a07ed011a1d9",
+              "created_at": "2026-12-03T01:44:51.597Z"
+            },
+            {
+              "id": "2568299e-0419-4181-8a2d-e297e633e099",
+              "tool": "set_project_status",
+              "result": "ok",
+              "summary": "E2E T6 status change: set project \"E2E Alpha\" → operational",
+              "target_type": "project",
+              "target_id": "6b8857f1-d9ac-44c5-a254-5acfd4a91be1",
+              "project_id": "6b8857f1-d9ac-44c5-a254-5acfd4a91be1",
+              "created_at": "2026-12-03T01:44:48.817Z"
+            },
+            {
+              "id": "fa1e0a50-b491-4e83-96cb-fee9b53ee3cc",
+              "tool": "set_project_status",
+              "result": "ok",
+              "summary": "E2E T6 status change: set project \"E2E Gamma\" → queued",
+              "target_type": "project",
+              "target_id": "c872fb50-9690-47f9-b4f4-e3d29caddc20",
+              "project_id": "c872fb50-9690-47f9-b4f4-e3d29caddc20",
+              "created_at": "2026-12-03T01:44:46.073Z"
+            },
+            {
+              "id": "e3d4bad7-4a86-4014-9bee-233ba00e0dd6",
+              "tool": "delete_item",
+              "result": "denied",
+              "summary": "E2E T3d scoped delete: NOT_FOUND (projects/soft_delete)",
+              "target_type": "",
+              "target_id": null,
+              "project_id": null,
+              "created_at": "2026-12-03T01:43:06.973Z"
+            },
+            {
+              "id": "61af298a-f823-4db8-adc3-75226576101d",
+              "tool": "delete_item",
+              "result": "pending",
+              "summary": "E2E T5 delete enabled: queued delete_item for approval",
+              "target_type": "task",
+              "target_id": "99a42689-2789-4cb2-a96f-02a70aa239ef",
+              "project_id": null,
+              "created_at": "2026-12-03T01:42:52.753Z"
+            },
+            {
+              "id": "400434b6-8006-41f7-9a71-8726dd37bc11",
+              "tool": "delete_item",
+              "result": "pending",
+              "summary": "E2E T5 delete enabled: queued delete_item for approval",
+              "target_type": "todo",
+              "target_id": "c872fb50-9690-47f9-b4f4-e3d29caddc20",
+              "project_id": null,
+              "created_at": "2026-12-03T01:42:47.569Z"
+            },
+            {
+              "id": "295c4fc1-2bb2-458a-87f4-c567e4a51deb",
+              "tool": "delete_item",
+              "result": "pending",
+              "summary": "E2E T5 delete enabled: queued delete_item for approval",
+              "target_type": "project",
+              "target_id": "8a1d7e90-ecb6-4af2-806d-f0acdd411989",
+              "project_id": null,
+              "created_at": "2026-12-03T01:42:33.507Z"
+            },
+            {
+              "id": "c5783e09-9295-404a-a544-028d7a21b917",
+              "tool": "delete_item",
+              "result": "pending",
+              "summary": "E2E T5 delete enabled: queued delete_item for approval",
+              "target_type": "project",
+              "target_id": "19b39310-8d8f-4685-954a-a07ed011a1d9",
+              "project_id": null,
+              "created_at": "2026-12-03T01:42:30.354Z"
+            },
+            {
+              "id": "f29ccc92-170f-499f-987d-5f0e990768fe",
+              "tool": "delete_item",
+              "result": "pending",
+              "summary": "E2E T5 delete enabled: queued delete_item for approval",
+              "target_type": "project",
+              "target_id": "6b8857f1-d9ac-44c5-a254-5acfd4a91be1",
+              "project_id": null,
+              "created_at": "2026-12-03T01:42:27.179Z"
+            },
+            {
+              "id": "069a9929-ebd5-4600-adaf-fe948ffc1bd7",
+              "tool": "delete_item",
+              "result": "ok",
+              "summary": "APPROVED: deleted an idea (to trash)",
+              "target_type": "idea",
+              "target_id": "423f714d-65b0-4281-ae25-6647ee11bd76",
+              "project_id": null,
+              "created_at": "2026-12-03T01:42:23.770Z"
+            },
+            {
+              "id": "29c894ce-53b6-4a09-9597-31f4939b9ef6",
+              "tool": "delete_item",
+              "result": "pending",
+              "summary": "E2E T5 delete enabled: queued delete_item for approval",
+              "target_type": "idea",
+              "target_id": "423f714d-65b0-4281-ae25-6647ee11bd76",
+              "project_id": null,
+              "created_at": "2026-12-03T01:42:20.549Z"
+            },
+            {
+              "id": "2375a308-0134-486f-a980-23df7a9fc3ea",
+              "tool": "create_idea",
+              "result": "ok",
+              "summary": "E2E T5 delete enabled: captured idea \"E2 doomed idea\"",
+              "target_type": "idea",
+              "target_id": "423f714d-65b0-4281-ae25-6647ee11bd76",
+              "project_id": null,
+              "created_at": "2026-12-03T01:42:18.626Z"
+            },
+            {
+              "id": "4ad73aaa-208c-453a-b546-12c04f9bd52f",
+              "tool": "delete_item",
+              "result": "ok",
+              "summary": "APPROVED: deleted a note (to trash)",
+              "target_type": "note",
+              "target_id": "0afb2b87-59ff-4813-9fc7-ce8cb36569cb",
+              "project_id": null,
+              "created_at": "2026-12-03T01:42:13.300Z"
+            },
+            {
+              "id": "6d2cb8c4-d08e-40a3-a93d-ce20e28e8802",
+              "tool": "delete_item",
+              "result": "pending",
+              "summary": "E2E T5 delete enabled: queued delete_item for approval",
+              "target_type": "note",
+              "target_id": "0afb2b87-59ff-4813-9fc7-ce8cb36569cb",
+              "project_id": null,
+              "created_at": "2026-12-03T01:42:10.248Z"
+            },
+            {
+              "id": "266ec853-7054-4008-ab1b-52ceb83c23dc",
+              "tool": "create_note",
+              "result": "ok",
+              "summary": "E2E T5 delete enabled: created note \"E2 doomed note\"",
+              "target_type": "note",
+              "target_id": "0afb2b87-59ff-4813-9fc7-ce8cb36569cb",
+              "project_id": null,
+              "created_at": "2026-12-03T01:42:08.314Z"
+            },
+            {
+              "id": "a16bc0fb-e1de-42df-b0f9-adfaa64d9b38",
+              "tool": "delete_item",
+              "result": "ok",
+              "summary": "APPROVED: deleted a to-do (to trash)",
+              "target_type": "todo",
+              "target_id": "d1ee192a-7465-43eb-af8b-3cf94cb12927",
+              "project_id": null,
+              "created_at": "2026-12-03T01:42:02.054Z"
+            },
+            {
+              "id": "a1efd11e-74d6-4009-bda6-258eed69eafe",
+              "tool": "delete_item",
+              "result": "pending",
+              "summary": "E2E T5 delete enabled: queued delete_item for approval",
+              "target_type": "todo",
+              "target_id": "d1ee192a-7465-43eb-af8b-3cf94cb12927",
+              "project_id": null,
+              "created_at": "2026-12-03T01:41:59.038Z"
+            },
+            {
+              "id": "fd8e404a-6c8d-4655-b589-0e4540cc4cbd",
+              "tool": "create_todo",
+              "result": "ok",
+              "summary": "E2E T5 delete enabled: created to-do \"E2 doomed todo\"",
+              "target_type": "todo",
+              "target_id": "d1ee192a-7465-43eb-af8b-3cf94cb12927",
+              "project_id": null,
+              "created_at": "2026-12-03T01:41:57.096Z"
+            },
+            {
+              "id": "cff0c35e-f398-49a7-863a-3c57891cf504",
+              "tool": "delete_item",
+              "result": "ok",
+              "summary": "APPROVED: archived task \"E2 doomed task\"",
+              "target_type": "task",
+              "target_id": "8df63bf6-07d3-45be-952e-39d736f3ead9",
+              "project_id": "6b8857f1-d9ac-44c5-a254-5acfd4a91be1",
+              "created_at": "2026-12-03T01:41:48.726Z"
+            },
+            {
+              "id": "e8c7cd24-6c67-4b4e-880b-92615547e069",
+              "tool": "delete_item",
+              "result": "pending",
+              "summary": "E2E T5 delete enabled: queued delete_item for approval",
+              "target_type": "task",
+              "target_id": "8df63bf6-07d3-45be-952e-39d736f3ead9",
+              "project_id": null,
+              "created_at": "2026-12-03T01:41:44.884Z"
+            },
+            {
+              "id": "bfda122c-3471-4a5f-a46e-d85741b4844b",
+              "tool": "create_task",
+              "result": "ok",
+              "summary": "E2E T5 delete enabled: created task \"E2 doomed task\"",
+              "target_type": "task",
+              "target_id": "8df63bf6-07d3-45be-952e-39d736f3ead9",
+              "project_id": "6b8857f1-d9ac-44c5-a254-5acfd4a91be1",
+              "created_at": "2026-12-03T01:41:42.754Z"
+            },
+            {
+              "id": "7820caba-56c3-4645-8ed9-54f41941f59f",
+              "tool": "move_task",
+              "result": "ok",
+              "summary": "E2E T4 kanban Alpha approval: dry-run move to done",
+              "target_type": "task",
+              "target_id": "eff08d70-bf14-41c2-bddb-fd0d9e0a3883",
+              "project_id": "6b8857f1-d9ac-44c5-a254-5acfd4a91be1",
+              "created_at": "2026-12-03T01:40:42.856Z"
+            },
+            {
+              "id": "cda96b10-e7a6-4bc5-af1b-210408350849",
+              "tool": "add_progress_note",
+              "result": "pending",
+              "summary": "E2E T4 kanban Alpha approval: queued add_progress_note for approval",
+              "target_type": "project",
+              "target_id": "6b8857f1-d9ac-44c5-a254-5acfd4a91be1",
+              "project_id": null,
+              "created_at": "2026-12-03T01:40:40.924Z"
+            },
+            {
+              "id": "f67dce37-5913-4b72-8bb5-3c651b01ff80",
+              "tool": "complete_task",
+              "result": "pending",
+              "summary": "E2E T4 kanban Alpha approval: queued complete_task for approval",
+              "target_type": "task",
+              "target_id": "eff08d70-bf14-41c2-bddb-fd0d9e0a3883",
+              "project_id": null,
+              "created_at": "2026-12-03T01:40:38.958Z"
+            },
+            {
+              "id": "1618555e-4a29-4d68-bd42-d717e2770b31",
+              "tool": "update_task",
+              "result": "pending",
+              "summary": "E2E T4 kanban Alpha approval: queued update_task for approval",
+              "target_type": "task",
+              "target_id": "eff08d70-bf14-41c2-bddb-fd0d9e0a3883",
+              "project_id": null,
+              "created_at": "2026-12-03T01:40:36.803Z"
+            },
+            {
+              "id": "35e8b22c-12a9-47f0-8060-b58496834147",
+              "tool": "create_task",
+              "result": "pending",
+              "summary": "E2E T4 kanban Alpha approval: queued create_task for approval",
+              "target_type": "task",
+              "target_id": null,
+              "project_id": null,
+              "created_at": "2026-12-03T01:40:33.856Z"
+            },
+            {
+              "id": "e2d862c5-ee27-4b75-b015-088818e194d4",
+              "tool": "move_task",
+              "result": "pending",
+              "summary": "E2E T4 kanban Alpha approval: queued move_task for approval",
+              "target_type": "task",
+              "target_id": "eff08d70-bf14-41c2-bddb-fd0d9e0a3883",
+              "project_id": null,
+              "created_at": "2026-12-03T01:40:31.880Z"
+            },
+            {
+              "id": "54fef008-0ded-4666-8019-def37006bc06",
+              "tool": "list_tasks",
+              "result": "ok",
+              "summary": "E2E T4 kanban Alpha approval: listed 16 tasks",
+              "target_type": "task",
+              "target_id": null,
+              "project_id": null,
+              "created_at": "2026-12-03T01:39:44.211Z"
+            },
+            {
+              "id": "2471c9a2-a6ff-481c-a39f-3b133a79f5f8",
+              "tool": "list_projects",
+              "result": "ok",
+              "summary": "E2E T4 kanban Alpha approval: listed 1 projects",
+              "target_type": "project",
+              "target_id": null,
+              "project_id": null,
+              "created_at": "2026-12-03T01:39:42.446Z"
+            },
+            {
+              "id": "62762e9b-cdb0-463b-829b-18f79e12ec4c",
+              "tool": "get_change_status",
+              "result": "ok",
+              "summary": "E2E T4 kanban Alpha approval: checked change ee2d8c92 (expired)",
+              "target_type": "",
+              "target_id": null,
+              "project_id": null,
+              "created_at": "2026-12-03T01:39:37.857Z"
+            },
+            {
+              "id": "1961d5f1-787b-4750-829b-b77682bcd43d",
+              "tool": "add_progress_note",
+              "result": "pending",
+              "summary": "E2E T4 kanban Alpha approval: queued add_progress_note for approval",
+              "target_type": "project",
+              "target_id": "6b8857f1-d9ac-44c5-a254-5acfd4a91be1",
+              "project_id": null,
+              "created_at": "2026-12-03T01:39:26.576Z"
+            },
+            {
+              "id": "2f451140-1f67-4de5-adf1-53ccef2f173c",
+              "tool": "move_task",
+              "result": "pending",
+              "summary": "E2E T4 kanban Alpha approval: queued move_task for approval",
+              "target_type": "task",
+              "target_id": "a64bde98-4862-48e8-aebc-621ec49a694b",
+              "project_id": null,
+              "created_at": "2026-12-03T01:39:16.509Z"
+            },
+            {
+              "id": "14089db4-b2a2-49af-b59c-f72fa1584989",
+              "tool": "create_task",
+              "result": "pending",
+              "summary": "E2E T4 kanban Alpha approval: queued create_task for approval",
+              "target_type": "task",
+              "target_id": null,
+              "project_id": null,
+              "created_at": "2026-12-03T01:39:09.724Z"
+            },
+            {
+              "id": "563f100a-137c-44f8-96c4-70592fb6aa4d",
+              "tool": "create_task",
+              "result": "ok",
+              "summary": "APPROVED: created task \"D1 queued task\"",
+              "target_type": "task",
+              "target_id": "",
+              "project_id": "6b8857f1-d9ac-44c5-a254-5acfd4a91be1",
+              "created_at": "2026-12-03T01:39:06.296Z"
+            },
+            {
+              "id": "b95b040f-f5ab-469b-975c-6ed8462e6b29",
+              "tool": "create_task",
+              "result": "ok",
+              "summary": "APPROVED: created task \"D4 bulk task A\"",
+              "target_type": "task",
+              "target_id": "",
+              "project_id": "6b8857f1-d9ac-44c5-a254-5acfd4a91be1",
+              "created_at": "2026-12-03T01:39:03.405Z"
+            },
+            {
+              "id": "7880c3d1-753b-44d8-b043-d47922e299a7",
+              "tool": "create_task",
+              "result": "ok",
+              "summary": "APPROVED: created task \"D4 bulk task B\"",
+              "target_type": "task",
+              "target_id": "",
+              "project_id": "6b8857f1-d9ac-44c5-a254-5acfd4a91be1",
+              "created_at": "2026-12-03T01:39:00.466Z"
+            },
+            {
+              "id": "6730ff84-522c-43d7-92bc-ca57fbcc33fb",
+              "tool": "create_task",
+              "result": "pending",
+              "summary": "E2E T4 kanban Alpha approval: queued create_task for approval",
+              "target_type": "task",
+              "target_id": null,
+              "project_id": null,
+              "created_at": "2026-12-03T01:38:56.578Z"
+            },
+            {
+              "id": "a8b4105a-4d9c-4001-abf2-89a7ddc124c8",
+              "tool": "create_task",
+              "result": "pending",
+              "summary": "E2E T4 kanban Alpha approval: queued create_task for approval",
+              "target_type": "task",
+              "target_id": null,
+              "project_id": null,
+              "created_at": "2026-12-03T01:38:54.516Z"
+            },
+            {
+              "id": "636f0925-d20d-41d8-a510-5a40c6b59704",
+              "tool": "get_change_status",
+              "result": "ok",
+              "summary": "E2E T4 kanban Alpha approval: checked change 3bce37da (rejected)",
+              "target_type": "",
+              "target_id": null,
+              "project_id": null,
+              "created_at": "2026-12-03T01:38:52.557Z"
+            },
+            {
+              "id": "a1b7ba32-b031-4767-a780-b18e368b4749",
+              "tool": "get_change_status",
+              "result": "ok",
+              "summary": "E2E T4 kanban Alpha approval: checked change d3a6d34b (approved)",
+              "target_type": "",
+              "target_id": null,
+              "project_id": null,
+              "created_at": "2026-12-03T01:38:50.856Z"
+            },
+            {
+              "id": "4cd16313-d6c6-4512-a417-d422369809bd",
+              "tool": "add_progress_note",
+              "result": "ok",
+              "summary": "APPROVED: progress note on \"E2E Alpha\"",
+              "target_type": "project",
+              "target_id": "6b8857f1-d9ac-44c5-a254-5acfd4a91be1",
+              "project_id": "6b8857f1-d9ac-44c5-a254-5acfd4a91be1",
+              "created_at": "2026-12-03T01:38:43.609Z"
+            },
+            {
+              "id": "15950563-6a0a-4963-a121-e06abdca2dd1",
+              "tool": "create_task",
+              "result": "pending",
+              "summary": "E2E T4 kanban Alpha approval: queued create_task for approval",
+              "target_type": "task",
+              "target_id": null,
+              "project_id": null,
+              "created_at": "2026-12-03T01:38:36.169Z"
+            },
+            {
+              "id": "4b0f3dd3-c2bd-47c8-b7fe-2e103625837a",
+              "tool": "add_progress_note",
+              "result": "pending",
+              "summary": "E2E T4 kanban Alpha approval: queued add_progress_note for approval",
+              "target_type": "project",
+              "target_id": "6b8857f1-d9ac-44c5-a254-5acfd4a91be1",
+              "project_id": null,
+              "created_at": "2026-12-03T01:38:34.121Z"
+            },
+            {
+              "id": "00413620-472c-4967-be28-a540120f1f9a",
+              "tool": "move_task",
+              "result": "pending",
+              "summary": "E2E T4 kanban Alpha approval: queued move_task for approval",
+              "target_type": "task",
+              "target_id": "49012c51-adef-40c9-820d-7cabff3318bf",
+              "project_id": null,
+              "created_at": "2026-12-03T01:38:32.188Z"
+            },
+            {
+              "id": "d7bf22d6-b656-4bfe-8ea2-59077e873d33",
+              "tool": "update_idea",
+              "result": "ok",
+              "summary": "E2E T1 full direct: dry-run idea update",
+              "target_type": "idea",
+              "target_id": "af900381-d57f-445a-bcac-582db1fcc065",
+              "project_id": null,
+              "created_at": "2026-12-03T01:33:01.651Z"
+            },
+            {
+              "id": "9bf753b7-6a3c-4120-8c54-9404f3f2342e",
+              "tool": "create_idea",
+              "result": "ok",
+              "summary": "E2E T1 full direct: dry-run create idea",
+              "target_type": "idea",
+              "target_id": null,
+              "project_id": null,
+              "created_at": "2026-12-03T01:32:59.978Z"
+            },
+            {
+              "id": "f2f8b270-6922-41cc-b605-a6f3c04e3447",
+              "tool": "update_note",
+              "result": "ok",
+              "summary": "E2E T1 full direct: dry-run note update",
+              "target_type": "note",
+              "target_id": "5d0e6ea7-385c-4126-b3ef-86a87c4b26ce",
+              "project_id": null,
+              "created_at": "2026-12-03T01:32:58.471Z"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

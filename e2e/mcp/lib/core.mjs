@@ -132,6 +132,22 @@ function redactString(s, secrets, meta) {
 // HTTP helpers (the web app surface: session cookie + Origin for the CSRF gate)
 // ─────────────────────────────────────────────────────────────────────────────
 
+/** A Cloudflare platform-noise response (1xxx error page / 52x edge page) — the
+ *  free-plan 1102 "Worker exceeded resource limits" class that killed rides
+ *  h39htwm4a (one burst) and 33nzlbzur (four bursts), and damaged ui12p3vmp's
+ *  plain-HTTP calls (N4/N4-ui) while the McpSession ladder rescued its own two.
+ *  App answers are always { error: … } JSON — they never carry the CF error page. */
+export function isPlatformNoise(res) {
+  if (![502, 503, 504].includes(res?.status)) return false
+  const b = res?.body ?? {}
+  return String(b.type ?? '').includes('developers.cloudflare.com') || /^Error 1\d{3}/.test(String(b.title ?? ''))
+}
+
+/** The transient backoff ladder — the SAME 2s/8s/20s the McpSession retry uses
+ *  (mcp.mjs): one blip waits 2s, a burst is outlasted by the ~30s window, a real
+ *  outage still fails through honestly after 4 attempts. */
+export const WEB_BACKOFF = [2_000, 8_000, 20_000]
+
 export class WebClient {
   constructor(ctx, baseUrl) {
     this.ctx = ctx
@@ -149,6 +165,25 @@ export class WebClient {
   logout() { this.cookie = null }
 
   async fetch(path, { method = 'GET', body, headers = {}, rawBody = false } = {}) {
+    // GETs are idempotent — a platform-noise 503 rides the same 2s/8s/20s ladder
+    // as the McpSession retry (session-retry's twin: web-retry). WRITES are NOT
+    // retried here: a 1102 kill leaves the apply-state ambiguous (the worker died
+    // mid-invocation — the write may or may not have landed), so a blind re-POST
+    // could double-apply. Write call sites that are provably safe (idempotent
+    // sets, endpoints that reject before any write) or verify-then-retry (the
+    // grant create, by its run-unique name) handle it themselves.
+    if (method !== 'GET') return this._once(path, { method, body, headers, rawBody })
+    let res
+    for (let attempt = 0; ; attempt++) {
+      res = await this._once(path, { method, body, headers, rawBody })
+      if (!isPlatformNoise(res) || attempt >= WEB_BACKOFF.length) break
+      this.ctx.log('web-retry', { method, path: String(path).slice(0, 100), attempt: attempt + 1, waitMs: WEB_BACKOFF[attempt], status: res.status })
+      await sleep(WEB_BACKOFF[attempt])
+    }
+    return res
+  }
+
+  async _once(path, { method = 'GET', body, headers = {}, rawBody = false } = {}) {
     const url = path.startsWith('http') ? path : this.baseUrl + path
     const h = {
       Accept: 'application/json',
@@ -177,6 +212,24 @@ export class WebClient {
     this.ctx.log('http', { method, path, status: res.status, location: res.headers.get('location') ?? null, requestBody: body, response: parsed })
     return { status: res.status, headers: res.headers, body: parsed, text }
   }
+}
+
+/** Retry a PROVABLY-SAFE write through platform noise with the web ladder:
+ *  use ONLY where a repeat request cannot double-apply — idempotent value sets
+ *  (PATCH language), or endpoints that reject before any write (the undo POST
+ *  on user rows / expired rows — V10 answers 410 before touching state, which
+ *  is exactly the contract the caller is asserting). Returns the LAST response
+ *  so the caller's assertion sees the real answer (410, or an honest final 503
+ *  if the ladder was outlasted). */
+export async function retrySafeWrite(ctx, client, path, opts, why) {
+  let res
+  for (let attempt = 0; ; attempt++) {
+    res = await client.fetch(path, opts)
+    if (!isPlatformNoise(res) || attempt >= WEB_BACKOFF.length) break
+    ctx.log('web-retry-write', { path: String(path).slice(0, 100), attempt: attempt + 1, waitMs: WEB_BACKOFF[attempt], status: res.status, why })
+    await sleep(WEB_BACKOFF[attempt])
+  }
+  return res
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

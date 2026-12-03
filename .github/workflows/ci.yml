@@ -150,9 +150,20 @@ jobs:
   # boots its OWN webServer (playwright config) against its OWN runner's
   # /tmp/hibana-e2e.db; --shard i/2 splits the suite by test file. The 417-test
   # suite that rode ~15-19 min single-worker now aims ~5-7 min per shard.
+  # S279 (2026-12-03): the cap moves 15 → 25. Measured reality: shard 1 runs
+  # ~8-12 min of tests (the suite kept growing), and `playwright install
+  # --with-deps`'s apt round is a known slow window — twice in a row
+  # (runs #698 + its rerun, the actions/cache v6.1.0 merge) the apt mirrors
+  # crawled ~7-10 min, the browser cache itself HIT fine, and shard 1 died at
+  # the 15-min cap with the tests mid-flight (cancelled, both times; shard 2
+  # green the second time — the same S277 flake class: "the push's CI hit the
+  # e2e-shard 15-min runner timeout once — infra flake; rerun green"). A cap
+  # that a healthy shard only clears by 2-3 min is not headroom; 25 restores
+  # it (the workflow-level 20 covers the fast lane; the e2e job's own cap
+  # governs here).
   e2e:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     strategy:
       fail-fast: false # let both shards finish — the other shard's failures are
       # signal too, and a cap/infra flake in one shard shouldn't hide the other's

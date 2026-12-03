@@ -451,9 +451,11 @@ platform storms the harness now shrugs off, is in the table below).**
 - **Hard delete is a real delete.** The 7-day activity-log recovery is the ONLY recovery — and
   the sweep prunes the snapshot at the window's end. Keep the amber checkbox off unless you
   trust the agent completely (the editor says the same).
-- The desktop attribution currently rides the Go user-agent fallback ("You (desktop)") — the
-  explicit `X-Hibana-Client: desktop` header is proven on the wire from the test side, but the
-  desktop app itself doesn't send it yet (Phase 6 adds the one line).
+- The desktop attribution ships EXPLICIT (Phase 6 closed): the desktop app itself now sends
+  `X-Hibana-Client: desktop` on every round-trip (its Go client's one request builder —
+  pinned by `TestXHibanaClientHeader`), and the Go-http-client UA fallback stays as the belt
+  for the earlier deployed builds (the header wins; `userActorFromSignals`,
+  services/mcp/journal.ts).
 - The full browser pass for the Activity tab ran on local + dev; production got the wire-level
   N4 smoke (timeline + filters + one undo through the endpoint) — the minimal-set discipline.
 - The prod smoke creates its journal fixture rows through the ride's own actions only — no
@@ -501,6 +503,47 @@ platform storms the harness now shrugs off, is in the table below).**
    Undo → 200 straight. User rows ("you · web") show **no undo button**; the endpoint answers
    **410** for them.
 
+## The desktop sync proof (Phase 6 — §18's final item)
+
+**Both islands live at the same web truth, and the agent's hardest wire action lands on the desktop exactly as the sync contract promises.**
+
+**1. The hard-delete-never-arrives probe pair** (the spec §12.3's deferred verification, run 2026-12-03):
+- **Engine lane** (`TestPullAgentHardDeleteLosesRow`, internal/sync): an agent's V8 hard delete
+  NEVER arrives at the desktop as an event — the only signal is the next conditional pull
+  answering a live 200 (rolled validator + payload without the row) instead of the usual 304.
+  The mirror's full-replace simply DROPS the row — no error, no tombstone, the owner's card
+  intact, and the skip contract stable on both sides of the delete (the honest 304 before,
+  the settled 304 after). GREEN.
+- **Island lane** (`scripts/probe-harddelete.mjs`, the 15th desktop browser probe, against the
+  REAL generated island bytes): the board boots with the owner's card + the agent's; the agent
+  hard-deletes server-side (payload loses the row + validator rolls); the still-booted island
+  KEEPS both cards (no push channel — the honest before); the sync round's conditional pull
+  answers the live 200 → the ok panel names the updated board → Done reloads → **the row is
+  simply gone, the owner's card byte-intact**. Plus the settled 304 round (claims nothing,
+  reloads nothing), the second hard delete (the board empties cleanly, 0 cards, no error UI),
+  and the row-IN direction (the agent's create rolls the validator the same way and ARRIVES on
+  the FA/RTL dark board). **20/20 checks ALL PASS, zero page errors** — the probe's engine-pull
+  mock implements the real conditional semantics (validator match → 304 skip; mismatch → live
+  200), the same semantics the Go lane pins in the real engine.
+
+**2. The Phase-6-close re-pin ritual**: the desktop island's pin moved
+47e70cf2/v0.4.1.63 → 53315f85/v0.4.1.65 (this repo's Phase-5 close) — a key-additive-zero
+move, mechanically proven: the web commits since the S276 pin touched
+`public/js/mcp-settings.js`, `public/settings.html`, `public/sw.js` only — none island-pinned
+(RECON §12.3) — and the desktop's sync at the tip regenerated its island with ALL 56
+web-copied files byte-identical (only the two generated pin-carriers changed:
+`web-ref.json` + the settings sheet's version stamp); `--check` green twice; the desktop
+probe family re-run green (harddelete, refresh, settings, login, logout).
+
+**3. The shipped release**: the desktop lane healed the same day (both repos went PUBLIC —
+GitHub Actions minutes are free for public repos, ending the account-wide minutes exhaustion
+that had killed the uptime prober and every desktop build since Dec 1): the uptime + error
+monitor workflows re-ran GREEN (the healthchecks.io "Hibana uptime" check recovered through
+the workflow itself, not a manual ping), **v0.1.60-desktop shipped** (both builds green,
+installer + portable + checksums attached), and the Phase-6 push rode the autorelease lane to
+**v0.1.61-desktop** — the release carrying the explicit `X-Hibana-Client` header, the probe
+pair, and the re-pinned island.
+
 ## Deviations and recorded notes (v2)
 
 - **N6's time-travel is app-level**: D1 Time-Travel cannot rewind individual app tables, so the
@@ -510,16 +553,25 @@ platform storms the harness now shrugs off, is in the table below).**
   `user_id` column; the snapshot compares every other per-user table — L3's real comparison).
 - The ride's seed now also journals user rows (~600 per run — the V10 instrumentation doing its
   job); the purge sweeps `mcp_actions` and residue checks cover it.
-- **The desktop island is untouched by design** — Phase 6 adds the `X-Hibana-Client` header to
-  the desktop's Go client, re-pins its i18n trio, and runs the hard-delete-never-arrives probe.
+- **The desktop island carried NO v2 code until Phase 6 — by design** (RECON §12.3): AI Access
+  lives in the web's unpinned settings.html, and the island pins board-surface files + the i18n
+  trio verbatim, so Phase 4's UI re-pin was the whole desktop ask. Phase 6 then shipped the
+  desktop's half: the explicit `X-Hibana-Client: desktop` header in the Go client's request
+  builder (+ `TestXHibanaClientHeader`), the hard-delete-never-arrives probe pair (the section
+  above), and the Phase-6-close re-pin ritual (47e70cf2/v0.4.1.63 → 53315f85/v0.4.1.65,
+  byte-identical island). The probe's engine-lane wire simulation models the conditional pull;
+  the real Windows app run on Ali's machine is his step below.
 
 ## Ali's steps (v2 — only these, both Phase 6's lane really)
 
 1. Nothing required for the web — the editor, the Activity tab, and undo are live on both
    workers and proven above.
-2. (Phase 6) After the desktop update ships: open the desktop app, let its board sync run while
-   an agent deletes a task, and confirm the task simply disappears from the desktop board (the
-   sync contract's expected outcome).
+2. (Phase 6, shipped 2026-12-03) The desktop update is LIVE — **v0.1.61-desktop** on the
+   GitHub releases page (the explicit attribution header + the probe pair + the re-pinned
+   island ride it). Your one step: open the desktop app, let its board sync run while an agent
+   deletes a task, and confirm the task simply disappears from the desktop board — the
+   sync contract's expected outcome (both halves are proven by the automated pair above;
+   your run is the live confirmation on your machine).
 
 ## The v2 scenario tables
 

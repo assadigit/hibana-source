@@ -18,13 +18,24 @@ import { loadAll, ownedTask } from './data'
 import { ctxOf, zone, isHx, boardZoneHtml } from './render'
 import { editFormHtml, focusZone } from './fragments'
 import { journalWebAction } from '../userjournal'
+import { writeTombstone } from '../../services/sync/tombstones' // S05 (desktop port §8.2.1)
+import { idempotencyVerdict } from '../../services/sync/idempotency' // S05 (§8.2.2)
 
 export function registerSadhanaTasks(app: import('hono').Hono<{ Variables: { user: UserRow } }>, cfg: Config) {
   app.post('/tasks', async (c) => {
     const ctx = ctxOf(c)
     const body = await jsonBody<z.infer<typeof createTaskSchema>>(c, createTaskSchema)
     if (!body) return errJson(c, ErrorCode.invalid_input)
-    const id = uuid()
+    // S05 (desktop port §8.2.2): the optional client-supplied id — same user + same
+    // id → 200 with the SAME body shape (the offline replay); another user's id →
+    // the ownership-failure result (never confirms existence); absent id → the
+    // create proceeds exactly as before (byte-identical behavior).
+    if (body.id) {
+      const verdict = await idempotencyVerdict(cfg.db, 'sadhana_tasks', body.id, ctx.user.id)
+      if (verdict === 'mine') return c.json({ ok: true, id: body.id }, 200)
+      if (verdict === 'foreign') return errJson(c, ErrorCode.id_conflict)
+    }
+    const id = body.id ?? uuid()
     const now = new Date().toISOString()
     const recurring = body.recurring === true
     await cfg.db.transaction(async (tx) => {
@@ -204,9 +215,15 @@ export function registerSadhanaTasks(app: import('hono').Hono<{ Variables: { use
     const task = await ownedTask(cfg.db, ctx.user.id, c.req.param('id'))
     if (!task) return errJson(c, ErrorCode.not_found)
     const now = new Date().toISOString()
-    await cfg.db.execute('UPDATE sadhana_tasks SET deleted_at = ?, updated_at = ? WHERE id = ? AND user_id = ?', [
-      now, now, task.id, ctx.user.id,
-    ])
+    // S05 (desktop port §8.2.1): the soft delete and its sync tombstone ride ONE
+    // transaction (the deleteProjectCore shape) — the tombstone mirrors the row's
+    // own deleted_at stamp (the "single mechanism" for the delta client).
+    await cfg.db.transaction(async (tx) => {
+      tx.sql('UPDATE sadhana_tasks SET deleted_at = ?, updated_at = ? WHERE id = ? AND user_id = ?', [
+        now, now, task.id, ctx.user.id,
+      ])
+      writeTombstone(tx, ctx.user.id, 'sadhana_task', task.id, now)
+    })
     // V10 (§12.4): the 7-day trash path.
     await journalWebAction(cfg, c, {
       route: 'DELETE /api/sadhana/tasks/:id', kind: 'soft_delete', area: 'todo', targetType: 'todo',
@@ -228,6 +245,10 @@ export function registerSadhanaTasks(app: import('hono').Hono<{ Variables: { use
       tx.sql('DELETE FROM sadhana_updates WHERE task_id = ?', [task.id])
       tx.sql('DELETE FROM sadhana_recur_history WHERE task_id = ?', [task.id])
       tx.sql('DELETE FROM sadhana_tasks WHERE id = ? AND user_id = ?', [task.id, ctx.user.id])
+      // S05 (desktop port §8.2.1): the task's tombstone rides the SAME tx — the
+      // satellites (tags, updates, recur history) ride it like S04's cascades: the
+      // whole-table families reconcile from their full sets, one ledger row per task.
+      writeTombstone(tx, ctx.user.id, 'sadhana_task', task.id)
     })
     // V10 (§12.4): the real erase — kind hard_delete with the full-row snapshot
     // (the RECON note; user rows are attribution-only).
@@ -269,13 +290,24 @@ export function registerSadhanaTasks(app: import('hono').Hono<{ Variables: { use
       [c.req.param('taskId'), ctx.user.id],
     )
     if (!rows.length) return errJson(c, ErrorCode.not_found)
-    const out = await cfg.db.execute('DELETE FROM sadhana_recur_history WHERE task_id = ?', [rows[0].id])
+    // S05: the rows that leave are pre-read (the count doubles as the removed number —
+    // the tx returns no changes); the clear + the per-row belt-and-braces tombstones
+    // (sadhana_recur_history is a whole-table family, RECON §7.4) + the TASK's
+    // updated_at stamp (§8.2.3/RECON §6.7 gap 7 — the counter is visible state) ride
+    // ONE transaction.
+    const history = await cfg.db.query<{ id: string }>('SELECT id FROM sadhana_recur_history WHERE task_id = ?', [rows[0].id])
+    const now = new Date().toISOString()
+    await cfg.db.transaction(async (tx) => {
+      tx.sql('DELETE FROM sadhana_recur_history WHERE task_id = ?', [rows[0].id])
+      for (const h of history) writeTombstone(tx, ctx.user.id, 'sadhana_recur_history', h.id)
+      tx.sql('UPDATE sadhana_tasks SET updated_at = ? WHERE id = ? AND user_id = ?', [now, rows[0].id, ctx.user.id])
+    })
     // V10 (§12.4): the completion-log clear (the task itself is untouched).
     await journalWebAction(cfg, c, {
       route: 'DELETE /api/sadhana/recur-history/:taskId', kind: 'update', area: 'todo', targetType: 'todo',
-      targetId: rows[0].id, after: { cleared_log: Number(out.changes ?? 0) },
+      targetId: rows[0].id, after: { cleared_log: history.length },
       summary: `Completion log cleared on to-do "${rows[0].title}"`,
     })
-    return c.json({ ok: true, id: rows[0].id, removed: Number(out.changes ?? 0) })
+    return c.json({ ok: true, id: rows[0].id, removed: history.length })
   })
 }

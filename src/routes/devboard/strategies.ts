@@ -25,6 +25,7 @@ import {
 } from '../devboard-helpers'
 import { createStrategySchema, updateStrategySchema } from './schemas'
 import { writeTombstone } from '../../services/sync/tombstones' // S04 (desktop port §8.2.1)
+import { idempotencyVerdict } from '../../services/sync/idempotency' // S05 (§8.2.2)
 
 export function strategyRoutes(cfg: Config) {
   const app = new Hono<{ Variables: { user: UserRow } }>()
@@ -36,10 +37,20 @@ export function strategyRoutes(cfg: Config) {
     const t = trFor(c)
     const p = await getOwnedProject(cfg, user.id, c.req.param('projectId'))
     if (!p) return errJson(c, ErrorCode.not_found)
+    // S05 (desktop port §8.2.2): the optional client-supplied id — checked BEFORE
+    // the name-uniqueness gate (a replay must answer the ORIGINAL create's success
+    // even though the name it took is now taken). Same user + same id → 200 with
+    // the create's SAME body shape; another user's id → the ownership-failure
+    // result; absent id → byte-identical.
+    if (body.id) {
+      const verdict = await idempotencyVerdict(cfg.db, 'strategies', body.id, user.id, 'project')
+      if (verdict === 'mine') return c.json({ ok: true, id: body.id }, 200)
+      if (verdict === 'foreign') return errJson(c, ErrorCode.id_conflict)
+    }
     // The sprint-name grammar (spec §4): case-insensitive uniqueness within the
     // project across ALL lifecycle states — a completed strategy still holds its name.
     if (await strategyNameTaken(cfg, p.id, body.name)) return errJson(c, ErrorCode.duplicate)
-    const id = uuid()
+    const id = body.id ?? uuid()
     const now = new Date().toISOString()
     // S253 (0067 — BE-8 catch-and-map): the strategyNameTaken pre-check raced a
     // concurrent define; the belt answers the pre-check's own 409 (never a raw 500).

@@ -186,7 +186,10 @@ export function categoriesRoutes(cfg: Config) {
       : await cfg.db.query<CategoryRow>('SELECT id FROM categories WHERE id = ?', [c.req.param('id')])
     if (!rows[0]) return errJson(c, ErrorCode.not_found)
     await cfg.db.transaction(async (tx) => {
-      tx.sql('UPDATE dev_tasks SET category_id = NULL WHERE category_id = ?', [rows[0].id])
+      // S05 (desktop port §8.2.3, RECON §6.7 gap 5): the category nulling is
+      // visible state of those tasks — the same statement stamps their updated_at
+      // (the 0061 doctrine; one write covers every affected row).
+      tx.sql('UPDATE dev_tasks SET category_id = NULL, updated_at = ? WHERE category_id = ?', [new Date().toISOString(), rows[0].id])
       // AP-27: archived snapshots carry category_id too — null it or every later
       // restore of that archive hits the dev_tasks FK and 500s forever.
       tx.sql('UPDATE project_archives SET category_id = NULL WHERE category_id = ?', [rows[0].id])

@@ -14,6 +14,8 @@ import { uuid } from '../lib/ids'
 import type { Config, Db } from '../types'
 import type { QuickNote } from './quicknotes-helpers'
 import { type TaskItem, parseItems } from './quicknotes-helpers'
+import { writeTombstone } from '../services/sync/tombstones' // S05 (desktop port §8.2.1)
+import { idempotencyVerdict } from '../services/sync/idempotency' // S05 (§8.2.2)
 
 export interface StickyCreateInput {
   /** Optional client-chosen id (offline-replay safety, the quick-add grammar). */
@@ -28,7 +30,7 @@ export interface StickyCreateInput {
   sticky?: boolean
 }
 
-export type StickyCreateResult = { ok: true; id: string } | { ok: false; reason: 'empty' | 'project' }
+export type StickyCreateResult = { ok: true; id: string; duplicate?: true } | { ok: false; reason: 'empty' | 'project' | 'id_conflict' }
 
 export interface StickyPatchInput {
   title?: string
@@ -53,6 +55,17 @@ async function ownProject(db: Db, userId: string, projectId: string | null): Pro
 export async function createStickyCore(cfg: Config, userId: string, input: StickyCreateInput): Promise<StickyCreateResult> {
   if (!input.content.trim()) return { ok: false, reason: 'empty' }
   if (input.projectId && !(await ownProject(cfg.db, userId, input.projectId))) return { ok: false, reason: 'project' }
+  // S05 (desktop port §8.2.2): the optional client-chosen id is now an idempotent
+  // create — same user + same id → the SAME {ok:true,id} result (the offline
+  // replay; the route layer maps it to 200); another user's id → 'id_conflict'
+  // (the ownership-failure class — the callers own the HTTP error codes; the
+  // projects-create precedent answers 409 id_conflict); absent id → the create
+  // proceeds exactly as before (byte-identical).
+  if (input.id) {
+    const verdict = await idempotencyVerdict(cfg.db, 'quick_notes', input.id, userId)
+    if (verdict === 'mine') return { ok: true, id: input.id, duplicate: true }
+    if (verdict === 'foreign') return { ok: false, reason: 'id_conflict' }
+  }
   const now = new Date().toISOString()
   const id = input.id ?? uuid()
   // Append at the end of the user's order (sticky-view reorder can move it later).
@@ -110,9 +123,24 @@ export async function patchStickyCore(cfg: Config, userId: string, noteId: strin
 
 /** The DELETE /api/notes/:id core: soft-delete the whole sticky (the 7-day trash). */
 export async function deleteStickyCore(cfg: Config, userId: string, noteId: string): Promise<boolean> {
+  // S05 (desktop port §8.2.1): pre-read gated (the S04 label-unlink pattern — the
+  // idempotent re-delete of an already-trashed note must answer the same
+  // not-found/false WITHOUT a phantom tombstone; the Tx interface returns no
+  // changes count, so the gate is the existence+live read). The soft delete and
+  // its sync tombstone then ride ONE transaction — the tombstone mirrors the
+  // row's deleted_at stamp (the "single mechanism"; the deleteProjectCore
+  // shape). One core covers BOTH surfaces: the web route and the MCP sticky tools.
+  const existing = await cfg.db.query<{ deleted_at: string | null }>(
+    'SELECT deleted_at FROM quick_notes WHERE id = ? AND user_id = ?',
+    [noteId, userId],
+  )
+  if (!existing.length || existing[0].deleted_at !== null) return false
   const now = new Date().toISOString()
-  const res = await cfg.db.execute('UPDATE quick_notes SET deleted_at = ?, updated_at = ? WHERE id = ? AND user_id = ? AND deleted_at IS NULL', [now, now, noteId, userId])
-  return res.changes > 0
+  await cfg.db.transaction(async (tx) => {
+    tx.sql('UPDATE quick_notes SET deleted_at = ?, updated_at = ? WHERE id = ? AND user_id = ? AND deleted_at IS NULL', [now, now, noteId, userId])
+    writeTombstone(tx, userId, 'quick_note', noteId, now)
+  })
+  return true
 }
 
 /** The POST /api/notes/:id/restore core (the module trash restore). */

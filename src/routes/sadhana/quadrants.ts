@@ -17,6 +17,9 @@ import { GLYPH_IDS, quickAddSchema, quadrantOrderSchema, renameSchema } from '..
 import { loadAll, ordered } from './data'
 import { ctxOf, zone, isHx, t, qName, boardZoneHtml } from './render'
 import { focusZone } from './fragments'
+import { writeTombstone } from '../../services/sync/tombstones' // S05 (desktop port §8.2.1)
+import { stampSyncMarker } from '../../services/sync/state-markers' // S05 (§8.2.3 item 3)
+import { idempotencyVerdict } from '../../services/sync/idempotency' // S05 (§8.2.2)
 
 export function registerSadhanaQuadrants(app: import('hono').Hono<{ Variables: { user: UserRow } }>, cfg: Config) {
   app.get('/', async (c) => {
@@ -116,7 +119,13 @@ export function registerSadhanaQuadrants(app: import('hono').Hono<{ Variables: {
     const body = await jsonBody<z.infer<typeof quadrantOrderSchema>>(c, quadrantOrderSchema)
     if (!body) return errJson(c, ErrorCode.invalid_input)
     const order = body.ids.join(',')
-    await cfg.db.execute('UPDATE users SET sadhana_quadrant_order = ? WHERE id = ?', [order, ctx.user.id])
+    // S05 (desktop port §8.2.3 item 3): the order write and the 'sadhana_quadrants'
+    // state marker ride ONE transaction — the marker is what makes the users-row
+    // column delta-readable (a move → the client re-pulls names + order).
+    await cfg.db.transaction(async (tx) => {
+      tx.sql('UPDATE users SET sadhana_quadrant_order = ? WHERE id = ?', [order, ctx.user.id])
+      stampSyncMarker(tx, ctx.user.id, 'sadhana_quadrants')
+    })
     ctx.user.sadhana_quadrant_order = order
     const data = await loadAll(cfg.db, ctx.user.id)
     return isHx(c)
@@ -129,7 +138,14 @@ export function registerSadhanaQuadrants(app: import('hono').Hono<{ Variables: {
     const q = Number(c.req.param('q'))
     const body = await jsonBody<z.infer<typeof quickAddSchema>>(c, quickAddSchema)
     if (!body || ![1, 2, 3, 4].includes(q)) return errJson(c, ErrorCode.invalid_input)
-    const id = uuid()
+    // S05 (desktop port §8.2.2): the optional client-supplied id, same grammar as
+    // POST /tasks (the quick-add create is one of the offline area's creates).
+    if (body.id) {
+      const verdict = await idempotencyVerdict(cfg.db, 'sadhana_tasks', body.id, ctx.user.id)
+      if (verdict === 'mine') return c.json({ ok: true, id: body.id }, 200)
+      if (verdict === 'foreign') return errJson(c, ErrorCode.id_conflict)
+    }
+    const id = body.id ?? uuid()
     const now = new Date().toISOString()
     await cfg.db.execute(
       'INSERT INTO sadhana_tasks (id, user_id, quadrant, title, emoji, recur_last, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
@@ -146,8 +162,18 @@ export function registerSadhanaQuadrants(app: import('hono').Hono<{ Variables: {
     const body = await jsonBody<z.infer<typeof renameSchema>>(c, renameSchema)
     if (!body) return errJson(c, ErrorCode.invalid_input)
     if (body.name === null && (body.subtitle === null || body.subtitle === undefined) && body.icon_id === undefined && body.accent_color === undefined) {
-      // explicit restore → delete the whole row (built-in heading + subtitle)
-      await cfg.db.execute('DELETE FROM sadhana_quadrant_names WHERE user_id = ? AND quadrant = ?', [ctx.user.id, q])
+      // explicit restore → delete the whole row (built-in heading + subtitle).
+      // S05 (desktop port §8.2.1 + §8.2.3): pre-read gated (the idempotent no-op
+      // restore writes no phantom tombstone) — the row delete, its belt-and-braces
+      // tombstone (sadhana_quadrant_names is a whole-table family, RECON §7.4;
+      // entity_id = the quadrant number — the user rides the tombstone's user_id),
+      // and the 'sadhana_quadrants' state marker ride ONE transaction.
+      const existing = await cfg.db.query<{ quadrant: number }>('SELECT quadrant FROM sadhana_quadrant_names WHERE user_id = ? AND quadrant = ?', [ctx.user.id, q])
+      await cfg.db.transaction(async (tx) => {
+        tx.sql('DELETE FROM sadhana_quadrant_names WHERE user_id = ? AND quadrant = ?', [ctx.user.id, q])
+        if (existing.length) writeTombstone(tx, ctx.user.id, 'sadhana_quadrant_name', String(q))
+        stampSyncMarker(tx, ctx.user.id, 'sadhana_quadrants')
+      })
     } else {
       // heading and/or subtitle changed → upsert; preserve whichever field wasn't sent
       const name = body.name !== null && body.name !== undefined ? body.name.trim() : null
@@ -164,10 +190,16 @@ export function registerSadhanaQuadrants(app: import('hono').Hono<{ Variables: {
       const nextIcon = body.icon_id ?? currentStyle?.icon_id ?? null
       // S93: explicit null clears the pastel (the ∅ swatch); undefined keeps the saved one.
       const nextAccent = body.accent_color === null ? null : (body.accent_color ?? currentStyle?.accent_color ?? null)
-      await cfg.db.execute(
-        'INSERT INTO sadhana_quadrant_names (user_id, quadrant, name, subtitle, icon_id, accent_color) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(user_id, quadrant) DO UPDATE SET name = excluded.name, subtitle = excluded.subtitle, icon_id = excluded.icon_id, accent_color = excluded.accent_color',
-        [ctx.user.id, q, nextName, nextSub, nextIcon, nextAccent],
-      )
+      // S05 (desktop port §8.2.3): the upsert and the 'sadhana_quadrants' state
+      // marker ride ONE transaction — the marker is what makes the names/style
+      // delta-readable (the table itself carries no updated_at).
+      await cfg.db.transaction(async (tx) => {
+        tx.sql(
+          'INSERT INTO sadhana_quadrant_names (user_id, quadrant, name, subtitle, icon_id, accent_color) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(user_id, quadrant) DO UPDATE SET name = excluded.name, subtitle = excluded.subtitle, icon_id = excluded.icon_id, accent_color = excluded.accent_color',
+          [ctx.user.id, q, nextName, nextSub, nextIcon, nextAccent],
+        )
+        stampSyncMarker(tx, ctx.user.id, 'sadhana_quadrants')
+      })
     }
     const data = await loadAll(cfg.db, ctx.user.id)
     return isHx(c) ? c.html(boardZoneHtml(data, ctx)) : c.json({ ok: true })

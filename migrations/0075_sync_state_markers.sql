@@ -35,6 +35,7 @@
 CREATE TABLE sync_state_markers (
   user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   marker TEXT NOT NULL,                                 -- the keyed state family ('sadhana_quadrants')
-  updated_at TEXT NOT NULL                              -- ISO-8601 UTC — the last change to that family
+  updated_at TEXT NOT NULL,                             -- ISO-8601 UTC — the last change to that family
+  PRIMARY KEY (user_id, marker)                         -- ONE row per user per family — the UPSERT target
 );
 CREATE INDEX idx_sync_state_markers_user ON sync_state_markers(user_id, updated_at);

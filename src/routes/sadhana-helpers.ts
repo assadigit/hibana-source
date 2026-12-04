@@ -24,6 +24,9 @@ export const FUZZY_LABEL: Record<string, { en: string; fa: string }> = {
 export const quickAddSchema = z.object({
   title: z.string().min(1).max(255),
   emoji: z.string().max(4).optional(),
+  // S05 (desktop port §8.2.2): the optional client-supplied id (the quick-add
+  // create is one of the offline area's creates — same grammar as POST /tasks).
+  id: uuidSchema.optional(),
 })
 
 // Deadline + recurrence live on the same task; fuzzy and exact are mutually exclusive,
@@ -56,6 +59,9 @@ export const createTaskSchema = z
     quadrant: z.union([z.number(), z.preprocess((v) => Number(v), z.number())]).pipe(z.literal(1).or(z.literal(2)).or(z.literal(3)).or(z.literal(4))),
     emoji: z.string().max(4).optional(),
     note: z.string().max(20_000).optional().default(''),
+    // S05 (desktop port §8.2.2): the optional client-supplied id — the offline
+    // outbox's idempotent-create grammar (same user + same id → 200 same body).
+    id: uuidSchema.optional(),
     // Form posts send one checkbox per checked tag (tags=w&tags=h) or a single string;
     // JSON consumers send an array. Accept both.
     tags: z
@@ -108,6 +114,10 @@ export const quadrantOrderSchema = z.object({
   }
 })
 export const updateSchema = z.object({ text: z.string().trim().min(1).max(500) })
+// S05 (desktop port §8.2.2): the create flavor of the journal-note/entry body —
+// the same text rule plus the optional client-supplied id (the offline replay
+// grammar). The PATCH /updates/:id path keeps updateSchema (it has no id).
+export const createUpdateSchema = updateSchema.extend({ id: uuidSchema.optional() })
 export const QUADRANT_ICONS = QUADRANT_GLYPH_IDS // canonical array lives in lib/html.ts (CQ-6 — was an identical literal)
 export const GLYPH_IDS = QUADRANT_GLYPHS // glyph ids vs plain-emoji icon values
 // S93 (owner round, item 6: "let user assign colors — offer 16 colors — for each

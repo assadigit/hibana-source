@@ -66,6 +66,9 @@ async function eraseForType(cfg: Config, auth: McpAuth, targetType: HardDeleteTy
       tx.sql('DELETE FROM sadhana_updates WHERE task_id = ?', [targetId])
       tx.sql('DELETE FROM sadhana_recur_history WHERE task_id = ?', [targetId])
       tx.sql('DELETE FROM sadhana_tasks WHERE id = ? AND user_id = ?', [targetId, userId])
+      // S05 (desktop port §8.2.1): the sadhana_task tombstone — the app's /hard
+      // route's twin (the satellites ride the task's row like S04's cascades).
+      writeTombstone(tx, userId, 'sadhana_task', targetId, now.toISOString())
     })
     return
   }
@@ -87,6 +90,11 @@ async function eraseForType(cfg: Config, auth: McpAuth, targetType: HardDeleteTy
   await db.transaction(async (tx) => {
     journalAgentTx(tx, journalDraft, auth.grant.name, now)
     tx.sql(`DELETE FROM ${table} WHERE id = ?${userScoped ? ' AND user_id = ?' : ''}`, userScoped ? [targetId, userId] : [targetId])
+    // S05 (desktop port §8.2.1): the note/sticky hard deletes write their
+    // tombstones in the SAME tx — the app's vault-purge twin + the sticky's
+    // row (quick_notes has no app-side hard-delete path; this is the only one,
+    // and its tombstone is the delta's only signal for the row).
+    writeTombstone(tx, userId, table === 'vault_notes' ? 'vault_note' : 'quick_note', targetId, now.toISOString())
   })
 }
 

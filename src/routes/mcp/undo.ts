@@ -236,15 +236,33 @@ async function undoFolderCreate(cfg: Config, row: JournalRow): Promise<void> {
   const id = row.target_id ?? ''
   if (!id) return
   if (row.area === 'ideas') {
-    await cfg.db.execute('UPDATE projects SET folder_id = NULL WHERE folder_id = ? AND user_id = ?', [id, row.user_id])
-    await cfg.db.execute('DELETE FROM spark_folders WHERE id = ? AND user_id = ?', [id, row.user_id])
+    // S05 (desktop port §8.2.1 + §8.2.3): the app route's spark-folder delete twin —
+    // the ideas sweep (STAMPED, gap 9), the folder delete and the spark_folder
+    // tombstone ride ONE transaction.
+    const now = new Date().toISOString()
+    await cfg.db.transaction(async (tx) => {
+      tx.sql('UPDATE projects SET folder_id = NULL, updated_at = ? WHERE folder_id = ? AND user_id = ?', [now, id, row.user_id])
+      tx.sql('DELETE FROM spark_folders WHERE id = ? AND user_id = ?', [id, row.user_id])
+      writeTombstone(tx, row.user_id, 'spark_folder', id)
+    })
     return
   }
   const ids = await subtreeIds(cfg.db, row.user_id, id)
   if (!ids.length) return
-  const marks = ids.map(() => '?').join(',')
-  await cfg.db.execute(`UPDATE vault_notes SET folder_id = NULL, updated_at = ? WHERE user_id = ? AND folder_id IN (${marks})`, [new Date().toISOString(), row.user_id, ...ids])
-  await cfg.db.execute(`DELETE FROM note_folders WHERE user_id = ? AND id IN (${marks})`, [row.user_id, ...ids])
+  // S05 (desktop port §8.2.1): the app route's note-folder delete twin — the unfile
+  // sweep (stamped, as the app route does), the chunked subtree deletes and ONE
+  // note_folder tombstone per deleted folder row ride ONE transaction (chunked
+  // under the D1 param cap — the vault folders route's own pattern).
+  const now = new Date().toISOString()
+  await cfg.db.transaction(async (tx) => {
+    for (let i = 0; i < ids.length; i += 98) {
+      const part = ids.slice(i, i + 98)
+      const marks = part.map(() => '?').join(',')
+      tx.sql(`UPDATE vault_notes SET folder_id = NULL, updated_at = ? WHERE user_id = ? AND folder_id IN (${marks})`, [now, row.user_id, ...part])
+      tx.sql(`DELETE FROM note_folders WHERE user_id = ? AND id IN (${marks})`, [row.user_id, ...part])
+    }
+    for (const fid of ids) writeTombstone(tx, row.user_id, 'note_folder', fid)
+  })
 }
 
 /** kind='hard_delete' (V8): the row is gone; the FULL snapshot in after_json is

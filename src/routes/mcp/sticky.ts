@@ -56,7 +56,7 @@ async function runCreateSticky(cfg: Config, auth: McpAuth, a: Record<string, unk
     kind: mode, title: str(a.title), content: text, projectId: str(a.project_id) ?? null,
     color: str(a.color), noteDate: noteDate ?? null, sticky: bool(a.sticky) === true,
   })
-  if (!out.ok) throw new McpToolError(out.reason === 'project' ? 'NOT_FOUND' : 'VALIDATION', out.reason === 'project' ? 'Not found.' : 'The note text is empty.')
+  if (!out.ok) throw new McpToolError(out.reason === 'project' || out.reason === 'id_conflict' ? 'NOT_FOUND' : 'VALIDATION', out.reason === 'project' || out.reason === 'id_conflict' ? 'Not found.' : 'The note text is empty.')
   const res = { ok: true, id: out.id, mode } as Record<string, unknown>
   if (key) await rememberIdempotent(cfg.db, auth.grant.userId, key, res)
   return { result: res, summary: `Sticky ${mode} created.`, audit: { result: 'ok', summary: `created sticky ${mode}`, targetType: 'sticky', targetId: out.id, targetTitle: (str(a.title) ?? text).slice(0, 80) } }

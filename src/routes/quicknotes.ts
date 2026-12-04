@@ -178,20 +178,31 @@ export function quickNotesRoutes(cfg: Config) {
     })
     // Rule 10 + user request: an empty note/list must never be created — the client shows
     // “Write a note first” and the API agrees (defense for any direct caller).
-    if (!out.ok) return errJson(c, out.reason === 'project' ? ErrorCode.project_not_found : ErrorCode.invalid_input)
+    // S05 (§8.2.2): the foreign-id verdict answers 409 id_conflict (the ownership-
+    // failure result — never confirms existence); a same-user replay answers 200
+    // with the SAME {ok,id} body (the core answers {ok:true,id} for both — the
+    // duplicate flag here is the ONLY difference from a fresh create's 201).
+    if (!out.ok) {
+      if (out.reason === 'id_conflict') return errJson(c, ErrorCode.id_conflict)
+      return errJson(c, out.reason === 'project' ? ErrorCode.project_not_found : ErrorCode.invalid_input)
+    }
+    const replayed = !!out.duplicate
     // V10 (§12.4): the capture (note or list mode) — the composer's own text names it.
     const snippet = (body.title || body.content || '').split(/\r?\n+/)[0].trim().slice(0, 60)
-    await journalWebAction(cfg, c, {
-      route: 'POST /api/notes', kind: 'create', area: 'sticky', targetType: 'sticky',
-      targetId: out.id, projectId: body.project_id ?? null,
-      after: { kind: body.kind, title: snippet },
-      summary: body.kind === 'list'
-        ? `Sticky list captured: "${snippet}"`
-        : `Sticky note captured: "${snippet}"`,
-    })
+    if (!replayed) {
+      await journalWebAction(cfg, c, {
+        route: 'POST /api/notes', kind: 'create', area: 'sticky', targetType: 'sticky',
+        targetId: out.id, projectId: body.project_id ?? null,
+        after: { kind: body.kind, title: snippet },
+        summary: body.kind === 'list'
+          ? `Sticky list captured: "${snippet}"`
+          : `Sticky note captured: "${snippet}"`,
+      })
+    }
     const notes = await activeNotes(user.id)
     // Keep the composer in the mode that just created the note (list flow stays on List).
-    return isHtmx(c) ? await widget(c, notes, body.kind, 201) : json(c, { ok: true, id: out.id }, 201)
+    // S05 (§8.2.2): a replay answers 200 (the fresh create's 201) — same body shape.
+    return isHtmx(c) ? await widget(c, notes, body.kind, replayed ? 200 : 201) : json(c, { ok: true, id: out.id }, replayed ? 200 : 201)
   })
 
   // Edit the title or the raw content of a note/list — or attach/detach it to a project.
@@ -375,7 +386,10 @@ export function quickNotesRoutes(cfg: Config) {
         [uuid(), user.id, 1, firstLine.slice(0, 255) || 'Task', '', todayIn(user.timezone), now, now],
       )
     }
-    await cfg.db.execute('UPDATE quick_notes SET deleted_at = ?, updated_at = ? WHERE id = ? AND user_id = ?', [now, now, n.id, user.id])
+    // S05 (desktop port §8.2.1): the move's soft-delete arm rides the shared
+    // deleteStickyCore — the same tx + quick_note tombstone the DELETE route
+    // writes (the row leaves quick_notes; the single mechanism covers moves too).
+    await deleteStickyCore(cfg, user.id, n.id)
     const notes = await activeNotes(user.id)
     // V10 (§12.4): the capture found its home — the sticky leaves the notebook
     // as a spark or a to-do (kind move per the §12.4 inventory).

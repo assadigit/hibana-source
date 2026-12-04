@@ -313,8 +313,19 @@ export async function deleteTaskCore(cfg: Config, task: DevTaskRow): Promise<Del
 
 export async function deleteTodoCore(cfg: Config, userId: string, todoId: string): Promise<DeleteOutcome> {
   const now = new Date().toISOString()
-  const res = await cfg.db.execute('UPDATE sadhana_tasks SET deleted_at = ?, updated_at = ? WHERE id = ? AND user_id = ? AND deleted_at IS NULL', [now, now, todoId, userId])
-  if (res.changes === 0) throw new McpToolError('NOT_FOUND', 'Not found.')
+  // S05 (desktop port §8.2.1): the soft delete and its sync tombstone ride ONE
+  // transaction — the app route's own twin (the tombstone mirrors the row's
+  // deleted_at; the "single mechanism"). Pre-Read gate: an already-trashed todo
+  // keeps its NOT_FOUND answer with no phantom tombstone.
+  const existing = await cfg.db.query<{ deleted_at: string | null }>(
+    'SELECT deleted_at FROM sadhana_tasks WHERE id = ? AND user_id = ?',
+    [todoId, userId],
+  )
+  if (!existing.length || existing[0].deleted_at !== null) throw new McpToolError('NOT_FOUND', 'Not found.')
+  await cfg.db.transaction(async (tx) => {
+    tx.sql('UPDATE sadhana_tasks SET deleted_at = ?, updated_at = ? WHERE id = ? AND user_id = ? AND deleted_at IS NULL', [now, now, todoId, userId])
+    writeTombstone(tx, userId, 'sadhana_task', todoId, now)
+  })
   return { went_to: 'trash', restore_hint: 'The to-do board’s deleted filter (7-day undo).' }
 }
 
@@ -323,8 +334,18 @@ export async function deleteTodoCore(cfg: Config, userId: string, todoId: string
  *  from the vault Trash view / the notes restore endpoint). */
 export async function deleteNoteCore(cfg: Config, userId: string, noteId: string): Promise<DeleteOutcome> {
   const now = new Date().toISOString()
-  const res = await cfg.db.execute('UPDATE vault_notes SET deleted_at = ?, updated_at = ? WHERE id = ? AND user_id = ? AND deleted_at IS NULL', [now, now, noteId, userId])
-  if (res.changes === 0) throw new McpToolError('NOT_FOUND', 'Not found.')
+  // S05 (desktop port §8.2.1): the soft delete and its sync tombstone ride ONE
+  // transaction — the app route's own twin. Pre-read gate: an already-trashed
+  // note keeps its NOT_FOUND answer with no phantom tombstone.
+  const existing = await cfg.db.query<{ deleted_at: string | null }>(
+    'SELECT deleted_at FROM vault_notes WHERE id = ? AND user_id = ?',
+    [noteId, userId],
+  )
+  if (!existing.length || existing[0].deleted_at !== null) throw new McpToolError('NOT_FOUND', 'Not found.')
+  await cfg.db.transaction(async (tx) => {
+    tx.sql('UPDATE vault_notes SET deleted_at = ?, updated_at = ? WHERE id = ? AND user_id = ? AND deleted_at IS NULL', [now, now, noteId, userId])
+    writeTombstone(tx, userId, 'vault_note', noteId, now)
+  })
   return { went_to: 'trash', restore_hint: 'Notes → Trash (restore from there).' }
 }
 

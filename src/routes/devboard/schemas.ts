@@ -24,6 +24,9 @@ const clipRangeOk = (b: { start_at?: string | null; end_at?: string | null }) =>
   !(typeof b.start_at === 'string' && typeof b.end_at === 'string') || Date.parse(b.end_at!) > Date.parse(b.start_at!)
 
 export const createDevTaskSchema = z.object({
+  // S05 (desktop port §8.2.2): the optional client-supplied id — the offline
+  // outbox's idempotent-create grammar (same user + same id → 200 same body).
+  id: z.string().uuid().optional(),
   // Session 22 (user request: "the limitation of 300 characters must be halted. it
   // must be unlimited"): was 2000 (Session 19's "effectively unlimited"). Now a pure
   // sanity guard at 100k — beyond any conceivable task title (and far under the
@@ -96,6 +99,9 @@ const sprintRangeOk = (b: { started_at?: string | null; ended_at?: string | null
 // glyph (the SAME token contract as spark folders/vault icons), never markup.
 const sprintEmoji = z.string().trim().max(16).regex(EMOJI_TOKEN_RE).nullish()
 export const createSprintSchema = z.object({
+  // S05 (desktop port §8.2.2): the optional client-supplied id — the offline
+  // outbox's idempotent-create grammar (same user + same id → 200 same body).
+  id: z.string().uuid().optional(),
   name: z.string().trim().min(1).max(80).optional(),
   version: z.string().trim().min(1).max(40).optional(),
   description: z.string().max(100_000).optional(),
@@ -136,6 +142,9 @@ export const devtaskReorderSchema = z.object({ ids: z.array(z.string().max(64)).
 // same single-token contract (decision #8).
 const strategyEmoji = z.string().trim().max(16).regex(EMOJI_TOKEN_RE).nullish()
 export const createStrategySchema = z.object({
+  // S05 (desktop port §8.2.2): the optional client-supplied id — the offline
+  // outbox's idempotent-create grammar (same user + same id → 200 same body).
+  id: z.string().uuid().optional(),
   name: z.string().trim().min(1).max(80),
   description: z.string().max(2000).optional(),
   emoji: strategyEmoji,

@@ -538,7 +538,7 @@ describe('notes vault S86 — icons + manual reorder', () => {
     } finally { close() }
   })
 
-  it('manual reorder: the sent ids renumber 0..n-1; others keep their order AFTER; updated_at untouched', async () => {
+  it('manual reorder: the sent ids renumber 0..n-1; others keep their order AFTER; S05 — rows whose order moved get updated_at stamped', async () => {
     const { db, close } = makeTestDb()
     try {
       const user = await makeUser(db)
@@ -558,9 +558,15 @@ describe('notes vault S86 — icons + manual reorder', () => {
 
       const manual = await listNotes(client, '?sort=manual')
       expect(manual.map((n) => n.title)).toEqual(['C', 'A', 'B', 'D'])
-      // updated sorts are untouched by the drag (reorder ≠ edit)
+      // S05 (desktop port §8.2.3, RECON §6.7 gap 8 — the spec overrides the old
+      // "reorder must never masquerade as an edit" note): rows whose sort_order
+      // MOVED get updated_at stamped (the delta pull's signal); a row that keeps
+      // its exact position (C: default 0 → index 0) stays unstamped.
       const after = new Map((await listNotes(client)).map((n) => [n.id, n.updated_at]))
-      for (const [id, ts] of before) expect(after.get(id)).toBe(ts)
+      expect(after.get(c.id)).toBe(before.get(c.id)) // 0 → 0: untouched
+      expect(after.get(a.id)).not.toBe(before.get(a.id)) // 0 → 1: moved
+      expect(after.get(b.id)).not.toBe(before.get(b.id)) // 0 → 2: moved
+      expect(after.get(d.id)).not.toBe(before.get(d.id)) // 0 → 3: moved
 
       // a PARTIAL payload (a filtered view) renumbers the sent block first and pushes
       // the rest after — the global rank stays coherent

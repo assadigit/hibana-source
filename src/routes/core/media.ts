@@ -19,6 +19,7 @@ import { touchProject } from '../devboard-helpers' // S257 (BE-16): the one proj
 import { errJson, ErrorCode } from '../../lib/errors'
 import { shotsGridHtml, shotTaskMap } from './shots-html'
 import { ownedProjectId } from './ownership'
+import { writeTombstone } from '../../services/sync/tombstones' // S05 (desktop port §8.2.1 — decision 19's deferral)
 import type { Config, ScreenshotRow, UserRow } from '../../types'
 
 export function registerCoreMedia(app: import('hono').Hono<{ Variables: { user: UserRow; reqId?: string } }>, cfg: Config) {
@@ -106,7 +107,14 @@ export function registerCoreMedia(app: import('hono').Hono<{ Variables: { user: 
           }
         } catch { /* storage hiccup — the row still goes */ }
       }
-      await cfg.db.execute('DELETE FROM screenshots WHERE project_id IN (SELECT id FROM projects WHERE user_id = ?)', [user.id])
+      // S05 (desktop port §8.2.1, the S04 decision-19 deferral): the bulk row delete
+      // and ONE screenshot tombstone per purged row ride ONE transaction
+      // (screenshots is a whole-table family — the tombstones are belt-and-braces,
+      // RECON §7.4's "one mechanism"). Bytes stay best-effort first, as above.
+      await cfg.db.transaction(async (tx) => {
+        tx.sql('DELETE FROM screenshots WHERE project_id IN (SELECT id FROM projects WHERE user_id = ?)', [user.id])
+        for (const r of rows) writeTombstone(tx, user.id, 'screenshot', r.id)
+      })
     }
     return c.json({ ok: true, deleted: rows.length, bytes: rows.reduce((n, r) => n + (r.bytes || 0), 0) })
   })
@@ -337,7 +345,6 @@ export function registerCoreMedia(app: import('hono').Hono<{ Variables: { user: 
         await shotStore.deleteObject(`${rec[0].github_path}.thumb`)
       }
     } catch { /* storage hiccup — the row still goes */ }
-    await cfg.db.execute('DELETE FROM screenshots WHERE id = ? AND project_id = ?', [c.req.param('id'), projectId])
     // S161 (spec #4): a deleted image can no longer be anybody's cover — the projects
     // whose cover_shot_id pointed here fall back to their latest upload (NULL clear).
     // And spec #3: the delete itself is a field edit — updated_at bumps.
@@ -346,8 +353,17 @@ export function registerCoreMedia(app: import('hono').Hono<{ Variables: { user: 
     // pointing at this shot via legacy restore/DB tampering) keeps its value; the serve
     // path already degrades a missing shot to the fallback thumb.
     const now = new Date().toISOString()
-    await cfg.db.execute('UPDATE projects SET cover_shot_id = NULL WHERE cover_shot_id = ? AND user_id = ?', [c.req.param('id'), user.id])
-    await touchProject(cfg, projectId, now) // S257 (BE-16): the one project-stamp helper
+    // S05 (desktop port §8.2.1, the S04 decision-19 deferral): the row delete, its
+    // screenshot tombstone, the cover clear and the project stamp ride ONE
+    // transaction (screenshots is a whole-table family — the tombstone is
+    // belt-and-braces, RECON §7.4; the cover clear + stamp are this route's own
+    // [STAMPED] semantics kept verbatim inside the batch).
+    await cfg.db.transaction(async (tx) => {
+      tx.sql('DELETE FROM screenshots WHERE id = ? AND project_id = ?', [c.req.param('id'), projectId])
+      writeTombstone(tx, user.id, 'screenshot', c.req.param('id'))
+      tx.sql('UPDATE projects SET cover_shot_id = NULL WHERE cover_shot_id = ? AND user_id = ?', [c.req.param('id'), user.id])
+      tx.sql('UPDATE projects SET updated_at = ? WHERE id = ?', [now, projectId])
+    })
     if (isHtmx(c)) return c.html(toastHtml(t('Screenshot deleted', 'اسکرین‌شات حذف شد'), localeOf(c), undefined, 'ok'))
     return c.json({ ok: true })
   })

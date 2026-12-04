@@ -29,6 +29,23 @@ const tagUpdateSchema = z.object({
   name: z.string().trim().min(1).max(60).optional(),
   color: hexColorSchema.optional(),
 })
+
+/** S05 (desktop port §8.2.3, RECON §6.7 gap 11): the merge/force-delete flows
+ *  rewrite the visible labels of every task that carried the source tag — stamp
+ *  those tasks' updated_at (owner-scoped; chunked under the D1 param cap). A
+ *  no-op (no affected tasks) writes nothing. */
+async function stampAffectedTasks(cfg: import('../types').Config, userId: string, taskIds: string[]): Promise<void> {
+  if (!taskIds.length) return
+  const now = new Date().toISOString()
+  for (let i = 0; i < taskIds.length; i += 97) {
+    const part = taskIds.slice(i, i + 97)
+    const marks = part.map(() => '?').join(',')
+    await cfg.db.execute(
+      `UPDATE dev_tasks SET updated_at = ? WHERE id IN (${marks}) AND project_id IN (SELECT id FROM projects WHERE user_id = ?)`,
+      [now, ...part, userId],
+    )
+  }
+}
 const tagMergeSchema = z.object({ into: z.string().max(64) })
 
 export function tagsRoutes(cfg: Config) {
@@ -129,6 +146,10 @@ export function tagsRoutes(cfg: Config) {
         })
         // rewrite search_tags for every task that carried the old tag
         await syncTaskSearchTagsBatch(cfg, affected.map((row) => row.task_id))
+        // S05 (desktop port §8.2.3, RECON §6.7 gap 11): the merged-away label is
+        // visible state of every task that carried it — stamp them (the search_tags
+        // rewrite + the stamp are the delta's signal; chunked under the D1 cap).
+        await stampAffectedTasks(cfg, user.id, affected.map((row) => row.task_id))
         await refreshTagUsage(cfg, [tagRow.id, target])
         return c.json({ ok: true, merged_into: target })
       }
@@ -169,6 +190,8 @@ export function tagsRoutes(cfg: Config) {
     })
     // S200 (PERF-12): batched — see syncTaskSearchTagsBatch.
     await syncTaskSearchTagsBatch(cfg, affected.map((row) => row.task_id))
+    // S05 (§8.2.3 gap 11): the merge rewrote every affected task's labels — stamp them.
+    await stampAffectedTasks(cfg, user.id, affected.map((row) => row.task_id))
     await refreshTagUsage(cfg, [srcId, dstId])
     return c.json({ ok: true })
   })
@@ -196,6 +219,9 @@ export function tagsRoutes(cfg: Config) {
     })
     // the FTS tail: every task that carried the tag forgets its name
     await syncTaskSearchTagsBatch(cfg, affected.map((row) => row.task_id))
+    // S05 (§8.2.3 gap 11): the dropped label is visible state of every task that
+    // carried it — stamp them (same as the merges above).
+    await stampAffectedTasks(cfg, user.id, affected.map((row) => row.task_id))
     if (isHtmx(c)) {
       const t = trFor(c)
       const tags = await cfg.db.query<TagRow>(

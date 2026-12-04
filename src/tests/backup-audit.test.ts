@@ -62,7 +62,12 @@ const TRANSIENT_STATE = new Set([
   // event log — server-side sync machinery, not user content. A restore re-pulls from
   // live tables (the whole-pull fallback is the pre-S06 contract); replaying a stale
   // ledger would resurrect deletes for rows the restored snapshot just brought back.
-  'sync_tombstones',])
+  'sync_tombstones',
+  // Desktop-port state markers (0075, S05): sync_state_markers is the delta feed's
+  // per-family change timestamp — the same sync-machinery class as the ledger above
+  // (not user content; a restore re-pulls, and a stale marker would at worst cause
+  // one harmless re-pull of a whole-table family).
+  'sync_state_markers',])
 
 function isFtsShadow(name: string): boolean {
   return name.includes('_fts') || name.startsWith('sqlite_')

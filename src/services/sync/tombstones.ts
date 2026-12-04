@@ -35,6 +35,17 @@ export type TombstoneEntity =
   | 'project_archive' // project_archives: permanent archive-row delete (+ MCP restore's row removal)
   | 'backlog_doc' // backlog_docs: plan-doc delete (spec §5.3 names it)
   | 'project' // projects: soft delete (single mechanism), spark force-delete, MCP delete cores
+  // --- S05 (spec §8.2.1 "every delete path"; RECON §6.3–§6.6 + §7.4's whole-table
+  // families get belt-and-braces tombstones — one mechanism for the client) ---
+  | 'sadhana_task' // sadhana_tasks: soft delete, hard delete (satellites ride), archive purge, MCP cores
+  | 'sadhana_update' // sadhana_updates: journal-note/entry deletes (whole-table family, belt-and-braces)
+  | 'sadhana_recur_history' // recur-history clear (rows leave; the task's stamp fix is the delta signal)
+  | 'sadhana_quadrant_name' // quadrant restore-default row delete (entity_id = the quadrant number)
+  | 'quick_note' // quick_notes: soft delete + the move path's leave (single mechanism)
+  | 'vault_note' // vault_notes: soft delete (trash) + purge from trash, MCP cores
+  | 'note_folder' // note_folders: folder delete (subtree rows each get one)
+  | 'spark_folder' // spark_folders: folder delete + MCP undo's folder-create removal
+  | 'screenshot' // screenshots: gallery mass purge + single delete
 
 /** The INSERT every delete path shares. One statement, queued on the caller's
  *  transaction — the same batch semantics as the DELETE next to it, on BOTH

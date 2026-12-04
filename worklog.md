@@ -701,3 +701,16 @@ desktop half is a one-note worklog entry below). Secrets scan clean over the sta
 diff (credentials used, not stored — none of the session's tokens appear in any file).
 **Next: the execution session** — read AGENTS.md, then the new spec end to end, then
 `prep` the dev bench, run the twin, and hand Ali the §15 copy-paste pack.
+
+## Session S281-desktop-split — the desktop-port spec lands in docs/desktop (2026-12-04)
+
+Docs-only, zero product bytes. The repo split (HIBANA-DESKTOP-SPEC.md §12,
+session S01) happened on the desktop side today: `assadigit/hibana-desktop`
+(the Kanban-only app) was renamed to **`assadigit/hibana-kanban`** (the
+maintenance line), and a new **`assadigit/hibana-desktop`** was seeded from its
+final tip for the FULL desktop port. This repo's lane for the port: the spec
+now lives at `docs/desktop/HIBANA-DESKTOP-SPEC.md` (30 sessions, gates R1–R4);
+the server work is Phase 1 (sessions S04–S06: the tombstones, client-supplied
+IDs, `updated_at` stamps, and `GET /api/sync/changes` per spec §8.2, all
+additive per the D1/D4 rules). The session ledger lives in the new repo's
+`docs/desktop/PROGRESS.md`.

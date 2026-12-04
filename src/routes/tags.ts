@@ -6,6 +6,7 @@ import { icon } from '../lib/html'
 import { trFor } from '../lib/i18n'
 import { uuid } from '../lib/ids'
 import { refreshTagUsage, syncTaskSearchTagsBatch } from './devboard-helpers'
+import { writeTombstone } from '../services/sync/tombstones' // S04 (desktop port §8.2.1)
 import { createTagSchema, hexColorSchema } from '../validation/schemas'
 import type { Config, TagRow, UserRow } from '../types'
 import { errJson, ErrorCode } from '../lib/errors'
@@ -105,21 +106,28 @@ export function tagsRoutes(cfg: Config) {
       const clash = await cfg.db.query<{ id: string }>('SELECT id FROM tags WHERE user_id = ? AND name = ? COLLATE NOCASE AND id != ?', [user.id, body.name, tagRow.id])
       if (clash.length) {
         const target = clash[0].id
-        // dev-task links: INSERT OR IGNORE (a task linked to both keeps ONE row — the PK)
-        await cfg.db.execute(
-          `INSERT OR IGNORE INTO dev_task_tags (task_id, tag_id) SELECT task_id, ? FROM dev_task_tags WHERE tag_id = ?`,
-          [target, tagRow.id],
-        )
-        await cfg.db.execute(
-          `INSERT OR IGNORE INTO project_tags (project_id, tag_id) SELECT project_id, ? FROM project_tags WHERE tag_id = ?`,
-          [target, tagRow.id],
-        )
-        // rewrite search_tags for every task that carried the old tag, then drop it
+        // The link snapshot for the FTS rewrite reads BEFORE any write (the Db
+        // transaction convention — reads stay outside the write batch).
         const affected = await cfg.db.query<{ task_id: string }>('SELECT task_id FROM dev_task_tags WHERE tag_id = ?', [tagRow.id])
-        await cfg.db.execute('DELETE FROM dev_task_tags WHERE tag_id = ?', [tagRow.id])
-        await cfg.db.execute('DELETE FROM project_tags WHERE tag_id = ?', [tagRow.id])
-        await cfg.db.execute('DELETE FROM tags WHERE id = ?', [tagRow.id])
-        // S200 (PERF-12): one batched UPDATE instead of N sequential round trips
+        // S04 (desktop port §8.2.1): the whole merge — link retargets, source-row
+        // deletes, and the source tag's sync tombstone — rides ONE transaction:
+        // commit or roll back together. (dev-task links: INSERT OR IGNORE — a task
+        // linked to both keeps ONE row, the PK; then the source rows go.)
+        await cfg.db.transaction(async (tx) => {
+          tx.sql(
+            `INSERT OR IGNORE INTO dev_task_tags (task_id, tag_id) SELECT task_id, ? FROM dev_task_tags WHERE tag_id = ?`,
+            [target, tagRow.id],
+          )
+          tx.sql(
+            `INSERT OR IGNORE INTO project_tags (project_id, tag_id) SELECT project_id, ? FROM project_tags WHERE tag_id = ?`,
+            [target, tagRow.id],
+          )
+          tx.sql('DELETE FROM dev_task_tags WHERE tag_id = ?', [tagRow.id])
+          tx.sql('DELETE FROM project_tags WHERE tag_id = ?', [tagRow.id])
+          tx.sql('DELETE FROM tags WHERE id = ?', [tagRow.id])
+          writeTombstone(tx, user.id, 'tag', tagRow.id)
+        })
+        // rewrite search_tags for every task that carried the old tag
         await syncTaskSearchTagsBatch(cfg, affected.map((row) => row.task_id))
         await refreshTagUsage(cfg, [tagRow.id, target])
         return c.json({ ok: true, merged_into: target })
@@ -148,12 +156,17 @@ export function tagsRoutes(cfg: Config) {
     if (!src.length || !dst.length || src[0].id === dst[0].id) return errJson(c, ErrorCode.not_found)
     const srcId = src[0].id
     const dstId = dst[0].id
-    await cfg.db.execute('INSERT OR IGNORE INTO dev_task_tags (task_id, tag_id) SELECT task_id, ? FROM dev_task_tags WHERE tag_id = ?', [dstId, srcId])
-    await cfg.db.execute('INSERT OR IGNORE INTO project_tags (project_id, tag_id) SELECT project_id, ? FROM project_tags WHERE tag_id = ?', [dstId, srcId])
     const affected = await cfg.db.query<{ task_id: string }>('SELECT task_id FROM dev_task_tags WHERE tag_id = ?', [srcId])
-    await cfg.db.execute('DELETE FROM dev_task_tags WHERE tag_id = ?', [srcId])
-    await cfg.db.execute('DELETE FROM project_tags WHERE tag_id = ?', [srcId])
-    await cfg.db.execute('DELETE FROM tags WHERE id = ?', [srcId])
+    // S04 (desktop port §8.2.1): the whole merge in ONE transaction with the source
+    // tag's sync tombstone — the rename-collision twin above, same shape.
+    await cfg.db.transaction(async (tx) => {
+      tx.sql('INSERT OR IGNORE INTO dev_task_tags (task_id, tag_id) SELECT task_id, ? FROM dev_task_tags WHERE tag_id = ?', [dstId, srcId])
+      tx.sql('INSERT OR IGNORE INTO project_tags (project_id, tag_id) SELECT project_id, ? FROM project_tags WHERE tag_id = ?', [dstId, srcId])
+      tx.sql('DELETE FROM dev_task_tags WHERE tag_id = ?', [srcId])
+      tx.sql('DELETE FROM project_tags WHERE tag_id = ?', [srcId])
+      tx.sql('DELETE FROM tags WHERE id = ?', [srcId])
+      writeTombstone(tx, user.id, 'tag', srcId)
+    })
     // S200 (PERF-12): batched — see syncTaskSearchTagsBatch.
     await syncTaskSearchTagsBatch(cfg, affected.map((row) => row.task_id))
     await refreshTagUsage(cfg, [srcId, dstId])
@@ -173,9 +186,14 @@ export function tagsRoutes(cfg: Config) {
     if (!rows.length) return errJson(c, ErrorCode.not_found)
     if ((rows[0].usage_count ?? 0) > 0 && c.req.query('force') !== '1') return errJson(c, ErrorCode.tag_in_use)
     const affected = await cfg.db.query<{ task_id: string }>('SELECT task_id FROM dev_task_tags WHERE tag_id = ?', [tagId])
-    await cfg.db.execute('DELETE FROM dev_task_tags WHERE tag_id = ?', [tagId])
-    await cfg.db.execute('DELETE FROM project_tags WHERE tag_id = ?', [tagId])
-    await cfg.db.execute('DELETE FROM tags WHERE id = ?', [tagId])
+    // S04 (desktop port §8.2.1): the cascade + the tag's sync tombstone in ONE
+    // transaction (a merge with no target: every dev-task + project link drops).
+    await cfg.db.transaction(async (tx) => {
+      tx.sql('DELETE FROM dev_task_tags WHERE tag_id = ?', [tagId])
+      tx.sql('DELETE FROM project_tags WHERE tag_id = ?', [tagId])
+      tx.sql('DELETE FROM tags WHERE id = ?', [tagId])
+      writeTombstone(tx, user.id, 'tag', tagId)
+    })
     // the FTS tail: every task that carried the tag forgets its name
     await syncTaskSearchTagsBatch(cfg, affected.map((row) => row.task_id))
     if (isHtmx(c)) {

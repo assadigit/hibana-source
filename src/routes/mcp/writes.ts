@@ -16,6 +16,7 @@ import { uuid } from '../../lib/ids'
 import type { Config, DevTaskRow, ProjectRow } from '../../types'
 import type { Db } from '../../db/types'
 import { touchProject } from '../devboard-helpers'
+import { writeTombstone } from '../../services/sync/tombstones' // S04 (desktop port §8.2.1)
 import { updateDevTaskCore, type UpdateDevTaskBody } from '../devboard/tasks'
 import { kanbanColumns, scopedTask, decodeCursor, cursorWhere } from './reads'
 import { KANBAN_COLUMNS } from '../../services/mcp/types'
@@ -284,7 +285,12 @@ export type DeleteOutcome = { went_to: 'trash' | 'archive'; restore_hint: string
 
 export async function deleteProjectCore(cfg: Config, p: ProjectRow): Promise<DeleteOutcome> {
   const now = new Date().toISOString()
-  await cfg.db.execute('UPDATE projects SET deleted_at = ?, updated_at = ? WHERE id = ? AND user_id = ?', [now, now, p.id, p.user_id])
+  // S04 (desktop port §8.2.1): the app route's soft-delete twin — the tombstone
+  // mirrors the row's deleted_at, same transaction (the "single mechanism").
+  await cfg.db.transaction(async (tx) => {
+    tx.sql('UPDATE projects SET deleted_at = ?, updated_at = ? WHERE id = ? AND user_id = ?', [now, now, p.id, p.user_id])
+    writeTombstone(tx, p.user_id, 'project', p.id, now)
+  })
   return { went_to: 'trash', restore_hint: 'Settings → Data → Trash (7 days).' }
 }
 

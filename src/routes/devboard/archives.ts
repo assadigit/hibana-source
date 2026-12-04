@@ -10,6 +10,7 @@ import { errJson, ErrorCode } from '../../lib/errors'
 import type { Config, UserRow } from '../../types'
 import { setTaskTags, touchProject, type TaskTagJoin } from '../devboard-helpers'
 import { archiveOffsetSchema } from './schemas'
+import { writeTombstone } from '../../services/sync/tombstones' // S04 (desktop port §8.2.1)
 
 /** S257 (the split's carve — the shared snapshot builder this module owns): fold a
  * flat task-tag join into (a) the per-task snapshot lists the archive INSERTs carry
@@ -140,7 +141,13 @@ export function archiveRoutes(cfg: Config) {
     const user = c.get('user')
     const p = await getOwnedProject(cfg, user.id, c.req.param('projectId'))
     if (!p) return errJson(c, ErrorCode.not_found)
-    await cfg.db.execute('DELETE FROM project_archives WHERE id = ? AND project_id = ?', [c.req.param('aid'), p.id])
+    // S04 (desktop port §8.2.1): the permanent archive-row delete + its sync
+    // tombstone in ONE transaction (the [T] half of the shelf's flows — restore is
+    // a [MOVE] back and stays tombstone-free per RECON decision 10).
+    await cfg.db.transaction(async (tx) => {
+      tx.sql('DELETE FROM project_archives WHERE id = ? AND project_id = ?', [c.req.param('aid'), p.id])
+      writeTombstone(tx, user.id, 'project_archive', c.req.param('aid'))
+    })
     return c.json({ ok: true })
   })
 

@@ -19,6 +19,7 @@ import { jsonBody } from '../lib/http'
 import { getOwnedProject } from '../lib/html'
 import { uuid } from '../lib/ids'
 import { categoriesUserScoped, isValidCatPair, normCatName, type CategoryRow } from '../lib/categories'
+import { writeTombstone } from '../services/sync/tombstones' // S04 (desktop port §8.2.1)
 import type { Config, UserRow } from '../types'
 import { errJson, ErrorCode } from '../lib/errors'
 
@@ -191,6 +192,11 @@ export function categoriesRoutes(cfg: Config) {
       tx.sql('UPDATE project_archives SET category_id = NULL WHERE category_id = ?', [rows[0].id])
       tx.sql('DELETE FROM project_categories WHERE category_id = ?', [rows[0].id])
       tx.sql('DELETE FROM categories WHERE id = ?', [rows[0].id])
+      // S04 (desktop port §8.2.1): the category's sync tombstone, same transaction.
+      // Scoped-gated: the un-scoped belt path means a pre-0064 D1 — which by the
+      // migration ladder also lacks 0074's sync_tombstones (the tombstone writes
+      // ride the same deploy as the code; the belt window keeps deleting working).
+      if (scoped) writeTombstone(tx, user.id, 'category', rows[0].id)
     })
     return c.json({ ok: true })
   })

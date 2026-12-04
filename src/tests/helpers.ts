@@ -1,7 +1,9 @@
 import { mkdtempSync, rmSync, readdirSync, mkdirSync, copyFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { DatabaseSync } from 'node:sqlite'
 import { createSqliteDb } from '../db/sqlite'
+import { createD1Db } from '../db/d1'
 import { applyMigrations } from '../db/migrate-node'
 import { hashPassword } from '../auth/password'
 import { issueMathCaptcha } from '../services/captcha'
@@ -78,6 +80,69 @@ export async function makeUser(
     ],
   )
   return id
+}
+
+/** S04 (desktop port §8.2.6): a D1-SHAPED adapter over the same throwaway SQLite
+ *  file — the REAL createD1Db code path (d1.prepare().bind().all()/run() +
+ *  d1.batch() as the atomic transaction) exercised with zero Cloudflare. The fake
+ *  implements exactly the surface src/db/d1.ts calls, nothing more. batch() runs
+ *  BEGIN…COMMIT so a mid-batch failure rolls the WHOLE batch back — D1's
+ *  all-or-nothing contract — which is what the tombstone same-transaction proofs
+ *  ride: a helper that bypassed tx.sql() would execute outside the batch, exactly
+ *  like on real D1, and the rollback test catches it. */
+export function makeTestD1Db(): { db: Db; close(): void } {
+  const dir = mkdtempSync(join(tmpdir(), 'hibana-test-d1-'))
+  const path = join(dir, 'test.db')
+  applyMigrations(path, join(process.cwd(), 'migrations'))
+  const raw = new DatabaseSync(path)
+  raw.exec('PRAGMA journal_mode = WAL')
+  raw.exec('PRAGMA foreign_keys = ON')
+  type Bindable = { bind(...params: unknown[]): Bindable; all(): Promise<{ results: unknown[] }>; run(): Promise<{ meta: { changes: number; last_row_id: number } }> }
+  const norm = (params: unknown[]): (string | number | bigint | null | Uint8Array)[] =>
+    params.map((p) => (typeof p === 'boolean' ? (p ? 1 : 0) : (p as string | number | bigint | null | Uint8Array)))
+  const d1 = {
+    prepare(sql: string): Bindable {
+      const stmt = raw.prepare(sql)
+      let bound: unknown[] = []
+      const api: Bindable = {
+        bind(...params: unknown[]) {
+          bound = params
+          return api
+        },
+        async all() {
+          return { results: stmt.all(...norm(bound)) }
+        },
+        async run() {
+          const r = stmt.run(...norm(bound))
+          return { meta: { changes: Number(r.changes), last_row_id: Number(r.lastInsertRowid) } }
+        },
+      }
+      return api
+    },
+    async batch(stmts: Bindable[]): Promise<unknown[]> {
+      raw.exec('BEGIN')
+      try {
+        const out: unknown[] = []
+        for (const s of stmts) out.push(await s.run())
+        raw.exec('COMMIT')
+        return out
+      } catch (err) {
+        try {
+          raw.exec('ROLLBACK')
+        } catch {
+          /* transaction already closed by SQLite */
+        }
+        throw err
+      }
+    },
+  }
+  return {
+    db: createD1Db(d1 as never),
+    close: () => {
+      raw.close()
+      rmSync(dir, { recursive: true, force: true })
+    },
+  }
 }
 
 interface StubCall {

@@ -25,6 +25,7 @@ import type { Config, Db } from '../../types'
 import type { DevTaskRow, ProjectRow } from '../../types'
 import { UNDO_WINDOW_MS } from '../../services/mcp/types'
 import { journalRowSql, type JournalKind, type UndoState } from '../../services/mcp/journal'
+import { writeTombstone } from '../../services/sync/tombstones' // S04 (desktop port §8.2.1)
 import { deleteProjectCore, deleteTaskCore, deleteTodoCore, deleteNoteCore, deleteIdeaCore } from './writes'
 import { deleteStickyCore } from '../quicknotes-cores'
 import { subtreeIds } from '../vault/ownership'
@@ -274,13 +275,26 @@ async function undoSoftDelete(cfg: Config, row: JournalRow, before: Record<strin
   const live = await snapshotRow(cfg.db, table, id, row.user_id)
   if (row.target_type === 'task' && live == null) {
     if (before == null) return { state: 'not_undoable', detail: 'The recovery snapshot was pruned or never captured.' }
-    const insert = insertFromSnapshotSql('dev_tasks', before)
+    // S04 (desktop port, a fresh RECON §7.1 find): the re-inserted task stamps
+    // updated_at NOW — the app's own restore semantics (archives.ts does exactly
+    // this). A byte-exact snapshot re-insert would carry the PRE-archive stamp and
+    // stay invisible to an updated_at-keyed delta pull forever. The undo row's
+    // after_version records the stamp actually written, so undo-of-undo chains
+    // keep version-checking cleanly.
+    const nowIso = new Date().toISOString()
+    const insert = insertFromSnapshotSql('dev_tasks', { ...before, updated_at: nowIso })
     if (!insert) return { state: 'not_undoable', detail: 'The recovery snapshot is empty.' }
     await cfg.db.transaction(async (tx) => {
       tx.sql(insert.sql, insert.params)
       tx.sql('DELETE FROM project_archives WHERE id = ?', [id])
+      // S04 (§8.2.1): the shelf row this restore removes carries the SAME tx's
+      // project_archive tombstone (the handoff names this exact site; the shelf is
+      // a whole-return family, so the tombstone is belt-and-braces — one mechanism,
+      // RECON §7.4). The task itself is the [MOVE] row — no dev_task tombstone
+      // (decision 10); its fresh updated_at IS the delta signal.
+      writeTombstone(tx, row.user_id, 'project_archive', id)
     })
-    const undoId = await journalUndoRow(cfg, row, null, { restored: true, id }, (before.updated_at as string | undefined) ?? null, 'the archived task was restored from its full snapshot')
+    const undoId = await journalUndoRow(cfg, row, null, { restored: true, id }, nowIso, 'the archived task was restored from its full snapshot')
     await closeOriginal(cfg, row, undoId)
     return { state: 'restored', detail: 'The task was restored from the archive, exactly as it was.', undoActionId: undoId, undoState: 'not_undoable' }
   }

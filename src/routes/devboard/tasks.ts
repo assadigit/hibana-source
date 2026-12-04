@@ -28,6 +28,7 @@ import { trFor, trL, localeOf, type Locale } from '../../lib/i18n'
 import { uuid } from '../../lib/ids'
 import { errJson, ErrorCode } from '../../lib/errors'
 import type { Config, DevTaskRow, ProjectRow, UserRow } from '../../types'
+import { writeTombstone } from '../../services/sync/tombstones' // S04 (desktop port §8.2.1)
 import {
   logHistory,
   ownedTask,
@@ -310,7 +311,13 @@ export function taskRoutes(cfg: Config) {
     // S30 (B2): the dev_task_tags rows CASCADE away with the task — their tags' usage
     // counts must follow, or the label manager shows ghosts ("used 3×" for a dead link).
     const linked = await cfg.db.query<{ tag_id: string }>('SELECT tag_id FROM dev_task_tags WHERE task_id = ?', [task.id])
-    await cfg.db.execute('DELETE FROM dev_tasks WHERE id = ?', [task.id])
+    // S04 (desktop port §8.2.1): the delete and its sync tombstone ride ONE
+    // transaction — commit or roll back together (the dev_task_tags/dev_task_deps
+    // children cascade with the row; the task tombstone covers their reconciliation).
+    await cfg.db.transaction(async (tx) => {
+      tx.sql('DELETE FROM dev_tasks WHERE id = ?', [task.id])
+      writeTombstone(tx, user.id, 'dev_task', task.id)
+    })
     await refreshTagUsage(cfg, linked.map((r) => r.tag_id))
     await logHistory(cfg, task.project_id, t('Task removed: {title}', 'کار حذف شد: {title}', { title: task.title }))
     // V10 (§12.4): the WEB task delete is a plain DELETE FROM — a REAL hard delete
@@ -429,6 +436,9 @@ export function taskRoutes(cfg: Config) {
         const part = tasks.slice(i, i + 99)
         tx.sql(`DELETE FROM dev_tasks WHERE id IN (${part.map(() => '?').join(',')})`, part.map((tk) => tk.id))
       }
+      // S04 (desktop port §8.2.1): one tombstone per deleted task, same transaction —
+      // the bulk twin of the single delete's ledger row.
+      for (const tk of tasks) writeTombstone(tx, user.id, 'dev_task', tk.id, now)
     })
     await refreshTagUsage(cfg, links.map((r) => r.tag_id))
     await touchProject(cfg, p.id, now) // S257 (BE-16): the one project-stamp helper
@@ -472,9 +482,23 @@ export function taskRoutes(cfg: Config) {
     const user = c.get('user')
     const task = await ownedTask(cfg, user.id, c.req.param('id'))
     if (!task) return errJson(c, ErrorCode.not_found)
-    await cfg.db.execute('DELETE FROM dev_task_tags WHERE task_id = ? AND tag_id = ?', [task.id, c.req.param('tagId')])
+    // S04 (desktop port §8.2.1): the unlink writes its link-row tombstone (entity_id
+    // is the composite "task:tag" — UUIDs contain no colons). Pre-read gate: this
+    // DELETE is idempotent (an absent link still answers 200 — the deps route's
+    // shape), and a no-op must not leave a phantom tombstone behind. Tx returns no
+    // changes count (write-only batch), so the gate is the existence read (the
+    // single-owner surface makes the read→tx window benign; dev_task_tags is a
+    // whole-return family, so the tombstone is belt-and-braces by design — RECON §7.4).
+    const tagId = c.req.param('tagId')
+    const linked = await cfg.db.query('SELECT 1 AS ok FROM dev_task_tags WHERE task_id = ? AND tag_id = ?', [task.id, tagId])
+    if (linked.length) {
+      await cfg.db.transaction(async (tx) => {
+        tx.sql('DELETE FROM dev_task_tags WHERE task_id = ? AND tag_id = ?', [task.id, tagId])
+        writeTombstone(tx, user.id, 'dev_task_tag', `${task.id}:${tagId}`)
+      })
+    }
     // S30 (B2 + B3): the link went away — usage and the FTS text follow.
-    await refreshTagUsage(cfg, [c.req.param('tagId')])
+    await refreshTagUsage(cfg, [tagId])
     await syncTaskSearchTags(cfg, task.id)
     // V10 (§12.4): the label unlink.
     await journalWebAction(cfg, c, {

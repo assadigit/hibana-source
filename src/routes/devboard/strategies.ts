@@ -24,6 +24,7 @@ import {
   buildUpdate, // S257 (BE-14): the ONE SET-builder
 } from '../devboard-helpers'
 import { createStrategySchema, updateStrategySchema } from './schemas'
+import { writeTombstone } from '../../services/sync/tombstones' // S04 (desktop port §8.2.1)
 
 export function strategyRoutes(cfg: Config) {
   const app = new Hono<{ Variables: { user: UserRow } }>()
@@ -103,7 +104,11 @@ export function strategyRoutes(cfg: Config) {
     // Hard delete behind the UI confirm (spec §2 decision #10): assigned sprints
     // fall back to unassigned via the FK's ON DELETE SET NULL — history survives.
     // "Complete" is the graceful exit that keeps the roll-up visible; delete is cleanup.
-    await cfg.db.execute('DELETE FROM strategies WHERE id = ?', [st.id])
+    // S04 (desktop port §8.2.1): the delete + its sync tombstone ride ONE transaction.
+    await cfg.db.transaction(async (tx) => {
+      tx.sql('DELETE FROM strategies WHERE id = ?', [st.id])
+      writeTombstone(tx, user.id, 'strategy', st.id)
+    })
     await logHistory(cfg, st.project_id, t('{name} strategy deleted', 'استراتژی {name} حذف شد', { name: st.name }))
     return c.json({ ok: true })
   })

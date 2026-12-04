@@ -45,6 +45,7 @@ import {
 } from '../devboard-helpers'
 import { foldTagSnapshots } from './archives'
 import { createSprintSchema, updateSprintSchema } from './schemas'
+import { writeTombstone } from '../../services/sync/tombstones' // S04 (desktop port §8.2.1)
 
 export function sprintRoutes(cfg: Config) {
   const app = new Hono<{ Variables: { user: UserRow } }>()
@@ -423,6 +424,8 @@ export function sprintRoutes(cfg: Config) {
       // restore can never hit a dead FK).
       tx.sql('UPDATE project_archives SET sprint_name_snapshot = ?, sprint_id = NULL WHERE sprint_id = ?', [`${s.name} (deleted)`, s.id])
       tx.sql('DELETE FROM sprints WHERE id = ?', [s.id])
+      // S04 (desktop port §8.2.1): the sprint's sync tombstone, same transaction.
+      writeTombstone(tx, user.id, 'sprint', s.id)
     })
     await logHistory(cfg, s.project_id, t('{name} deleted', '{name} حذف شد', { name: s.name }))
     return c.json({ ok: true })

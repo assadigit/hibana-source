@@ -169,11 +169,14 @@ export function registerSadhanaQuadrants(app: import('hono').Hono<{ Variables: {
       // entity_id = the quadrant number — the user rides the tombstone's user_id),
       // and the 'sadhana_quadrants' state marker ride ONE transaction.
       const existing = await cfg.db.query<{ quadrant: number }>('SELECT quadrant FROM sadhana_quadrant_names WHERE user_id = ? AND quadrant = ?', [ctx.user.id, q])
-      await cfg.db.transaction(async (tx) => {
-        tx.sql('DELETE FROM sadhana_quadrant_names WHERE user_id = ? AND quadrant = ?', [ctx.user.id, q])
-        if (existing.length) writeTombstone(tx, ctx.user.id, 'sadhana_quadrant_name', String(q))
-        stampSyncMarker(tx, ctx.user.id, 'sadhana_quadrants')
-      })
+      if (existing.length) {
+        await cfg.db.transaction(async (tx) => {
+          tx.sql('DELETE FROM sadhana_quadrant_names WHERE user_id = ? AND quadrant = ?', [ctx.user.id, q])
+          writeTombstone(tx, ctx.user.id, 'sadhana_quadrant_name', String(q))
+          stampSyncMarker(tx, ctx.user.id, 'sadhana_quadrants')
+        })
+      }
+      // no custom row → a complete no-op: no tombstone, no marker (the phantom guards)
     } else {
       // heading and/or subtitle changed → upsert; preserve whichever field wasn't sent
       const name = body.name !== null && body.name !== undefined ? body.name.trim() : null

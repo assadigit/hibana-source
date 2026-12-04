@@ -111,6 +111,21 @@ function pushDeadlineRules(
   else if (task.due_at == null) push('due_origin_at', dueOriginAt ?? now)
 }
 
+/** S05 (desktop port §8.2.2): the client-id replay pre-check for createDevTaskCore
+ *  — module-level so the core stays under the fn-shape bar. Same user + same id →
+ *  the same result with duplicate=true (the live tag set re-read); another user's
+ *  id → the ownership refusal; absent id → null (the create proceeds as before). */
+async function devTaskReplay(cfg: Config, userId: string, id: string): Promise<DevTaskCreateResult | null> {
+  const verdict = await idempotencyVerdict(cfg.db, 'dev_tasks', id, userId, 'project')
+  if (verdict === 'absent') return null
+  if (verdict === 'foreign') return { ok: false, code: 'id_conflict' }
+  const tags = await cfg.db.query<TaskTagJoin>(
+    'SELECT ? AS task_id, tg.id, tg.name, tg.color FROM dev_task_tags tt JOIN tags tg ON tg.id = tt.tag_id WHERE tt.task_id = ? ORDER BY tg.name',
+    [id, id],
+  )
+  return { ok: true, id, tags, duplicate: true }
+}
+
 /** Create a dev task in an OWNED project — the POST /api/projects/:projectId/devtasks
  *  core, verbatim (check order, sprint defaulting, INSERT columns, label link,
  *  project stamp, history row). Shared by the route and the MCP create_task tool. */
@@ -121,22 +136,10 @@ export async function createDevTaskCore(
   body: CreateDevTaskBody,
   lang: Locale,
 ): Promise<DevTaskCreateResult> {
-  // S05 (desktop port §8.2.2): the optional client-supplied id — the offline replay
-  // grammar, checked BEFORE the sprint/category guards (a replay must answer the
-  // ORIGINAL create's success even if the sprint has since completed). Same user +
-  // same id → the same result with duplicate=true (the route maps it to 200; MCP
-  // never sends an id, so its path is byte-identical); another user's id → the
-  // ownership refusal; absent id → the create proceeds exactly as before.
+  // S05 (§8.2.2): the replay check runs BEFORE the guards (a replay answers the original success; MCP never sends an id).
   if (body.id) {
-    const verdict = await idempotencyVerdict(cfg.db, 'dev_tasks', body.id, userId, 'project')
-    if (verdict === 'mine') {
-      const tags = await cfg.db.query<TaskTagJoin>(
-        'SELECT ? AS task_id, tg.id, tg.name, tg.color FROM dev_task_tags tt JOIN tags tg ON tg.id = tt.tag_id WHERE tt.task_id = ? ORDER BY tg.name',
-        [body.id, body.id],
-      )
-      return { ok: true, id: body.id, tags, duplicate: true }
-    }
-    if (verdict === 'foreign') return { ok: false, code: 'id_conflict' }
+    const replay = await devTaskReplay(cfg, userId, body.id)
+    if (replay) return replay
   }
   // category/sprint ids must be valid — a foreign id is a 400, not a 500. The
   // category (S152) must be a LIVE global category ENABLED on this project (the

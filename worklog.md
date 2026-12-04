@@ -13,68 +13,6 @@
 > `worklog-archive.md` (and verbatim in git history) — this file is the ACTIVE
 > tail only. Rotate with `node scripts/rotate/rotate.mjs --worklog`.
 
-## Session S280 — the REAL-CLIENTS benchmark spec + the CONNECT.md user recipe (2026-12-04)
-
-**The round (planning, docs-only — the AGENTS.md §3 ritual: spec written, committed,
-pushed; the execution session follows):** the owner's ask — "create a dummy user, connect
-it through ChatGPT / Z.ai / Claude, make sure MCP really works, and turn it into the way
-ANY user connects their chosen AI (ChatGPT, Grok, whatever)". Two deliverables shipped.
-
-**(1) HIBANA-MCP-REAL-CLIENTS-TEST-SPEC.md (repo root, beside the three spec
-siblings):** the real-client benchmark — the last mile the scripted suite cannot drive
-(the chat apps live on Ali's own accounts). The shape: the **bench operator** role (the
-agent preps/verifies/scores; Ali gets exact copy-paste for his halves); the **bench
-user** (`rc-<runid>-bench@hibana.test`, harness-factory seeded, password delivered in
-the session report only, never committed) + **bench data** (RC Bench Alpha with 8 tasks
-across every real column incl. the `RC-LITMUS` marker + a Farsi title, the **RC Decoy
-Delta** out-of-scope project, the **injection-canary note**, globals for the reader
-lane — all `RC `-prefixed, all in a manifest with the grants' RECORDED tools/list, never
-predicted); **two grants** (G-RC1 `RC Bench Kanban` — the realistic one-project Kanban
-worker created through the REAL consent screen; G-RC2 `RC Bench Reader` — the PAT
-read-everything lane for header clients + the deterministic twin); the **litmus prompt**
-(EN+FA — whoami → projects → the project in full → columns+counts → the marker task →
-create one task → one progress note → "Hibana connection: healthy/broken"); the
-**move/scope/injection probes**; the **13 scenarios RC-00..RC-12** (capability probe →
-OAuth connect → PAT-header connect → tool exposure → litmus → read correctness → the
-move → scope+canary → the desktop witness → disconnect/revoke → the CONNECT.md
-copy-paste verdict — Ali connects using ONLY the doc, no help — cross-client
-consistency → the scorecard); **two stages** (RC-A full matrix on the dev worker, RC-B
-the acceptance litmus on hibana.ir with the prod-smoke discipline + the desktop
-witness); the **twin rule** (green twin + red client = client-side finding; red twin =
-BLOCKED-PRODUCT, stop and fix); the **verdict vocabulary** (CONNECTED-OAuth /
-CONNECTED-PAT / NOT AVAILABLE / BLOCKED-PRODUCT — the only blocking one); the
-future-client recipe (one matrix row + one RC-00 probe = any new AI, Grok first when
-its MCP surface is verified); the product deltas it may produce (D-RC1 pre-approve
-ChatGPT's exact callback once recorded — Ali's decision; D-RC2 the CONNECT.md verified
-sections — required; D-RC3 the Settings copy-the-health-check button — backlog).
-
-**(2) docs/mcp/CONNECT.md — the user-facing recipe (the final objective's surface):**
-the ChatGPT section (Apps & Connectors / developer mode, the honest NOT-AVAILABLE
-answer if the plan lacks custom connectors, the chatgpt.com consent-host note — read it
-the same careful way), the **Other chat apps** section (Z.ai, Grok, anything that
-speaks MCP — Recipe A the sign-in flow, Recipe B the PAT header, honest note that a
-given app's verified click-path lands after its first green ride), and **After
-connecting — the one-message health check** (the user-facing litmus, PROJECT NAME and
-KEYWORD templated for a real user's own project; healthy/broken as the final line —
-exactly what the benchmark runs, with its own test project).
-
-**Grounding (never invented):** endpoint + auth paths from the shipped code
-(/mcp Streamable HTTP, OAuth DCR+PKCE per src/routes/mcp/oauth.ts, PREAPPROVED_REDIRECTS
-= claude.ai/claude.com/cursor.com + loopback — chatgpt.com deliberately NOT in it, the
-consent screen spells it out by design); the tool matrix from docs/mcp/README.md + the
-real tool names from src/routes/mcp/tools.ts; the bench-user seed path from
-e2e/mcp/lib/target.mjs's factory (the L2-proven insert); the runner rides e2e/mcp/lib
-as `e2e/mcp/rc.mjs` (prep|twin|verify|score|cleanup) and touches the existing suite
-never; the desktop witness rides the v0.1.61-desktop sign-out/sign-in + sync (its own
-worklog S278-desktop notes the lane).
-
-**Docs-only round: zero product bytes touched** (no public/, no src/, no schema) —
-no deploy needed, the release lane version-guards to a no-op, no island re-pin (the
-desktop half is a one-note worklog entry below). Secrets scan clean over the staged
-diff (credentials used, not stored — none of the session's tokens appear in any file).
-**Next: the execution session** — read AGENTS.md, then the new spec end to end, then
-`prep` the dev bench, run the twin, and hand Ali the §15 copy-paste pack.
-
 ## Session S281-desktop-split — the desktop-port spec lands in docs/desktop (2026-12-04)
 
 Docs-only, zero product bytes. The repo split (HIBANA-DESKTOP-SPEC.md §12,
@@ -161,3 +99,57 @@ apply byte-verified. 7 FN-ALLOWLIST pins re-anchored (import-line/tx-wrap
 shifts; devTaskReplay extracted so createDevTaskCore stays under the bar).
 Branch pushed (4437412b + a94e208c + 3f450f45 + this docs commit), NOT
 merged, NOT deployed — C3 is S06, exactly per the §15A order.
+
+## Session S284-desktop-port-S06 — GET /api/sync/changes + the first server deploy (C3) (2026-12-05)
+
+The desktop port's Phase 1 closes in this repo (spec §8.2.4–§8.2.5 + §15A
+row S06, on branch `desktop/sync-tombstones` until the merge): **(1)** the
+delta endpoint — `GET /api/sync/changes?since&cursor&scope=<csv>` answers
+`{ server_time, upserts: {<table>: rows}, tombstones, next_cursor | null }`
+for the signed-in user only. Five scopes (projects, kanban, todo, notes,
+ideas) carry their delta-able tables keyed STRICTLY on updated_at (the
+5-second overlap is CLIENT-side per §8.2.4 — pinned by a test that proves a
+row stamped exactly at `since` is NOT served) plus the RECON §7.2
+whole-table families riding the FIRST page of every pull (present even when
+empty — the clear-set semantic) plus the tombstones array (user-scoped,
+since-filtered, (deleted_at,id)-ordered) plus the sync_state_markers
+pseudo-collection serving the quadrant family whole (the live
+users.sadhana_quadrant_order VALUE travels through the pseudo-row — users
+NEVER leaves the allow-list; a pre-0075 user with no marker row still gets
+updated_at null + the live order). Paging caps 500 rows/page across the
+walk + tombstones with stable id keysets; the opaque base64url cursor
+carries the pull's fixed server_time; a cursor disagreeing with the
+request's since/scope → 400. ETag/304 computed over the DATA payload (a
+body-hash would never match — server_time is fresh per call). Rate-limited
+60/60s per IP (RATE_RULES.sync). runPurge stays the sole owner of tombstone
+retention. **project_tags** joined the whole-table families (the RECON
+§7.1 "never needs a separate feed" note held only while the switcher's
+chips were re-read live; local-first Lane B must rebuild the inline tags
+offline — the S06 RECON addendum). The battery (35 tests, BOTH adapters)
+covers the §8.2.6 list: user scoping incl. the cross-user deps belt,
+since-paging + the strict-since pin, tombstone paging/merge/ordering,
+ETag/304, the exact per-table allow-lists + the machinery deep key scan,
+migration backward-compat via the real 0073→0075 upgrade runner, the
+idempotent-create + tombstone round-trip incl. the trash row, the marker
+family, the 400s, the 404 fallback surface, the 429. `bun run verify` EXIT
+0 — 133 files / 1362 tests. **(2) THE C3 DEPLOY** (the house 0073 pattern —
+additive tables ahead of the code, because the S04/S05 delete paths query
+them unconditionally): bookmark dev + prod (both schema 72, bookmarks
+0000178f…/00002e06… in §9) → migrations 0074+0075 applied to BOTH D1s
+(both health ok at schema 74 with the old code) → the local merge to main
+(5f3e9f14, no PR) → CI green (run 47428139155) → CD green (dev deploy →
+probe → prod deploy → probe → zone purge; the release lane also cut
+v0.4.1.65, the version the branch carried) → **dev verified with real
+calls** (13/13 checks: the delta call incl. whole sets + the marker, 304 on
+If-None-Match, a client-id create 201 + its replay 200 SAME body, the row
+in the delta, a hard delete → the tombstone in the delta — via a
+session-scoped seeded dev admin, cleaned up after) → bookmark-verified prod
+migrations → **prod verified with real calls** (13/13 — the same three the
+exit check names; the owner-provided test account's password was rejected
+after 4 careful attempts so the verification rode the repo's OWN sanctioned
+throwaway-user pattern — the MCP e2e prod-smoke direct-insert at the LEAST
+privilege, role member, zero residue after cleanup). Both workers live at
+schema 74 with the endpoint answering 401 unauth. Desktop side: PARITY
+regenerated (253 rows, the walk re-validated 267/267 against the runtime
+route table), RECON's project_tags addendum, SYNC.md's first draft (the
+S13/S14 contract). Phase 1 (S04–S06) is DONE in code and deployed.

@@ -711,3 +711,5 @@ must stay last). Restore is in-place and destructive: `npx wrangler d1 time-trav
 | 2026-12-01T05:07:49.652Z | pm-app-dev | 71 | 000016b8-00000000-00005134-aae61bca3c131d7032857189c40ae8a6 | 0073_mcp_verbs_actions pre-migration (dev) |
 | 2026-12-01T05:08:09.335Z | pm-app-prod | 71 | 00002ce5-00000000-00005134-cea3ddc91e2445ec9c4ec8b52344a9c6 | 0073_mcp_verbs_actions pre-migration (prod) |
 | 2026-12-01T22:44:18.610Z | pm-app-prod | 72 | 00002d25-00000000-00005134-951637152771a131b493c6c9d98eee4e | e2e mcp stage C a9takkgse |
+| 2026-12-04T21:21:47.733Z | pm-app-dev | 72 | 0000178f-00000000-00005137-6b3b4612180765aff14e8126daeb38cc | pre-migration bookmark (dev) |
+| 2026-12-04T21:22:28.156Z | pm-app-prod | 72 | 00002e06-00000000-00005137-6ae84bfb0bf3464eaea1d8a63956ee42 | pre-migration bookmark (prod) |

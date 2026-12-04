@@ -39,6 +39,12 @@ export const RATE_RULES = {
   // catalog listing + up to 3 live 8-token probes (a few neurons). 2/60s per IP: the
   // daily cron + boot-if-stale already keep it fresh; the manual button is for ops.
   aiRefresh: { name: 'aiRefresh', limit: 2, windowSec: 60 },
+  // S06 (desktop port §8.2.4): the delta pull. 60/60s per IP — the desktop's sync
+  // cadence (startup, focus, 5-minute timer, debounced-after-write, reconnect,
+  // manual) plus PAGING bursts (a 7,500-row first pull at the 500-row page cap is
+  // 15 calls in seconds, spec §14.3 scenario 12) both fit inside one window; a
+  // runaway loop still gets stopped. Rate-limited like the other heavy reads.
+  sync: { name: 'sync', limit: 60, windowSec: 60 },
 } as const satisfies Record<string, RateRule>
 
 /**

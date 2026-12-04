@@ -25,6 +25,7 @@ import { calendarRoutes } from './routes/calendar'
 import { timelineRoutes } from './routes/timeline'
 import { ovTasksRoutes } from './routes/tasks'
 import { notificationsRoutes } from './routes/notifications'
+import { syncRoutes } from './routes/sync'
 import { registerTelegram } from './routes/integrations/telegram'
 import { registerImport } from './routes/integrations/import'
 import { registerHealth } from './routes/health'
@@ -428,6 +429,7 @@ export function createApp(cfg: Config) {
   // S126: the overview status cards' "View all" destination (tasks.html fragment)
   app.route('/api/ov-tasks', ovTasksRoutes(cfg))
   app.route('/api/notifications', notificationsRoutes(cfg))
+  app.route('/api/sync', syncRoutes(cfg)) // S06 (desktop port §8.2.4): GET /api/sync/changes — the desktop's delta pull
   // Magic Button (idea §1, green-lit): POST /api/ai/text — polish/rewrite/translate via the
   // Workers AI binding. Auth + CSRF same as every other write route; no schema, no cron.
   app.route('/api/ai', aiRoutes(cfg))

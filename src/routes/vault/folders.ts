@@ -9,12 +9,14 @@
 import { z } from 'zod'
 import { jsonBody } from '../../lib/http'
 import { uuid } from '../../lib/ids'
-import { executeIn } from '../../lib/inchunk'
 import { errJson, ErrorCode } from '../../lib/errors'
 import { createFolderSchema, patchFolderSchema, sanitizeIcon } from './helpers'
 import { now, ownedFolder, subtreeIds } from './ownership'
 import type { Config, UserRow, NoteFolderRow, VaultNoteRow } from '../../types'
 import { journalWebAction } from '../userjournal'
+import { writeTombstone } from '../../services/sync/tombstones' // S05 (desktop port §8.2.1)
+import { idempotencyVerdict } from '../../services/sync/idempotency' // S05 (§8.2.2)
+import { uuidSchema } from '../../validation/schemas'
 
 export function registerVaultFolders(app: import('hono').Hono<{ Variables: { user: UserRow } }>, cfg: Config) {
   // Sidebar bootstrap: folders (flat — the client builds the tree) each with its live
@@ -101,11 +103,19 @@ export function registerVaultFolders(app: import('hono').Hono<{ Variables: { use
   })
 
   app.post('/folders', async (c) => {
-    const body = await jsonBody<z.infer<typeof createFolderSchema>>(c, createFolderSchema)
+    const body = await jsonBody<z.infer<typeof createFolderSchema> & { id?: string }>(c, createFolderSchema.extend({ id: uuidSchema.optional() }))
     if (!body) return errJson(c, ErrorCode.invalid_input)
     const user = c.get('user')
     if (body.parentId && !(await ownedFolder(cfg.db, user.id, body.parentId))) return errJson(c, ErrorCode.parent_not_found)
-    const id = uuid()
+    // S05 (desktop port §8.2.2): the optional client-supplied id — same user +
+    // same id → 200 with the SAME body shape (the folder row re-read); another
+    // user's id → the ownership-failure result; absent id → byte-identical.
+    if (body.id) {
+      const verdict = await idempotencyVerdict(cfg.db, 'note_folders', body.id, user.id)
+      if (verdict === 'mine') return c.json({ ok: true, folder: await ownedFolder(cfg.db, user.id, body.id) }, 200)
+      if (verdict === 'foreign') return errJson(c, ErrorCode.id_conflict)
+    }
+    const id = body.id ?? uuid()
     const ts = now()
     await cfg.db.execute(
       'INSERT INTO note_folders (id, user_id, parent_id, name, sort_order, created_at, updated_at) VALUES (?, ?, ?, ?, 0, ?, ?)',
@@ -165,9 +175,21 @@ export function registerVaultFolders(app: import('hono').Hono<{ Variables: { use
     const folder = await ownedFolder(cfg.db, user.id, c.req.param('id'))
     if (!folder) return errJson(c, ErrorCode.not_found)
     const ids = await subtreeIds(cfg.db, user.id, folder.id)
-    // AP-20: chunked — a deep folder tree can exceed 99 subtree ids (D1 param cap).
-    await executeIn(cfg.db, 'UPDATE vault_notes SET folder_id = NULL, updated_at = ? WHERE user_id = ? AND folder_id IN {{IN}}', [now(), user.id], ids)
-    await executeIn(cfg.db, 'DELETE FROM note_folders WHERE user_id = ? AND id IN {{IN}}', [user.id], ids)
+    // S05 (desktop port §8.2.1): the unfile sweep, the subtree deletes and ONE
+    // note_folder tombstone per deleted folder row ride ONE transaction (chunked
+    // IN lists under the D1 param cap — the clear-done pattern; the whole batch
+    // commits or rolls back together). The unfiled notes are STAMPED (the
+    // existing updated_at write at :169) — they don't leave, no tombstone.
+    const ts = now()
+    await cfg.db.transaction(async (tx) => {
+      for (let i = 0; i < ids.length; i += 98) {
+        const part = ids.slice(i, i + 98)
+        const marks = part.map(() => '?').join(',')
+        tx.sql(`UPDATE vault_notes SET folder_id = NULL, updated_at = ? WHERE user_id = ? AND folder_id IN (${marks})`, [ts, user.id, ...part])
+        tx.sql(`DELETE FROM note_folders WHERE user_id = ? AND id IN (${marks})`, [user.id, ...part])
+      }
+      for (const fid of ids) writeTombstone(tx, user.id, 'note_folder', fid)
+    })
     // V10 (§12.4): the folder delete — notes in the subtree are UNFILED, never destroyed.
     await journalWebAction(cfg, c, {
       route: 'DELETE /api/vault/folders/:id', kind: 'update', area: 'notes', targetType: 'folder',

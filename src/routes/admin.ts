@@ -721,6 +721,12 @@ async function runPurge(cfg: Config): Promise<{ projects: number; notes: number;
     // history (longer-lived evidence of an incident belongs in the runbook/incident notes,
     // not in an unbounded table).
     tx.sql('DELETE FROM error_log WHERE created_at < ?', [cutoff])
+    // S04 (desktop port §8.2.1): sync tombstones older than 30 days purge HERE —
+    // "add to the existing scheduled maintenance, do not create a new scheduler."
+    // 30 days dwarfs the 7-day trash window + restore path, and every desktop
+    // client's sync_state cursor is refreshed long before a still-needed tombstone
+    // could age out (a client offline >30 days re-pulls whole — S06's fallback).
+    tx.sql('DELETE FROM sync_tombstones WHERE deleted_at < ?', [new Date(Date.now() - 30 * 24 * 3600 * 1000).toISOString()])
   })
   return { projects: gone.length, notes: goneNotes.length, todos: goneSadhana.length }
 }

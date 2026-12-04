@@ -28,6 +28,8 @@ import { trFor, trL, localeOf, type Locale } from '../../lib/i18n'
 import { uuid } from '../../lib/ids'
 import { errJson, ErrorCode } from '../../lib/errors'
 import type { Config, DevTaskRow, ProjectRow, UserRow } from '../../types'
+import { writeTombstone } from '../../services/sync/tombstones' // S04 (desktop port §8.2.1)
+import { idempotencyVerdict } from '../../services/sync/idempotency' // S05 (§8.2.2)
 import {
   logHistory,
   ownedTask,
@@ -55,12 +57,13 @@ import {
 export type CreateDevTaskBody = z.infer<typeof createDevTaskSchema>
 export type UpdateDevTaskBody = z.infer<typeof updateDevTaskSchema>
 
-/** The two non-404 failures the cores can produce — the routes map these onto the
- *  exact errJson shapes the pre-extraction handlers answered. */
-export type DevTaskWriteError = 'invalid_input' | 'sprint_completed'
+/** The non-404 failures the cores can produce — the routes map these onto the
+ *  exact errJson shapes the pre-extraction handlers answered. S05 adds
+ *  'id_conflict' (§8.2.2: the client-id ownership refusal). */
+export type DevTaskWriteError = 'invalid_input' | 'sprint_completed' | 'id_conflict'
 
 export type DevTaskCreateResult =
-  | { ok: true; id: string; tags: TaskTagJoin[] }
+  | { ok: true; id: string; tags: TaskTagJoin[]; duplicate?: true } // S05: duplicate marks the idempotent replay (200 at the route)
   | { ok: false; code: DevTaskWriteError }
 
 export type DevTaskUpdateResult =
@@ -108,6 +111,21 @@ function pushDeadlineRules(
   else if (task.due_at == null) push('due_origin_at', dueOriginAt ?? now)
 }
 
+/** S05 (desktop port §8.2.2): the client-id replay pre-check for createDevTaskCore
+ *  — module-level so the core stays under the fn-shape bar. Same user + same id →
+ *  the same result with duplicate=true (the live tag set re-read); another user's
+ *  id → the ownership refusal; absent id → null (the create proceeds as before). */
+async function devTaskReplay(cfg: Config, userId: string, id: string): Promise<DevTaskCreateResult | null> {
+  const verdict = await idempotencyVerdict(cfg.db, 'dev_tasks', id, userId, 'project')
+  if (verdict === 'absent') return null
+  if (verdict === 'foreign') return { ok: false, code: 'id_conflict' }
+  const tags = await cfg.db.query<TaskTagJoin>(
+    'SELECT ? AS task_id, tg.id, tg.name, tg.color FROM dev_task_tags tt JOIN tags tg ON tg.id = tt.tag_id WHERE tt.task_id = ? ORDER BY tg.name',
+    [id, id],
+  )
+  return { ok: true, id, tags, duplicate: true }
+}
+
 /** Create a dev task in an OWNED project — the POST /api/projects/:projectId/devtasks
  *  core, verbatim (check order, sprint defaulting, INSERT columns, label link,
  *  project stamp, history row). Shared by the route and the MCP create_task tool. */
@@ -118,6 +136,11 @@ export async function createDevTaskCore(
   body: CreateDevTaskBody,
   lang: Locale,
 ): Promise<DevTaskCreateResult> {
+  // S05 (§8.2.2): the replay check runs BEFORE the guards (a replay answers the original success; MCP never sends an id).
+  if (body.id) {
+    const replay = await devTaskReplay(cfg, userId, body.id)
+    if (replay) return replay
+  }
   // category/sprint ids must be valid — a foreign id is a 400, not a 500. The
   // category (S152) must be a LIVE global category ENABLED on this project (the
   // single-select source is the project's picker set, block 3).
@@ -151,7 +174,7 @@ export async function createDevTaskCore(
       if (open[0]) sprintId = open[0].id
     }
   }
-  const id = uuid()
+  const id = body.id ?? uuid()
   const now = new Date().toISOString()
   const status = body.status ?? 'idea'
   await cfg.db.execute(
@@ -232,17 +255,21 @@ export function taskRoutes(cfg: Config) {
     // defaulting, stamps and history row the inline body always had.
     const res = await createDevTaskCore(cfg, user.id, p, body, localeOf(c))
     if (!res.ok) {
+      if (res.code === 'id_conflict') return errJson(c, ErrorCode.id_conflict) // S05 (§8.2.2): the foreign-id ownership refusal
       return res.code === 'sprint_completed'
         ? errJson(c, ErrorCode.sprint_completed, 400)
         : errJson(c, ErrorCode.invalid_input)
     }
     // V10 (§12.4): the web create (the board UI + the desktop outbox both land here).
-    await journalWebAction(cfg, c, {
-      route: 'POST /api/projects/:projectId/devtasks', kind: 'create', area: 'tasks', targetType: 'task',
-      targetId: res.id, projectId: p.id, after: { title: body.title, status: body.status ?? 'idea' },
-      summary: `Kanban task "${body.title}" added`,
-    })
-    return c.json({ ok: true, id: res.id, tags: res.tags }, 201)
+    if (!res.duplicate) {
+      await journalWebAction(cfg, c, {
+        route: 'POST /api/projects/:projectId/devtasks', kind: 'create', area: 'tasks', targetType: 'task',
+        targetId: res.id, projectId: p.id, after: { title: body.title, status: body.status ?? 'idea' },
+        summary: `Kanban task "${body.title}" added`,
+      })
+    }
+    // S05 (§8.2.2): a replay answers 200 with the SAME body shape (the fresh create's 201).
+    return c.json({ ok: true, id: res.id, tags: res.tags }, res.duplicate ? 200 : 201)
   })
 
   app.post('/api/projects/:projectId/devtasks/reorder', async (c) => {
@@ -310,7 +337,13 @@ export function taskRoutes(cfg: Config) {
     // S30 (B2): the dev_task_tags rows CASCADE away with the task — their tags' usage
     // counts must follow, or the label manager shows ghosts ("used 3×" for a dead link).
     const linked = await cfg.db.query<{ tag_id: string }>('SELECT tag_id FROM dev_task_tags WHERE task_id = ?', [task.id])
-    await cfg.db.execute('DELETE FROM dev_tasks WHERE id = ?', [task.id])
+    // S04 (desktop port §8.2.1): the delete and its sync tombstone ride ONE
+    // transaction — commit or roll back together (the dev_task_tags/dev_task_deps
+    // children cascade with the row; the task tombstone covers their reconciliation).
+    await cfg.db.transaction(async (tx) => {
+      tx.sql('DELETE FROM dev_tasks WHERE id = ?', [task.id])
+      writeTombstone(tx, user.id, 'dev_task', task.id)
+    })
     await refreshTagUsage(cfg, linked.map((r) => r.tag_id))
     await logHistory(cfg, task.project_id, t('Task removed: {title}', 'کار حذف شد: {title}', { title: task.title }))
     // V10 (§12.4): the WEB task delete is a plain DELETE FROM — a REAL hard delete
@@ -429,6 +462,9 @@ export function taskRoutes(cfg: Config) {
         const part = tasks.slice(i, i + 99)
         tx.sql(`DELETE FROM dev_tasks WHERE id IN (${part.map(() => '?').join(',')})`, part.map((tk) => tk.id))
       }
+      // S04 (desktop port §8.2.1): one tombstone per deleted task, same transaction —
+      // the bulk twin of the single delete's ledger row.
+      for (const tk of tasks) writeTombstone(tx, user.id, 'dev_task', tk.id, now)
     })
     await refreshTagUsage(cfg, links.map((r) => r.tag_id))
     await touchProject(cfg, p.id, now) // S257 (BE-16): the one project-stamp helper
@@ -455,7 +491,14 @@ export function taskRoutes(cfg: Config) {
     // recipe) and NOCASE-consistent with setTaskTags (no more "ui/ux" next to
     // "UI/UX"). Response shape unchanged: {ok:true,id}, 201.
     const tagId = await findOrCreateTag(cfg, user.id, body.name, body.color)
-    await cfg.db.execute('INSERT OR IGNORE INTO dev_task_tags (task_id, tag_id) VALUES (?, ?)', [task.id, tagId])
+    const now = new Date().toISOString()
+    await cfg.db.transaction(async (tx) => {
+      tx.sql('INSERT OR IGNORE INTO dev_task_tags (task_id, tag_id) VALUES (?, ?)', [task.id, tagId])
+      // S05 (desktop port §8.2.3, RECON §6.7 gap 1): the label link is visible
+      // state of the task — the link and the task's updated_at stamp ride ONE
+      // transaction (the 0061 doctrine extends to the label surface).
+      tx.sql('UPDATE dev_tasks SET updated_at = ? WHERE id = ? AND project_id IN (SELECT id FROM projects WHERE user_id = ?)', [now, task.id, user.id])
+    })
     // S30 (B2 + B3): keep usage honest + the FTS text in step with the new link.
     await refreshTagUsage(cfg, [tagId])
     await syncTaskSearchTags(cfg, task.id)
@@ -472,9 +515,27 @@ export function taskRoutes(cfg: Config) {
     const user = c.get('user')
     const task = await ownedTask(cfg, user.id, c.req.param('id'))
     if (!task) return errJson(c, ErrorCode.not_found)
-    await cfg.db.execute('DELETE FROM dev_task_tags WHERE task_id = ? AND tag_id = ?', [task.id, c.req.param('tagId')])
+    // S04 (desktop port §8.2.1): the unlink writes its link-row tombstone (entity_id
+    // is the composite "task:tag" — UUIDs contain no colons). Pre-read gate: this
+    // DELETE is idempotent (an absent link still answers 200 — the deps route's
+    // shape), and a no-op must not leave a phantom tombstone behind. Tx returns no
+    // changes count (write-only batch), so the gate is the existence read (the
+    // single-owner surface makes the read→tx window benign; dev_task_tags is a
+    // whole-return family, so the tombstone is belt-and-braces by design — RECON §7.4).
+    const tagId = c.req.param('tagId')
+    const linked = await cfg.db.query('SELECT 1 AS ok FROM dev_task_tags WHERE task_id = ? AND tag_id = ?', [task.id, tagId])
+    if (linked.length) {
+      await cfg.db.transaction(async (tx) => {
+        tx.sql('DELETE FROM dev_task_tags WHERE task_id = ? AND tag_id = ?', [task.id, tagId])
+        writeTombstone(tx, user.id, 'dev_task_tag', `${task.id}:${tagId}`)
+        // S05 (desktop port §8.2.3, RECON §6.7 gap 1): the unlink is visible state
+        // of the task — the task's updated_at stamp rides the SAME transaction
+        // (the no-op arm above stamps nothing, matching the phantom-tombstone gate).
+        tx.sql('UPDATE dev_tasks SET updated_at = ? WHERE id = ? AND project_id IN (SELECT id FROM projects WHERE user_id = ?)', [new Date().toISOString(), task.id, user.id])
+      })
+    }
     // S30 (B2 + B3): the link went away — usage and the FTS text follow.
-    await refreshTagUsage(cfg, [c.req.param('tagId')])
+    await refreshTagUsage(cfg, [tagId])
     await syncTaskSearchTags(cfg, task.id)
     // V10 (§12.4): the label unlink.
     await journalWebAction(cfg, c, {
@@ -524,9 +585,16 @@ export function taskRoutes(cfg: Config) {
       [body.blocker_id, task.id],
     )
     if (existing.length) return c.json({ ok: true, existing: true })
-    await cfg.db.execute('INSERT INTO dev_task_deps (blocker_task_id, blocked_task_id, created_at) VALUES (?, ?, ?)', [
-      body.blocker_id, task.id, new Date().toISOString(),
-    ])
+    // S05 (desktop port §8.2.3, RECON §6.7 gap 3): the dependency edge is visible
+    // state of the task — the edge INSERT and the task's updated_at stamp ride ONE
+    // transaction (the idempotent re-add above stamps nothing — nothing changed).
+    const now = new Date().toISOString()
+    await cfg.db.transaction(async (tx) => {
+      tx.sql('INSERT INTO dev_task_deps (blocker_task_id, blocked_task_id, created_at) VALUES (?, ?, ?)', [
+        body.blocker_id, task.id, now,
+      ])
+      tx.sql('UPDATE dev_tasks SET updated_at = ? WHERE id = ? AND project_id IN (SELECT id FROM projects WHERE user_id = ?)', [now, task.id, user.id])
+    })
     // V10 (§12.4): the dependency edge.
     await journalWebAction(cfg, c, {
       route: 'POST /api/devtasks/:id/deps', kind: 'update', area: 'tasks', targetType: 'task',
@@ -541,9 +609,23 @@ export function taskRoutes(cfg: Config) {
     const task = await ownedTask(cfg, user.id, c.req.param('id'))
     if (!task) return errJson(c, ErrorCode.not_found)
     // Same shape as the tag-link DELETE: removing an absent edge is still a 200.
-    await cfg.db.execute('DELETE FROM dev_task_deps WHERE blocker_task_id = ? AND blocked_task_id = ?', [
-      c.req.param('blockerId'), task.id,
-    ])
+    // S05 (desktop port §8.2.3, RECON §6.7 gap 3): the removal and the task's
+    // updated_at stamp ride ONE transaction, pre-read gated — the idempotent
+    // no-op removal stamps nothing (the S04 unlink's phantom-tombstone pattern,
+    // applied to the stamp).
+    const edge = await cfg.db.query<{ blocker_task_id: string }>(
+      'SELECT blocker_task_id FROM dev_task_deps WHERE blocker_task_id = ? AND blocked_task_id = ?',
+      [c.req.param('blockerId'), task.id],
+    )
+    if (edge.length) {
+      const now = new Date().toISOString()
+      await cfg.db.transaction(async (tx) => {
+        tx.sql('DELETE FROM dev_task_deps WHERE blocker_task_id = ? AND blocked_task_id = ?', [
+          c.req.param('blockerId'), task.id,
+        ])
+        tx.sql('UPDATE dev_tasks SET updated_at = ? WHERE id = ? AND project_id IN (SELECT id FROM projects WHERE user_id = ?)', [now, task.id, user.id])
+      })
+    }
     // V10 (§12.4): the dependency edge removal.
     await journalWebAction(cfg, c, {
       route: 'DELETE /api/devtasks/:id/deps/:blockerId', kind: 'update', area: 'tasks', targetType: 'task',

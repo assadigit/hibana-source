@@ -13,9 +13,18 @@ import { icon } from '../../lib/html'
 import { uuid } from '../../lib/ids'
 import { errJson, ErrorCode } from '../../lib/errors'
 import type { Config, UserRow } from '../../types'
-import { updateSchema } from '../sadhana-helpers'
+import { updateSchema, createUpdateSchema } from '../sadhana-helpers'
 import { loadAll, ownedTask } from './data'
 import { ctxOf, zone, isHx, t, boardZoneHtml } from './render'
+import { writeTombstone } from '../../services/sync/tombstones' // S05 (desktop port §8.2.1)
+import { idempotencyVerdict } from '../../services/sync/idempotency' // S05 (§8.2.2)
+
+/** S05 (§8.2.3 gap 6): a journal write (create/edit/delete) is visible state of
+ *  its TASK — stamp the task's updated_at inside the caller's transaction so the
+ *  delta pull sees it (the note rows themselves are a whole-table family). */
+function stampTaskTx(tx: import('../../db/types').Tx, taskId: string, userId: string, now: string): void {
+  tx.sql('UPDATE sadhana_tasks SET updated_at = ? WHERE id = ? AND user_id = ?', [now, taskId, userId])
+}
 
 export function registerSadhanaNotes(app: import('hono').Hono<{ Variables: { user: UserRow } }>, cfg: Config) {
   // ---- inline task notes -------------------------------------------------------------
@@ -33,12 +42,29 @@ export function registerSadhanaNotes(app: import('hono').Hono<{ Variables: { use
     const ctx = ctxOf(c)
     const task = await ownedTask(cfg.db, ctx.user.id, c.req.param('id'))
     if (!task) return errJson(c, ErrorCode.not_found)
-    const body = await jsonBody<z.infer<typeof updateSchema>>(c, updateSchema)
+    const body = await jsonBody<z.infer<typeof createUpdateSchema>>(c, createUpdateSchema)
     if (!body) return errJson(c, ErrorCode.invalid_input)
-    const id = uuid()
+    // S05 (desktop port §8.2.2): the optional client-supplied id — the offline
+    // replay grammar. Same user + same id → 200 with the SAME body shape (id,
+    // text, ts) — re-read from the existing row; another user's id → the
+    // ownership-failure result; absent id → byte-identical behavior.
+    if (body.id) {
+      const verdict = await idempotencyVerdict(cfg.db, 'sadhana_updates', body.id, ctx.user.id, 'task')
+      if (verdict === 'mine') {
+        const existing = await cfg.db.query<{ id: string; text: string; created_at: string }>('SELECT id, text, created_at FROM sadhana_updates WHERE id = ?', [body.id])
+        return c.json({ ok: true, id: existing[0].id, text: existing[0].text, ts: existing[0].created_at }, 200)
+      }
+      if (verdict === 'foreign') return errJson(c, ErrorCode.id_conflict)
+    }
+    const id = body.id ?? uuid()
     const text = body.text.trim()
     const ts = new Date().toISOString()
-    await cfg.db.execute('INSERT INTO sadhana_updates (id, task_id, text, created_at) VALUES (?, ?, ?, ?)', [id, task.id, text, ts])
+    // S05 (§8.2.3 gap 6): the note INSERT and the task's updated_at stamp ride ONE
+    // transaction — the journal write is visible state of the task.
+    await cfg.db.transaction(async (tx) => {
+      tx.sql('INSERT INTO sadhana_updates (id, task_id, text, created_at) VALUES (?, ?, ?, ?)', [id, task.id, text, ts])
+      stampTaskTx(tx, task.id, ctx.user.id, ts)
+    })
     // Echo text + ts (2026-09-02): the board page paints the fresh note row from the
     // response — the old {ok,id}-only payload made `u.ts.slice` throw, so a just-added
     // note never rendered until a full page refresh.
@@ -56,15 +82,20 @@ export function registerSadhanaNotes(app: import('hono').Hono<{ Variables: { use
   app.delete('/notes/:id', async (c) => {
     const ctx = ctxOf(c)
     const noteId = c.req.param('id')
-    const rows = await cfg.db.query<{ id: string }>(
-      'SELECT u.id FROM sadhana_updates u JOIN sadhana_tasks t ON t.id = u.task_id WHERE u.id = ? AND t.user_id = ?',
+    const rows = await cfg.db.query<{ id: string; task_id: string }>(
+      'SELECT u.id, u.task_id FROM sadhana_updates u JOIN sadhana_tasks t ON t.id = u.task_id WHERE u.id = ? AND t.user_id = ?',
       [noteId, ctx.user.id],
     )
     if (!rows.length) return errJson(c, ErrorCode.not_found)
-    await cfg.db.execute(
-      'DELETE FROM sadhana_updates WHERE id = ? AND task_id IN (SELECT id FROM sadhana_tasks WHERE user_id = ?)',
-      [noteId, ctx.user.id],
-    )
+    // S05 (desktop port §8.2.1 + §8.2.3): the note delete, its belt-and-braces
+    // tombstone (sadhana_updates is a whole-table family, RECON §7.4) and the
+    // parent task's updated_at stamp (gap 6) ride ONE transaction.
+    const now = new Date().toISOString()
+    await cfg.db.transaction(async (tx) => {
+      tx.sql('DELETE FROM sadhana_updates WHERE id = ?', [rows[0].id])
+      writeTombstone(tx, ctx.user.id, 'sadhana_update', rows[0].id)
+      stampTaskTx(tx, rows[0].task_id, ctx.user.id, now)
+    })
     return c.json({ ok: true })
   })
 
@@ -93,23 +124,48 @@ export function registerSadhanaNotes(app: import('hono').Hono<{ Variables: { use
     const ctx = ctxOf(c)
     const task = await ownedTask(cfg.db, ctx.user.id, c.req.param('id'))
     if (!task) return errJson(c, ErrorCode.not_found)
-    const body = await jsonBody<z.infer<typeof updateSchema>>(c, updateSchema)
+    const body = await jsonBody<z.infer<typeof createUpdateSchema>>(c, createUpdateSchema)
     if (!body) return errJson(c, ErrorCode.invalid_input)
-    await cfg.db.execute('INSERT INTO sadhana_updates (id, task_id, text, created_at) VALUES (?, ?, ?, ?)', [
-      uuid(), task.id, body.text.trim(), new Date().toISOString(),
-    ])
+    // S05 (desktop port §8.2.2): the journal entry create's client-id grammar —
+    // same shape as POST /tasks/:id/notes (200 same-body replay, ownership
+    // failure for a foreign id, byte-identical when absent).
+    if (body.id) {
+      const verdict = await idempotencyVerdict(cfg.db, 'sadhana_updates', body.id, ctx.user.id, 'task')
+      if (verdict === 'mine') {
+        const data = await loadAll(cfg.db, ctx.user.id)
+        return isHx(c) ? c.html(boardZoneHtml(data, ctx)) : c.json({ ok: true }, 200)
+      }
+      if (verdict === 'foreign') return errJson(c, ErrorCode.id_conflict)
+    }
+    const now = new Date().toISOString()
+    // S05 (§8.2.3 gap 6): the entry INSERT and the task stamp ride ONE transaction.
+    await cfg.db.transaction(async (tx) => {
+      tx.sql('INSERT INTO sadhana_updates (id, task_id, text, created_at) VALUES (?, ?, ?, ?)', [
+        body.id ?? uuid(), task.id, body.text.trim(), now,
+      ])
+      stampTaskTx(tx, task.id, ctx.user.id, now)
+    })
     const data = await loadAll(cfg.db, ctx.user.id)
+    // S05 (§8.2.2): the fresh create keeps its ORIGINAL 200 (byte-identical when
+    // the id is absent) — the replay answers the same 200, same body.
     return isHx(c) ? c.html(boardZoneHtml(data, ctx)) : c.json({ ok: true })
   })
 
   app.delete('/updates/:id', async (c) => {
     const ctx = ctxOf(c)
-    const rows = await cfg.db.query<{ id: string }>(
-      'SELECT u.id FROM sadhana_updates u JOIN sadhana_tasks t ON t.id = u.task_id WHERE u.id = ? AND t.user_id = ?',
+    const rows = await cfg.db.query<{ id: string; task_id: string }>(
+      'SELECT u.id, u.task_id FROM sadhana_updates u JOIN sadhana_tasks t ON t.id = u.task_id WHERE u.id = ? AND t.user_id = ?',
       [c.req.param('id'), ctx.user.id],
     )
     if (!rows.length) return errJson(c, ErrorCode.not_found)
-    await cfg.db.execute('DELETE FROM sadhana_updates WHERE id = ?', [rows[0].id])
+    // S05 (desktop port §8.2.1 + §8.2.3): the entry delete, its tombstone and the
+    // parent task's updated_at stamp ride ONE transaction (the /notes/:id twin).
+    const now = new Date().toISOString()
+    await cfg.db.transaction(async (tx) => {
+      tx.sql('DELETE FROM sadhana_updates WHERE id = ?', [rows[0].id])
+      writeTombstone(tx, ctx.user.id, 'sadhana_update', rows[0].id)
+      stampTaskTx(tx, rows[0].task_id, ctx.user.id, now)
+    })
     const data = await loadAll(cfg.db, ctx.user.id)
     return isHx(c) ? c.html(boardZoneHtml(data, ctx)) : c.json({ ok: true })
   })
@@ -120,14 +176,20 @@ export function registerSadhanaNotes(app: import('hono').Hono<{ Variables: { use
   // updated_at column; created_at is preserved as the note's origin timestamp).
   app.patch('/updates/:id', async (c) => {
     const ctx = ctxOf(c)
-    const rows = await cfg.db.query<{ id: string }>(
-      'SELECT u.id FROM sadhana_updates u JOIN sadhana_tasks t ON t.id = u.task_id WHERE u.id = ? AND t.user_id = ?',
+    const rows = await cfg.db.query<{ id: string; task_id: string }>(
+      'SELECT u.id, u.task_id FROM sadhana_updates u JOIN sadhana_tasks t ON t.id = u.task_id WHERE u.id = ? AND t.user_id = ?',
       [c.req.param('id'), ctx.user.id],
     )
     if (!rows.length) return errJson(c, ErrorCode.not_found)
     const body = await jsonBody<z.infer<typeof updateSchema>>(c, updateSchema)
     if (!body) return errJson(c, ErrorCode.invalid_input)
-    await cfg.db.execute('UPDATE sadhana_updates SET text = ? WHERE id = ?', [body.text, rows[0].id])
+    // S05 (§8.2.3 gap 6): the text edit and the parent task's updated_at stamp ride
+    // ONE transaction — an edited journal entry is visible state of the task.
+    const now = new Date().toISOString()
+    await cfg.db.transaction(async (tx) => {
+      tx.sql('UPDATE sadhana_updates SET text = ? WHERE id = ?', [body.text, rows[0].id])
+      stampTaskTx(tx, rows[0].task_id, ctx.user.id, now)
+    })
     const data = await loadAll(cfg.db, ctx.user.id)
     return isHx(c) ? c.html(boardZoneHtml(data, ctx)) : c.json({ ok: true })
   })

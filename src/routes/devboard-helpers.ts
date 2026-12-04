@@ -674,11 +674,35 @@ export async function setTaskTags(cfg: Config, userId: string, taskId: string, n
   // 3. ONE existing-links read + chunked link sync (add missing, drop unkept).
   const existing = await cfg.db.query<{ tag_id: string }>('SELECT tag_id FROM dev_task_tags WHERE task_id = ?', [taskId])
   const keep = new Set(keepIds)
+  const existingIds = new Set(existing.map((r) => r.tag_id))
   const dropped = existing.map((r) => r.tag_id).filter((id) => !keep.has(id))
-  if (dropped.length) {
-    await executeIn(cfg.db, 'DELETE FROM dev_task_tags WHERE task_id = ? AND tag_id IN {{IN}}', [taskId], dropped)
-  }
-  if (keepIds.length) {
+  const added = keepIds.filter((id) => !existingIds.has(id))
+  // S05 (desktop port §8.2.3, RECON §6.7 gap 2): a CHANGED label set is visible
+  // state of the task — the link sync and the task's updated_at stamp ride ONE
+  // transaction (no-op replaces stamp nothing; the editor's re-save with the
+  // same set stays quiet — the 0061 doctrine extends to the replace-set surface).
+  if (dropped.length || added.length) {
+    const now = new Date().toISOString()
+    await cfg.db.transaction(async (tx) => {
+      if (dropped.length) {
+        for (let i = 0; i < dropped.length; i += 97) {
+          const part = dropped.slice(i, i + 97)
+          const marks = part.map(() => '?').join(',')
+          tx.sql(`DELETE FROM dev_task_tags WHERE task_id = ? AND tag_id IN (${marks})`, [taskId, ...part])
+        }
+      }
+      if (keepIds.length) {
+        for (let i = 0; i < keepIds.length; i += 97) {
+          const part = keepIds.slice(i, i + 97)
+          const marks = part.map(() => '?').join(',')
+          tx.sql(`INSERT OR IGNORE INTO dev_task_tags (task_id, tag_id) SELECT ?, id FROM tags WHERE id IN (${marks})`, [taskId, ...part])
+        }
+      }
+      tx.sql('UPDATE dev_tasks SET updated_at = ? WHERE id = ?', [now, taskId])
+    })
+  } else if (keepIds.length) {
+    // No set change, but keep the historic insert path for a fresh link read
+    // (unreachable in practice — keepIds with no delta means every link exists).
     await executeIn(
       cfg.db,
       'INSERT OR IGNORE INTO dev_task_tags (task_id, tag_id) SELECT ?, id FROM tags WHERE id IN {{IN}}',

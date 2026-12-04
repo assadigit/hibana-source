@@ -13,6 +13,7 @@ import { ordered } from './data'
 import { ctxOf, zone, isHx, t, qName, deadlineHtml, tagChips } from './render'
 import { recurLogHtml } from './fragments'
 import { faDigits } from '../../lib/jalali'
+import { writeTombstone } from '../../services/sync/tombstones' // S05 (desktop port §8.2.1)
 
 export function registerSadhanaArchive(app: import('hono').Hono<{ Variables: { user: UserRow } }>, cfg: Config) {
   // ---- archive (§5.15) ----------------------------------------------------------------
@@ -29,11 +30,15 @@ export function registerSadhanaArchive(app: import('hono').Hono<{ Variables: { u
       [ctx.user.id],
     )
     if (rows.length) {
+      // S05 (desktop port §8.2.1): the purge and one tombstone per purged task ride
+      // ONE transaction (the /tasks/:id/hard twin — the satellites ride the task's
+      // tombstone like S04's cascades; the pre-read ids above are the exact set).
       await cfg.db.transaction(async (tx) => {
         tx.sql('DELETE FROM sadhana_tags WHERE task_id IN (SELECT id FROM sadhana_tasks WHERE user_id = ? AND deleted_at IS NULL AND cleared_at IS NOT NULL)', [ctx.user.id])
         tx.sql('DELETE FROM sadhana_updates WHERE task_id IN (SELECT id FROM sadhana_tasks WHERE user_id = ? AND deleted_at IS NULL AND cleared_at IS NOT NULL)', [ctx.user.id])
         tx.sql('DELETE FROM sadhana_recur_history WHERE task_id IN (SELECT id FROM sadhana_tasks WHERE user_id = ? AND deleted_at IS NULL AND cleared_at IS NOT NULL)', [ctx.user.id])
         tx.sql('DELETE FROM sadhana_tasks WHERE user_id = ? AND deleted_at IS NULL AND cleared_at IS NOT NULL', [ctx.user.id])
+        for (const r of rows) writeTombstone(tx, ctx.user.id, 'sadhana_task', r.id)
       })
     }
     return c.json({ ok: true, purged: rows.length })

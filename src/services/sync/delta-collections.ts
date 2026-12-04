@@ -1,0 +1,219 @@
+// src/services/sync/delta-collections.ts — the per-table read definitions for
+// GET /api/sync/changes (HIBANA-DESKTOP-SPEC.md §8.2.4, session S06; RECON §7).
+//
+// The registry behind the delta endpoint's two collection kinds:
+//   • delta — rows keyed on a trustworthy `updated_at` (RECON §7.1): served when
+//     updated_at > since (strict >; the spec's 5-second overlap is CLIENT-side,
+//     §8.2.4 — the server never widens the window), paged by a stable id keyset.
+//   • whole — tables with no trustworthy updated_at (RECON §7.2: link tables,
+//     tags, categories, journal text, quadrant names, archive shelf rows,
+//     screenshot metadata, spark folders): the FULL user-scoped set rides the
+//     FIRST page of every pull (correctness over cleverness, spec §8.2.4). An
+//     empty whole set is still served (as []) — the client replaces its whole
+//     local set with whatever the set says, so "absent" and "empty" must never
+//     be confusable. Delta collections with no rows since the watermark are
+//     OMITTED (absent = no change).
+//
+// FIELD ALLOW-LISTS (the S06 watch-out): every select below is an explicit
+// column list — never SELECT *. The mirrored families carry only their own user
+// content; `users` (password hashes, emails, session material), `invites`,
+// `sessions`, `mcp_*`, `telegram_*` and every other machinery table are not in
+// any registry and can never be served by the delta. The one users-row value
+// the desktop needs — the To-do quadrant order — travels through the
+// sync_state_markers pseudo-collection (delta.ts readQuadrantMarker), never as
+// a users row.
+//
+// USER SCOPING (rule 1): every collection's WHERE filters user_id — directly
+// (user-owned tables) or through the projects/sadhana_tasks join that owns the
+// row. dev_task_deps scopes BOTH ends (a dependency is only served when both
+// tasks belong to the caller).
+//
+// Layer law: a SERVICE — pure read definitions, no route imports (the
+// tombstones.ts doctrine). The route that serves them lives in routes/sync.ts.
+
+import type { SyncScope } from './delta'
+
+export interface DeltaCollection {
+  /** The upserts key = the table name the client mirrors. */
+  name: string
+  scope: SyncScope
+  kind: 'delta' | 'whole'
+  /** The explicit field allow-list (aliased to bare column names). */
+  select: string
+  /** FROM + the ownership joins. */
+  from: string
+  /** The user-scope predicate(s) — one placeholder per userParams count. */
+  where: string
+  /** How many ? placeholders `where` carries (all bound to the caller's id). */
+  userParams: number
+  /** The stable-order keyset column (qualified) — every delta table has an id. */
+  id: string
+  /** The delta watermark column (delta kind only). */
+  updatedAt: string
+}
+
+const col = (
+  name: string,
+  scope: SyncScope,
+  kind: 'delta' | 'whole',
+  select: string,
+  from: string,
+  where: string,
+  id: string,
+  updatedAt = '',
+  userParams = 1,
+): DeltaCollection => ({ name, scope, kind, select, from, where, userParams, id, updatedAt })
+
+// --- the delta walk (RECON §7.1 — array order is the paging walk order) ------
+
+export const DELTA_COLLECTIONS: DeltaCollection[] = [
+  col(
+    'projects', 'projects', 'delta',
+    `p.id AS id, p.user_id AS user_id, p.title AS title, p.description AS description,
+     p.type AS type, p.status AS status, p.sort_order AS sort_order, p.latest_note AS latest_note,
+     p.progress_percent AS progress_percent, p.archived_state AS archived_state, p.client_name AS client_name,
+     p.due_date AS due_date, p.reminders_enabled AS reminders_enabled, p.folder_id AS folder_id,
+     p.logo_path AS logo_path, p.cover_shot_id AS cover_shot_id, p.pinned_at AS pinned_at,
+     p.created_at AS created_at, p.updated_at AS updated_at, p.deleted_at AS deleted_at`,
+    'projects p', 'p.user_id = ?', 'p.id', 'p.updated_at',
+  ),
+  col(
+    'dev_tasks', 'kanban', 'delta',
+    `t.id AS id, t.project_id AS project_id, t.title AS title, t.status AS status, t.priority AS priority,
+     t.category_id AS category_id, t.sprint_id AS sprint_id, t.sort_order AS sort_order,
+     t.created_at AS created_at, t.done_at AS done_at, t.start_at AS start_at, t.end_at AS end_at,
+     t.search_tags AS search_tags, t.updated_at AS updated_at, t.due_at AS due_at, t.due_origin_at AS due_origin_at`,
+    'dev_tasks t JOIN projects p ON p.id = t.project_id', 'p.user_id = ?', 't.id', 't.updated_at',
+  ),
+  col(
+    'sprints', 'kanban', 'delta',
+    `s.id AS id, s.project_id AS project_id, s.name AS name, s.started_at AS started_at, s.ended_at AS ended_at,
+     s.created_at AS created_at, s.is_draft AS is_draft, s.version AS version, s.description AS description,
+     s.status AS status, s.emoji AS emoji, s.due_at AS due_at, s.due_origin_at AS due_origin_at,
+     s.updated_at AS updated_at, s.strategy_id AS strategy_id`,
+    'sprints s JOIN projects p ON p.id = s.project_id', 'p.user_id = ?', 's.id', 's.updated_at',
+  ),
+  col(
+    'strategies', 'kanban', 'delta',
+    `g.id AS id, g.project_id AS project_id, g.name AS name, g.description AS description, g.priority AS priority,
+     g.status AS status, g.emoji AS emoji, g.sort_order AS sort_order, g.created_at AS created_at, g.updated_at AS updated_at`,
+    'strategies g JOIN projects p ON p.id = g.project_id', 'p.user_id = ?', 'g.id', 'g.updated_at',
+  ),
+  col(
+    'sadhana_tasks', 'todo', 'delta',
+    `k.id AS id, k.user_id AS user_id, k.quadrant AS quadrant, k.title AS title, k.emoji AS emoji, k.fuzzy AS fuzzy,
+     k.due_date AS due_date, k.due_time AS due_time, k.done AS done, k.deleted_at AS deleted_at, k.pinned AS pinned,
+     k.cleared_at AS cleared_at, k.position AS position, k.progress AS progress, k.note AS note,
+     k.recurring AS recurring, k.recur_type AS recur_type, k.recur_config AS recur_config, k.recur_last AS recur_last,
+     k.created_at AS created_at, k.updated_at AS updated_at`,
+    'sadhana_tasks k', 'k.user_id = ?', 'k.id', 'k.updated_at',
+  ),
+  col(
+    'quick_notes', 'notes', 'delta',
+    `q.id AS id, q.user_id AS user_id, q.kind AS kind, q.title AS title, q.content AS content,
+     q.deleted_at AS deleted_at, q.created_at AS created_at, q.updated_at AS updated_at,
+     q.project_id AS project_id, q.sort_order AS sort_order, q.color AS color, q.note_date AS note_date,
+     q.sticky AS sticky, q.done AS done`,
+    'quick_notes q', 'q.user_id = ?', 'q.id', 'q.updated_at',
+  ),
+  col(
+    'note_folders', 'notes', 'delta',
+    `f.id AS id, f.user_id AS user_id, f.parent_id AS parent_id, f.name AS name, f.sort_order AS sort_order,
+     f.created_at AS created_at, f.updated_at AS updated_at, f.icon AS icon`,
+    'note_folders f', 'f.user_id = ?', 'f.id', 'f.updated_at',
+  ),
+  col(
+    'vault_notes', 'notes', 'delta',
+    `v.id AS id, v.user_id AS user_id, v.folder_id AS folder_id, v.title AS title, v.content AS content,
+     v.tags AS tags, v.starred AS starred, v.deleted_at AS deleted_at, v.created_at AS created_at,
+     v.updated_at AS updated_at, v.icon AS icon, v.sort_order AS sort_order`,
+    'vault_notes v', 'v.user_id = ?', 'v.id', 'v.updated_at',
+  ),
+]
+
+// --- the whole-table families (RECON §7.2 — served in full, first page only) --
+
+export const WHOLE_COLLECTIONS: DeltaCollection[] = [
+  col(
+    'tags', 'kanban', 'whole',
+    `t.id AS id, t.user_id AS user_id, t.name AS name, t.color AS color, t.usage_count AS usage_count, t.created_at AS created_at`,
+    'tags t', 't.user_id = ?', 't.id',
+  ),
+  col(
+    'categories', 'kanban', 'whole',
+    `t.id AS id, t.user_id AS user_id, t.name AS name, t.color_fill AS color_fill, t.color_text AS color_text,
+     t.is_archived AS is_archived, t.created_at AS created_at`,
+    'categories t', 't.user_id = ?', 't.id',
+  ),
+  col(
+    'project_categories', 'kanban', 'whole',
+    'pc.project_id AS project_id, pc.category_id AS category_id',
+    'project_categories pc JOIN projects p ON p.id = pc.project_id', 'p.user_id = ?', 'pc.project_id',
+  ),
+  // RECON §7.1's note says "the delta never needs project_tags as a separate
+  // feed" — that held only while the switcher's tag chips were re-read live
+  // through the bridge (today's Kanban). The port's local-first Lane B (S15+)
+  // must rebuild GET /api/projects' inline `tags: [...]` from the mirror
+  // OFFLINE: the attach/detach stamp says WHEN a project's tags moved, only
+  // this link set says WHAT they are. Same whole-table class as
+  // project_categories/dev_task_tags (S06 RECON addendum; recorded in
+  // docs/desktop/PROGRESS.md).
+  col(
+    'project_tags', 'kanban', 'whole',
+    'pt.project_id AS project_id, pt.tag_id AS tag_id',
+    'project_tags pt JOIN projects p ON p.id = pt.project_id', 'p.user_id = ?', 'pt.project_id',
+  ),
+  col(
+    'dev_task_tags', 'kanban', 'whole',
+    'dt.task_id AS task_id, dt.tag_id AS tag_id',
+    'dev_task_tags dt JOIN dev_tasks t ON t.id = dt.task_id JOIN projects p ON p.id = t.project_id', 'p.user_id = ?', 'dt.task_id',
+  ),
+  col(
+    'dev_task_deps', 'kanban', 'whole',
+    'd.blocker_task_id AS blocker_task_id, d.blocked_task_id AS blocked_task_id, d.created_at AS created_at',
+    'dev_task_deps d JOIN dev_tasks b ON b.id = d.blocker_task_id JOIN projects p1 ON p1.id = b.project_id JOIN dev_tasks k ON k.id = d.blocked_task_id JOIN projects p2 ON p2.id = k.project_id',
+    'p1.user_id = ? AND p2.user_id = ?', 'd.blocker_task_id', '', 2,
+  ),
+  col(
+    'project_archives', 'kanban', 'whole',
+    `a.id AS id, a.project_id AS project_id, a.title AS title, a.status AS status, a.priority AS priority,
+     a.category_id AS category_id, a.sprint_id AS sprint_id, a.done_at AS done_at,
+     a.original_created_at AS original_created_at, a.archived_at AS archived_at, a.tags AS tags,
+     a.sprint_name_snapshot AS sprint_name_snapshot`,
+    'project_archives a JOIN projects p ON p.id = a.project_id', 'p.user_id = ?', 'a.id',
+  ),
+  col(
+    'screenshots', 'kanban', 'whole',
+    `sc.id AS id, sc.project_id AS project_id, sc.github_path AS github_path, sc.mime_type AS mime_type,
+     sc.caption AS caption, sc.created_at AS created_at, sc.resolved AS resolved, sc.task_id AS task_id,
+     sc.bytes AS bytes, sc.filename AS filename`,
+    'screenshots sc JOIN projects p ON p.id = sc.project_id', 'p.user_id = ?', 'sc.id',
+  ),
+  col(
+    'sadhana_tags', 'todo', 'whole',
+    'st.task_id AS task_id, st.tag AS tag',
+    'sadhana_tags st JOIN sadhana_tasks k ON k.id = st.task_id', 'k.user_id = ?', 'st.task_id',
+  ),
+  col(
+    'sadhana_updates', 'todo', 'whole',
+    'su.id AS id, su.task_id AS task_id, su.text AS text, su.created_at AS created_at',
+    'sadhana_updates su JOIN sadhana_tasks k ON k.id = su.task_id', 'k.user_id = ?', 'su.id',
+  ),
+  col(
+    'sadhana_recur_history', 'todo', 'whole',
+    'rh.id AS id, rh.task_id AS task_id, rh.completed_on AS completed_on, rh.created_at AS created_at',
+    'sadhana_recur_history rh JOIN sadhana_tasks k ON k.id = rh.task_id', 'k.user_id = ?', 'rh.id',
+  ),
+  col(
+    'sadhana_quadrant_names', 'todo', 'whole',
+    `qn.user_id AS user_id, qn.quadrant AS quadrant, qn.name AS name, qn.subtitle AS subtitle,
+     qn.icon_id AS icon_id, qn.accent_color AS accent_color`,
+    'sadhana_quadrant_names qn', 'qn.user_id = ?', 'qn.quadrant',
+  ),
+  col(
+    'spark_folders', 'ideas', 'whole',
+    `sf.id AS id, sf.user_id AS user_id, sf.name AS name, sf.sort_order AS sort_order, sf.created_at AS created_at,
+     sf.icon AS icon, sf.color_fill AS color_fill, sf.color_text AS color_text, sf.banner_path AS banner_path`,
+    'spark_folders sf', 'sf.user_id = ?', 'sf.id',
+  ),
+]

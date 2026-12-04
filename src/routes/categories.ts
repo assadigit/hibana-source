@@ -19,6 +19,7 @@ import { jsonBody } from '../lib/http'
 import { getOwnedProject } from '../lib/html'
 import { uuid } from '../lib/ids'
 import { categoriesUserScoped, isValidCatPair, normCatName, type CategoryRow } from '../lib/categories'
+import { writeTombstone } from '../services/sync/tombstones' // S04 (desktop port §8.2.1)
 import type { Config, UserRow } from '../types'
 import { errJson, ErrorCode } from '../lib/errors'
 
@@ -185,12 +186,20 @@ export function categoriesRoutes(cfg: Config) {
       : await cfg.db.query<CategoryRow>('SELECT id FROM categories WHERE id = ?', [c.req.param('id')])
     if (!rows[0]) return errJson(c, ErrorCode.not_found)
     await cfg.db.transaction(async (tx) => {
-      tx.sql('UPDATE dev_tasks SET category_id = NULL WHERE category_id = ?', [rows[0].id])
+      // S05 (desktop port §8.2.3, RECON §6.7 gap 5): the category nulling is
+      // visible state of those tasks — the same statement stamps their updated_at
+      // (the 0061 doctrine; one write covers every affected row).
+      tx.sql('UPDATE dev_tasks SET category_id = NULL, updated_at = ? WHERE category_id = ?', [new Date().toISOString(), rows[0].id])
       // AP-27: archived snapshots carry category_id too — null it or every later
       // restore of that archive hits the dev_tasks FK and 500s forever.
       tx.sql('UPDATE project_archives SET category_id = NULL WHERE category_id = ?', [rows[0].id])
       tx.sql('DELETE FROM project_categories WHERE category_id = ?', [rows[0].id])
       tx.sql('DELETE FROM categories WHERE id = ?', [rows[0].id])
+      // S04 (desktop port §8.2.1): the category's sync tombstone, same transaction.
+      // Scoped-gated: the un-scoped belt path means a pre-0064 D1 — which by the
+      // migration ladder also lacks 0074's sync_tombstones (the tombstone writes
+      // ride the same deploy as the code; the belt window keeps deleting working).
+      if (scoped) writeTombstone(tx, user.id, 'category', rows[0].id)
     })
     return c.json({ ok: true })
   })

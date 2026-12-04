@@ -13,7 +13,9 @@ import { queryIn } from '../../lib/inchunk'
 import { isValidCatPair } from '../../lib/categories'
 import type { Config, ProjectRow, UserRow } from '../../types'
 import { toastHtml, getOwnedProject, STATUS_LABEL } from '../../lib/html'
-import { noteSchema, projectReorderSchema, sparkFolderSchema, updateProjectSchema, createProjectSchema, listProjectsSchema } from '../../validation/schemas'
+import { noteSchema, projectReorderSchema, sparkFolderSchema, updateProjectSchema, createProjectSchema, listProjectsSchema, uuidSchema } from '../../validation/schemas'
+import { writeTombstone } from '../../services/sync/tombstones' // S05 (desktop port §8.2.1)
+import { idempotencyVerdict } from '../../services/sync/idempotency' // S05 (§8.2.2)
 import type { SparkFolderRow } from '../../types'
 import { loadProjectProgress, STALE_IN_MOTION_STATUSES, staleCutoffIso } from './helpers'
 import type { SparkHit } from './helpers'
@@ -57,6 +59,40 @@ async function sparkFolderHead(cfg: Config, userId: string, folderParam: string,
     [userId, folder.id],
   )
   return sparkFolderHeaderHtml(folder, visibleCount, maxRow[0]?.m ?? null, lang)
+}
+
+// S04 (desktop port §8.2.1) — the DELETE handler's two write arms, extracted so the
+// handler stays under the fn-shape bar (the sprints.ts pattern). Both arms write the
+// project's sync tombstone IN THE SAME TRANSACTION as the delete: hard or soft, the
+// client has exactly ONE mechanism to learn the row is gone (spec §8.2.1).
+
+/** The force arm (spark-only): screenshot BYTES first (best-effort — the row cascade
+ *  would orphan them), then archive rows + the project row + the tombstone in ONE tx.
+ *  The tombstone covers the cascading children — the client removes them with the
+ *  project. */
+async function forceDeleteSpark(cfg: Config, userId: string, p: ProjectRow): Promise<void> {
+  await purgeShotBytes(cfg, [p.id])
+  // S253 (audit DB-3): project_archives carries NO FK (0046 predates the FK
+  // discipline) — delete its rows explicitly BEFORE the projects row, so a purged
+  // project's history goes with it (CASCADE-consistent with every other child table).
+  await cfg.db.transaction(async (tx) => {
+    tx.sql('DELETE FROM project_archives WHERE project_id = ?', [p.id])
+    tx.sql('DELETE FROM projects WHERE id = ? AND user_id = ?', [p.id, userId])
+    writeTombstone(tx, userId, 'project', p.id)
+  })
+}
+
+/** The default arm: soft delete + the tombstone in ONE tx. The tombstone's deleted_at
+ *  mirrors the row's own deleted_at stamp; a later restore's fresh updated_at is what
+ *  supersedes the tombstone (S06 sequences tombstones against upserts by timestamp).
+ *  Returns the stamp both the row and the tombstone carry. */
+async function softDeleteProject(cfg: Config, userId: string, p: ProjectRow): Promise<string> {
+  const ts = new Date().toISOString()
+  await cfg.db.transaction(async (tx) => {
+    tx.sql('UPDATE projects SET deleted_at = ?, updated_at = ? WHERE id = ? AND user_id = ?', [ts, ts, p.id, userId])
+    writeTombstone(tx, userId, 'project', p.id, ts)
+  })
+  return ts
 }
 
 export function projectsRoutes(cfg: Config) {
@@ -523,7 +559,7 @@ export function projectsRoutes(cfg: Config) {
   })
 
   app.post('/sparks/folders', async (c) => {
-    const body = await jsonBody<z.infer<typeof sparkFolderSchema>>(c, sparkFolderSchema)
+    const body = await jsonBody<z.infer<typeof sparkFolderSchema> & { id?: string }>(c, sparkFolderSchema.extend({ id: uuidSchema.optional() }))
     if (!body) return errJson(c, ErrorCode.invalid_input)
     // S161 (spec #3): the pastel pair must arrive WHOLE — both halves of the SAME
     // curated tile — or not at all (absent = the hash-of-id default, an explicit
@@ -537,7 +573,20 @@ export function projectsRoutes(cfg: Config) {
     }
     const user = c.get('user')
     const now = new Date().toISOString()
-    const id = uuid()
+    // S05 (desktop port §8.2.2): the optional client-supplied id — same user + same
+    // id → 200 with the SAME body shape ({folder:{id,name,icon,n}} — n re-counted
+    // from the live rows); another user's id → the ownership-failure result;
+    // absent id → byte-identical.
+    if (body.id) {
+      const verdict = await idempotencyVerdict(cfg.db, 'spark_folders', body.id, user.id)
+      if (verdict === 'mine') {
+        const existing = await cfg.db.query<{ id: string; name: string; icon: string | null }>('SELECT id, name, icon FROM spark_folders WHERE id = ? AND user_id = ?', [body.id, user.id])
+        const n = (await cfg.db.query<{ n: number }>('SELECT COUNT(*) AS n FROM projects WHERE folder_id = ? AND user_id = ?', [body.id, user.id]))[0]?.n ?? 0
+        return c.json({ folder: { id: existing[0].id, name: existing[0].name, icon: existing[0].icon, n } }, 200)
+      }
+      if (verdict === 'foreign') return errJson(c, ErrorCode.id_conflict)
+    }
+    const id = body.id ?? uuid()
     const max = await cfg.db.query<{ m: number }>('SELECT COALESCE(MAX(sort_order), -1) AS m FROM spark_folders WHERE user_id = ?', [user.id])
     // S41: icon rides the insert (emoji-only, schema-validated; NULL = folder-plus glyph).
     // S161: the curated pair rides too (NULLs = the hash-of-id default at render time).
@@ -597,13 +646,20 @@ export function projectsRoutes(cfg: Config) {
     if (!folder.length) return errJson(c, ErrorCode.not_found)
     // S161 (0063's dangling-FK fix — 0060's table rebuild dropped the FK): the
     // folder's ideas sweep back to UNFILED instead of keeping a dead folder_id.
-    await cfg.db.execute('UPDATE projects SET folder_id = NULL WHERE folder_id = ? AND user_id = ?', [folder[0].id, user.id])
     // The banner's bytes go with the folder (best-effort — the row delete proceeds
     // regardless; an orphaned object is a space leak, never a data-loss risk).
     if (folder[0].banner_path) {
       try { await shotStoreFor(cfg).deleteObject(folder[0].banner_path) } catch { /* already gone */ }
     }
-    await cfg.db.execute('DELETE FROM spark_folders WHERE id = ? AND user_id = ?', [folder[0].id, user.id])
+    // S05 (desktop port §8.2.1 + §8.2.3): the ideas sweep (now STAMPING the swept
+    // projects — RECON §6.7 gap 9: the sweep is visible state of those rows), the
+    // folder delete and the spark_folder tombstone ride ONE transaction.
+    const now = new Date().toISOString()
+    await cfg.db.transaction(async (tx) => {
+      tx.sql('UPDATE projects SET folder_id = NULL, updated_at = ? WHERE folder_id = ? AND user_id = ?', [now, folder[0].id, user.id])
+      tx.sql('DELETE FROM spark_folders WHERE id = ? AND user_id = ?', [folder[0].id, user.id])
+      writeTombstone(tx, user.id, 'spark_folder', folder[0].id)
+    })
     // V10 (§12.4): the folder delete — its ideas sweep back to UNFILED, never destroyed.
     await journalWebAction(cfg, c, {
       route: 'DELETE /api/projects/sparks/folders/:id', kind: 'update', area: 'ideas', targetType: 'folder',
@@ -801,22 +857,12 @@ export function projectsRoutes(cfg: Config) {
     if (!p) return errJson(c, ErrorCode.not_found)
     // 0060: hard delete stays spark-ONLY — 'unreviewed' (the old second hard-deletable
     // stage) folded into planning, which can carry real work; the safe direction is
-    // soft-delete + purge for everything that left the Ideas shelf.
+    // soft-delete + purge for everything that left the Ideas shelf. Hard delete needs
+    // the force confirm on top (spec §4.15 + 0060).
     const canHardDelete = p.status === 'spark'
     const force = c.req.query('force') === '1'
     if (canHardDelete && force) {
-      // Hard delete allowed only for Sparks that were force-confirmed (spec §4.15 + 0060).
-      // S39: the screenshots' remote BYTES go first — the row cascade below would make
-      // their storage keys unfindable, orphaning them in KV/GitHub forever (best-effort;
-      // the delete proceeds regardless).
-      await purgeShotBytes(cfg, [p.id])
-      // S253 (audit DB-3): project_archives carries NO FK (0046 predates the FK
-      // discipline) — delete its rows explicitly BEFORE the projects row, so a purged
-      // project's history goes with it (CASCADE-consistent with every other child
-      // table). This is the audit plan's only destructive-semantics change, flagged in
-      // the Changelogs row; the pre-0067 orphan rows were cleaned once (§9 record).
-      await cfg.db.execute('DELETE FROM project_archives WHERE project_id = ?', [p.id])
-      await cfg.db.execute('DELETE FROM projects WHERE id = ? AND user_id = ?', [p.id, user.id])
+      await forceDeleteSpark(cfg, user.id, p)
       // V10 (§12.4): the force arm is a REAL row destruction — it journals kind
       // hard_delete with the full-row snapshot (the RECON note's principle), not
       // the soft_delete the default arm carries.
@@ -827,10 +873,7 @@ export function projectsRoutes(cfg: Config) {
       })
     } else {
       // Soft delete — undo-toast stays honest for 7 days (Q2 decision), then the cron purges.
-      const ts = new Date().toISOString()
-      await cfg.db.execute('UPDATE projects SET deleted_at = ?, updated_at = ? WHERE id = ? AND user_id = ?', [
-        ts, ts, p.id, user.id,
-      ])
+      const ts = await softDeleteProject(cfg, user.id, p)
       // V10 (§12.4): the default arm is the module trash path.
       await journalWebAction(cfg, c, {
         route: 'DELETE /api/projects/:id', kind: 'soft_delete',

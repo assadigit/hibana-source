@@ -45,6 +45,8 @@ import {
 } from '../devboard-helpers'
 import { foldTagSnapshots } from './archives'
 import { createSprintSchema, updateSprintSchema } from './schemas'
+import { writeTombstone } from '../../services/sync/tombstones' // S04 (desktop port §8.2.1)
+import { idempotencyVerdict } from '../../services/sync/idempotency' // S05 (§8.2.2)
 
 export function sprintRoutes(cfg: Config) {
   const app = new Hono<{ Variables: { user: UserRow } }>()
@@ -58,7 +60,23 @@ export function sprintRoutes(cfg: Config) {
     const t = trFor(c)
     const p = await getOwnedProject(cfg, user.id, c.req.param('projectId'))
     if (!p) return errJson(c, ErrorCode.not_found)
-    const id = uuid()
+    // S05 (desktop port §8.2.2): the optional client-supplied id — checked BEFORE
+    // the draft/name gates (a replay must answer the ORIGINAL create's success
+    // even though the draft it created now exists). Same user + same id → 200
+    // with the create's SAME body shape (draft flag re-derived from the row);
+    // another user's id → the ownership-failure result; absent id → byte-identical.
+    if (body.id) {
+      const verdict = await idempotencyVerdict(cfg.db, 'sprints', body.id, user.id, 'project')
+      if (verdict === 'mine') {
+        const row = (await cfg.db.query<{ name: string; version: string | null; is_draft: number }>(
+          'SELECT name, version, is_draft FROM sprints WHERE id = ?',
+          [body.id],
+        ))[0]
+        return c.json({ ok: true, id: body.id, name: row.name, version: row.version, draft: row.is_draft === 1 }, 200)
+      }
+      if (verdict === 'foreign') return errJson(c, ErrorCode.id_conflict)
+    }
+    const id = body.id ?? uuid()
     const now = new Date().toISOString()
     // S240 (0065 — spec §4.3): the auto-generated name must ALSO clear the NEW
     // case-insensitive uniqueness rule — bump past any collision instead of 409ing a
@@ -416,13 +434,18 @@ export function sprintRoutes(cfg: Config) {
       // Non-archived tasks stay on the board, UNASSIGNED (No sprint) — priority,
       // Kanban status, deadlines and dependencies all untouched (spec §6: a sprint
       // deletion never cascades to task deletion).
-      tx.sql('UPDATE dev_tasks SET sprint_id = NULL WHERE sprint_id = ?', [s.id])
+      // S05 (desktop port §8.2.3, RECON §6.7 gap 4): the unassignment is visible
+      // state of those tasks — the same statement stamps their updated_at (the
+      // 0061 doctrine; one write covers every affected row).
+      tx.sql('UPDATE dev_tasks SET sprint_id = NULL, updated_at = ? WHERE sprint_id = ?', [new Date().toISOString(), s.id])
       // D3 (spec §6 — the pack's resolution): archived snapshots keep the sprint's
       // IDENTITY as the historical label ("<name> (deleted)") instead of silently
       // losing it; AP-27's dangling-FK hygiene is preserved (sprint_id still NULLed,
       // restore can never hit a dead FK).
       tx.sql('UPDATE project_archives SET sprint_name_snapshot = ?, sprint_id = NULL WHERE sprint_id = ?', [`${s.name} (deleted)`, s.id])
       tx.sql('DELETE FROM sprints WHERE id = ?', [s.id])
+      // S04 (desktop port §8.2.1): the sprint's sync tombstone, same transaction.
+      writeTombstone(tx, user.id, 'sprint', s.id)
     })
     await logHistory(cfg, s.project_id, t('{name} deleted', '{name} حذف شد', { name: s.name }))
     return c.json({ ok: true })

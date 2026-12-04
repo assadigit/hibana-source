@@ -22,6 +22,7 @@
 import type { Config } from '../../types'
 import type { McpAuth } from '../../services/mcp/types'
 import { journalAgentTx } from '../../services/mcp/journal'
+import { writeTombstone } from '../../services/sync/tombstones' // S04 (desktop port §8.2.1)
 import { refreshTagUsage, logHistory } from '../devboard-helpers'
 import { purgeShotBytes } from '../../services/shotstore'
 import { tableFor, snapshotRow } from './journal'
@@ -49,6 +50,10 @@ async function eraseForType(cfg: Config, auth: McpAuth, targetType: HardDeleteTy
     await db.transaction(async (tx) => {
       journalAgentTx(tx, journalDraft, auth.grant.name, now)
       tx.sql('DELETE FROM dev_tasks WHERE id = ?', [targetId])
+      // S04 (desktop port §8.2.1): the MCP hard delete writes the same dev_task
+      // tombstone as the web delete — one ledger, every surface (spec §8.2.1
+      // "every delete path").
+      writeTombstone(tx, userId, 'dev_task', targetId, now.toISOString())
     })
     await refreshTagUsage(cfg, linked.map((r) => r.tag_id))
     await logHistory(cfg, String(snapshot.project_id), `Task removed (hard delete): ${String(snapshot.title ?? '')}`.slice(0, 200))
@@ -61,6 +66,9 @@ async function eraseForType(cfg: Config, auth: McpAuth, targetType: HardDeleteTy
       tx.sql('DELETE FROM sadhana_updates WHERE task_id = ?', [targetId])
       tx.sql('DELETE FROM sadhana_recur_history WHERE task_id = ?', [targetId])
       tx.sql('DELETE FROM sadhana_tasks WHERE id = ? AND user_id = ?', [targetId, userId])
+      // S05 (desktop port §8.2.1): the sadhana_task tombstone — the app's /hard
+      // route's twin (the satellites ride the task's row like S04's cascades).
+      writeTombstone(tx, userId, 'sadhana_task', targetId, now.toISOString())
     })
     return
   }
@@ -71,6 +79,10 @@ async function eraseForType(cfg: Config, auth: McpAuth, targetType: HardDeleteTy
       journalAgentTx(tx, journalDraft, auth.grant.name, now)
       tx.sql('DELETE FROM project_archives WHERE project_id = ?', [targetId])
       tx.sql('DELETE FROM projects WHERE id = ? AND user_id = ?', [targetId, userId])
+      // S04 (desktop port §8.2.1): the idea IS a projects row — the same `project`
+      // tombstone the app's spark force-delete writes (the projects table is S04's
+      // family; the cascading children ride the project's tombstone).
+      writeTombstone(tx, userId, 'project', targetId, now.toISOString())
     })
     return
   }
@@ -78,6 +90,11 @@ async function eraseForType(cfg: Config, auth: McpAuth, targetType: HardDeleteTy
   await db.transaction(async (tx) => {
     journalAgentTx(tx, journalDraft, auth.grant.name, now)
     tx.sql(`DELETE FROM ${table} WHERE id = ?${userScoped ? ' AND user_id = ?' : ''}`, userScoped ? [targetId, userId] : [targetId])
+    // S05 (desktop port §8.2.1): the note/sticky hard deletes write their
+    // tombstones in the SAME tx — the app's vault-purge twin + the sticky's
+    // row (quick_notes has no app-side hard-delete path; this is the only one,
+    // and its tombstone is the delta's only signal for the row).
+    writeTombstone(tx, userId, table === 'vault_notes' ? 'vault_note' : 'quick_note', targetId, now.toISOString())
   })
 }
 

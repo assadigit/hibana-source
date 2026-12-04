@@ -16,6 +16,7 @@ import { uuid } from '../../lib/ids'
 import type { Config, DevTaskRow, ProjectRow } from '../../types'
 import type { Db } from '../../db/types'
 import { touchProject } from '../devboard-helpers'
+import { writeTombstone } from '../../services/sync/tombstones' // S04 (desktop port §8.2.1)
 import { updateDevTaskCore, type UpdateDevTaskBody } from '../devboard/tasks'
 import { kanbanColumns, scopedTask, decodeCursor, cursorWhere } from './reads'
 import { KANBAN_COLUMNS } from '../../services/mcp/types'
@@ -284,7 +285,12 @@ export type DeleteOutcome = { went_to: 'trash' | 'archive'; restore_hint: string
 
 export async function deleteProjectCore(cfg: Config, p: ProjectRow): Promise<DeleteOutcome> {
   const now = new Date().toISOString()
-  await cfg.db.execute('UPDATE projects SET deleted_at = ?, updated_at = ? WHERE id = ? AND user_id = ?', [now, now, p.id, p.user_id])
+  // S04 (desktop port §8.2.1): the app route's soft-delete twin — the tombstone
+  // mirrors the row's deleted_at, same transaction (the "single mechanism").
+  await cfg.db.transaction(async (tx) => {
+    tx.sql('UPDATE projects SET deleted_at = ?, updated_at = ? WHERE id = ? AND user_id = ?', [now, now, p.id, p.user_id])
+    writeTombstone(tx, p.user_id, 'project', p.id, now)
+  })
   return { went_to: 'trash', restore_hint: 'Settings → Data → Trash (7 days).' }
 }
 
@@ -307,8 +313,19 @@ export async function deleteTaskCore(cfg: Config, task: DevTaskRow): Promise<Del
 
 export async function deleteTodoCore(cfg: Config, userId: string, todoId: string): Promise<DeleteOutcome> {
   const now = new Date().toISOString()
-  const res = await cfg.db.execute('UPDATE sadhana_tasks SET deleted_at = ?, updated_at = ? WHERE id = ? AND user_id = ? AND deleted_at IS NULL', [now, now, todoId, userId])
-  if (res.changes === 0) throw new McpToolError('NOT_FOUND', 'Not found.')
+  // S05 (desktop port §8.2.1): the soft delete and its sync tombstone ride ONE
+  // transaction — the app route's own twin (the tombstone mirrors the row's
+  // deleted_at; the "single mechanism"). Pre-Read gate: an already-trashed todo
+  // keeps its NOT_FOUND answer with no phantom tombstone.
+  const existing = await cfg.db.query<{ deleted_at: string | null }>(
+    'SELECT deleted_at FROM sadhana_tasks WHERE id = ? AND user_id = ?',
+    [todoId, userId],
+  )
+  if (!existing.length || existing[0].deleted_at !== null) throw new McpToolError('NOT_FOUND', 'Not found.')
+  await cfg.db.transaction(async (tx) => {
+    tx.sql('UPDATE sadhana_tasks SET deleted_at = ?, updated_at = ? WHERE id = ? AND user_id = ? AND deleted_at IS NULL', [now, now, todoId, userId])
+    writeTombstone(tx, userId, 'sadhana_task', todoId, now)
+  })
   return { went_to: 'trash', restore_hint: 'The to-do board’s deleted filter (7-day undo).' }
 }
 
@@ -317,8 +334,18 @@ export async function deleteTodoCore(cfg: Config, userId: string, todoId: string
  *  from the vault Trash view / the notes restore endpoint). */
 export async function deleteNoteCore(cfg: Config, userId: string, noteId: string): Promise<DeleteOutcome> {
   const now = new Date().toISOString()
-  const res = await cfg.db.execute('UPDATE vault_notes SET deleted_at = ?, updated_at = ? WHERE id = ? AND user_id = ? AND deleted_at IS NULL', [now, now, noteId, userId])
-  if (res.changes === 0) throw new McpToolError('NOT_FOUND', 'Not found.')
+  // S05 (desktop port §8.2.1): the soft delete and its sync tombstone ride ONE
+  // transaction — the app route's own twin. Pre-read gate: an already-trashed
+  // note keeps its NOT_FOUND answer with no phantom tombstone.
+  const existing = await cfg.db.query<{ deleted_at: string | null }>(
+    'SELECT deleted_at FROM vault_notes WHERE id = ? AND user_id = ?',
+    [noteId, userId],
+  )
+  if (!existing.length || existing[0].deleted_at !== null) throw new McpToolError('NOT_FOUND', 'Not found.')
+  await cfg.db.transaction(async (tx) => {
+    tx.sql('UPDATE vault_notes SET deleted_at = ?, updated_at = ? WHERE id = ? AND user_id = ? AND deleted_at IS NULL', [now, now, noteId, userId])
+    writeTombstone(tx, userId, 'vault_note', noteId, now)
+  })
   return { went_to: 'trash', restore_hint: 'Notes → Trash (restore from there).' }
 }
 

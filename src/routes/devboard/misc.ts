@@ -23,6 +23,7 @@ import {
   touchProject, // S257 (BE-16): the ONE project updated_at stamp
 } from '../devboard-helpers'
 import { createCategorySchema, createBacklogDocSchema, updateBacklogDocSchema, tagBodySchema } from './schemas'
+import { writeTombstone } from '../../services/sync/tombstones' // S04 (desktop port §8.2.1)
 
 export function miscRoutes(cfg: Config) {
   const app = new Hono<{ Variables: { user: UserRow } }>()
@@ -136,7 +137,12 @@ export function miscRoutes(cfg: Config) {
     const t = trFor(c)
     const doc = await ownedBacklogDoc(cfg, user.id, c.req.param('id'))
     if (!doc) return errJson(c, ErrorCode.not_found)
-    await cfg.db.execute('DELETE FROM backlog_docs WHERE id = ?', [doc.id])
+    // S04 (desktop port §8.2.1): the plan-doc delete + its sync tombstone in ONE
+    // transaction (spec §5.3 names backlog docs; revisions cascade with the row).
+    await cfg.db.transaction(async (tx) => {
+      tx.sql('DELETE FROM backlog_docs WHERE id = ?', [doc.id])
+      writeTombstone(tx, user.id, 'backlog_doc', doc.id)
+    })
     await logHistory(cfg, doc.project_id, t('Plan doc deleted: {title}', 'سند برنامه «{title}» حذف شد', { title: doc.title }))
     return c.json({ ok: true })
   })

@@ -15,6 +15,9 @@ import { createNoteSchema, patchNoteSchema, reorderNotesSchema, sanitizeIcon, NO
 import { now, ownedFolder, ownedNote } from './ownership'
 import type { Config, UserRow, VaultNoteRow } from '../../types'
 import { journalWebAction } from '../userjournal'
+import { writeTombstone } from '../../services/sync/tombstones' // S05 (desktop port §8.2.1)
+import { idempotencyVerdict } from '../../services/sync/idempotency' // S05 (§8.2.2)
+import { uuidSchema } from '../../validation/schemas'
 
 const noteFilters = (c: Context, userId: string): { where: string; params: unknown[] } => {
   const q = c.req.query('q')?.trim() ?? ''
@@ -79,11 +82,19 @@ export function registerVaultNotes(app: import('hono').Hono<{ Variables: { user:
   })
 
   app.post('/notes', async (c) => {
-    const body = await jsonBody<z.infer<typeof createNoteSchema>>(c, createNoteSchema)
+    const body = await jsonBody<z.infer<typeof createNoteSchema> & { id?: string }>(c, createNoteSchema.extend({ id: uuidSchema.optional() }))
     if (!body) return errJson(c, ErrorCode.invalid_input)
     const user = c.get('user')
     if (body.folderId && !(await ownedFolder(cfg.db, user.id, body.folderId))) return errJson(c, ErrorCode.folder_not_found)
-    const id = uuid()
+    // S05 (desktop port §8.2.2): the optional client-supplied id — same user +
+    // same id → 200 with the SAME body shape (the note row re-read); another
+    // user's id → the ownership-failure result; absent id → byte-identical.
+    if (body.id) {
+      const verdict = await idempotencyVerdict(cfg.db, 'vault_notes', body.id, user.id)
+      if (verdict === 'mine') return c.json({ ok: true, note: await ownedNote(cfg.db, user.id, body.id) }, 200)
+      if (verdict === 'foreign') return errJson(c, ErrorCode.id_conflict)
+    }
+    const id = body.id ?? uuid()
     const ts = now()
     await cfg.db.execute(
       'INSERT INTO vault_notes (id, user_id, folder_id, title, content, tags, starred, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?)',
@@ -181,11 +192,17 @@ export function registerVaultNotes(app: import('hono').Hono<{ Variables: { user:
       .sort((a, b) => a.sort_order - b.sort_order || (a.updated_at < b.updated_at ? 1 : -1))
       .map((r) => r.id)
     const finalOrder = [...ordered, ...rest]
-    // One UPDATE per note (≤500) inside no transaction is fine at solo-owner scale —
-    // and each statement is idempotent, so a partial failure leaves a consistent
-    // prefix ordering rather than a broken interleave.
+    // One UPDATE per note (≤500). S05 (desktop port §8.2.3, RECON §6.7 gap 8 — the
+    // spec overrides the old "deliberately NOT touched" note): rows whose
+    // sort_order actually MOVES get updated_at stamped, so a delta pull can see a
+    // reorder (unchanged rows are skipped — no stamp noise, the 'Recently edited'
+    // sort stays honest for untouched notes).
+    const stamp = now()
     for (let i = 0; i < finalOrder.length; i++) {
-      await cfg.db.execute('UPDATE vault_notes SET sort_order = ? WHERE id = ? AND user_id = ?', [i, finalOrder[i], user.id])
+      const nid = finalOrder[i]
+      const prev = byId.get(nid)
+      if (!prev || prev.sort_order === i) continue // order didn't move — nothing to write
+      await cfg.db.execute('UPDATE vault_notes SET sort_order = ?, updated_at = ? WHERE id = ? AND user_id = ?', [i, stamp, nid, user.id])
     }
     // V10 (§12.4): the manual drag-reorder is a move of the view's set.
     await journalWebAction(cfg, c, {
@@ -201,7 +218,13 @@ export function registerVaultNotes(app: import('hono').Hono<{ Variables: { user:
     const n = await ownedNote(cfg.db, user.id, c.req.param('id'), false)
     if (!n) return errJson(c, ErrorCode.not_found)
     const ts = now()
-    await cfg.db.execute('UPDATE vault_notes SET deleted_at = ?, updated_at = ? WHERE id = ? AND user_id = ?', [ts, ts, n.id, user.id])
+    // S05 (desktop port §8.2.1): the soft delete and its sync tombstone ride ONE
+    // transaction — the tombstone mirrors the row's deleted_at stamp (the
+    // "single mechanism"; the deleteProjectCore shape).
+    await cfg.db.transaction(async (tx) => {
+      tx.sql('UPDATE vault_notes SET deleted_at = ?, updated_at = ? WHERE id = ? AND user_id = ?', [ts, ts, n.id, user.id])
+      writeTombstone(tx, user.id, 'vault_note', n.id, ts)
+    })
     // V10 (§12.4): the only DELETE a live note ever gets — the Trash path.
     await journalWebAction(cfg, c, {
       route: 'DELETE /api/vault/notes/:id', kind: 'soft_delete', area: 'notes', targetType: 'note',
@@ -231,7 +254,14 @@ export function registerVaultNotes(app: import('hono').Hono<{ Variables: { user:
     const user = c.get('user')
     const n = await ownedNote(cfg.db, user.id, c.req.param('id'))
     if (!n || !n.deleted_at) return errJson(c, ErrorCode.not_found)
-    await cfg.db.execute('DELETE FROM vault_notes WHERE id = ? AND user_id = ?', [n.id, user.id])
+    // S05 (desktop port §8.2.1): the hard delete and its sync tombstone ride ONE
+    // transaction (the row leaves for good; the tombstone is the delta's only
+    // signal — the row's earlier soft-delete tombstone is the history, this one
+    // is the moment the row stopped existing at all).
+    await cfg.db.transaction(async (tx) => {
+      tx.sql('DELETE FROM vault_notes WHERE id = ? AND user_id = ?', [n.id, user.id])
+      writeTombstone(tx, user.id, 'vault_note', n.id)
+    })
     // V10 (§12.4): the ONLY information-destroying vault endpoint — kind hard_delete
     // with the full-row snapshot (the RECON note; user rows are attribution-only).
     await journalWebAction(cfg, c, {

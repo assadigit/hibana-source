@@ -6624,3 +6624,91 @@ lane). Evidence hygiene this close: the final green ride + dev-8e8poc5ko
 its journey row cites it) are kept; the eight v1-era dev evidence dirs
 and their screenshots/seed-manifests are deleted (their v1 REPORT
 references stay intact in text).
+> **Rotation (HLTH-27):** sessions older than the newest 4 live in
+> `worklog-archive.md` (and verbatim in git history) — this file is the ACTIVE
+> tail only. Rotate with `node scripts/rotate/rotate.mjs --worklog`.
+
+## Session S278 — MCP v2 Phase 6 CLOSED: desktop sync + the final ritual (2026-12-03)
+
+**The round:** the last phase (spec §16 Phase 6: "Desktop sync + docs +
+deploy + final ritual — both islands live"). The web side needed NO runtime
+change (the v2 surface was proven end-to-end in Phase 5 — local 105/0/5, dev
+103/0/8, prod 19/0/0); the desktop half + the docs were the whole ask, and
+the desktop repo carried the code (its worklog's S278-desktop entry records
+the full round):
+
+1. **The explicit attribution landed on the desktop wire:** the desktop's Go
+   client now sends `X-Hibana-Client: desktop` on every round-trip (one line
+   in internal/api/client.go's do() builder — the builder the bridge, the
+   engine, and every island fetch ride), pinned by
+   TestXHibanaClientHeader; the journal's "You (desktop)" attribution now
+   reads the header first (userActorFromSignals), the Go-http-client UA
+   fallback stays as the belt for the earlier deployed builds.
+2. **The hard-delete-never-arrives probe pair (spec §12.3's deferred
+   verification, §18's proof item):** the engine lane
+   (TestPullAgentHardDeleteLosesRow — the agent's V8 hard delete never
+   arrives as an event; the next conditional pull answers the live 200 on
+   the rolled validator and the mirror's full-replace simply drops the row,
+   the 304 skip contract stable on both sides) + the island lane
+   (scripts/probe-harddelete.mjs, the 15th probe — the owner's exact
+   scenario on the real island bytes, 20/20 ALL PASS, zero page errors: the
+   board keeps the deleted card until the sync round lands the loss, then
+   the row is simply gone with the owner's card byte-intact; the settled
+   304 round claims nothing; the second delete empties the board cleanly;
+   the row-in direction lands on the FA/RTL dark board).
+3. **The Phase-6-close re-pin ritual:** the desktop island's pin moved
+   47e70cf2/v0.4.1.63 → 53315f85/v0.4.1.65 (this repo's Phase-5 close) — a
+   key-additive-zero move, mechanically proven: this repo's commits since
+   the S276 pin touched public/js/mcp-settings.js + public/settings.html +
+   public/sw.js ONLY (none island-pinned, RECON §12.3), and the desktop's
+   sync at the tip regenerated its island with all 56 web-copied files
+   BYTE-IDENTICAL (only the generated pin-carriers web-ref.json + the
+   settings sheet's version stamp changed); --check green twice; the desktop
+   probe family re-run green (harddelete, refresh, settings, login,
+   logout).
+4. **Both islands live + the deploy healed:** both repos went PUBLIC (the
+   owner's standing ask — Actions minutes are free for public repos),
+   ending the account-wide minutes exhaustion that had killed the uptime
+   prober, the error monitor, and every desktop build since Dec 1. Re-ran
+   green: uptime #369 + error monitor #54 (the healthchecks.io "Hibana
+   uptime" check recovered through the workflow's own ping, never a manual
+   green), the desktop lane cut + SHIPPED v0.1.60-desktop, and the Phase-6
+   push rode the autorelease lane to v0.1.61-desktop — the release carrying
+   the explicit header, the probe pair, and the re-pinned island.
+5. **The final ritual:** REPORT.md's v2 section gains the desktop sync
+   proof (§18's last item — the probe pair, the re-pin, the shipped
+   release), the "do not rely on yet" desktop-attribution caveat flips to
+   the shipped state, Ali's step 2 now names the live release; this entry +
+   the Changelogs row 278 close the phase.
+
+**Ali's one step (his machine, the live confirmation):** open the desktop
+app (v0.1.61-desktop), let its board sync run while an agent deletes a
+task, and confirm the task simply disappears from the desktop board — the
+automated pair proves both halves; his run is the live confirmation.
+
+**MCP v2 is CLOSED:** all six phases shipped — the spec'd surface live on
+both workers, proven local 105/0/5 · dev 103/0/8 · prod 19/0/0, the desktop
+half shipped and proven, both islands live at the same web truth. The
+remaining NOT RUN set is unchanged (G9 + J1–J4 need Ali's machine — run J
+by pointing a real claude/codex CLI at the MCP endpoint with the
+AGENT-RULES-SNIPPET; K1–K3 are Stage A's local-only lane, passed locally).
+
+**The same session's housekeeping (the gap audit's G5 close):** (1) Dependabot
+PR #16 (actions/cache 4.3.0 → 6.1.0, SHA-pinned per the S204 convention)
+merged at 88e98bebe after the branch was brought up to the current main —
+its stale Oct-26 e2e (2) failure was the s207 kanban-frame flake (fixed in
+the Autopilot Phase 2 close), and the fresh CI on the updated branch was
+fully green (ci + both e2e shards). (2) The merge exposed the honest
+cap-flake twice: the e2e shards' `playwright install --with-deps` apt round
+crawled ~7-10 min (a slow Ubuntu-mirror window — the 280MB browser cache
+itself HIT fine both times), and shard 1 (~8-12 min of measured tests) died
+at the 15-min job cap mid-tests, cancelled, twice (run #698 + rerun; shard 2
+green the second time — the same flake class S277 already recorded once).
+The cap moved 15 → 25 min (de0cd36, with the measured budget documented
+in-workflow): no check weakened — the same suite runs to completion; only
+the infra cap stopped killing it. CI #699 green end-to-end on the final
+main, CD #556 deployed, release #113 a version-guard no-op as designed.
+(3) The real-account password check FAILED (401 invalid_credentials for
+aliassadi@live.com on hibana.ir — one clean attempt, no retries): the
+recorded password is stale or mistyped; the owner's own login is the truth
+(this is recorded here so the next session does not re-verify blind).

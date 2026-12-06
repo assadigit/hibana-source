@@ -13,6 +13,83 @@
 > `worklog-archive.md` (and verbatim in git history) — this file is the ACTIVE
 > tail only. Rotate with `node scripts/rotate/rotate.mjs --worklog`.
 
+## Session S285 — password recovery, the 6-digit OTP channel (2026-12-06)
+
+The approved password-recovery feature (decisions Q1–Q6, no re-litigation): a SECOND
+recovery channel beside the untouched email-link flow — a 6-digit emailed code
+(account-takeover tier, hence 6 not 4), ONE-STEP confirm (code + new password on one
+form), 15-min TTL, 5-attempt cap, 60s resend cooldown, atomic single-use burn
+(the SEC-5 conditional-UPDATE rowcount pattern), auto-login on success, one generic
+confirm error, and zero account enumeration.
+
+**Web (this repo, commits a518d42 + 1dc0b3a):** migration **0076** (the
+`password_recovery_codes` table + idx + the email_log kind CHECK widened with
+'recover' via the 0058 rebuild pattern) · `src/services/recover.ts`
+(createRecoveryCode — the unbiased 6-digit generator, hash-at-rest, prior-pending
+rows burned on mint; consumeRecoveryCode — 5-attempt cap, TTL, timing-safe compare,
+the success burn as ONE atomic rowcount-decided UPDATE) · `src/routes/recover.ts`
+(request: generic panel either way, cooldown measured from the last mint, provider
+failure generic with the detail in email_log only; confirm: ONE generic message for
+every failure, password swap + FULL session revoke in one tx, then createSession +
+sessionCookieHeader — auto-login) · `recoveryCodeEmailHtml` (bilingual, branded) ·
+recover.html (reset.html's twin; login.html's forgot-link retargets here; the
+legacy /reset.html stays reachable, Q1) · auth.recover* i18n keys EN+FA · carriers
+bumped (i18n-en v119, i18n.js v172 + the v113 lazy-FA injector, SW v473 +
+/recover.html in SHELL) · parity: backup drift-guard TRANSIENT_STATE class,
+runPurge sweeps expired rows · **tests**: src/tests/recover.test.ts (12 — uniform
+shape, TTL, 5-cap, cooldown, atomic single-use, enumeration-identical panels,
+session revocation, auto-login cookie, limiter, htmx retarget, Persian digits,
+provider failure) + the email-log kinds pin · 8 carrier tripwires re-pinned (the
+documented ladder re-anchor) + FN-ALLOWLIST entry (recoverRoutes, the reset twin) ·
+precache budget 2390→2396 KB (written reason in the gate).
+
+**Ladder:** tsc 0 · eslint 0 · vitest **134 files / 1375 tests** · build · portability
+· fn-shape · boundaries · node --check · i18n parity 1909/1909 · cache-bust ·
+css-bundles · CI green (the first run caught the precache budget — the raise was the
+gate's own written-reason ritual) · CD green (dev → probe → prod → probe) · both
+workers live at **schema 75**.
+
+**Deploy ritual:** pre-migration Time-Travel bookmarks dev `000017d1…` + prod
+`00002e0…` (§9) → migration applied to BOTH D1s AHEAD of the code push →
+read-only verification (the kind CHECK probed with a synthetic row, deleted after).
+
+**Live E2E (prod, real calls):** /recover.html 200 + the i18n keys · unknown-email
+request ≡ real-email request ({ok:true}, no leak) · **two real recovery emails sent**
+to the owner's address (email_log kind='recover' status='sent' — the branded
+6-digit code email is in the owner's inbox; they can finish the flow in the browser)
+· the confirm half on a sanctioned throwaway user: one-step confirm 200 → auto-login
+cookie live (/me 200), the OLD session revoked (401), the replay + wrong code both
+400 invalid_code, the password actually changed (old 401 / new 200), zero residue
+after cleanup · legacy link flow regression (reset/request 200 + its email sent,
+login.html links /recover.html) · rate limiter: the in-app buckets ARE incrementing
+(verified in rate_limits), but a live 429 can't be shown from this sandbox — the
+egress IP rotates per connection (buckets keyed by 47.57.232.232 / 47.57.242.119 /
+8.212.10.159, each under 30); the 31st-request pin rides the vitest suite on a
+stable IP instead. Visual pass: EN + FA/RTL (navigator.language overridden) — clean
+cards, correct RTL, no layout defects, zero console errors.
+
+**Desktop (hibana-desktop, commit a4fac73 + the repo's own autorelease → release
+v0.1.68-desktop with installer + portable + checksums):** the house-rule twin —
+`internal/ui/bindings.go` RecoverRequest + RecoverConfirm (the Login contract at the
+OTP flow; confirm adopts the server-issued session through the shared
+finalizeSignIn — Login's post-success path extracted — so the gate auto-login
+reloads into the boards) · api.Client's two POSTs (paced, the 200-without-cookie
+guard) · the login-gate recovery card generated ONLY through sync-island.mjs (the
+island pin stays 53315f85; the forgot link swaps the login card to the recovery
+card — email → the one-step form — EN/FA STR pairs per the desktop-logout
+precedent, data-i18n for the pin-existing labels, a way back, the
+Persian-digit normalizer, click-time bridge resolution) · 5 mirrored bindings tests
+· go vet linux+windows + go test 12/12 + -race green · island sync --check
+byte-reproducible · PROGRESS.md row PW-R (the desktop-port plan itself untouched —
+S12 stays next). Not verified live: the Windows runtime (no Windows host in this
+sandbox — the repo's own Windows CI lane built + released it green).
+
+**Honest gaps:** the owner's test-account password was rejected on prod
+(invalid_credentials — the same finding S06 recorded); the emailed code for the REAL
+account is live-and-pending in the owner's inbox, so the last leg (typing the
+emailed code at /recover.html) is the owner's one manual step. The desktop in-app
+recovery round needs a real Windows machine.
+
 ## Session S281-desktop-split — the desktop-port spec lands in docs/desktop (2026-12-04)
 
 Docs-only, zero product bytes. The repo split (HIBANA-DESKTOP-SPEC.md §12,

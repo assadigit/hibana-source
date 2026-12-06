@@ -76,7 +76,12 @@ if (existsSync(BUNDLES_PATH)) {
 // mcp.* i18n keys × BOTH dictionaries (+~12 KB shared by the whole shell) —
 // measured 2389 KB, +14 over the old ceiling. Deliberate feature growth per
 // the cemented spec, recorded here per the gate's own instruction.
-const BUDGET_BYTES = 2_390 * 1024
+// 0076 (password recovery): 2390 → 2396 KB. /recover.html (the 6-digit OTP
+// recovery page — reset.html's twin, offline-safe like every auth page) joins
+// the SHELL (+3.4 KB) and the 5 auth.recover* i18n keys ride the shared
+// dictionaries — measured 2394 KB, +4 over the old ceiling. Deliberate growth
+// of the auth surface, recorded here per the gate's own instruction.
+const BUDGET_BYTES = 2_396 * 1024
 
 if (!existsSync(SW_PATH)) {
   console.error('FAIL: public/sw.js not found.')

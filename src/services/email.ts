@@ -88,6 +88,15 @@ export function verifyEmailHtml(code: string): string {
   return `<h2 style="margin:0 0 10px;color:#3A3226">تأیید ایمیل — Confirm your email</h2><p>کد تأیید شما / your confirmation code:</p><p style="font-size:26px;letter-spacing:8px;font-weight:bold;color:#3A3226">${escapeHtml(code)}</p><p style="font-size:12px;color:#8A8278">تا ۱۵ دقیقه اعتبار دارد — it expires in 15 minutes. If you didn't sign up for Hibana, you can ignore this email.</p>`
 }
 
+/** Password RECOVERY code (0076 — the 6-digit OTP channel beside the link flow).
+ *  verifyEmailHtml's shape at 6 digits: the code rides big with a wider letter-spacing
+ *  (8px→10px — six digits need the room), bilingual FA/EN, the 15-minute expiry note,
+ *  and the never-requested-it disclaimer (a recovery email landing in the wrong inbox
+ *  must tell its reader they can ignore it — the resetEmailHtml contract). */
+export function recoveryCodeEmailHtml(code: string): string {
+  return `<h2 style="margin:0 0 10px;color:#3A3226">بازیابی گذرواژه — Password recovery</h2><p>کد بازیابی شما / your recovery code:</p><p style="font-size:26px;letter-spacing:10px;font-weight:bold;color:#3A3226">${escapeHtml(code)}</p><p style="font-size:12px;color:#8A8278">تا ۱۵ دقیقه اعتبار دارد — it expires in 15 minutes. If you didn't request a password recovery, you can safely ignore this email.</p>`
+}
+
 /** Item 6 (user request 2026-09-09): invite-by-email. The owner enters an email; Hibana
  *  generates an invite code + emails it to that address via Resend. The recipient uses
  *  the code at signup (OPEN_REGISTRATION off) or as a courtesy (OPEN_REGISTRATION on).

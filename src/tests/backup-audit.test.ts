@@ -32,6 +32,7 @@ const FTS_AND_BOOKKEEPING = new Set([
 const TRANSIENT_STATE = new Set([
   'sessions', // auth state (rule 8)
   'password_resets', // transient auth tokens
+  'password_recovery_codes', // transient auth codes (0076 — the 6-digit OTP recovery flow; the password_resets class)
   'email_verifications', // transient signup tokens
   'rate_limits', // transient throttle buckets
   'email_log', // delivery diagnostics

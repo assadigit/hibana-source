@@ -20,8 +20,8 @@
   <link rel="stylesheet" href="/vendor/manrope/font-face.css">
   <script src="/js/app.js?v=222" defer></script>
   <script src="/js/hib-init.js?v=13" defer></script>
-  <script src="/js/i18n-en.js?v=118" defer></script>
-  <script src="/js/i18n.js?v=171" defer></script>
+  <script src="/js/i18n-en.js?v=119" defer></script>
+  <script src="/js/i18n.js?v=172" defer></script>
 </head>
 <body class="auth-page auth-split-page public-page">
   <a class="skip-link" href="#main" data-i18n="a11y.skipToMain">Skip to content</a>
@@ -59,7 +59,9 @@
         </div>
         <p id="login-error" role="alert" data-auth-error></p>
       </form>
-      <p class="small auth-links"><a href="/reset.html" data-i18n="auth.forgotPassword">Forgot your password?</a> · <a href="/signup" data-i18n="auth.createAccount">Create an account</a></p>
+      <!-- 0076: "Forgot your password?" now leads to the 6-digit code flow (/recover.html);
+           the email-link flow stays reachable from there AND directly at /reset.html (Q1). -->
+      <p class="small auth-links"><a href="/recover.html" data-i18n="auth.forgotPassword">Forgot your password?</a> · <a href="/signup" data-i18n="auth.createAccount">Create an account</a></p>
     </section>
   </main>
 

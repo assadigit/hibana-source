@@ -13,9 +13,9 @@ import type { Db } from '../db/types'
 import { makeTestDb, makeTestDbUpto } from './helpers'
 
 /** Every kind any sendAndLog/logEmail call site can log today — keep in sync with the
- * CHECK in migrations/0058_email_log_kinds.sql (the migration comment lists them). */
+ * CHECK in migrations/0058_email_log_kinds.sql + 0076 (the migration comment lists them). */
 const EMAIL_KINDS = [
-  'verify', 'reset', 'custom', 'broadcast', 'reminder', 'invite', 'test', 'backup_failed',
+  'verify', 'reset', 'custom', 'broadcast', 'reminder', 'invite', 'test', 'backup_failed', 'recover',
 ] as const
 
 async function insertKind(db: Db, kind: string): Promise<void> {
@@ -33,6 +33,15 @@ describe('email_log kind CHECK (0058)', () => {
         await expect(insertKind(db, kind), `kind=${kind}`).resolves.toBeUndefined()
         await db.execute('DELETE FROM email_log WHERE kind = ?', [kind])
       }
+    } finally {
+      close()
+    }
+  })
+
+  it('pre-0076 schema rejected the recover kind — the widening 0076 performs', async () => {
+    const { db, close } = makeTestDbUpto(75)
+    try {
+      await expect(insertKind(db, 'recover')).rejects.toThrowError(/constraint/i)
     } finally {
       close()
     }

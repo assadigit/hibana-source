@@ -55,7 +55,7 @@ describe('S238 focus-core — the FULL Esc peel (view → sheet → focus)', () 
 })
 
 describe('S238 wiring — the DOM half (the island-style tripwires)', () => {
-  it('board.html carries the bumped carriers: board-page v38, focus-core v2 (BEFORE devboard), the board-bundle (which CONTAINS devboard v47 + polish-batch v30 + quicknotes v51 — the S256 FE-5 head swap; the freshness is guarded by check-css-bundles), i18n-en v112, i18n.js v165, due-control v3 (S258 moved the ladder — the UI/UX-polish round; the pin intent is preserved, the versions moved with the carriers)', () => {
+  it('board.html carries the bumped carriers: board-page v38, focus-core v2 (BEFORE devboard), the board-bundle (which CONTAINS devboard v47 + polish-batch v30 + quicknotes v51 — the S256 FE-5 head swap; the freshness is guarded by check-css-bundles), i18n-en v119, i18n.js v172, due-control v3 (S258 moved the ladder — the UI/UX-polish round; the pin intent is preserved, the versions moved with the carriers)', () => {
     const html = readPublic('board.html')
     expect(html.includes('/js/board-page.js?v=38')).toBe(true)
     expect(html.includes('/js/focus-core.js?v=2"')).toBe(true)
@@ -67,8 +67,8 @@ describe('S238 wiring — the DOM half (the island-style tripwires)', () => {
     expect(html.includes('/css/devboard.css?v=')).toBe(false)
     expect(html.includes('/css/polish-batch.css?v=')).toBe(false)
     expect(html.includes('/css/quicknotes.css?v=')).toBe(false)
-    expect(html.includes('/js/i18n-en.js?v=118')).toBe(true)
-    expect(html.includes('/js/i18n.js?v=171')).toBe(true)
+    expect(html.includes('/js/i18n-en.js?v=119')).toBe(true)
+    expect(html.includes('/js/i18n.js?v=172')).toBe(true)
     // S244: the shared date control joins (after the jalaali vendor, before devboard.js)
     expect(html.indexOf('/vendor/jalaali.min.js')).toBeGreaterThan(-1)
     expect(html.indexOf('/vendor/jalaali.min.js')).toBeLessThan(html.indexOf('/js/due-control.js?v=3'))
@@ -176,15 +176,15 @@ describe('S238 wiring — the DOM half (the island-style tripwires)', () => {
     ]) {
       expect(bp.includes(pair[0]), 'board-page.js _t call missing fallback ' + pair[0]).toBe(true)
     }
-    // the lazy FA injector literal moved to v112 (the round's own post-bump edits —
+    // the lazy FA injector literal moved to v113 (the round's own post-bump edits —
     // the badge/label FA keys + the dialog re-localizer — re-bumped the carriers;
     // S276/MCP v2 Phase 4 first set v111, S266/MCP Phase 4 v110 — the write-surface round)
-    expect(readPublic('js/i18n.js').includes('/js/i18n-fa.js?v=112')).toBe(true)
+    expect(readPublic('js/i18n.js').includes('/js/i18n-fa.js?v=113')).toBe(true)
   })
 
-  it('sw.js is at hibana-v472 and the round notes the carrier bumps (S276/MCP v2 Phase 4 moved the ladder — the web-UI round; the pin intent is preserved)', () => {
+  it('sw.js is at hibana-v473 and the round notes the carrier bumps (0076 moved the ladder — the web-UI round; the pin intent is preserved)', () => {
     const sw = readPublic('sw.js')
-    expect(sw.includes('const VERSION = "hibana-v472"')).toBe(true)
+    expect(sw.includes('const VERSION = "hibana-v473"')).toBe(true)
     expect(sw.includes('// v468 (S267/M1 — the invites polish round)')).toBe(true)
     // the S238 note stays in the history block (the discipline: every prior entry
     // is recoverable; the history block carries the last rounds)

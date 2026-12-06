@@ -202,6 +202,22 @@ export const resetConfirmSchema = z.object({
   // same floor as register (numbers-only OK)
 })
 
+// Password recovery (0076 — the 6-digit OTP channel, routes/recover.ts).
+// recoverConfirm is the ONE-STEP form: code + new password submitted together (Q3).
+export const recoverRequestSchema = z.object({ email: z.string().email().max(200) })
+
+export const recoverConfirmSchema = z.object({
+  email: z.string().email().max(200),
+  // Exactly 6 digits (Q2 — the account-takeover tier, unlike signup's 4) with the
+  // same Persian-digit normalization verifyEmailSchema carries (F-M20: FA keyboards
+  // render inputmode='numeric' as ۰-۹).
+  code: z.preprocess(
+    (v: unknown) => (typeof v === 'string' ? v.replace(/[۰-۹]/g, (d) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d))) : v),
+    z.string().regex(/^\d{6}$/),
+  ),
+  password: z.string().min(8).max(200), // same floor as register (numbers-only OK)
+})
+
 export const noteSchema = z.object({ note: z.string().max(5000) }) // min(0): an empty note is valid — the "Clear" button POSTs {note:''} to wipe latest_note (session-19 user report: clear didn't persist)
 
 export const searchSchema = z.object({ q: z.string().min(1).max(200) })

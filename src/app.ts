@@ -16,6 +16,7 @@ import { vaultRoutes } from './routes/vault'
 import { sadhanaRoutes } from './routes/sadhana'
 import { registrationRoutes } from './routes/registration'
 import { resetRoutes } from './routes/reset'
+import { recoverRoutes } from './routes/recover' // 0076: the 6-digit OTP recovery channel beside the link flow
 import { adminRoutes } from './routes/admin'
 import { reportsRoutes } from './routes/reports'
 import { settingsRoutes } from './routes/settings'
@@ -263,6 +264,7 @@ export function createApp(cfg: Config) {
   app.route('/api/auth', authRoutes(cfg))
   app.route('/api/auth', registrationRoutes(cfg))
   app.route('/api/auth', resetRoutes(cfg))
+  app.route('/api/auth', recoverRoutes(cfg)) // 0076: /api/auth/recover/* — the OTP channel (Q1: reset link flow stays too)
   app.route('/api/projects', projectsRoutes(cfg))
 
   // Worker-served page routes (2026-09-06 (k)): the GETs below are served by Worker routes,

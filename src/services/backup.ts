@@ -95,7 +95,9 @@ export function bytesToBase64(bytes: Uint8Array): string {
 // P2.5 (F-L14+F-L15, 2026-09-02): dropped 'password_resets' (transient — like sessions,
 // which is already excluded) and 'changelogs' (dead table — feature removed per
 // RECOVERED.md, table intentionally left in DB but carries no live data). Shrinks the
-// snapshot and stops backing up throwaway/transient rows.
+// snapshot and stops backing up throwaway/transient rows. 0076: password_recovery_codes
+// joins the same transient class (auth codes — never user content; excluded from
+// SNAPSHOT_TABLES below and from the personal export classes below).
 export const SNAPSHOT_TABLES = [
   'users', 'invites', 'spark_folders', 'projects', 'project_history_log', 'hurdles', 'tags', 'project_tags',
   'links', 'screenshots', 'tasks', 'payments', 'canvas_elements',
@@ -214,8 +216,9 @@ export async function buildSnapshot(db: Db): Promise<Snapshot> {
 //   - user_id-scoped tables: WHERE user_id = ?
 //   - project-scoped tables: WHERE project_id IN (the user's projects, soft-deleted included)
 //   - sadhana-children: WHERE task_id IN (the user's sadhana tasks)
-// Deliberately EXCLUDED from a personal export: invites + password_resets (platform/auth
-// state, not user content), sessions (rule 8), email_verifications/rate_limits/
+// Deliberately EXCLUDED from a personal export: invites + password_resets +
+// password_recovery_codes (0076 — platform/auth state, not user content), sessions
+// (rule 8), email_verifications/rate_limits/
 // telegram_note_sessions/sadhana_reminder_logs (transient server state).
 // ---------------------------------------------------------------------------------
 

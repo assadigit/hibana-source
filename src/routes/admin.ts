@@ -685,7 +685,7 @@ async function alertOwnersByTelegram(cfg: Config, err: unknown): Promise<void> {
 
 /** The ONE purge implementation (AP-57 + CQ-6, Phase 3): the manual admin route and
  *  the cron both call this. 7-day retention window for soft-deleted rows + expired
- *  sessions/resets/verifications/rate windows + error_log (0045).
+ *  sessions/resets/recovery codes/verifications/rate windows + error_log (0045).
  *  Set-based deletes (2026-08-28): FK cascades fire identically, but this is a handful
  *  of statements instead of one per row. S39: screenshot BYTES are cleaned BEFORE the
  *  rows cascade away (best-effort; the purge proceeds on failure). */
@@ -714,6 +714,10 @@ async function runPurge(cfg: Config): Promise<{ projects: number; notes: number;
     tx.sql('DELETE FROM quick_notes WHERE deleted_at IS NOT NULL AND deleted_at < ?', [cutoff])
     tx.sql('DELETE FROM sadhana_tasks WHERE deleted_at IS NOT NULL AND deleted_at < ?', [cutoff]) // journal/tags/logs cascade
     tx.sql('DELETE FROM password_resets WHERE expires_at < ?', [new Date().toISOString()])
+    // 0076 (password recovery): expired recovery-code rows ride the same sweep — the
+    // 15-min TTL means rows expire minutes after minting; the sweep keeps the table
+    // from accumulating dead codes (the email_verifications precedent, same window).
+    tx.sql('DELETE FROM password_recovery_codes WHERE expires_at < ?', [new Date().toISOString()])
     tx.sql('DELETE FROM email_verifications WHERE expires_at < ?', [new Date().toISOString()])
     tx.sql('DELETE FROM sessions WHERE expires_at < ?', [cutoff])
     tx.sql('DELETE FROM rate_limits WHERE window_start < ?', [Math.floor(Date.now() / 1000) - 24 * 3600])

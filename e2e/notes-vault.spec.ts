@@ -148,3 +148,19 @@ test('notes vault: FAB “New note” lands on /notes with a fresh focused note'
   const filtered = errors.filter((e) => !/Failed to load resource.*(401|404)/.test(e))
   expect(filtered, `console errors: ${filtered.join(' | ')}`).toEqual([])
 })
+
+// S287 (the M3 warts round): the parse-time vault-boot preload's no-op catch tap.
+// An UNAUTHENTICATED /notes load stored the fetch promise with NO catch — the 401
+// rejection fired as an UNHANDLED promise rejection at parse time (a pageerror),
+// before notes-page.js's later await attached its handler. The tap marks the
+// rejection handled WITHOUT consuming it — the fallback contract is unchanged.
+test('unauthenticated /notes boot: no unhandled rejection from the vault-boot preload (S287)', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'Desktop Chromium only for now')
+  const unhandled: string[] = []
+  page.on('pageerror', (err) => unhandled.push(String(err)))
+  // The pageerror that matters for the wart class: "Uncaught (in promise) Error: boot 401".
+  await page.goto('/notes.html')
+  await page.waitForTimeout(1_200) // the preload's rejection lands before any redirect
+  const bootRejects = unhandled.filter((e) => /Uncaught \(in promise\).*boot/i.test(e))
+  expect(bootRejects, `unhandled boot rejections: ${bootRejects.join(' | ')}`).toEqual([])
+})

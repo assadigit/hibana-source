@@ -329,6 +329,12 @@ test('sparks: mobile — two-up folder grid + the bar home chip exits to it (S41
   await page.click(`.spark-folder-card[data-sf="${FOLDER_FILLED.id}"]`)
   await page.waitForSelector('#spark-shelf .sf-bar', { timeout: 10_000 })
   await expect(page.locator('#spark-shelf .sf-home')).toBeVisible()
+  // S287 (the M3 warts round): the home chip's glyph is a FOLDER — icon('folder')
+  // had no case, so the chip fell to the default bare circle (<circle r="8.2">).
+  // The chip's svg must carry the folder silhouette's <path>.
+  const homeGlyph = await page.locator('#spark-shelf .sf-home svg.icon').first().innerHTML()
+  expect(homeGlyph, `the home chip's glyph: ${homeGlyph}`).toContain('<path')
+  expect(homeGlyph).not.toContain('r="8.2"')
   await page.click('#spark-shelf .sf-home')
   await page.waitForSelector('#spark-shelf .spark-folder-grid', { timeout: 10_000 })
   await expect(page.locator('#spark-shelf .sf-bar')).toHaveCount(0)

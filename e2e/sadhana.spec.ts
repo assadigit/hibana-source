@@ -121,3 +121,29 @@ test('task-card create → reload round-trip', async ({ page, browserName }) => 
   await expect(page.locator('.task-card', { hasText: marker })).toBeVisible({ timeout: 10_000 })
   expect(errors).toEqual([])
 })
+
+test('task delete paints the undo toast with zero page errors (S287 undeclared-undoTimer wart)', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'Desktop Chromium only')
+  const errors = trackErrors(page)
+  const marker = `e2e sadhana delete ${Date.now()}`
+
+  await login(page)
+  await openSadhana(page)
+
+  // Quick-add a task, then delete it through the card's own 🗑 action.
+  await page.click('#ab-1')
+  await page.fill('#ti-1', marker)
+  await page.keyboard.press('Enter')
+  const card = page.locator('.task-card', { hasText: marker })
+  await expect(card).toBeVisible({ timeout: 5_000 })
+  await card.locator('button.t-act.del').click()
+
+  // THE WART'S COMPUTED TRUTH: showUndoToast used `undoTimer` UNDECLARED — the
+  // ReferenceError fired on EVERY delete (a pageerror the old spec would have
+  // caught here) and killed the toast's timer. Now the toast paints AND the
+  // card folds away; the 5s auto-dismiss arms without a throw.
+  await expect(page.locator('#undoToast.show')).toBeVisible({ timeout: 5_000 })
+  await expect(page.locator('#undoToast')).toContainText(/Task deleted|Undo/i)
+  await expect(page.locator('.task-card', { hasText: marker })).toHaveCount(0, { timeout: 5_000 })
+  expect(errors).toEqual([]) // the undeclared-access ReferenceError is gone
+})

@@ -271,3 +271,50 @@ schema 74 with the endpoint answering 401 unauth. Desktop side: PARITY
 regenerated (253 rows, the walk re-validated 267/267 against the runtime
 route table), RECON's project_tags addendum, SYNC.md's first draft (the
 S13/S14 contract). Phase 1 (S04–S06) is DONE in code and deployed.
+
+## Session S287 — the M3 warts round: the desktop offline-1to1 Phase 0's web half (2026-12-10)
+
+The desktop M3 session's G16 package (the audit's four STILL-OPEN upstream warts),
+run under this repo's protocol per the shared-feature law (web-first, the same-round
+island re-pin + paired releases). Three one-line fixes + one evaluated waiver.
+
+1. **`let undoTimer`** (sadhana-page.js:1043) — showUndoToast used the timer
+   UNDECLARED: the ReferenceError fired on EVERY To-do delete (the live web too —
+   the data path survived because softDel's api() call precedes the throw, but the
+   toast's 5s timer never armed). Declared beside the undo block.
+2. **The vault-boot catch tap** (notes.html:41-42) — the S84 parse-time preload
+   stored the fetch promise with NO catch: an UNAUTHED /notes boot fired an
+   unhandled rejection before notes-page.js's later await. A no-op
+   `__boot.catch(...)` tap marks the rejection handled WITHOUT consuming it —
+   the consumer's fallback contract is byte-identical.
+3. **The `folder` icon case** (src/lib/html.ts) — helpers.ts's sparks-bar home
+   chip calls icon('folder') and fell to the DEFAULT circle glyph. The registry's
+   one-stroke grammar gained the folder silhouette.
+4. **The fourth wart — the login-gate title rewrite (RECON §27.7b) — WAIVED,
+   evaluated per the owner's want-it-all**: the observed "Sign in — Hibana" title
+   is the DESKTOP router's own §6.4 sign-in card's static `<title>` (a Go-embedded
+   desktop-native surface) — byte-parity with THIS repo's login.html `<title>`.
+   Nothing in this repo rewrites a document.title at runtime on that flow; a
+   web-side one-liner does not exist; a desktop-side change would fork the web's
+   own behavior (the web's unauthed navigation lands on login.html with exactly
+   this title). The explicit waiver is recorded in hibana-desktop's RECON §27.7.
+
+Carriers: sadhana-page.js v16 (sadhana.html's one ref) + notes.html (a SHELL page —
+the one body change driving the SW bump) + sw.js **v474** (the v459b CSS-only
+precedent does NOT apply: a PRECACHED page's bytes changed — the shell re-fetch is
+the only way existing PWA clients see the new notes.html) + the src/lib render
+(dist-hashed, the manifest carries it). The seven v473 tripwires re-anchored to
+v474 (the documented ladder re-anchor: acceptance-s247, focus-mode-s237,
+sprint-ui-s243/244/245/246, task-view-s238).
+
+Verification: `bun run verify` EXIT 0 — tsc · eslint 0 warnings · vitest **136
+files / 1380 tests** (1377 + the 3 new pins) · prod build · portability · fn-shape
+· boundaries · cache-bust · css-bundles · i18n-parity. E2E (chromium, the local
+Node server): sadhana.spec 3/3 (the NEW delete arm — the undo toast paints, zero
+page errors — the wart's computed truth) + notes-vault.spec 3/3 (the NEW
+unauthed-boot arm — no unhandled rejection) + sparks.spec 10/10 (the NEW home-chip
+glyph arm — a folder path, not the default circle). No migration (pure static +
+src/lib) — the CD auto-deploy rides the CI on the main push; the desktop island
+re-pin + the PARITY rows + v0.1.80 ride this ref in hibana-desktop's own session.
+
+Credentials used, not stored.

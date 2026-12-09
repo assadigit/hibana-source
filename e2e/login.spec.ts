@@ -82,6 +82,31 @@ test('login → dashboard renders with zero console errors', async ({ page, brow
   expect(errors).toEqual([])
 })
 
+// S286 — the auth-page theme floater's INK. The base button rule paints every
+// button's text var(--btn-text)=#ffffff and the floater's sun/moon glyph rides
+// currentColor: on the LIGHT login card the sun computed white-on-white and
+// vanished (live-verified). The explicit color: var(--text) keeps both looks
+// legible — this arm pins the computed truth in light mode.
+test('the login theme floater is VISIBLE in light mode (the ink fix)', async ({ page }) => {
+  await page.goto('/login.html')
+  await page.evaluate(() => {
+    try { localStorage.setItem('hibana-theme', 'light') } catch { /* storage may be blocked */ }
+  })
+  await page.reload()
+  const flo = page.locator('.theme-floater')
+  await expect(flo).toBeVisible()
+  const ink = await flo.evaluate((el) => {
+    const cs = getComputedStyle(el)
+    const svg = el.querySelector('.icon')
+    return { color: cs.color, bg: cs.backgroundColor, stroke: svg ? getComputedStyle(svg).stroke : '' }
+  })
+  // The light-mode card is white — the ink (and with it the glyph stroke) must
+  // NOT be white-on-white.
+  expect(ink.bg).toBe('rgb(255, 255, 255)')
+  expect(ink.color).not.toBe('rgb(255, 255, 255)')
+  expect(ink.stroke).not.toBe('rgb(255, 255, 255)')
+})
+
 test('404 page renders correctly', async ({ page }) => {
   await page.goto('/nonexistent-page-xyz')
   // S64: the static head title is EN (like every page); i18n localizes it to Persian

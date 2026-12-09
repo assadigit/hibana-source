@@ -13,6 +13,47 @@
 > `worklog-archive.md` (and verbatim in git history) — this file is the ACTIVE
 > tail only. Rotate with `node scripts/rotate/rotate.mjs --worklog`.
 
+## Session S286 — the visibility pair: the desktop maintenance round's two web fixes (2026-12-10)
+
+The owner's desktop bug report (three items) root-caused across both repos. Two of the
+three live in THE WEB'S OWN BYTES (both verified broken on live hibana.ir before the
+fix — the desktop merely exposed them); the third (the task-emoji byte-vs-unit
+rejections) is desktop-side and is fixed in hibana-desktop's own session (this session
+recorded its context here so the pin move below has its why).
+
+1. THE AUTH-PAGE THEME FLOATER'S INK — the base `button { color: var(--btn-text)=#fff }`
+   rides currentColor into the floater's sun/moon SVG; on the LIGHT login card the sun
+   computed white-on-white and vanished (live-verified on hibana.ir in light mode).
+   Fix: components.css's `.theme-floater` carries `color: var(--text)` — both looks
+   legible. (The web's own login page + every auth page + the desktop island's embedded
+   login gates all ride this rule.)
+2. THE COLORED-QUADRANT BOTTOM FADE — sadhana-board.css's `.more-indicator` faded to
+   the plain `--surface`, painting a white strip under every accent quadrant
+   (S93/S102's 20% pastel wash family). Fix: the accent rule fades into the
+   quadrant's OWN wash — `color-mix(in srgb, var(--q-accent) 20%, var(--surface))`,
+   the exact fill the box wears.
+3. THE TASK EMOJI REJECTIONS (desktop-only, recorded for the pin context): the
+   desktop's local validators ported Zod's `.max(N)` with Go byte-length — every
+   multi-codepoint emoji (VS16 pairs, flags, keycaps, skin tones) and every Farsi
+   limit halved byte-wise 400'd at Lane B while this repo's server accepted the same
+   bodies. Fixed desktop-side with the JS-unit semantics (hibana-desktop's own
+   session); no web change needed — the server was always right.
+
+Carriers: components.css v11 (23 pages) + sadhana-board.css v28 (sadhana) +
+board-bundle.css v4 / projects-bundle.css v4 (the parts moved; check-css-bundles
+re-verified fresh) + the task-view-s238 pin moved with the bundle carrier. sw.js RIDES
+THE SAME v473 SHELL (the v459b precedent — a CSS-only carrier needs no shell bump).
+Tests: src/tests/s286-visibility-pair.test.ts (the rules' pins) + login.spec.ts's
+light-mode computed-ink arm + s102-pale-quadrant.spec.ts's two fade arms (the
+color(srgb r g b) serialization pinned numerically — rgb(246, 232, 228), the exact
+coral 20% wash). Version 0.4.1.66 → 0.4.1.67.
+
+Verification: `npm run verify` green (tsc + eslint + vitest 1377/1377 + the prod
+build) + the portability/fn-shape/css-bundles/cache-bust/i18n-parity gates green +
+the two e2e specs 6/6 (chromium, the local Node server, the seeded throwaway user).
+The desktop island re-pin rides this ref next (the owner's standing law: every web
+change flows to the desktop).
+
 ## Session S285 — password recovery, the 6-digit OTP channel (2026-12-06)
 
 The approved password-recovery feature (decisions Q1–Q6, no re-litigation): a SECOND

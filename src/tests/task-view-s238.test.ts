@@ -63,7 +63,9 @@ describe('S238 wiring — the DOM half (the island-style tripwires)', () => {
     // S256 (FE-5): the 19 individual sheet links collapsed into the ONE bundle link
     // (its parts carry devboard v46 + polish-batch v30 + quicknotes v51 — pinned fresh
     // by scripts/check-css-bundles.mjs + the committed bundle bytes).
-    expect(html.includes('href="/css/board-bundle.css?v=3"')).toBe(true)
+    // S286: the bundle content moved with components.css v11 (the auth-floater ink) —
+    // the pin rides the same S256 head-swap contract (check-css-bundles guards the bytes).
+    expect(html.includes('href="/css/board-bundle.css?v=4"')).toBe(true)
     expect(html.includes('/css/devboard.css?v=')).toBe(false)
     expect(html.includes('/css/polish-batch.css?v=')).toBe(false)
     expect(html.includes('/css/quicknotes.css?v=')).toBe(false)

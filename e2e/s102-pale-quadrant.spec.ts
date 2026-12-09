@@ -206,6 +206,18 @@ test.describe('S102 pale quadrant (board rename popover)', () => {
       .poll(async () => computedRgb(await quad.evaluate((el) => getComputedStyle(el).backgroundColor)), { timeout: 5_000 })
       .toBe(CORAL_FILL)
 
+    // S286: the colored quadrant's BOTTOM FADE stops at the quadrant's own
+    // pastel wash — the .more-indicator gradient's stop carries the same 20%
+    // coral mix (rgb(246, 232, 228); Chromium serializes the color-mix stop as
+    // color(srgb r g b)), never the plain white surface.
+    const fade = await quad.locator('.more-indicator').evaluate((el) => getComputedStyle(el).backgroundImage)
+    expect(fade).toContain('linear-gradient')
+    const stop = (fade.match(/color\(srgb ([\d.]+) ([\d.]+) ([\d.]+)\)/) || []).slice(1).map(Number)
+    expect(stop.length, fade).toBe(3)
+    expect(Math.round(stop[0] * 255)).toBe(246)
+    expect(Math.round(stop[1] * 255)).toBe(232)
+    expect(Math.round(stop[2] * 255)).toBe(228)
+
     // ∅ restores the neutral board surface.
     await quad.locator('.q-title-row').hover()
     await quad.locator('.q-pen').click()
@@ -217,6 +229,13 @@ test.describe('S102 pale quadrant (board rename popover)', () => {
     await expect
       .poll(async () => computedRgb(await quad.evaluate((el) => getComputedStyle(el).backgroundColor)), { timeout: 5_000 })
       .toBe(NEUTRAL_CARD)
+
+    // S286: cleared accent — the fade reverts to the plain surface gradient
+    // (no coral channel triple: no color(srgb) stop, or a neutral grey with
+    // all three channels equal).
+    const fadeCleared = await quad.locator('.more-indicator').evaluate((el) => getComputedStyle(el).backgroundImage)
+    const clearedStop = (fadeCleared.match(/color\(srgb ([\d.]+) ([\d.]+) ([\d.]+)\)/) || []).slice(1).map(Number)
+    expect(clearedStop.length === 0 || (clearedStop[0] === clearedStop[1] && clearedStop[1] === clearedStop[2]), fadeCleared).toBe(true)
 
     expect(errors, `console/page errors: ${errors.join(' | ')}`).toEqual([])
   })

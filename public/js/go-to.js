@@ -29,7 +29,7 @@
     hintPill.setAttribute('aria-live', 'polite')
     hintPill.textContent = 'g…'
     document.body.appendChild(hintPill)
-    requestAnimationFrame(() => hintPill.classList.add('visible'))
+    const __pill = hintPill; requestAnimationFrame(() => __pill.classList.add('visible'))
   }
 
   function hideHint() {

@@ -413,9 +413,9 @@ describe('S244 — the desktop seam tripwires (the Phase 9 re-pin inventory)', (
     expect((readPublic('js/due-control.js').match(/\bhibanaFetch\(/g) || []).length).toBe(0)
   })
 
-  it('sw.js is at hibana-v474 with the S287 carrier note (S287/M3-warts moved the ladder — the notes.html shell re-fetch; the S244 pin intent is preserved; S276/MCP v2 Phase 4 had moved it before; the S244 pin intent is preserved, the carriers moved with it)', () => {
+  it('sw.js is at hibana-v475 with the S289 carrier note (S289/go-to-race moved the ladder — the go-to.js?v=4 20-page shell re-fetch; the S244 pin intent is preserved; S276/MCP v2 Phase 4 had moved it before; the S244 pin intent is preserved, the carriers moved with it)', () => {
     const sw = readPublic('sw.js')
-    expect(sw.includes('const VERSION = "hibana-v474"')).toBe(true)
+    expect(sw.includes('const VERSION = "hibana-v475"')).toBe(true)
     expect(sw.includes('// v468 (S267/M1 — the invites polish round)')).toBe(true)
     expect(sw).toMatch(/due-control\.js v1 \(NEW tag on board\+sprint\)/)
     expect(sw).toMatch(/devboard\.js v36/)

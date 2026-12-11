@@ -13,47 +13,6 @@
 > `worklog-archive.md` (and verbatim in git history) — this file is the ACTIVE
 > tail only. Rotate with `node scripts/rotate/rotate.mjs --worklog`.
 
-## Session S286 — the visibility pair: the desktop maintenance round's two web fixes (2026-12-10)
-
-The owner's desktop bug report (three items) root-caused across both repos. Two of the
-three live in THE WEB'S OWN BYTES (both verified broken on live hibana.ir before the
-fix — the desktop merely exposed them); the third (the task-emoji byte-vs-unit
-rejections) is desktop-side and is fixed in hibana-desktop's own session (this session
-recorded its context here so the pin move below has its why).
-
-1. THE AUTH-PAGE THEME FLOATER'S INK — the base `button { color: var(--btn-text)=#fff }`
-   rides currentColor into the floater's sun/moon SVG; on the LIGHT login card the sun
-   computed white-on-white and vanished (live-verified on hibana.ir in light mode).
-   Fix: components.css's `.theme-floater` carries `color: var(--text)` — both looks
-   legible. (The web's own login page + every auth page + the desktop island's embedded
-   login gates all ride this rule.)
-2. THE COLORED-QUADRANT BOTTOM FADE — sadhana-board.css's `.more-indicator` faded to
-   the plain `--surface`, painting a white strip under every accent quadrant
-   (S93/S102's 20% pastel wash family). Fix: the accent rule fades into the
-   quadrant's OWN wash — `color-mix(in srgb, var(--q-accent) 20%, var(--surface))`,
-   the exact fill the box wears.
-3. THE TASK EMOJI REJECTIONS (desktop-only, recorded for the pin context): the
-   desktop's local validators ported Zod's `.max(N)` with Go byte-length — every
-   multi-codepoint emoji (VS16 pairs, flags, keycaps, skin tones) and every Farsi
-   limit halved byte-wise 400'd at Lane B while this repo's server accepted the same
-   bodies. Fixed desktop-side with the JS-unit semantics (hibana-desktop's own
-   session); no web change needed — the server was always right.
-
-Carriers: components.css v11 (23 pages) + sadhana-board.css v28 (sadhana) +
-board-bundle.css v4 / projects-bundle.css v4 (the parts moved; check-css-bundles
-re-verified fresh) + the task-view-s238 pin moved with the bundle carrier. sw.js RIDES
-THE SAME v473 SHELL (the v459b precedent — a CSS-only carrier needs no shell bump).
-Tests: src/tests/s286-visibility-pair.test.ts (the rules' pins) + login.spec.ts's
-light-mode computed-ink arm + s102-pale-quadrant.spec.ts's two fade arms (the
-color(srgb r g b) serialization pinned numerically — rgb(246, 232, 228), the exact
-coral 20% wash). Version 0.4.1.66 → 0.4.1.67.
-
-Verification: `npm run verify` green (tsc + eslint + vitest 1377/1377 + the prod
-build) + the portability/fn-shape/css-bundles/cache-bust/i18n-parity gates green +
-the two e2e specs 6/6 (chromium, the local Node server, the seeded throwaway user).
-The desktop island re-pin rides this ref next (the owner's standing law: every web
-change flows to the desktop).
-
 ## Session S287 — the M3 warts round: the desktop offline-1to1 Phase 0's web half (2026-12-10)
 
 The desktop M3 session's G16 package (the audit's four STILL-OPEN upstream warts),
@@ -196,3 +155,42 @@ so the positional rotation would have archived S286 while keeping the older
 S284. The sections were MOVED verbatim to their chronological slots (content
 untouched; git history retains the old order) and the rotation then ran,
 keeping the true newest 4 (S286/S287/S288/S289 per the header's own law).
+## Session S290 — the command palette's Alt guard: the M10 certification round's CI-red web half (2026-12-12)
+
+The desktop's M10 certification round re-gained CI observation (this session's
+token answers the REST API — the M9-era limit lifted) and the lanes surfaced
+TWO latent reds that had been unobservable at the M9 heads (the M9 docs tail
+0dfde92 carried the same two reds; that session's record honestly noted the
+lanes were unwatchable). This round is one of the two root-causes — a REAL
+web-side keyboard-discipline bug the desktop's S28 settings probe caught
+through the M9-restored chrome:
+
+1. THE FIND: command-palette.js:742's global arm — `if ((e.ctrlKey ||
+   e.metaKey) && (e.key === 'k' || e.key === 'K'))` — matched ANY Ctrl/Cmd+K
+   combination with NO Alt exclusion. The hotkey editor's REAL combos are
+   Ctrl+Alt+letter (the Windows hotkey namespace — and AltGr is Ctrl+Alt, the
+   classic false-trigger class); the probe's conflict arm (pressing
+   Ctrl+Alt+K to test the never-silent conflict line) opened the palette over
+   the settings sheet, and the palette's dialog intercepted the next click —
+   the lane's 1 failing assertion. The same bytes opened the palette on the
+   live web for any user pressing an Alt-combo with K.
+2. THE FIX (one token, the go-to.js discipline): `!e.altKey` joins the guard —
+   single-key chrome never fires on multi-modifier combos; the palette opens
+   on plain Ctrl+K / Cmd+K exactly as documented. Carriers:
+   command-palette.js v19→v20 (19 pages) + sw.js hibana-v475→v476 (the
+   comment chain carries the round; PREVIOUS chain intact).
+3. THE PROOF: a real-browser local check against the real tree (a localnode
+   boot + the web's own login): Ctrl+Alt+K does NOT open the palette, plain
+   Ctrl+K DOES, 0 page errors — GREEN; the desktop's S28 settings probe
+   re-runs at the re-pin head as the recorded behavioral pin. The 7
+   SW-ladder tripwires re-keyed v475→v476 (the carriers-move-with-the-bump
+   house pattern); verify 137 files / 1382 tests + the gates green
+   (cache-bust, precache, css-bundles, i18n 1909/1909).
+
+NO migration, NO schema/API/sync-contract change. The desktop same-round
+re-pin (the pin moves to this ref — the island's command-palette.js + the
+pages' ?v=20 tags the round's byte-delta) + the paired desktop release ride
+this ref under the shared-feature law. Version: package.json 0.4.1.70 →
+0.4.1.71. (The second latent red — the M7 dashboard battery's stale /api/rail
+twin gate, missed by M9's own amendment — is desktop test-side and is fixed in
+hibana-desktop's own session with the recorded M9 decision's own shape.)

@@ -705,9 +705,9 @@ describe('S247 — §24-6 the same instant both ways (dueDayLabel)', () => {
 // s245/s246 pins re-pinned in place with citations).
 // ---------------------------------------------------------------------------
 describe('S247 — the public/ hygiene (the cache-bust ladder moved with the fix)', () => {
-  it(`devboard.css is at v48 on all 20 carrier pages (0076 /recover.html joins the set — it ships reset.html's full sheet ladder; the S256 FE-5 head swap moved board/sprint/projects/project onto the per-page bundles; S265 bumped the sheet for the §5.1 empty-group viewport pin) and sw.js is at hibana-v475 with the S289 carrier note (the go-to-race round moved the ladder — the go-to.js?v=4 shell re-fetch; the S247 pin intent is preserved; the M3-warts round had moved it before`, () => {
+  it(`devboard.css is at v48 on all 20 carrier pages (0076 /recover.html joins the set — it ships reset.html's full sheet ladder; the S256 FE-5 head swap moved board/sprint/projects/project onto the per-page bundles; S265 bumped the sheet for the §5.1 empty-group viewport pin) and sw.js is at hibana-v476 with the S290 carrier note (the palette-alt-guard round moved the ladder — the command-palette.js?v=20 shell re-fetch; the S247 pin intent is preserved; the M3-warts round had moved it before`, () => {
     const sw = readPublic('sw.js')
-    expect(sw.includes('const VERSION = "hibana-v475"')).toBe(true)
+    expect(sw.includes('const VERSION = "hibana-v476"')).toBe(true)
     expect(sw.includes('// v468 (S267/M1 — the invites polish round)')).toBe(true)
     // the AA fix values are the shipped ones (the a11y e2e pins the rendered ratios)
     const css = readPublic('css/devboard.css')

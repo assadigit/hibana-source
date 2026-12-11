@@ -184,9 +184,9 @@ describe('S238 wiring — the DOM half (the island-style tripwires)', () => {
     expect(readPublic('js/i18n.js').includes('/js/i18n-fa.js?v=113')).toBe(true)
   })
 
-  it('sw.js is at hibana-v475 and the round notes the carrier bumps (S289/go-to-race moved the ladder — the go-to.js?v=4 20-page shell re-fetch; the S238 pin intent is preserved; 0076 had moved it before — the web-UI round; the pin intent is preserved)', () => {
+  it('sw.js is at hibana-v476 and the round notes the carrier bumps (S290/palette-alt-guard moved the ladder — the command-palette.js?v=20 19-page shell re-fetch; the S238 pin intent is preserved; 0076 had moved it before — the web-UI round; the pin intent is preserved)', () => {
     const sw = readPublic('sw.js')
-    expect(sw.includes('const VERSION = "hibana-v475"')).toBe(true)
+    expect(sw.includes('const VERSION = "hibana-v476"')).toBe(true)
     expect(sw.includes('// v468 (S267/M1 — the invites polish round)')).toBe(true)
     // the S238 note stays in the history block (the discipline: every prior entry
     // is recoverable; the history block carries the last rounds)

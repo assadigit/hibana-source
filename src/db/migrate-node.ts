@@ -8,6 +8,11 @@ import { DatabaseSync } from 'node:sqlite'
 export function applyMigrations(dbPath: string, migrationsDir: string): void {
   const db = new DatabaseSync(dbPath)
   db.exec('PRAGMA journal_mode = WAL')
+  // S288: the same 8s belt on the migration runner's connection — the third
+  // side of the busy_timeout discipline (an external writer holding the WAL
+  // lock mid-batch would bounce a migration statement; the belt serializes
+  // the two writers instead). See src/db/sqlite.ts's S288 note.
+  db.exec('PRAGMA busy_timeout = 8000')
   // M10 fix (2026-09-10): disable FK enforcement during the migration batch. The whole
   // batch runs inside one BEGIN (below), and PRAGMA foreign_keys is a no-op inside a
   // transaction — so it must be set HERE, before BEGIN. Migrations 0031/0034 DROP and

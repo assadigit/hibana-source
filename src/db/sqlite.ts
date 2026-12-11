@@ -12,6 +12,16 @@ export function createSqliteDb(file: string): SqliteDb {
   const db = new DatabaseSync(file)
   db.exec('PRAGMA journal_mode = WAL')
   db.exec('PRAGMA foreign_keys = ON')
+  // S288 (the M8-gate round, the desktop stageDeadSession recurrence): the THIRD
+  // side of the busy_timeout discipline. hibana-desktop's probe harness (S11) and
+  // its localnode CLI (S30) belt THEIR connections — but a write issued on THIS
+  // connection (a boot-time login INSERT, a rate-limit row, any runtime write)
+  // that meets an external writer's held WAL write lock still bounced instantly
+  // with "database is locked"; on the Node/local paths the failure was a 500 on
+  // the unlucky request (and, in the desktop probe's revive window, the CLI's
+  // boot catch SIGKILLing the just-revived server). D1 serializes its writers,
+  // so the Worker path never had this class — this belt is local-path parity.
+  db.exec('PRAGMA busy_timeout = 8000')
 
   // AP-15 (fixed, Phase 2): one shared connection means BEGIN…COMMIT must never
   // interleave. The old transaction() awaited fn() between BEGIN and COMMIT, so

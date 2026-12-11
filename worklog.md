@@ -272,6 +272,48 @@ regenerated (253 rows, the walk re-validated 267/267 against the runtime
 route table), RECON's project_tags addendum, SYNC.md's first draft (the
 S13/S14 contract). Phase 1 (S04–S06) is DONE in code and deployed.
 
+## Session S288 — the third side of the SQLite belt: the M8 gate's forced web half (2026-12-11)
+
+The desktop's M8 decision-gate session (hibana-desktop's OFFLINE-1TO1 D-06
+gate) pushed its records and the probe lane went RED TWICE at the same stage
+(stageDeadSession, 77/78 — "the sign-in card never rendered after the sessions
+delete"; the recorded M4/M7 flake family, this time 2-for-2). The root-cause
+chase (the repo's own law: never a third blind re-run) landed HERE, in this
+repo's Node adapter:
+
+1. THE MECHANISM (proven by the two-process repro, run in this session): the
+   desktop probe's stageDeadSession DELETE (an external writer on the shared
+   SQLite file, holding the WAL write lock briefly) races the JUST-REVIVED
+   localnode CLI's boot-login INSERT. The CLI's own connection was belted
+   (the desktop S30/decision 122 round), the probe's dbRun was belted (its
+   S11) — but the SERVER's own connection (createSqliteDb) was the third,
+   unbelted side: its login INSERT bounced INSTANTLY ("database is locked")
+   → the boot's 500 → the CLI's boot catch SIGKILLs the just-revived server
+   child → the gateway (correctly) answers the offline 503s → the stage's
+   sign-in card never renders. Unbelted → instant bounce; belted → waits
+   ~600ms for the external writer's commit and lands.
+2. THE FIX (this repo, one PRAGMA ×2): `PRAGMA busy_timeout = 8000` in
+   createSqliteDb (src/db/sqlite.ts) and applyMigrations
+   (src/db/migrate-node.ts) — the third side of the discipline the desktop
+   repo already holds on its two. Worker-path parity note: D1 serializes its
+   writers, so PROD never had this class — the belt changes nothing on the
+   deployed Worker's behavior; it makes the Node/local/self-hosted paths
+   (tests, the desktop harness, plain-Node deploys) wait-and-land instead of
+   bounce. ZERO public/ bytes changed (no carriers, no SW, no pages); no
+   migration; no API surface.
+3. THE TEST: src/tests/sqlite-belt.test.ts (2 tests) — the pragma-shape pin
+   (`PRAGMA busy_timeout` answers {timeout: 8000} on the adapter's
+   connection) + the two-process wait-and-land proof (a spawned child holds
+   the WAL write lock 600ms; the adapter's write waits and lands — the
+   desktop's decision-122 proof shape, ported to this repo's own battery so
+   the class can never reopen silently).
+
+The desktop island re-pin rides this ref (the pin REF moves; the island BYTES
+are identical — a src-only change; the desktop's CI probe lanes boot this
+repo's source AT THE PIN, which is why the pin must move for the belt to take
+effect in their localnode boots) + the paired release v0.1.85 per the
+shared-feature law. Version: package.json 0.4.1.68 → 0.4.1.69.
+
 ## Session S287 — the M3 warts round: the desktop offline-1to1 Phase 0's web half (2026-12-10)
 
 The desktop M3 session's G16 package (the audit's four STILL-OPEN upstream warts),

@@ -13,52 +13,6 @@
 > `worklog-archive.md` (and verbatim in git history) — this file is the ACTIVE
 > tail only. Rotate with `node scripts/rotate/rotate.mjs --worklog`.
 
-## Session S287 — the M3 warts round: the desktop offline-1to1 Phase 0's web half (2026-12-10)
-
-The desktop M3 session's G16 package (the audit's four STILL-OPEN upstream warts),
-run under this repo's protocol per the shared-feature law (web-first, the same-round
-island re-pin + paired releases). Three one-line fixes + one evaluated waiver.
-
-1. **`let undoTimer`** (sadhana-page.js:1043) — showUndoToast used the timer
-   UNDECLARED: the ReferenceError fired on EVERY To-do delete (the live web too —
-   the data path survived because softDel's api() call precedes the throw, but the
-   toast's 5s timer never armed). Declared beside the undo block.
-2. **The vault-boot catch tap** (notes.html:41-42) — the S84 parse-time preload
-   stored the fetch promise with NO catch: an UNAUTHED /notes boot fired an
-   unhandled rejection before notes-page.js's later await. A no-op
-   `__boot.catch(...)` tap marks the rejection handled WITHOUT consuming it —
-   the consumer's fallback contract is byte-identical.
-3. **The `folder` icon case** (src/lib/html.ts) — helpers.ts's sparks-bar home
-   chip calls icon('folder') and fell to the DEFAULT circle glyph. The registry's
-   one-stroke grammar gained the folder silhouette.
-4. **The fourth wart — the login-gate title rewrite (RECON §27.7b) — WAIVED,
-   evaluated per the owner's want-it-all**: the observed "Sign in — Hibana" title
-   is the DESKTOP router's own §6.4 sign-in card's static `<title>` (a Go-embedded
-   desktop-native surface) — byte-parity with THIS repo's login.html `<title>`.
-   Nothing in this repo rewrites a document.title at runtime on that flow; a
-   web-side one-liner does not exist; a desktop-side change would fork the web's
-   own behavior (the web's unauthed navigation lands on login.html with exactly
-   this title). The explicit waiver is recorded in hibana-desktop's RECON §27.7.
-
-Carriers: sadhana-page.js v16 (sadhana.html's one ref) + notes.html (a SHELL page —
-the one body change driving the SW bump) + sw.js **v474** (the v459b CSS-only
-precedent does NOT apply: a PRECACHED page's bytes changed — the shell re-fetch is
-the only way existing PWA clients see the new notes.html) + the src/lib render
-(dist-hashed, the manifest carries it). The seven v473 tripwires re-anchored to
-v474 (the documented ladder re-anchor: acceptance-s247, focus-mode-s237,
-sprint-ui-s243/244/245/246, task-view-s238).
-
-Verification: `bun run verify` EXIT 0 — tsc · eslint 0 warnings · vitest **136
-files / 1380 tests** (1377 + the 3 new pins) · prod build · portability · fn-shape
-· boundaries · cache-bust · css-bundles · i18n-parity. E2E (chromium, the local
-Node server): sadhana.spec 3/3 (the NEW delete arm — the undo toast paints, zero
-page errors — the wart's computed truth) + notes-vault.spec 3/3 (the NEW
-unauthed-boot arm — no unhandled rejection) + sparks.spec 10/10 (the NEW home-chip
-glyph arm — a folder path, not the default circle). No migration (pure static +
-src/lib) — the CD auto-deploy rides the CI on the main push; the desktop island
-re-pin + the PARITY rows + v0.1.80 ride this ref in hibana-desktop's own session.
-
-Credentials used, not stored.
 ## Session S288 — the third side of the SQLite belt: the M8 gate's forced web half (2026-12-11)
 
 The desktop's M8 decision-gate session (hibana-desktop's OFFLINE-1TO1 D-06
@@ -194,3 +148,80 @@ this ref under the shared-feature law. Version: package.json 0.4.1.70 →
 0.4.1.71. (The second latent red — the M7 dashboard battery's stale /api/rail
 twin gate, missed by M9's own amendment — is desktop test-side and is fixed in
 hibana-desktop's own session with the recorded M9 decision's own shape.)
+
+## Session M12 — the Tier-3 clients round part 1: the S05-class stamping migration (2026-12-12)
+
+The desktop program's first real sync-contract round (decision 138's ladder,
+RECON §39.2's recorded three-session shape — this is the SOURCE half):
+
+1. THE MIGRATION (migrations/0007_tasks_payments_stamps.sql — the 0007 gap is
+   ORIGINAL and this round fills it deliberately, re-uniting the client
+   family's stamps with the migration that created the family in 0006):
+   `ALTER TABLE tasks/payments ADD COLUMN updated_at TEXT` (additive + nullable,
+   the 0061 law — safe in both deploy orders) + the COALESCE backfills
+   (completed_at→created_at / paid_at→created_at, never a fabricated clock) +
+   the rule-9 indexes (idx_tasks_updated, idx_payments_updated).
+2. THE S05 SEAMS (src/routes/module.ts): every visible mutation now stamps —
+   task create (updated_at == created_at), PATCH done, PATCH title, payment
+   create, PATCH status; and the two hard-DELETE routes (RECON §39.2's SYNC
+   FACT: they were bare) gain the tombstone seams in the dev_task precedent's
+   shape (pre-read gates the ledger to real rows — the {ok:true} contract for a
+   missing row is UNCHANGED, no phantom tombstones; DELETE + writeTombstone in
+   ONE cfg.db.transaction; TombstoneEntity gains 'task' | 'payment').
+3. THE `clients` SCOPE (delta.ts + delta-collections.ts + sync.ts): the sixth
+   scope, appended LAST so every pre-M12 desktop's explicit five-scope pulls
+   and cursors stay valid verbatim; two DELTA collections (tasks + payments,
+   the dev_tasks precedent — project-joined user scoping, explicit column
+   allow-lists, no deleted_at filter); absent scope = all six (the desktop
+   never sends absent; its Go engine iterates only known collections and
+   ignores unknown tombstone entities — verified in the desktop repo before
+   this round shipped). No whole-table collections ride the scope.
+4. THE PROOF: the new battery src/tests/sync-clients-stamps-m12.test.ts — 23
+   tests both adapters (the stamp moves on every arm, the missing-row DELETE
+   stays quiet, the in-tx tombstones, the scope serve + allow-lists + the
+   strict-since cut + the omission law + the six-scope absent answer + user
+   isolation both ways + the tombstones-not-scope-filtered law + the 400
+   vocabulary guard + THE UPGRADE ARM: a real 0006-era DB with legacy rows
+   upgraded by the real runner — the backfill fills the rows' own moments and
+   the endpoint serves the family) — 23/23 green. Full verify: 138 files /
+   1405 tests + the gates (escape-lint, bundle-size, precache, cache-bust
+   [no JS/CSS touched — the gate's own skip], css-bundles, i18n 1909/1909,
+   portability, fn-shape [the module.ts L26→L27 allowlist re-anchor — the
+   import line moved the pinned handler, the body untouched], boundaries,
+   smoke).
+
+Deploy ritual (the 0074 shape, executed 2026-12-12): pre-migration Time-Travel
+bookmarks dev `0000193b…` + prod `0000327e…` (§9, both at schema 75) → 0007
+applied + registered on BOTH D1s AHEAD of the code push (both DBs schema 76;
+the read-only verify GREEN: the columns live, the backfills complete [both
+families zero rows — the client-work family is young; drift 0], both rule-9
+indexes present) → the fresh-sandbox continuation re-ran the full ladder green
+first (verify 138 files / 1405 tests + all eight gates: cache-bust skip-PASS,
+precache, css-bundles, i18n 1909/1909, escape-lint, bundle-size, portability,
+fn-shape, boundaries) → push dae2fc6..ec1df37d → CI 48999537374 GREEN (the ci
+job + both e2e shards) → CD 49000757326 GREEN (dev deploy → dev probe → prod
+deploy → prod probe) → the release lane cut v0.4.1.72 (run 48999537393). NO
+public JS/CSS/HTML byte changed; the only wire deltas are the additive JSON
+keys (updated_at on client rows), the two new tombstone kinds, and the new
+scope — all invisible to the pre-M12 desktop (verified live below).
+
+Live real-call verify (BOTH workers, 19/19 each, zero residue): the health
+probe {ok:true, schema_version:"76"}; the absent-scope six-family answer +
+the pre-M12 five-scope pull verbatim + the clients scope; the client-supplied-
+id creates (project + task + payment, 201s) + the {ok:true,duplicate:true}
+replay (the projects route's own recorded contract); the delta serving the task
+stamp == created_at (one JS `now` for both columns) + the payment's
+birth-moment updated_at (created_at keeps its 0006 SQL-default clock — the
+same moment, its own ms); PATCH moving the stamp past the pre-patch watermark;
+the two hard-DELETEs writing the task/payment tombstones that ride the delta
+— and NOT scope-filtered: the five-scope pull sees them too. Verify accounts:
+sanctioned throwaway members (email-stamped m12-verify-*), seeded + deleted by
+the script (tasks=0 payments=0 project=0 tombstones=0 user=0 sessions=0 on
+both DBs). The owner test account answers 401 invalid_credentials on both
+workers (one careful attempt each — the recorded credential-rotation class,
+the S06 C3 finding verbatim: the prompt's password is stale, the owner's own
+login is the truth).
+
+The desktop same-round ride (the re-pin to this ref + the paired release
+through the merge law) is hibana-desktop's own half, recorded there. Version:
+package.json 0.4.1.71 → 0.4.1.72.

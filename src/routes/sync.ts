@@ -15,7 +15,9 @@
 //             pull's fixed server_time, the since and the scope set; a cursor
 //             that disagrees with the query's since/scope is a 400 (never a
 //             silently wrong page).
-//     scope   csv of projects,kanban,todo,notes,ideas (absent = all five).
+//     scope   csv of projects,kanban,todo,notes,ideas,clients (absent = all six —
+//             the M12 addition rides ONLY the explicit `clients` request for
+//             pre-M12 desktops; their five-scope pulls and cursors stay valid).
 //   → 200 { server_time, upserts: {<table>: [rows]}, tombstones: [{entity,
 //     entity_id, deleted_at}], next_cursor | null }  — ETag/304 supported; the
 //     ETag covers the DATA payload (not server_time, which is fresh per call),

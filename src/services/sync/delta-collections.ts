@@ -129,6 +129,27 @@ export const DELTA_COLLECTIONS: DeltaCollection[] = [
      v.updated_at AS updated_at, v.icon AS icon, v.sort_order AS sort_order`,
     'vault_notes v', 'v.user_id = ?', 'v.id', 'v.updated_at',
   ),
+  // --- M12 (the Tier-3 clients round's stamping half) — the `clients` scope's
+  // two delta collections (RECON §39.2: the family measured 7-col tasks + 8-col
+  // payments, unstamped in 0006; migration 0007 adds the stamp + the backfill,
+  // module.ts's S05 seams keep it moving on every visible mutation). The
+  // dev_tasks precedent verbatim: project-owned rows scope through the JOIN
+  // (p.user_id = ?), NO projects.deleted_at filter — the project row itself
+  // carries the trash state, and a trashed project's rows stay mirrored until
+  // the project's own tombstone removes the family (the S04 cascade law). No
+  // whole-table collections ride this scope (the family is delta-shaped now).
+  col(
+    'tasks', 'clients', 'delta',
+    `t.id AS id, t.project_id AS project_id, t.title AS title, t.done AS done, t.due_date AS due_date,
+     t.created_at AS created_at, t.completed_at AS completed_at, t.updated_at AS updated_at`,
+    'tasks t JOIN projects p ON p.id = t.project_id', 'p.user_id = ?', 't.id', 't.updated_at',
+  ),
+  col(
+    'payments', 'clients', 'delta',
+    `y.id AS id, y.project_id AS project_id, y.label AS label, y.amount AS amount, y.currency AS currency,
+     y.status AS status, y.paid_at AS paid_at, y.created_at AS created_at, y.updated_at AS updated_at`,
+    'payments y JOIN projects p ON p.id = y.project_id', 'p.user_id = ?', 'y.id', 'y.updated_at',
+  ),
 ]
 
 // --- the whole-table families (RECON §7.2 — served in full, first page only) --

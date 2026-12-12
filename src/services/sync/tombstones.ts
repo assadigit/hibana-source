@@ -46,6 +46,11 @@ export type TombstoneEntity =
   | 'note_folder' // note_folders: folder delete (subtree rows each get one)
   | 'spark_folder' // spark_folders: folder delete + MCP undo's folder-create removal
   | 'screenshot' // screenshots: gallery mass purge + single delete
+  // --- M12 (the Tier-3 clients round's stamping half; RECON §39.2's recorded gap:
+  // the two hard-DELETE routes in module.ts were bare — no tombstone write) ---
+  | 'task' // tasks: the client-work hard delete (module.ts) — children ride the
+  //          project cascade; only the explicit route writes one
+  | 'payment' // payments: the client-work hard delete (module.ts)
 
 /** The INSERT every delete path shares. One statement, queued on the caller's
  *  transaction — the same batch semantics as the DELETE next to it, on BOTH

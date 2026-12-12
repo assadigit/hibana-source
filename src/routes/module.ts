@@ -7,6 +7,7 @@ import { localeOf, trL } from '../lib/i18n'
 import { uuid } from '../lib/ids'
 import { queryIn } from '../lib/inchunk'
 import { clientProgress, elapsedFraction } from '../services/progress'
+import { writeTombstone } from '../services/sync/tombstones' // M12 (desktop port §8.2.1): the two hard-DELETE routes' tombstone seams
 import type { Config, PaymentRow, ProjectRow, TaskRow, UserRow } from '../types'
 import { errJson, ErrorCode } from '../lib/errors'
 import { uuidSchema, isoDateSchema } from '../validation/schemas'
@@ -113,8 +114,12 @@ export function moduleRoutes(cfg: Config) {
     const p = await getOwnedProject(cfg, user.id, c.req.param('projectId'))
     if (!p) return errJson(c, ErrorCode.not_found)
     const id = body.id ?? uuid()
-    await cfg.db.execute('INSERT INTO tasks (id, project_id, title, done, due_date, created_at) VALUES (?, ?, ?, 0, ?, ?)', [
-      id, p.id, body.title, body.due_date ?? null, new Date().toISOString(),
+    // M12 (the S05 stamp law, migration 0007): every visible mutation of a
+    // mirrored row moves updated_at — the create stamps the birth moment (the
+    // same `now` as created_at, the 0061 backfill law's semantic).
+    const now = new Date().toISOString()
+    await cfg.db.execute('INSERT INTO tasks (id, project_id, title, done, due_date, created_at, updated_at) VALUES (?, ?, ?, 0, ?, ?, ?)', [
+      id, p.id, body.title, body.due_date ?? null, now, now,
     ])
     if (isHtmx(c)) {
       c.header('HX-Redirect', '/api/clients')
@@ -136,10 +141,10 @@ export function moduleRoutes(cfg: Config) {
     // L2 fix: add AND project_id = ? (the row was pre-validated via the SELECT above, but
     // rule #1 defense-in-depth wants the filter on every UPDATE against user-owned tables).
     if (body.done !== undefined) {
-      await cfg.db.execute('UPDATE tasks SET done = ?, completed_at = ? WHERE id = ? AND project_id = ?', [body.done, body.done === 1 ? now : null, c.req.param('id'), rows[0].project_id])
+      await cfg.db.execute('UPDATE tasks SET done = ?, completed_at = ?, updated_at = ? WHERE id = ? AND project_id = ?', [body.done, body.done === 1 ? now : null, now, c.req.param('id'), rows[0].project_id])
       await cfg.db.execute('UPDATE projects SET updated_at = ? WHERE id = ? AND user_id = ?', [now, rows[0].project_id, user.id])
     }
-    if (body.title) await cfg.db.execute('UPDATE tasks SET title = ? WHERE id = ? AND project_id = ?', [body.title, c.req.param('id'), rows[0].project_id])
+    if (body.title) await cfg.db.execute('UPDATE tasks SET title = ?, updated_at = ? WHERE id = ? AND project_id = ?', [body.title, now, c.req.param('id'), rows[0].project_id])
     if (isHtmx(c)) {
       c.header('HX-Redirect', '/api/clients')
       return c.html('')
@@ -149,9 +154,20 @@ export function moduleRoutes(cfg: Config) {
 
   app.delete('/api/tasks/:id', async (c) => {
     const user = c.get('user')
-    await cfg.db.execute('DELETE FROM tasks WHERE id = ? AND project_id IN (SELECT id FROM projects WHERE user_id = ?)', [
-      c.req.param('id'), user.id,
-    ])
+    // M12 (desktop port §8.2.1, the dev_task precedent): the DELETE and its sync
+    // tombstone ride ONE transaction — commit or roll back together. The pre-read
+    // gates the tombstone to rows that really existed (the route's {ok:true}
+    // contract for a missing row is unchanged — the htmx arms may re-fire).
+    const rows = await cfg.db.query<{ id: string }>(
+      'SELECT id FROM tasks WHERE id = ? AND project_id IN (SELECT id FROM projects WHERE user_id = ?)',
+      [c.req.param('id'), user.id],
+    )
+    if (rows.length > 0) {
+      await cfg.db.transaction(async (tx) => {
+        tx.sql('DELETE FROM tasks WHERE id = ?', [rows[0].id])
+        writeTombstone(tx, user.id, 'task', rows[0].id)
+      })
+    }
     return c.json({ ok: true })
   })
 
@@ -163,8 +179,10 @@ export function moduleRoutes(cfg: Config) {
     const p = await getOwnedProject(cfg, user.id, c.req.param('projectId'))
     if (!p) return errJson(c, ErrorCode.not_found)
     const id = body.id ?? uuid()
-    await cfg.db.execute('INSERT INTO payments (id, project_id, label, amount, currency, status) VALUES (?, ?, ?, ?, ?, ?)', [
-      id, p.id, body.label, body.amount, body.currency, body.status,
+    // M12: the S05 stamp law — the create stamps updated_at (created_at keeps
+    // its 0006 DEFAULT; both mark the same birth moment).
+    await cfg.db.execute('INSERT INTO payments (id, project_id, label, amount, currency, status, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)', [
+      id, p.id, body.label, body.amount, body.currency, body.status, new Date().toISOString(),
     ])
     if (isHtmx(c)) {
       c.header('HX-Redirect', '/api/clients')
@@ -185,7 +203,7 @@ export function moduleRoutes(cfg: Config) {
     const now = new Date().toISOString()
     // L2 fix: add AND project_id = ? (defense-in-depth, rule #1).
     if (body.status) {
-      await cfg.db.execute('UPDATE payments SET status = ?, paid_at = ? WHERE id = ? AND project_id = ?', [body.status, body.status === 'paid' ? now : null, c.req.param('id'), rows[0].project_id])
+      await cfg.db.execute('UPDATE payments SET status = ?, paid_at = ?, updated_at = ? WHERE id = ? AND project_id = ?', [body.status, body.status === 'paid' ? now : null, now, c.req.param('id'), rows[0].project_id])
       await cfg.db.execute('UPDATE projects SET updated_at = ? WHERE id = ? AND user_id = ?', [now, rows[0].project_id, user.id])
     }
     if (isHtmx(c)) {
@@ -197,9 +215,18 @@ export function moduleRoutes(cfg: Config) {
 
   app.delete('/api/payments/:id', async (c) => {
     const user = c.get('user')
-    await cfg.db.execute('DELETE FROM payments WHERE id = ? AND project_id IN (SELECT id FROM projects WHERE user_id = ?)', [
-      c.req.param('id'), user.id,
-    ])
+    // M12: the tasks twin — pre-read gates the tombstone, DELETE + tombstone in
+    // ONE transaction (the dev_task precedent; the {ok:true} contract kept).
+    const rows = await cfg.db.query<{ id: string }>(
+      'SELECT id FROM payments WHERE id = ? AND project_id IN (SELECT id FROM projects WHERE user_id = ?)',
+      [c.req.param('id'), user.id],
+    )
+    if (rows.length > 0) {
+      await cfg.db.transaction(async (tx) => {
+        tx.sql('DELETE FROM payments WHERE id = ?', [rows[0].id])
+        writeTombstone(tx, user.id, 'payment', rows[0].id)
+      })
+    }
     return c.json({ ok: true })
   })
 

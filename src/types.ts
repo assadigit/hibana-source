@@ -426,6 +426,10 @@ export interface TaskRow {
   due_date: string | null
   created_at: string
   completed_at: string | null
+  /** 0007 (desktop port M12): the S05-class delta stamp — NULL only for rows created
+   *  inside the migration→code window or never re-touched since; the delta never
+   *  serves a NULL stamp (strict `updated_at > since`). */
+  updated_at: string | null
 }
 
 export interface PaymentRow {
@@ -436,6 +440,8 @@ export interface PaymentRow {
   currency: string
   status: 'pending' | 'paid'
   paid_at: string | null
+  /** 0007 (desktop port M12): the TaskRow twin. */
+  updated_at: string | null
 }
 // --- Plan B backup channel (0044, docs/perf-and-data-safety.md §1) ----------------
 /** One row per Plan B document sent to an owner's Telegram chat (drill + retention log). */

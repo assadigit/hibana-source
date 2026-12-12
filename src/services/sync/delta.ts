@@ -36,10 +36,13 @@
 import type { Db } from '../../db/types'
 import { DELTA_COLLECTIONS, WHOLE_COLLECTIONS, type DeltaCollection } from './delta-collections'
 
-/** The scope vocabulary (spec §8.2.4's csv). Order here is the canonical order. */
-export type SyncScope = 'projects' | 'kanban' | 'todo' | 'notes' | 'ideas'
+/** The scope vocabulary (spec §8.2.4's csv). Order here is the canonical order.
+ * The M12 addition: `clients` — the client-work family (tasks + payments,
+ * delta-collections.ts). Appended LAST so every pre-M12 client's explicit scope
+ * csv and cursor stays valid verbatim; absent = all scopes (now six). */
+export type SyncScope = 'projects' | 'kanban' | 'todo' | 'notes' | 'ideas' | 'clients'
 
-export const SYNC_SCOPES: readonly SyncScope[] = ['projects', 'kanban', 'todo', 'notes', 'ideas']
+export const SYNC_SCOPES: readonly SyncScope[] = ['projects', 'kanban', 'todo', 'notes', 'ideas', 'clients']
 
 /** Rows per page across the delta walk + the tombstone phase (the cap §8.2.4 names). */
 export const SYNC_PAGE_CAP = 500

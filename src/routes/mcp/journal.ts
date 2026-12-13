@@ -66,11 +66,14 @@ export async function snapshotRow(db: Db, table: string, id: string, userId: str
 }
 
 /** Tables with no updated_at column (no version → T4 checks skip for them; the
- *  undo restore must not stamp one either). */
-export const NO_VERSION_TABLES = new Set(['hurdles', 'spark_folders'])
+ *  undo restore must not stamp one either). M16 removed 'hurdles' (migration
+ *  0077 gave it the column): the undo restore now stamps the restore — the
+ *  S05 law, a restore IS a visible mutation — and versionOf serves the live
+ *  stamp to the T4 chain. spark_folders stays until its own stamping round. */
+export const NO_VERSION_TABLES = new Set(['spark_folders'])
 
 /** The target's live updated_at (the version for T4 checks). Null when the row is
- *  gone or the table has no updated_at (hurdles, spark folders). */
+ *  gone or the table has no updated_at (spark folders). */
 export async function versionOf(db: Db, targetType: string, targetId: string, userId: string, area?: string | null): Promise<string | null> {
   const table = tableFor(targetType, area)
   if (!table || NO_VERSION_TABLES.has(table)) return null

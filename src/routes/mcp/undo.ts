@@ -224,10 +224,13 @@ async function undoHurdleCreate(cfg: Config, row: JournalRow, after: Record<stri
   const ids = Array.isArray(after?.ids) ? (after!.ids as unknown[]).filter((x): x is string => typeof x === 'string') : row.target_id ? [row.target_id] : []
   if (!ids.length) return
   const marks = ids.map(() => '?').join(',')
-  await cfg.db.execute(
-    `DELETE FROM hurdles WHERE id IN (${marks}) AND project_id IN (SELECT id FROM projects WHERE user_id = ?)`,
-    [...ids, row.user_id],
-  )
+  // M16 (desktop port §8.2.1): the undo's deletes and their `hurdle` tombstones
+  // ride ONE transaction (the spark-folder precedent two functions below — the
+  // delta client learns the rows left, not just the journal).
+  await cfg.db.transaction(async (tx) => {
+    tx.sql(`DELETE FROM hurdles WHERE id IN (${marks}) AND project_id IN (SELECT id FROM projects WHERE user_id = ?)`, [...ids, row.user_id])
+    for (const id of ids) writeTombstone(tx, row.user_id, 'hurdle', id)
+  })
 }
 
 /** A folder the agent created goes away the way the app deletes folders: the notes

@@ -51,6 +51,11 @@ export type TombstoneEntity =
   | 'task' // tasks: the client-work hard delete (module.ts) — children ride the
   //          project cascade; only the explicit route writes one
   | 'payment' // payments: the client-work hard delete (module.ts)
+  // --- M16 (the reports/hurdles family's stamping half; RECON §48's evaluation
+  // verdict: hurdles' two hard-DELETE paths were bare) ---
+  | 'hurdle' // hurdles: the blocker-list hard delete (core/hurdles.ts) + the
+  //           MCP undo of an add_hurdle — children ride the project cascade;
+  //           only the explicit paths write one
 
 /** The INSERT every delete path shares. One statement, queued on the caller's
  *  transaction — the same batch semantics as the DELETE next to it, on BOTH

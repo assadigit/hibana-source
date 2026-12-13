@@ -150,6 +150,29 @@ export const DELTA_COLLECTIONS: DeltaCollection[] = [
      y.status AS status, y.paid_at AS paid_at, y.created_at AS created_at, y.updated_at AS updated_at`,
     'payments y JOIN projects p ON p.id = y.project_id', 'p.user_id = ?', 'y.id', 'y.updated_at',
   ),
+  // --- M16 (the reports/hurdles family's stamping half) — the `reports` scope's
+  // two delta collections (RECON §48's evaluation: hurdles was the family's one
+  // unstamped table [0003-born, no updated_at, bare deletes — migration 0077 +
+  // the S05 seams close it]; backlog_docs was born stamped [0033's
+  // updated_at NOT NULL] and its DELETE already carried the S04 tombstone —
+  // it needed only this registry entry). The clients/dev_tasks precedent
+  // verbatim: project-owned rows scope through the JOIN (p.user_id = ?), NO
+  // projects.deleted_at filter — a trashed project's rows stay mirrored until
+  // the project's own tombstone removes the family (the S04 cascade law). No
+  // whole-table collections ride this scope (both families are delta-shaped).
+  col(
+    'hurdles', 'reports', 'delta',
+    `h.id AS id, h.project_id AS project_id, h.text AS text, h.status AS status,
+     h.sort_order AS sort_order, h.created_at AS created_at, h.solved_at AS solved_at,
+     h.updated_at AS updated_at`,
+    'hurdles h JOIN projects p ON p.id = h.project_id', 'p.user_id = ?', 'h.id', 'h.updated_at',
+  ),
+  col(
+    'backlog_docs', 'reports', 'delta',
+    `b.id AS id, b.project_id AS project_id, b.title AS title, b.content AS content,
+     b.created_at AS created_at, b.updated_at AS updated_at`,
+    'backlog_docs b JOIN projects p ON p.id = b.project_id', 'p.user_id = ?', 'b.id', 'b.updated_at',
+  ),
 ]
 
 // --- the whole-table families (RECON §7.2 — served in full, first page only) --

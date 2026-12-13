@@ -12,6 +12,7 @@ import { localeOf, trL, type Locale } from '../../lib/i18n'
 import { uuid } from '../../lib/ids'
 import { createHurdleSchema, hurdleReorderSchema, updateHurdleSchema } from '../../validation/schemas'
 import { touchProject } from '../devboard-helpers' // S257 (BE-16): the one project-stamp helper
+import { writeTombstone } from '../../services/sync/tombstones' // M16 (desktop port §8.2.1): the hard-DELETE's tombstone seam
 import { errJson, ErrorCode } from '../../lib/errors'
 import { ownedProjectId } from './ownership'
 import type { Config, HurdleRow, UserRow } from '../../types'
@@ -60,12 +61,15 @@ export function registerCoreHurdles(app: import('hono').Hono<{ Variables: { user
     // P3.2 (F-M3): wrap the multi-line INSERTs + the projects.updated_at touch in ONE
     // transaction. Was up to 50 sequential round trips, not atomic — a failure mid-loop
     // left partial rows AND the UPDATE still ran. Now batched: all-or-nothing.
+    // M16 (the S05 stamp law, migration 0077): every visible mutation of a
+    // mirrored row moves updated_at — the create stamps the birth moment (the
+    // same `now` as created_at, the 0061 backfill law's semantic).
     await cfg.db.transaction(async (tx) => {
       for (const line of lines) {
         const id = uuid()
         ids.push(id)
-        tx.sql('INSERT INTO hurdles (id, project_id, text, status, sort_order, created_at) VALUES (?, ?, ?, ?, ?, ?)', [
-          id, p.id, line.slice(0, 500), 'open', sortOrder++, now,
+        tx.sql('INSERT INTO hurdles (id, project_id, text, status, sort_order, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)', [
+          id, p.id, line.slice(0, 500), 'open', sortOrder++, now, now,
         ])
       }
       tx.sql('UPDATE projects SET updated_at = ? WHERE id = ?', [now, p.id])
@@ -87,9 +91,12 @@ export function registerCoreHurdles(app: import('hono').Hono<{ Variables: { user
     const p = await getOwnedProject(cfg, user.id, c.req.param('projectId'))
     if (!p) return errJson(c, ErrorCode.not_found)
     const now = new Date().toISOString()
+    // M16 (the S05 stamp law): the drag-reorder is a visible mutation of every
+    // moved row (the mirror's list order is the clients' rendered order) — each
+    // UPDATE stamps the row it moves, inside the same tx as the project touch.
     await cfg.db.transaction(async (tx) => {
       body.ids.forEach((id, i) => {
-        tx.sql('UPDATE hurdles SET sort_order = ? WHERE id = ? AND project_id = ?', [i, id, p.id])
+        tx.sql('UPDATE hurdles SET sort_order = ?, updated_at = ? WHERE id = ? AND project_id = ?', [i, now, id, p.id])
       })
       tx.sql('UPDATE projects SET updated_at = ? WHERE id = ?', [now, p.id])
     })
@@ -103,13 +110,15 @@ export function registerCoreHurdles(app: import('hono').Hono<{ Variables: { user
     const projectId = await ownedProjectId(cfg, user.id, 'hurdles', c.req.param('id'))
     if (!projectId) return errJson(c, ErrorCode.not_found)
     const now = new Date().toISOString()
+    // M16 (the S05 stamp law): both PATCH arms move the row's updated_at — the
+    // delta's "what moved since the watermark" scan keys on it.
     if (body.status) {
-      await cfg.db.execute('UPDATE hurdles SET status = ?, solved_at = ? WHERE id = ?', [
-        body.status, body.status === 'solved' ? now : null, c.req.param('id'),
+      await cfg.db.execute('UPDATE hurdles SET status = ?, solved_at = ?, updated_at = ? WHERE id = ?', [
+        body.status, body.status === 'solved' ? now : null, now, c.req.param('id'),
       ])
       await touchProject(cfg, projectId, now) // S257 (BE-16): the one project-stamp helper
     }
-    if (body.text) await cfg.db.execute('UPDATE hurdles SET text = ? WHERE id = ?', [body.text, c.req.param('id')])
+    if (body.text) await cfg.db.execute('UPDATE hurdles SET text = ?, updated_at = ? WHERE id = ?', [body.text, now, c.req.param('id')])
     if (isHtmx(c)) {
       const hurdles = await cfg.db.query<HurdleRow>('SELECT * FROM hurdles WHERE project_id = ? ORDER BY sort_order, created_at', [projectId])
       return c.html(hurdlesHtml(hurdles, localeOf(c)))
@@ -126,9 +135,16 @@ export function registerCoreHurdles(app: import('hono').Hono<{ Variables: { user
     // Phase 1 (isolation suite): a foreign/missing id is a 404 like the PATCH above —
     // the old rowcount-agnostic {ok:true} answered a no-op delete with a false 200.
     if (owned.length === 0) return errJson(c, ErrorCode.not_found)
-    await cfg.db.execute('DELETE FROM hurdles WHERE id = ? AND project_id IN (SELECT id FROM projects WHERE user_id = ?)', [
-      c.req.param('id'), user.id,
-    ])
+    // M16 (desktop port §8.2.1, the dev_task precedent): the DELETE and its sync
+    // tombstone ride ONE transaction — commit or roll back together. The pre-read
+    // above gates the tombstone to rows that really existed (the 404 contract
+    // for a missing row is unchanged — the htmx arms may re-fire).
+    await cfg.db.transaction(async (tx) => {
+      tx.sql('DELETE FROM hurdles WHERE id = ? AND project_id IN (SELECT id FROM projects WHERE user_id = ?)', [
+        c.req.param('id'), user.id,
+      ])
+      writeTombstone(tx, user.id, 'hurdle', c.req.param('id'))
+    })
     if (isHtmx(c)) {
       const hurdles = owned.length
         ? await cfg.db.query<HurdleRow>('SELECT * FROM hurdles WHERE project_id = ? ORDER BY sort_order, created_at', [owned[0].project_id])

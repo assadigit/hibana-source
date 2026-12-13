@@ -39,10 +39,13 @@ import { DELTA_COLLECTIONS, WHOLE_COLLECTIONS, type DeltaCollection } from './de
 /** The scope vocabulary (spec §8.2.4's csv). Order here is the canonical order.
  * The M12 addition: `clients` — the client-work family (tasks + payments,
  * delta-collections.ts). Appended LAST so every pre-M12 client's explicit scope
- * csv and cursor stays valid verbatim; absent = all scopes (now six). */
-export type SyncScope = 'projects' | 'kanban' | 'todo' | 'notes' | 'ideas' | 'clients'
+ * csv and cursor stays valid verbatim; absent = all scopes (now seven).
+ * The M16 addition: `reports` — the reports family (hurdles + backlog_docs,
+ * delta-collections.ts). Appended LAST for the same reason: every pre-M16
+ * desktop's explicit six-scope csv and cursor stays valid verbatim. */
+export type SyncScope = 'projects' | 'kanban' | 'todo' | 'notes' | 'ideas' | 'clients' | 'reports'
 
-export const SYNC_SCOPES: readonly SyncScope[] = ['projects', 'kanban', 'todo', 'notes', 'ideas', 'clients']
+export const SYNC_SCOPES: readonly SyncScope[] = ['projects', 'kanban', 'todo', 'notes', 'ideas', 'clients', 'reports']
 
 /** Rows per page across the delta walk + the tombstone phase (the cap §8.2.4 names). */
 export const SYNC_PAGE_CAP = 500

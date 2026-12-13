@@ -70,8 +70,10 @@ export async function addHurdleCore(cfg: Config, p: ProjectRow, text: string): P
     for (const line of lines) {
       const id = uuid()
       ids.push(id)
-      tx.sql('INSERT INTO hurdles (id, project_id, text, status, sort_order, created_at) VALUES (?, ?, ?, ?, ?, ?)', [
-        id, p.id, line.slice(0, 500), 'open', sortOrder++, now,
+      // M16 (the S05 stamp law, migration 0077): the create stamps the birth
+      // moment — same SQL, same stamps as the app route (this file's own law).
+      tx.sql('INSERT INTO hurdles (id, project_id, text, status, sort_order, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)', [
+        id, p.id, line.slice(0, 500), 'open', sortOrder++, now, now,
       ])
     }
     tx.sql('UPDATE projects SET updated_at = ? WHERE id = ?', [now, p.id])
@@ -86,8 +88,10 @@ export async function setHurdleStatusCore(cfg: Config, userId: string, hurdleId:
   )
   if (!rows.length) return null
   const now = new Date().toISOString()
-  await cfg.db.execute('UPDATE hurdles SET status = ?, solved_at = ? WHERE id = ?', [
-    status, status === 'solved' ? now : null, hurdleId,
+  // M16 (the S05 stamp law): the status transition moves the row's updated_at —
+  // same SQL, same stamps as the app route's PATCH arm.
+  await cfg.db.execute('UPDATE hurdles SET status = ?, solved_at = ?, updated_at = ? WHERE id = ?', [
+    status, status === 'solved' ? now : null, now, hurdleId,
   ])
   await touchProject(cfg, rows[0].project_id, now)
   return { projectId: rows[0].project_id }

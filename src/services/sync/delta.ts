@@ -42,10 +42,13 @@ import { DELTA_COLLECTIONS, WHOLE_COLLECTIONS, type DeltaCollection } from './de
  * csv and cursor stays valid verbatim; absent = all scopes (now seven).
  * The M16 addition: `reports` — the reports family (hurdles + backlog_docs,
  * delta-collections.ts). Appended LAST for the same reason: every pre-M16
- * desktop's explicit six-scope csv and cursor stays valid verbatim. */
-export type SyncScope = 'projects' | 'kanban' | 'todo' | 'notes' | 'ideas' | 'clients' | 'reports'
+ * desktop's explicit six-scope csv and cursor stays valid verbatim.
+ * The M17 addition: `canvas` — the canvas/whiteboard family (canvas_elements,
+ * delta-collections.ts). Appended LAST for the same reason: every pre-M17
+ * desktop's explicit seven-scope csv and cursor stays valid verbatim. */
+export type SyncScope = 'projects' | 'kanban' | 'todo' | 'notes' | 'ideas' | 'clients' | 'reports' | 'canvas'
 
-export const SYNC_SCOPES: readonly SyncScope[] = ['projects', 'kanban', 'todo', 'notes', 'ideas', 'clients', 'reports']
+export const SYNC_SCOPES: readonly SyncScope[] = ['projects', 'kanban', 'todo', 'notes', 'ideas', 'clients', 'reports', 'canvas']
 
 /** Rows per page across the delta walk + the tombstone phase (the cap §8.2.4 names). */
 export const SYNC_PAGE_CAP = 500

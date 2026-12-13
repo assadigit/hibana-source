@@ -56,6 +56,13 @@ export type TombstoneEntity =
   | 'hurdle' // hurdles: the blocker-list hard delete (core/hurdles.ts) + the
   //           MCP undo of an add_hurdle — children ride the project cascade;
   //           only the explicit paths write one
+  // --- M17 (the canvas/whiteboard family's round; RECON §49's evaluation
+  // verdict: the 7-day sweep was the family's one bare hard-DELETE path) ---
+  | 'canvas_element' // canvas_elements: the 7-day deleted sweep (core/canvas.ts) —
+  //           the only hard DELETE the family has (the user-facing delete is a
+  //           soft deleted=1 upsert, visible row state the delta serves); the
+  //           sweep pre-reads the swept ids and tombstones each one same-tx so
+  //           a desktop that misses the whole soft-delete window converges
 
 /** The INSERT every delete path shares. One statement, queued on the caller's
  *  transaction — the same batch semantics as the DELETE next to it, on BOTH

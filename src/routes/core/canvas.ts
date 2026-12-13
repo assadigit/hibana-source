@@ -14,6 +14,7 @@ import { log } from '../../lib/log'
 import { uuid } from '../../lib/ids'
 import { queryIn } from '../../lib/inchunk'
 import { uuidSchema } from '../../validation/schemas'
+import { writeTombstone } from '../../services/sync/tombstones' // M17 (desktop port §8.2.1): the 7-day sweep's tombstone seam
 import { errJson, ErrorCode } from '../../lib/errors'
 import type { Config, UserRow } from '../../types'
 
@@ -144,8 +145,11 @@ export function registerCoreCanvas(app: import('hono').Hono<{ Variables: { user:
       }
     })
 
-    const cutoff = new Date(Date.now() - 7 * 24 * 3600 * 1000).toISOString()
-    await cfg.db.execute('DELETE FROM canvas_elements WHERE user_id = ? AND deleted = 1 AND updated_at < ?', [user.id, cutoff])
+  // M17 (desktop port §8.2.1 — RECON §49): the sweep is the canvas family's ONE
+  // hard-DELETE path and it was bare (RECON §6's recorded "out of tombstone
+  // scope" line closed here — the family becomes mirrored this round). See
+  // sweepDeletedElements for the seam's own contract.
+  await sweepDeletedElements(cfg.db, user.id)
 
     const [maxRow] = await cfg.db.query<{ m: string | null }>('SELECT MAX(updated_at) AS m FROM canvas_elements WHERE user_id = ?', [user.id])
     if (isHtmx(c)) return c.html(toastHtml(t('Synced {n} element(s)', '{n} مورد همگام شد', { n: applied.length }), localeOf(c), undefined, 'ok'))
@@ -180,4 +184,37 @@ export function registerCoreCanvas(app: import('hono').Hono<{ Variables: { user:
     if (isHtmx(c)) return c.html(toastHtml(t('Promoted to Idea — <a href="/project.html?id={id}">open it</a>', 'به ایده تبدیل شد — <a href="/project.html?id={id}">باز کردن آن</a>', { id: projectId }), localeOf(c), undefined, 'ok'))
     return c.json({ ok: true, projectId }, 201)
   })
+}
+
+// M17 (desktop port §8.2.1 — RECON §49): the 7-day sweep with its S04-class
+// tombstone seam — the canvas family's ONE hard-DELETE path (the user-facing
+// delete is a soft deleted=1 upsert, visible row state the delta serves; the
+// sweep is what makes rows physically leave, so IT owns the tombstones). The
+// pre-read gates the tombstones to rows that really are about to leave, and
+// the DELETE inside the transaction targets exactly those ids — tombstone and
+// delete commit or roll back together (the dev_task/hurdle seam precedent,
+// the batch shape). deletedAt is the row's OWN updated_at (the soft-delete
+// moment — the same moment the delta's deleted=1 echo carries; the recorded
+// soft-delete tombstone law: a desktop that saw the soft-delete keeps the dead
+// row as accepted invisible residue, a desktop that missed the whole 7-day
+// window gets the tombstone NEWER than its stale live row and converges). A
+// row that turns eligible between the read and the tx is caught by the next
+// sync's own sweep — the 7-day window makes a same-moment race impossible.
+// The 200-row chunks keep one transaction inside the sync POST's own proven
+// ≤500-statement envelope.
+async function sweepDeletedElements(db: Config['db'], userId: string): Promise<void> {
+  const cutoff = new Date(Date.now() - 7 * 24 * 3600 * 1000).toISOString()
+  const swept = await db.query<{ id: string; updated_at: string }>(
+    'SELECT id, updated_at FROM canvas_elements WHERE user_id = ? AND deleted = 1 AND updated_at < ?',
+    [userId, cutoff],
+  )
+  for (let s = 0; s < swept.length; s += 200) {
+    const chunk = swept.slice(s, s + 200)
+    await db.transaction(async (tx) => {
+      for (const row of chunk) {
+        tx.sql('DELETE FROM canvas_elements WHERE id = ? AND user_id = ?', [row.id, userId])
+        writeTombstone(tx, userId, 'canvas_element', row.id, row.updated_at)
+      }
+    })
+  }
 }

@@ -173,6 +173,35 @@ export const DELTA_COLLECTIONS: DeltaCollection[] = [
      b.created_at AS created_at, b.updated_at AS updated_at`,
     'backlog_docs b JOIN projects p ON p.id = b.project_id', 'p.user_id = ?', 'b.id', 'b.updated_at',
   ),
+  // --- M17 (the canvas/whiteboard family's round) — the `canvas` scope's ONE
+  // delta collection. RECON §49's evaluation verdict: canvas_elements is BORN
+  // STAMPED — 0005's own updated_at NOT NULL is the LWW protocol's key
+  // (POST /api/canvas/sync upserts WHERE the stored row is older; the promote
+  // arm stamps now; the pages' soft-delete always sends a fresh stamp with
+  // deleted=1), so NO migration + NO backfill: this registry entry IS the
+  // family's whole stamping story. user_id scoping is DIRECT (the table carries
+  // its own user_id — the quick_notes precedent, no projects JOIN): the two
+  // boards (canvas + notebook) share the one table, the board column
+  // distinguishes them, and BOTH boards ride this one collection. deleted=1
+  // rows ARE served — a soft delete is visible row state the mirror must hold
+  // (the page reads filter deleted=0); the 7-day sweep's hard DELETE writes
+  // the canvas_element tombstone (core/canvas.ts, the S04-class seam this
+  // round adds — pre-read-gated, same-tx) so a desktop that misses the whole
+  // soft-delete window still converges (SYNC.md §4's sequencing rule keeps a
+  // NEWER local edit over the tombstone — the resurrect semantic the web's
+  // own long-offline queue flush already has). Appended LAST (decision 149b):
+  // every pre-M17 desktop's explicit seven-scope pulls + cursors stay valid
+  // verbatim. No whole-table collections ride this scope.
+  col(
+    'canvas_elements', 'canvas', 'delta',
+    `c.id AS id, c.user_id AS user_id, c.type AS type, c.x AS x, c.y AS y,
+     c.width AS width, c.height AS height, c.color AS color, c.content AS content,
+     c.font_size AS font_size, c.text_align AS text_align,
+     c.promoted_project_id AS promoted_project_id, c.z_index AS z_index,
+     c.deleted AS deleted, c.locked AS locked, c.angle AS angle,
+     c.board AS board, c.created_at AS created_at, c.updated_at AS updated_at`,
+    'canvas_elements c', 'c.user_id = ?', 'c.id', 'c.updated_at',
+  ),
 ]
 
 // --- the whole-table families (RECON §7.2 — served in full, first page only) --

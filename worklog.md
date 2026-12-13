@@ -249,3 +249,28 @@ carried forward.
 The desktop same-round ride (the re-pin to this ref + the mirror + the
 reports page + the paired release through the merge law) is hibana-desktop's
 own half, recorded there. Version: package.json 0.4.1.72 → 0.4.1.73.
+
+## Session M17 — the canvas/whiteboard family's code-only stamping round (2026-12-14)
+
+The desktop port's canvas/whiteboard rung (hibana-desktop RECON §49), run
+web-first under this repo's own protocol: the family was evaluated BORN
+STAMPED (0005's own updated_at is the LWW key — no migration, no approval
+ritual), so the round is CODE-ONLY: the eighth sync scope 'canvas' (ONE
+delta collection over canvas_elements — the 19-field allow-list, direct
+user_id scoping, both boards riding the one table, appended LAST per
+decision 149b) + the 7-day sweep's S04-class tombstone seam
+(sweepDeletedElements: pre-read-gated, same-tx, deletedAt = the row's own
+soft-delete moment, 200-row chunks) + the 28-test both-adapter battery
+(sync-canvas-stamps-m17.test.ts). verify 140 files / 1462 tests + every
+gate green (fn-shape's canvas pin re-anchored L82→L83 — the M12
+precedent's class; the seam lives in its own 15-line helper under the
+bar). Deployed: CI 49176798286 + CD 49177995584 + the release lane cut
+v0.4.1.74 — all green; both workers health {ok:true, schema_version:"77"};
+the owner test account answers 401 invalid_credentials (the recorded
+rotation class — the auth'd live arms ride the desktop battery's localnode
+at the same pin the CD deployed). ZERO public JS/CSS/HTML bytes changed.
+
+The desktop same-round ride (the re-pin to this ref + the mirror v11 +
+the conflict model + the Lane B arms; the page embeds split to the
+desktop's M17b) is hibana-desktop's own half, recorded there. Version:
+package.json 0.4.1.73 → 0.4.1.74.

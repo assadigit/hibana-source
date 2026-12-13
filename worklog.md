@@ -13,48 +13,6 @@
 > `worklog-archive.md` (and verbatim in git history) — this file is the ACTIVE
 > tail only. Rotate with `node scripts/rotate/rotate.mjs --worklog`.
 
-## Session S288 — the third side of the SQLite belt: the M8 gate's forced web half (2026-12-11)
-
-The desktop's M8 decision-gate session (hibana-desktop's OFFLINE-1TO1 D-06
-gate) pushed its records and the probe lane went RED TWICE at the same stage
-(stageDeadSession, 77/78 — "the sign-in card never rendered after the sessions
-delete"; the recorded M4/M7 flake family, this time 2-for-2). The root-cause
-chase (the repo's own law: never a third blind re-run) landed HERE, in this
-repo's Node adapter:
-
-1. THE MECHANISM (proven by the two-process repro, run in this session): the
-   desktop probe's stageDeadSession DELETE (an external writer on the shared
-   SQLite file, holding the WAL write lock briefly) races the JUST-REVIVED
-   localnode CLI's boot-login INSERT. The CLI's own connection was belted
-   (the desktop S30/decision 122 round), the probe's dbRun was belted (its
-   S11) — but the SERVER's own connection (createSqliteDb) was the third,
-   unbelted side: its login INSERT bounced INSTANTLY ("database is locked")
-   → the boot's 500 → the CLI's boot catch SIGKILLs the just-revived server
-   child → the gateway (correctly) answers the offline 503s → the stage's
-   sign-in card never renders. Unbelted → instant bounce; belted → waits
-   ~600ms for the external writer's commit and lands.
-2. THE FIX (this repo, one PRAGMA ×2): `PRAGMA busy_timeout = 8000` in
-   createSqliteDb (src/db/sqlite.ts) and applyMigrations
-   (src/db/migrate-node.ts) — the third side of the discipline the desktop
-   repo already holds on its two. Worker-path parity note: D1 serializes its
-   writers, so PROD never had this class — the belt changes nothing on the
-   deployed Worker's behavior; it makes the Node/local/self-hosted paths
-   (tests, the desktop harness, plain-Node deploys) wait-and-land instead of
-   bounce. ZERO public/ bytes changed (no carriers, no SW, no pages); no
-   migration; no API surface.
-3. THE TEST: src/tests/sqlite-belt.test.ts (2 tests) — the pragma-shape pin
-   (`PRAGMA busy_timeout` answers {timeout: 8000} on the adapter's
-   connection) + the two-process wait-and-land proof (a spawned child holds
-   the WAL write lock 600ms; the adapter's write waits and lands — the
-   desktop's decision-122 proof shape, ported to this repo's own battery so
-   the class can never reopen silently).
-
-The desktop island re-pin rides this ref (the pin REF moves; the island BYTES
-are identical — a src-only change; the desktop's CI probe lanes boot this
-repo's source AT THE PIN, which is why the pin must move for the belt to take
-effect in their localnode boots) + the paired release v0.1.85 per the
-shared-feature law. Version: package.json 0.4.1.68 → 0.4.1.69.
-
 ## Session S289 — the go-to hint-pill rAF race: the M9 chrome round's web twin (2026-12-12)
 
 The desktop's M9 chrome-restoration round (hibana-desktop's OFFLINE-1TO1 Phase 4)
@@ -225,3 +183,69 @@ login is the truth).
 The desktop same-round ride (the re-pin to this ref + the paired release
 through the merge law) is hibana-desktop's own half, recorded there. Version:
 package.json 0.4.1.71 → 0.4.1.72.
+
+## Session M16 — the reports/hurdles family's S05-class stamping half (2026-12-13)
+
+The desktop program's second sync-contract round (decision 138's ladder, rung
+2 — RECON §48's evaluation verdict: hurdles was the family's ONE unstamped
+table; backlog_docs was born stamped in 0033 with its S04 tombstone already
+riding the delete, needing only the scope registry entry):
+
+1. THE MIGRATION (migrations/0077_hurdles_stamps.sql — the additive-only twin
+   of the approved 0007 round, under Ali's explicit written approval per rule
+   4): `ALTER TABLE hurdles ADD COLUMN updated_at TEXT` (additive + nullable,
+   the 0061/0007 law — safe in both deploy orders) + the COALESCE(solved_at,
+   created_at) backfill (a row's last real moment, never a fabricated clock) +
+   the rule-9 index idx_hurdles_updated (the "moved since the watermark" scan's
+   hot filter).
+2. THE S05 SEAMS (core/hurdles.ts + the MCP twins + journal.ts): every visible
+   mutation stamps — the create (updated_at == created_at, the birth moment),
+   the drag-reorder, both PATCH arms (status + text); the hard-DELETE gains the
+   tombstone seam in the dev_task precedent's shape (pre-read-gated, same-tx
+   writeTombstone, the {ok:true} contract kept); the MCP twins (addHurdleCore
+   + setHurdleStatusCore) stamp identically; the MCP undo of add_hurdle writes
+   a hurdle tombstone for EVERY created id in one tx; journal.ts's
+   NO_VERSION_TABLES drops 'hurdles' — the undo RESTORE now stamps (a restore
+   IS a visible mutation).
+3. THE `reports` SCOPE (delta.ts + delta-collections.ts + sync.ts): the
+   seventh sync scope, appended LAST (decision 149b's contract — every
+   pre-M16 desktop's explicit six-scope pulls + cursors stay valid verbatim);
+   two DELTA collections — hurdles + backlog_docs, explicit allow-lists, the
+   clients project-join scoping precedent, no whole-table sets.
+4. THE PROOF: the M16 battery src/tests/sync-reports-stamps-m16.test.ts (547
+   lines, the M12 battery's shape) — verify 139 files / 1434 tests + every
+   gate green (re-run green in this session at the push).
+
+Deploy ritual (the 0074/M12 shape, executed 2026-12-13 under Ali's written
+approval — option A, the entire round): pre-migration Time-Travel bookmarks
+dev `0000196d…` + prod `000032e7…` (§9, both at schema 76) → 0077 applied +
+registered on BOTH D1s AHEAD of the code push (both DBs schema 77; the
+read-only verify GREEN: the column live + nullable, the backfill complete
+[zero NULLs — the family measured ZERO rows on both DBs, the young-family
+class M12 recorded], the rule-9 index present, 86 tables byte-identical, zero
+transient drift) → the full ladder re-run green (139 files / 1434 tests) →
+push 1ecdcb9c..3a99f7dd → CI 49122400172 GREEN → CD 49123668747 GREEN (dev
+deploy → dev probe → prod deploy → prod probe) → the release lane cut v0.4.1.73
+(run 49122400156, published 2026-12-13T14:36:06Z). NO public JS/CSS/HTML byte
+changed — the only wire deltas are the additive JSON keys (updated_at on
+hurdle rows), the hurdle tombstone kind, and the new scope — all invisible to
+the pre-M16 desktop.
+
+Live real-call verify (BOTH workers, 22/22 each, zero residue): the health
+probe {ok:true, schema_version:"77"}; the absent-scope seven-family answer
+(hurdles + backlog_docs serve alongside the whole-table families) + the
+pre-M16 six-scope pull verbatim (hurdles/backlog_docs NOT served —
+append-last proven live) + the reports scope; the hurdles composer's
+client-supplied birth stamp (updated_at == created_at, a two-line batch);
+the backlog doc create serving with its stamp; the strict-since cut (the doc
+served after its watermark, no hurdle drift); the PATCH (solve) moving the
+stamp past the pre-patch watermark; the hurdle DELETE + the backlog-doc
+DELETE writing their tombstones that ride the delta — and NOT scope-filtered
+(the six-scope pull sees them too); zero residue (hurdles=0, tombstones=0,
+user=0, sessions=0, project=0 on both DBs — the user delete cascades the
+family). The owner test account's 401 is the M12 recorded rotation class,
+carried forward.
+
+The desktop same-round ride (the re-pin to this ref + the mirror + the
+reports page + the paired release through the merge law) is hibana-desktop's
+own half, recorded there. Version: package.json 0.4.1.72 → 0.4.1.73.

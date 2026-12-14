@@ -274,3 +274,44 @@ The desktop same-round ride (the re-pin to this ref + the mirror v11 +
 the conflict model + the Lane B arms; the page embeds split to the
 desktop's M17b) is hibana-desktop's own half, recorded there. Version:
 package.json 0.4.1.73 → 0.4.1.74.
+
+## Session M21 — the project-detail family's S05-class stamping half: the mirror-v12 round, web-first (2026-12-14)
+
+The named revisit of the certified mandate (decision 66's fold — links +
+screenshots + project_history_log), opened under AGENTS.md §3's ritual: the
+audit written first (the desktop repo's docs/audits/2026-12-15-mirror-v12-
+audit.md), the owner's three answers at the ask-clarify ritual recorded as
+the desktop's decisions 158/159 (the migration's written approval, the M16
+slicing, the 'detail' scope name), the spec docs/specs/mirror-v12.md, then
+the build.
+
+1. THE VERDICT (the audit's): links + screenshots are the S05 class
+   (unstamped with update arms — 0078); history is born-stamped append-only
+   (code-only); links' bare delete gets the tombstone seam (the hurdles
+   pattern); screenshots' deletes already tombstone (S25-era).
+2. THE ROUND: migration 0078 + the seams (links create/PATCH, screenshots
+   upload/caption/resolved/task-pin/self-heal through the fn-shape helper) +
+   the 'link' entity + the ninth scope 'detail' (three delta collections,
+   JOIN-scoped, history's watermark = created_at) + THE DUAL-SERVE FINDING:
+   screenshots already rides the kanban whole set — the set's allow-list
+   gains the additive updated_at key so both serves agree on the LWW key.
+3. THE RITUAL: bookmarks dev 000019bb + prod 00003367 at schema 77 → 0078
+   to both D1s ahead of the code (the wrangler CLI's migrations-apply proved
+   unusable — the ledger's 0067-0077-era entries record without the .sql
+   suffix so the CLI re-applies them and dies on the duplicate-column;
+   the owner's own d1-migrate.mjs remains the one path) → the read-only
+   verify GREEN (zero NULLs; dev 0/0/1 rows the young-family; prod 1/20/806
+   all stamped; both indexes; 93 tables unchanged) → the push dedc5394 (the
+   version bump riding the code commit, the M17 shape) → the release lane
+   green → THE RELEASE v0.4.1.75 CUT.
+4. THE PROOF: the M21 battery (31 tests, both adapters) + verify 141 files
+   / 1493 tests + every gate green; CI 49392493771 + CD 49394950528 +
+   the release lane 49392493752 all green at dedc5394; both workers
+   health {ok, schema 78}; the live login 401 — the recorded rotation
+   class, ONE attempt.
+
+The desktop half rides M22 behind the desktop repo's NEXT-SESSION-PROMPT
+(the re-pin to this ref, the mirror v12, the page, the PARITY flips, the
+v0.1.97 release).
+
+Credentials used, not stored.

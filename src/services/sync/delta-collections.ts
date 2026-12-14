@@ -202,6 +202,44 @@ export const DELTA_COLLECTIONS: DeltaCollection[] = [
      c.board AS board, c.created_at AS created_at, c.updated_at AS updated_at`,
     'canvas_elements c', 'c.user_id = ?', 'c.id', 'c.updated_at',
   ),
+  // --- M21 (the project-detail family's stamping half — the mirror-v12 round,
+  // decision 66's named revisit) — the `detail` scope's THREE delta collections
+  // (docs/audits/2026-12-15-mirror-v12-audit.md's evaluation): links +
+  // screenshots were the family's unstamped tables (migration 0078 + the S05
+  // seams close them); project_history_log is born-stamped append-only —
+  // INSERT-only at every site, so created_at IS the delta watermark (aliased
+  // below), the M17 canvas-elements class needing NO migration. All three
+  // scope through the projects JOIN (p.user_id = ? — the hurdles/backlog_docs
+  // precedent: the tables carry no user_id by their 0002/0003/0004 birth,
+  // ownership flows through project_id), NO projects.deleted_at filter — a
+  // trashed project's rows stay mirrored until the project's own tombstone
+  // removes the family (the S04 cascade law). The tombstone coverage: links'
+  // one explicit hard-DELETE gained its seam this round (core/links.ts, the
+  // hurdles pattern); screenshots' two delete arms already write the S25-era
+  // 'screenshot' entity; history has no explicit delete (the cascade rides
+  // the project tombstone). Appended LAST (decision 149b's law, now carried
+  // as D-159): every pre-M21 desktop's explicit eight-scope pulls + cursors
+  // stay valid verbatim. No whole-table collections ride this scope.
+  col(
+    'links', 'detail', 'delta',
+    `l.id AS id, l.project_id AS project_id, l.label AS label, l.url AS url,
+     l.created_at AS created_at, l.updated_at AS updated_at`,
+    'links l JOIN projects p ON p.id = l.project_id', 'p.user_id = ?', 'l.id', 'l.updated_at',
+  ),
+  col(
+    'screenshots', 'detail', 'delta',
+    `s.id AS id, s.project_id AS project_id, s.github_path AS github_path,
+     s.mime_type AS mime_type, s.caption AS caption, s.resolved AS resolved,
+     s.task_id AS task_id, s.bytes AS bytes, s.filename AS filename,
+     s.created_at AS created_at, s.updated_at AS updated_at`,
+    'screenshots s JOIN projects p ON p.id = s.project_id', 'p.user_id = ?', 's.id', 's.updated_at',
+  ),
+  col(
+    'project_history_log', 'detail', 'delta',
+    `h.id AS id, h.project_id AS project_id, h.note AS note, h.actor AS actor,
+     h.created_at AS created_at, h.created_at AS updated_at`,
+    'project_history_log h JOIN projects p ON p.id = h.project_id', 'p.user_id = ?', 'h.id', 'h.created_at',
+  ),
 ]
 
 // --- the whole-table families (RECON §7.2 — served in full, first page only) --
@@ -256,10 +294,18 @@ export const WHOLE_COLLECTIONS: DeltaCollection[] = [
     'project_archives a JOIN projects p ON p.id = a.project_id', 'p.user_id = ?', 'a.id',
   ),
   col(
+    // M21 (0078, the mirror-v12 round): the whole set gains the stamp column —
+    // the ADDITIVE JSON-KEY class (the M12/M16 wire-delta precedent: a pre-M21
+    // desktop's pinned whole-set cols simply ignore the extra key; the M22
+    // desktop's registry gains it). The `detail` scope's screenshots delta serves
+    // the same stamp — the two serves (the kanban whole refresh + the detail
+    // delta) agree on the row's LWW key; without this line a whole-set refresh
+    // would land rows the mirror reads as stamp-less (NULL), and the offline-
+    // write conflict model's bases would read wrong.
     'screenshots', 'kanban', 'whole',
     `sc.id AS id, sc.project_id AS project_id, sc.github_path AS github_path, sc.mime_type AS mime_type,
      sc.caption AS caption, sc.created_at AS created_at, sc.resolved AS resolved, sc.task_id AS task_id,
-     sc.bytes AS bytes, sc.filename AS filename`,
+     sc.bytes AS bytes, sc.filename AS filename, sc.updated_at AS updated_at`,
     'screenshots sc JOIN projects p ON p.id = sc.project_id', 'p.user_id = ?', 'sc.id',
   ),
   col(

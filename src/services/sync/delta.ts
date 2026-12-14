@@ -45,10 +45,15 @@ import { DELTA_COLLECTIONS, WHOLE_COLLECTIONS, type DeltaCollection } from './de
  * desktop's explicit six-scope csv and cursor stays valid verbatim.
  * The M17 addition: `canvas` — the canvas/whiteboard family (canvas_elements,
  * delta-collections.ts). Appended LAST for the same reason: every pre-M17
- * desktop's explicit seven-scope csv and cursor stays valid verbatim. */
-export type SyncScope = 'projects' | 'kanban' | 'todo' | 'notes' | 'ideas' | 'clients' | 'reports' | 'canvas'
+ * desktop's explicit seven-scope csv and cursor stays valid verbatim.
+ * The M21 addition: `detail` — the project-detail family's fold (links +
+ * screenshots + project_history_log, delta-collections.ts — the mirror-v12
+ * round, decision 66's named revisit). Appended LAST for the same reason:
+ * every pre-M21 desktop's explicit eight-scope csv and cursor stays valid
+ * verbatim. */
+export type SyncScope = 'projects' | 'kanban' | 'todo' | 'notes' | 'ideas' | 'clients' | 'reports' | 'canvas' | 'detail'
 
-export const SYNC_SCOPES: readonly SyncScope[] = ['projects', 'kanban', 'todo', 'notes', 'ideas', 'clients', 'reports', 'canvas']
+export const SYNC_SCOPES: readonly SyncScope[] = ['projects', 'kanban', 'todo', 'notes', 'ideas', 'clients', 'reports', 'canvas', 'detail']
 
 /** Rows per page across the delta walk + the tombstone phase (the cap §8.2.4 names). */
 export const SYNC_PAGE_CAP = 500

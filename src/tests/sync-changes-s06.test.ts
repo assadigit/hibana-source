@@ -477,7 +477,7 @@ describe('sync changes endpoint S06 (spec §8.2.4–§8.2.5, both adapters)', ()
           dev_task_tags: ['task_id', 'tag_id'],
           dev_task_deps: ['blocker_task_id', 'blocked_task_id', 'created_at'],
           project_archives: ['id', 'project_id', 'title', 'status', 'priority', 'category_id', 'sprint_id', 'done_at', 'original_created_at', 'archived_at', 'tags', 'sprint_name_snapshot'],
-          screenshots: ['id', 'project_id', 'github_path', 'mime_type', 'caption', 'created_at', 'resolved', 'task_id', 'bytes', 'filename'],
+          screenshots: ['id', 'project_id', 'github_path', 'mime_type', 'caption', 'created_at', 'resolved', 'task_id', 'bytes', 'filename', 'updated_at'], // M21 (0078): the whole set gains the stamp column (the additive JSON-key class — pre-M21 desktops' pinned cols ignore it)
           spark_folders: ['id', 'user_id', 'name', 'sort_order', 'created_at', 'icon', 'color_fill', 'color_text', 'banner_path'],
           sadhana_tags: ['task_id', 'tag'],
           sadhana_updates: ['id', 'task_id', 'text', 'created_at'],

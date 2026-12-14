@@ -13,6 +13,7 @@ import { createLinkSchema, updateLinkSchema } from '../../validation/schemas'
 import { touchProject } from '../devboard-helpers' // S257 (BE-16): the one project-stamp helper
 import { errJson, ErrorCode } from '../../lib/errors'
 import { ownedProjectId } from './ownership'
+import { writeTombstone } from '../../services/sync/tombstones' // M21 (desktop port §8.2.1): the hard-DELETE's tombstone seam
 import type { Config, LinkRow, UserRow } from '../../types'
 
 export function registerCoreLinks(app: import('hono').Hono<{ Variables: { user: UserRow; reqId?: string } }>, cfg: Config) {
@@ -43,8 +44,11 @@ export function registerCoreLinks(app: import('hono').Hono<{ Variables: { user: 
     const p = await getOwnedProject(cfg, user.id, c.req.param('projectId'))
     if (!p) return errJson(c, ErrorCode.not_found)
     const id = body.id ?? uuid()
-    await cfg.db.execute('INSERT INTO links (id, project_id, label, url, created_at) VALUES (?, ?, ?, ?, ?)', [
-      id, p.id, body.label, body.url, new Date().toISOString(),
+    // M21 (0078): the birth stamp — created_at and updated_at ride ONE moment
+    // (the M12 composer law: a row's birth stamp is the same JS `now`).
+    const now = new Date().toISOString()
+    await cfg.db.execute('INSERT INTO links (id, project_id, label, url, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)', [
+      id, p.id, body.label, body.url, now, now,
     ])
     // S161 (spec #3): every field edit bumps the idea's updated_at — a link add is a
     // field edit; the folder's "Updated" metric + the shelf's recency order ride it.
@@ -69,6 +73,10 @@ export function registerCoreLinks(app: import('hono').Hono<{ Variables: { user: 
       sets.push(`${k} = ?`)
       params.push(v)
     }
+    // M21 (0078): the field edit stamps the ROW too — the detail delta's LWW key
+    // (the 0077 hurdles law; the S161 project bump below stays verbatim).
+    sets.push('updated_at = ?')
+    params.push(new Date().toISOString())
     params.push(c.req.param('id'))
     // SEC-11 (S198/S199): the UPDATE re-scopes by owner at the write itself (the
     // pre-check read is not a guarantee) — a foreign row is simply not updated.
@@ -87,9 +95,16 @@ export function registerCoreLinks(app: import('hono').Hono<{ Variables: { user: 
     // Phase 1 (isolation suite): a foreign/missing id is a 404 like the PATCH above —
     // the old rowcount-agnostic {ok:true} answered a no-op delete with a false 200.
     if (owned.length === 0) return errJson(c, ErrorCode.not_found)
-    await cfg.db.execute('DELETE FROM links WHERE id = ? AND project_id IN (SELECT id FROM projects WHERE user_id = ?)', [
-      c.req.param('id'), user.id,
-    ])
+    // M21 (desktop port §8.2.1, the hurdles pattern): the DELETE and its sync
+    // tombstone ride ONE transaction — commit or roll back together. The pre-read
+    // above gates the tombstone to rows that really existed (the 404 contract
+    // for a missing row is unchanged — the htmx arms may re-fire).
+    await cfg.db.transaction(async (tx) => {
+      tx.sql('DELETE FROM links WHERE id = ? AND project_id IN (SELECT id FROM projects WHERE user_id = ?)', [
+        c.req.param('id'), user.id,
+      ])
+      writeTombstone(tx, user.id, 'link', c.req.param('id'))
+    })
     // S161 (spec #3): a link remove bumps the owning idea/project's updated_at too.
     if (owned.length) {
       await touchProject(cfg, owned[0].project_id) // S257 (BE-16): fresh stamp, exactly as before

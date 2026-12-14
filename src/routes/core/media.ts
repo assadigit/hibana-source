@@ -204,9 +204,12 @@ export function registerCoreMedia(app: import('hono').Hono<{ Variables: { user: 
     // the same safe-charset as the stored path so it can never smuggle control chars
     // into the Content-Disposition header on serve.
     const displayName = (body.filename || body.fileName || '').replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 200) || safeName
+    // M21 (0078): the birth stamp — created_at and updated_at ride ONE moment
+    // (the M12 composer law: a row's birth stamp is the same JS `now`).
+    const now = new Date().toISOString()
     await cfg.db.execute(
-      'INSERT INTO screenshots (id, project_id, github_path, mime_type, caption, resolved, task_id, bytes, filename, created_at) VALUES (?, ?, ?, ?, ?, 0, NULL, ?, ?, ?)',
-      [id, p.id, path, body.mimeType, body.caption, byteLen, displayName, new Date().toISOString()],
+      'INSERT INTO screenshots (id, project_id, github_path, mime_type, caption, resolved, task_id, bytes, filename, created_at, updated_at) VALUES (?, ?, ?, ?, ?, 0, NULL, ?, ?, ?, ?)',
+      [id, p.id, path, body.mimeType, body.caption, byteLen, displayName, now, now],
     )
     // S161 (spec #3): an image add is a field edit — the idea's updated_at bumps (the
     // newest-upload-is-the-thumb default follows created_at, but the folder's Updated
@@ -246,14 +249,16 @@ export function registerCoreMedia(app: import('hono').Hono<{ Variables: { user: 
     }
     const now = new Date().toISOString()
     if (body.caption !== undefined) {
-      await cfg.db.execute('UPDATE screenshots SET caption = ? WHERE id = ? AND project_id = ?', [body.caption, c.req.param('id'), projectId])
+      // M21 (0078): every field edit stamps the row (the 0077 hurdles law — the
+      // bytes self-heal below carries the same seam).
+      await cfg.db.execute('UPDATE screenshots SET caption = ?, updated_at = ? WHERE id = ? AND project_id = ?', [body.caption, now, c.req.param('id'), projectId])
     }
     if (body.resolved !== undefined) {
-      await cfg.db.execute('UPDATE screenshots SET resolved = ? WHERE id = ? AND project_id = ?', [body.resolved, c.req.param('id'), projectId])
+      await cfg.db.execute('UPDATE screenshots SET resolved = ?, updated_at = ? WHERE id = ? AND project_id = ?', [body.resolved, now, c.req.param('id'), projectId])
     }
     if (body.taskId !== undefined) {
       const target = body.taskId === '' || body.taskId === null ? null : body.taskId
-      await cfg.db.execute('UPDATE screenshots SET task_id = ? WHERE id = ? AND project_id = ?', [target, c.req.param('id'), projectId])
+      await cfg.db.execute('UPDATE screenshots SET task_id = ?, updated_at = ? WHERE id = ? AND project_id = ?', [target, now, c.req.param('id'), projectId])
     }
     // S69: the self-heal tile write — after the field updates so a bad thumb can never
     // mask a real edit. Object-store only; a failure is silent (the next miss retries).
@@ -309,12 +314,10 @@ export function registerCoreMedia(app: import('hono').Hono<{ Variables: { user: 
       if (!bytes) return errJson(c, ErrorCode.not_found)
     }
     if (!bytes) return errJson(c, ErrorCode.not_found) // unreachable — narrows the type
-    // S39 self-heal: legacy rows (pre-0054) have bytes=0; the object is ALREADY in
-    // hand here, so record its true size once — the gallery's space meter goes honest
-    // on the first view. Idempotent (guarded by bytes = 0) + best-effort (a failed
-    // write never breaks the picture).
+    // S39 self-heal: legacy bytes=0 rows record their true size here (the object
+    // is in hand) — see selfHealShotBytes below for the full contract.
     if (rec[0].bytes === 0 && bytes.byteLength > 0) {
-      try { await cfg.db.execute('UPDATE screenshots SET bytes = ? WHERE id = ? AND bytes = 0', [bytes.byteLength, c.req.param('id')]) } catch { /* meter stays 0 — harmless */ }
+      await selfHealShotBytes(cfg, c.req.param('id'), bytes.byteLength) // M21 (0078): the seam's own helper, below
     }
     const headers: Record<string, string> = { 'Content-Type': mime, 'Cache-Control': 'private, max-age=3600' }
     if (thumbMiss) headers['X-Hibana-Thumb'] = 'miss'
@@ -367,4 +370,17 @@ export function registerCoreMedia(app: import('hono').Hono<{ Variables: { user: 
     if (isHtmx(c)) return c.html(toastHtml(t('Screenshot deleted', 'اسکرین‌شات حذف شد'), localeOf(c), undefined, 'ok'))
     return c.json({ ok: true })
   })
+}
+
+// M21 (0078, the fn-shape bar's own law — the M17 canvas precedent: the seam
+// lives in its own helper under the bar): the S39 self-heal's little brother.
+// A legacy row (bytes = 0, pre-0054) met its bytes here in the file-GET arm —
+// record the true size ONCE, and (the M21 addition) stamp the row: the meter
+// value is a visible row change, so it rides the detail delta's LWW key.
+// Idempotent (guarded by bytes = 0) + best-effort (a failed write never breaks
+// the picture) — exactly the semantics the in-arm comment carried.
+async function selfHealShotBytes(cfg: Config, id: string, byteLength: number): Promise<void> {
+  try {
+    await cfg.db.execute('UPDATE screenshots SET bytes = ?, updated_at = ? WHERE id = ? AND bytes = 0', [byteLength, new Date().toISOString(), id])
+  } catch { /* meter stays 0 — harmless */ }
 }

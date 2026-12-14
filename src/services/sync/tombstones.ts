@@ -63,6 +63,11 @@ export type TombstoneEntity =
   //           soft deleted=1 upsert, visible row state the delta serves); the
   //           sweep pre-reads the swept ids and tombstones each one same-tx so
   //           a desktop that misses the whole soft-delete window converges
+  // --- M21 (the project-detail family's stamping half, the mirror-v12 round;
+  // the audit's evaluation verdict: links' ONE explicit hard-DELETE path was
+  // bare — screenshots' two delete arms already wrote the S25-era entity) ---
+  | 'link' // links: the project link hard delete (core/links.ts) — children
+  //          ride the project cascade; only the explicit route writes one
 
 /** The INSERT every delete path shares. One statement, queued on the caller's
  *  transaction — the same batch semantics as the DELETE next to it, on BOTH

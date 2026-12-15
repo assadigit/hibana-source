@@ -24,6 +24,7 @@ import {
 } from '../devboard-helpers'
 import { createCategorySchema, createBacklogDocSchema, updateBacklogDocSchema, tagBodySchema } from './schemas'
 import { writeTombstone } from '../../services/sync/tombstones' // S04 (desktop port §8.2.1)
+import { idempotencyVerdict } from '../../services/sync/idempotency' // M23 (spec docs/specs/create-dedupe-409.md): the client-id guard
 
 export function miscRoutes(cfg: Config) {
   const app = new Hono<{ Variables: { user: UserRow } }>()
@@ -96,7 +97,17 @@ export function miscRoutes(cfg: Config) {
     const t = trFor(c)
     const p = await getOwnedProject(cfg, user.id, c.req.param('projectId'))
     if (!p) return errJson(c, ErrorCode.not_found)
-    const id = uuid()
+    // M23 (the create-dedupe round — the S05 §8.2.2 contract reaches the second
+    // server-minted create of the detail family): the optional client-supplied id —
+    // a replay of a landed id (the transport lost the first response) answers 200
+    // with the create's SAME body shape + duplicate:true, never a second row;
+    // another user's id answers the ownership failure; absent → unchanged.
+    if (body.id) {
+      const verdict = await idempotencyVerdict(cfg.db, 'backlog_docs', body.id, user.id, 'project')
+      if (verdict === 'mine') return c.json({ ok: true, id: body.id, duplicate: true }, 200)
+      if (verdict === 'foreign') return errJson(c, ErrorCode.id_conflict)
+    }
+    const id = body.id ?? uuid()
     const now = new Date().toISOString()
     await cfg.db.transaction(async (tx) => {
       tx.sql('INSERT INTO backlog_docs (id, project_id, title, content, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)', [

@@ -14,6 +14,7 @@ import { touchProject } from '../devboard-helpers' // S257 (BE-16): the one proj
 import { errJson, ErrorCode } from '../../lib/errors'
 import { ownedProjectId } from './ownership'
 import { writeTombstone } from '../../services/sync/tombstones' // M21 (desktop port §8.2.1): the hard-DELETE's tombstone seam
+import { idempotencyVerdict } from '../../services/sync/idempotency' // M23 (spec docs/specs/create-dedupe-409.md): the client-id guard
 import type { Config, LinkRow, UserRow } from '../../types'
 
 export function registerCoreLinks(app: import('hono').Hono<{ Variables: { user: UserRow; reqId?: string } }>, cfg: Config) {
@@ -43,6 +44,24 @@ export function registerCoreLinks(app: import('hono').Hono<{ Variables: { user: 
     const user = c.get('user')
     const p = await getOwnedProject(cfg, user.id, c.req.param('projectId'))
     if (!p) return errJson(c, ErrorCode.not_found)
+    // M23 (the create-dedupe round — decision D-161): the grammar always carried
+    // the optional client id, but the create rode UNGUARDED — a replay of a landed
+    // id (the transport lost the first response) answered 500 on the primary
+    // key: no duplicate, but the op dead-lettered after 5 attempts and the
+    // unsynced badge never cleared. The S05 §8.2.2 law like every other
+    // id-bearing create: 'mine' → 200 with the create's SAME body shape +
+    // duplicate:true; 'foreign' → the ownership failure; absent → unchanged.
+    if (body.id) {
+      const verdict = await idempotencyVerdict(cfg.db, 'links', body.id, user.id, 'project')
+      if (verdict === 'mine') {
+        if (isHtmx(c)) {
+          const links = await cfg.db.query<LinkRow>('SELECT * FROM links WHERE project_id = ? ORDER BY created_at', [p.id])
+          return c.html(linksHtml(links, localeOf(c)), 200)
+        }
+        return c.json({ ok: true, id: body.id, duplicate: true }, 200)
+      }
+      if (verdict === 'foreign') return errJson(c, ErrorCode.id_conflict)
+    }
     const id = body.id ?? uuid()
     // M21 (0078): the birth stamp — created_at and updated_at ride ONE moment
     // (the M12 composer law: a row's birth stamp is the same JS `now`).

@@ -8,7 +8,7 @@
 // (validation/schemas.ts's projects reorder is now `projectReorderSchema` there).
 
 import { z } from 'zod'
-import { hexColorSchema, EMOJI_TOKEN_RE } from '../../validation/schemas'
+import { hexColorSchema, EMOJI_TOKEN_RE, uuidSchema } from '../../validation/schemas'
 
 const taskStatusSchema = z.enum(['idea', 'planned', 'in_progress', 'done', 'bug'])
 const prioritySchema = z.enum(['low', 'medium', 'high', 'urgent'])
@@ -172,6 +172,10 @@ export const archiveOffsetSchema = z.object({ offset: z.coerce.number().int().mi
 // 0033 — backlog «برنامه آتی» plan docs: long-form planning entries per project, each
 // save appending a revision row (backlog_doc_revisions) that feeds the history list.
 export const createBacklogDocSchema = z.object({
+  // M23 (the create-dedupe round, spec docs/specs/create-dedupe-409.md): the
+  // optional client-supplied create id (the S05 §8.2.2 offline-replay grammar —
+  // absent id → the server-minted behavior unchanged).
+  id: uuidSchema.optional(),
   title: z.string().trim().min(1).max(200),
   content: z.string().max(50_000),
 })

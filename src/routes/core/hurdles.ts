@@ -13,9 +13,39 @@ import { uuid } from '../../lib/ids'
 import { createHurdleSchema, hurdleReorderSchema, updateHurdleSchema } from '../../validation/schemas'
 import { touchProject } from '../devboard-helpers' // S257 (BE-16): the one project-stamp helper
 import { writeTombstone } from '../../services/sync/tombstones' // M16 (desktop port §8.2.1): the hard-DELETE's tombstone seam
+import { idempotencyVerdict } from '../../services/sync/idempotency' // M23 (spec docs/specs/create-dedupe-409.md): the client-id guard
 import { errJson, ErrorCode } from '../../lib/errors'
 import { ownedProjectId } from './ownership'
 import type { Config, HurdleRow, UserRow } from '../../types'
+
+/** M23 (the create-dedupe round, spec docs/specs/create-dedupe-409.md — the S05
+ *  §8.2.2 contract): the hurdles create's client-id replay arm, module-level so
+ *  the handler stays under the fn-shape bar (the devTaskReplay shape, tasks.ts).
+ *  'mine' (the id already landed — the transport lost the first response)
+ *  answers the fresh create's own shapes: the list fragment at 200 for htmx,
+ *  the JSON body + duplicate:true otherwise — never a second row, never a 500
+ *  on the primary key, and no phantom project re-stamp. 'foreign' answers the
+ *  ownership failure without confirming existence. 'absent' → null: the create
+ *  proceeds with the client id canonical. */
+async function hurdleReplayArm(
+  cfg: Config,
+  c: import('hono').Context,
+  userId: string,
+  projectId: string,
+  id: string,
+  renderList: (hurdles: HurdleRow[], lang: Locale) => string,
+): Promise<Response | null> {
+  const verdict = await idempotencyVerdict(cfg.db, 'hurdles', id, userId, 'project')
+  if (verdict === 'mine') {
+    if (isHtmx(c)) {
+      const hurdles = await cfg.db.query<HurdleRow>('SELECT * FROM hurdles WHERE project_id = ? ORDER BY sort_order, created_at', [projectId])
+      return c.html(renderList(hurdles, localeOf(c)), 200)
+    }
+    return c.json({ ok: true, id, ids: [id], duplicate: true }, 200)
+  }
+  if (verdict === 'foreign') return errJson(c, ErrorCode.id_conflict)
+  return null
+}
 
 export function registerCoreHurdles(app: import('hono').Hono<{ Variables: { user: UserRow; reqId?: string } }>, cfg: Config) {
   // ---- hurdles ---------------------------------------------------------------
@@ -30,7 +60,6 @@ export function registerCoreHurdles(app: import('hono').Hono<{ Variables: { user
       </li>`,
       )
       .join('') || `<li class="muted">${trL(lang, 'No hurdles — add the first one below.', 'هنوز هیچ مانعی نیست — اولین مورد را از پایین اضافه کن.')}</li>`
-
   app.get('/api/projects/:projectId/hurdles', async (c) => {
     const user = c.get('user')
     const p = await getOwnedProject(cfg, user.id, c.req.param('projectId'))
@@ -54,6 +83,17 @@ export function registerCoreHurdles(app: import('hono').Hono<{ Variables: { user
       .filter(Boolean)
       .slice(0, 50)
     if (!lines.length) return errJson(c, ErrorCode.invalid_input)
+    // M23 (the create-dedupe round — the S05 §8.2.2 contract the schema always
+    // implied, now carried): the optional client-supplied id rides ONE op → ONE
+    // row → ONE id (decision D-162 in the desktop PROGRESS) — a multi-line text
+    // with an id is ambiguous and answers invalid_input. The desktop's drained
+    // create ops are always single-line (one queued op per line); the web UI
+    // never sends ids. A landed id replays through the module-level arm below.
+    if (body.id && lines.length > 1) return errJson(c, ErrorCode.invalid_input)
+    if (body.id) {
+      const replay = await hurdleReplayArm(cfg, c, user.id, p.id, body.id, hurdlesHtml)
+      if (replay) return replay
+    }
     const sort = await cfg.db.query<{ n: number }>('SELECT COUNT(*) AS n FROM hurdles WHERE project_id = ?', [p.id])
     const now = new Date().toISOString()
     const ids: string[] = []
@@ -66,7 +106,7 @@ export function registerCoreHurdles(app: import('hono').Hono<{ Variables: { user
     // same `now` as created_at, the 0061 backfill law's semantic).
     await cfg.db.transaction(async (tx) => {
       for (const line of lines) {
-        const id = uuid()
+        const id = body.id ?? uuid()
         ids.push(id)
         tx.sql('INSERT INTO hurdles (id, project_id, text, status, sort_order, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)', [
           id, p.id, line.slice(0, 500), 'open', sortOrder++, now, now,

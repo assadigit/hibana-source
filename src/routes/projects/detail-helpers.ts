@@ -1,5 +1,4 @@
 import { esc } from '../../lib/http'
-import { html } from '../../lib/htmlx'
 import {
   icon,
   progressBar,
@@ -850,8 +849,8 @@ export function detailHtml(p: ProjectRow, d: Awaited<ReturnType<typeof loadDetai
   <section class="card detail-panel" id="detail-activity" role="tabpanel" data-detail-panel="activity" hidden>
     <h3>${trL(lang, 'Latest Activity', 'آخرین تغییرات')}</h3>
     <ul class="history">${history}</ul>
-    ${d.canvasPromos.length ? html`<h3 style="margin-block-start:1.5rem">${trL(lang, 'Promoted from canvas', 'ترفیع‌شده از بوم')}</h3>
-    <ul class="links backlinks">${d.canvasPromos.map((cp) => html`<li class="row spread"><a href="${cp.board === 'notebook' ? '/whiteboard.html' : '/canvas.html'}">${icon('pencil')} ${trL(lang, 'Canvas note', 'یادداشت بوم')}</a> <span class="muted small">${esc((cp.content || '').slice(0, 60))}</span></li>`)}</ul>` : ''}
+    ${d.canvasPromos.length ? `<h3 style="margin-block-start:1.5rem">${trL(lang, 'Promoted from canvas', 'ترفیع‌شده از بوم')}</h3>
+    <ul class="links backlinks">${d.canvasPromos.map((cp) => `<li class="row spread"><a href="${cp.board === 'notebook' ? '/whiteboard.html' : '/canvas.html'}">${icon('pencil')} ${trL(lang, 'Canvas note', 'یادداشت بوم')}</a> <span class="muted small">${esc((cp.content || '').slice(0, 60))}</span></li>`).join('')}</ul>` : ''}
   </section>
 
   <!-- Item 5 + 7 (user request 2026-09-09): a shared full-screen modal for the note editor

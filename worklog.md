@@ -315,3 +315,51 @@ The desktop half rides M22 behind the desktop repo's NEXT-SESSION-PROMPT
 v0.1.97 release).
 
 Credentials used, not stored.
+
+## Session M23 — the create-dedupe round, web half: the 409-on-client-id contract reaches the detail family (2026-12-15)
+
+The owner's four-part order at the standing-state prompt (A the dedupe → B
+the canvasPromos fix → C the settings family → D the notifications page,
+one by one, split across sessions per the session-size law). Part A this
+session, web-first under the shared-feature law; the desktop consumption
+half is M24 behind a start prompt. The audit + spec + D-161/D-162 landed in
+the desktop repo first (docs/audits/2026-12-15-create-dedupe-audit.md +
+docs/specs/create-dedupe-409.md, full-port c45d8f3).
+
+1. THE CLASS (the audit's): the detail family's three creates carry the
+   transport-unknown risk — hurdles (the schema's id the route IGNORED,
+   server-minted per line: a replay mints a SECOND visible row) +
+   backlog docs (id-less grammar, server-minted: same) + links (the
+   grammar carried the id but rode UNGUARDED: a replay answered 500 on
+   the PK — the stuck-badge form, D-161's close).
+2. THE CONTRACT (the S05 §8.2.2 law, the existing idempotencyVerdict
+   service, project scope): 'mine' → 200 with the create's SAME body
+   shape + duplicate:true (never a second row, no phantom project
+   re-stamp); 'foreign' → 409 id_conflict (never confirms existence);
+   'absent' → byte-identical, the client id canonical. Route grammar:
+   the id-bearing hurdles create is SINGLE-LINE (D-162 — id + multi-line
+   answers invalid_input; the htmx replay arm re-renders the list at
+   200); the replay arm rides a module-level helper (hurdleReplayArm,
+   the devTaskReplay fn-shape-bar shape).
+3. THE PROOF: the M23 battery (detail-create-dedupe-m23.test.ts, 6 tests
+   both adapters, green ×2) + verify 142 files / 1499 tests + every gate
+   green (tsc · eslint · vitest · prod build · portability · fn-shape ·
+   boundaries).
+4. THE RIDE: the push 9fae0e31 (the version bump 0.4.1.76 riding the
+   code commit, the M17/M21 shape) → CI 49465917788 + CD 49467389934 +
+   the release lane 49465917809 ALL GREEN → THE RELEASE v0.4.1.76 CUT
+   (published 2026-12-15T04:48:32Z) → THE LIVE PROBES: both workers
+   health {ok:true, schema 78} (prod hibana.ir + dev
+   hibana.aliassadi.workers.dev); the three routes route-live on both
+   workers (unauth + Origin → 401, the auth gate intact; without Origin →
+   403 the T6 gate); the login arm 401 invalid_credentials — the
+   recorded credential-rotation class, ONE attempt (the M17/M19/M20/M21
+   finding verbatim: the live authed verify of the 409 arms rides the
+   local battery + the CI lane — the honest shape).
+
+The desktop half (M24): the re-pin to this ref (the twins together),
+the backlog-doc create payload's id key, the localapi guard arms for
+byte-parity, the differential + probe arms, the release through the
+merge law.
+
+Credentials used, not stored.

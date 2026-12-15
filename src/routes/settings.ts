@@ -283,12 +283,18 @@ export function settingsRoutes(cfg: Config) {
     )
     if (!row.length) return errJson(c, ErrorCode.not_found)
     if (kind === 'project') await purgeShotBytes(cfg, [id]) // best-effort, same order as the cron
+    const sweepStamp = new Date().toISOString()
     await cfg.db.transaction(async (tx) => {
       tx.sql(`DELETE FROM ${table} WHERE id = ? AND user_id = ?`, [id, user.id])
       // AP-32: attached notes must not keep a dead project id (the attach chip and
       // deep link degrade silently otherwise — spark-folder delete nulls folder_id,
       // category delete nulls dev_tasks; this is the same discipline).
-      if (kind === 'project') tx.sql('UPDATE quick_notes SET project_id = NULL WHERE project_id = ?', [id])
+      // S05 (desktop port §8.2.3, M25b): the null-out is VISIBLE state of those notes
+      // (quick_notes is a delta family) — the same statement stamps their updated_at
+      // exactly like every sibling null-out (categories.ts, projects/index.ts:659,
+      // vault/folders.ts, mcp/undo.ts), so the desktop delta re-serves the swept rows
+      // and the stale attach chip dies instead of living forever in the mirror.
+      if (kind === 'project') tx.sql('UPDATE quick_notes SET project_id = NULL, updated_at = ? WHERE project_id = ?', [sweepStamp, id])
     })
     return c.json({ ok: true, kind, id })
   })
@@ -310,10 +316,13 @@ export function settingsRoutes(cfg: Config) {
       [user.id],
     )
     await purgeShotBytes(cfg, goneProjects.map((g) => g.id)) // best-effort; delete proceeds
+    const sweepStamp = new Date().toISOString()
     await cfg.db.transaction(async (tx) => {
       // AP-32: same null-out as the single purge — no dangling note attach ids. Runs
       // BEFORE the projects DELETE (the subquery reads the rows being removed).
-      tx.sql('UPDATE quick_notes SET project_id = NULL WHERE user_id = ? AND project_id IN (SELECT id FROM projects WHERE user_id = ? AND deleted_at IS NOT NULL)', [user.id, user.id])
+      // S05 (desktop port §8.2.3, M25b): the stamp — same class as the single purge's
+      // sweep; the delta re-serves the swept rows (quick_notes is a delta family).
+      tx.sql('UPDATE quick_notes SET project_id = NULL, updated_at = ? WHERE user_id = ? AND project_id IN (SELECT id FROM projects WHERE user_id = ? AND deleted_at IS NOT NULL)', [sweepStamp, user.id, user.id])
       // S253 (audit DB-3): project_archives has NO FK (0046) — sweep this user's
       // purged projects' archive rows BEFORE the projects DELETE (the subquery reads
       // the rows being removed). CASCADE-consistent with every other child table;

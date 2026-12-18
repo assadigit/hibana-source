@@ -136,8 +136,13 @@ test('toolbar: the completed/total summary is retired; the switcher + actions st
     await expect(col.locator('.detail-tab-count')).toHaveText('0')
     await expect(col.locator('[data-db-col-menu]')).toHaveCount(1)
     await expect(col.locator('[data-db-col-menu]')).toHaveAttribute('aria-haspopup', 'true')
-    // the old always-visible icon pair is folded in — no stray action buttons at rest
-    await expect(col.locator('.pd-col-head > button:not([data-db-col-menu])')).toHaveCount(0)
+    // M29/S1 (the lane fold): every head now carries EXACTLY ONE fold chevron (the
+    // owner's polish round — [data-db-col-fold], a direct head child). The old
+    // always-visible icon pair stays folded in — no stray action buttons at rest
+    // beyond the lawful fold control.
+    await expect(col.locator('[data-db-col-fold]')).toHaveCount(1)
+    await expect(col.locator('[data-db-col-fold]')).toHaveAttribute('aria-expanded', 'true')
+    await expect(col.locator('.pd-col-head > button:not([data-db-col-menu]):not([data-db-col-fold])')).toHaveCount(0)
   }
   expect(errors).toEqual([])
 })

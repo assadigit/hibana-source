@@ -81,7 +81,14 @@ if (existsSync(BUNDLES_PATH)) {
 // the SHELL (+3.4 KB) and the 5 auth.recover* i18n keys ride the shared
 // dictionaries — measured 2394 KB, +4 over the old ceiling. Deliberate growth
 // of the auth surface, recorded here per the gate's own instruction.
-const BUDGET_BYTES = 2_396 * 1024
+// M29/S1 (the owner's polish round, items 4 + 7): 2396 → 2404 KB. The lane fold
+// + the head "+" — devboard.css's fold grammar (the chevron button, the folded
+// vertical rail, the any-folded flex switch, +~3.6 KB raw) + board-page.js's
+// fold state module + the head markup (+~2.5 KB) + the 2 new db.* i18n keys ×
+// BOTH dictionaries — measured 2398 KB, +2 over the old ceiling. Deliberate
+// feature growth (the owner's named friction: folding Ideas "to have more
+// space" + the fast-create "+"), recorded here per the gate's own instruction.
+const BUDGET_BYTES = 2_404 * 1024
 
 if (!existsSync(SW_PATH)) {
   console.error('FAIL: public/sw.js not found.')

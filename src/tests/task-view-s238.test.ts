@@ -55,9 +55,9 @@ describe('S238 focus-core — the FULL Esc peel (view → sheet → focus)', () 
 })
 
 describe('S238 wiring — the DOM half (the island-style tripwires)', () => {
-  it('board.html carries the bumped carriers: board-page v38, focus-core v2 (BEFORE devboard), the board-bundle (which CONTAINS devboard v47 + polish-batch v30 + quicknotes v51 — the S256 FE-5 head swap; the freshness is guarded by check-css-bundles), i18n-en v119, i18n.js v172, due-control v3 (S258 moved the ladder — the UI/UX-polish round; the pin intent is preserved, the versions moved with the carriers)', () => {
+  it('board.html carries the bumped carriers: board-page v39, focus-core v2 (BEFORE devboard), the board-bundle (which CONTAINS devboard v49 + polish-batch v30 + quicknotes v51 — the S256 FE-5 head swap; the freshness is guarded by check-css-bundles), i18n-en v120, i18n.js v173, due-control v3 (M29/S1 moved the ladder — the lane-fold + head-+ round; the pin intent is preserved, the versions moved with the carriers; S258 had moved it before — the UI/UX-polish round)', () => {
     const html = readPublic('board.html')
-    expect(html.includes('/js/board-page.js?v=38')).toBe(true)
+    expect(html.includes('/js/board-page.js?v=39')).toBe(true)
     expect(html.includes('/js/focus-core.js?v=2"')).toBe(true)
     expect(html.indexOf('/js/focus-core.js?v=')).toBeLessThan(html.indexOf('/js/devboard.js?v='))
     // S256 (FE-5): the 19 individual sheet links collapsed into the ONE bundle link
@@ -65,12 +65,12 @@ describe('S238 wiring — the DOM half (the island-style tripwires)', () => {
     // by scripts/check-css-bundles.mjs + the committed bundle bytes).
     // S286: the bundle content moved with components.css v11 (the auth-floater ink) —
     // the pin rides the same S256 head-swap contract (check-css-bundles guards the bytes).
-    expect(html.includes('href="/css/board-bundle.css?v=4"')).toBe(true)
+    expect(html.includes('href="/css/board-bundle.css?v=5"')).toBe(true)
     expect(html.includes('/css/devboard.css?v=')).toBe(false)
     expect(html.includes('/css/polish-batch.css?v=')).toBe(false)
     expect(html.includes('/css/quicknotes.css?v=')).toBe(false)
-    expect(html.includes('/js/i18n-en.js?v=119')).toBe(true)
-    expect(html.includes('/js/i18n.js?v=172')).toBe(true)
+    expect(html.includes('/js/i18n-en.js?v=120')).toBe(true)
+    expect(html.includes('/js/i18n.js?v=173')).toBe(true)
     // S244: the shared date control joins (after the jalaali vendor, before devboard.js)
     expect(html.indexOf('/vendor/jalaali.min.js')).toBeGreaterThan(-1)
     expect(html.indexOf('/vendor/jalaali.min.js')).toBeLessThan(html.indexOf('/js/due-control.js?v=3'))
@@ -181,12 +181,12 @@ describe('S238 wiring — the DOM half (the island-style tripwires)', () => {
     // the lazy FA injector literal moved to v113 (the round's own post-bump edits —
     // the badge/label FA keys + the dialog re-localizer — re-bumped the carriers;
     // S276/MCP v2 Phase 4 first set v111, S266/MCP Phase 4 v110 — the write-surface round)
-    expect(readPublic('js/i18n.js').includes('/js/i18n-fa.js?v=113')).toBe(true)
+    expect(readPublic('js/i18n.js').includes('/js/i18n-fa.js?v=114')).toBe(true)
   })
 
-  it('sw.js is at hibana-v476 and the round notes the carrier bumps (S290/palette-alt-guard moved the ladder — the command-palette.js?v=20 19-page shell re-fetch; the S238 pin intent is preserved; 0076 had moved it before — the web-UI round; the pin intent is preserved)', () => {
+  it('sw.js is at hibana-v477 and the round notes the carrier bumps (M29/S1 — the lane-fold + head-+ round moved the ladder — the board-page.js?v=39 + chip-render.js?v=15 + board-bundle v5 + projects-bundle v5 + devboard.css v49 + the i18n trio; the S238 pin intent is preserved, the ladder moved with the carriers; S290/palette-alt-guard had moved it before)', () => {
     const sw = readPublic('sw.js')
-    expect(sw.includes('const VERSION = "hibana-v476"')).toBe(true)
+    expect(sw.includes('const VERSION = "hibana-v477"')).toBe(true)
     expect(sw.includes('// v468 (S267/M1 — the invites polish round)')).toBe(true)
     // the S238 note stays in the history block (the discipline: every prior entry
     // is recoverable; the history block carries the last rounds)

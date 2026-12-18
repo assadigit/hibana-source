@@ -209,9 +209,9 @@ describe('S237 wiring — the DOM half is pinned to the core (the island-style t
     }
   })
 
-  it('sw.js is at hibana-v476 and the round notes the carrier bumps (S290/palette-alt-guard moved the ladder — the command-palette.js?v=20 19-page shell re-fetch; the S237 pin intent is preserved, the ladder moved with the carriers; S266/MCP Phase 4 had moved it before — the write-surface round; the pin intent is preserved, the ladder moved with the carriers)', () => {
+  it('sw.js is at hibana-v477 and the round notes the carrier bumps (M29/S1 — the lane-fold + head-+ round moved the ladder — board-page.js?v=39 + chip-render.js?v=15 + the devboard.css v49 sheets + the i18n trio; the S237 pin intent is preserved, the ladder moved with the carriers; S290/palette-alt-guard had moved it before)', () => {
     const sw = readPublic('sw.js')
-    expect(sw.includes('const VERSION = "hibana-v476"')).toBe(true)
+    expect(sw.includes('const VERSION = "hibana-v477"')).toBe(true)
     expect(sw.includes('// v468 (S267/M1 — the invites polish round)')).toBe(true)
     // the S237 note stays in the history block (the discipline: every prior entry
     // is recoverable; the history block carries the last rounds)

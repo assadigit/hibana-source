@@ -57,7 +57,7 @@ describe('S238 focus-core — the FULL Esc peel (view → sheet → focus)', () 
 describe('S238 wiring — the DOM half (the island-style tripwires)', () => {
   it('board.html carries the bumped carriers: board-page v39, focus-core v2 (BEFORE devboard), the board-bundle (which CONTAINS devboard v49 + polish-batch v30 + quicknotes v51 — the S256 FE-5 head swap; the freshness is guarded by check-css-bundles), i18n-en v120, i18n.js v173, due-control v3 (M29/S1 moved the ladder — the lane-fold + head-+ round; the pin intent is preserved, the versions moved with the carriers; S258 had moved it before — the UI/UX-polish round)', () => {
     const html = readPublic('board.html')
-    expect(html.includes('/js/board-page.js?v=39')).toBe(true)
+    expect(html.includes('/js/board-page.js?v=40')).toBe(true)
     expect(html.includes('/js/focus-core.js?v=2"')).toBe(true)
     expect(html.indexOf('/js/focus-core.js?v=')).toBeLessThan(html.indexOf('/js/devboard.js?v='))
     // S256 (FE-5): the 19 individual sheet links collapsed into the ONE bundle link
@@ -65,7 +65,7 @@ describe('S238 wiring — the DOM half (the island-style tripwires)', () => {
     // by scripts/check-css-bundles.mjs + the committed bundle bytes).
     // S286: the bundle content moved with components.css v11 (the auth-floater ink) —
     // the pin rides the same S256 head-swap contract (check-css-bundles guards the bytes).
-    expect(html.includes('href="/css/board-bundle.css?v=5"')).toBe(true)
+    expect(html.includes('href="/css/board-bundle.css?v=6"')).toBe(true)
     expect(html.includes('/css/devboard.css?v=')).toBe(false)
     expect(html.includes('/css/polish-batch.css?v=')).toBe(false)
     expect(html.includes('/css/quicknotes.css?v=')).toBe(false)
@@ -184,9 +184,9 @@ describe('S238 wiring — the DOM half (the island-style tripwires)', () => {
     expect(readPublic('js/i18n.js').includes('/js/i18n-fa.js?v=114')).toBe(true)
   })
 
-  it('sw.js is at hibana-v477 and the round notes the carrier bumps (M29/S1 — the lane-fold + head-+ round moved the ladder — the board-page.js?v=39 + chip-render.js?v=15 + board-bundle v5 + projects-bundle v5 + devboard.css v49 + the i18n trio; the S238 pin intent is preserved, the ladder moved with the carriers; S290/palette-alt-guard had moved it before)', () => {
+  it('sw.js is at hibana-v478 and the round notes the carrier bumps (M30/S2 — the delete-sweep + activity-de-chip round moved the ladder — app.js v223 + devboard.js v42 + base.css v15 + layout.css v68 + devboard.css v50 + board-bundle v6 + projects-bundle v6; the S238 pin intent is preserved, the ladder moved with the carriers; M29/S1 had moved it before)', () => {
     const sw = readPublic('sw.js')
-    expect(sw.includes('const VERSION = "hibana-v477"')).toBe(true)
+    expect(sw.includes('const VERSION = "hibana-v478"')).toBe(true)
     expect(sw.includes('// v468 (S267/M1 — the invites polish round)')).toBe(true)
     // the S238 note stays in the history block (the discipline: every prior entry
     // is recoverable; the history block carries the last rounds)

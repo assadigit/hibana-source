@@ -433,6 +433,13 @@ main.board-shell .db-frame { min-block-size: calc(100dvh - 1.5rem); }
   scrollbar-gutter: stable;      /* no content shift when the bar appears */
 }
 .db-modal-foot { flex: none; margin-block-start: 0.2rem; padding-block-start: 0.7rem; border-block-start: 1px solid var(--line); }
+/* M30 (item 8 — the DELETE-button sweep, the smFoot belt): a danger confirm inside a
+   modal FOOTER is a text-carrying button ("Delete Sprint"/حذف اسپرینت) — it can never
+   take base.css's 28px icon-square shape. The footer pins the auto-width padded shape
+   (the button base's own box) so even a future class-strip on smFoot's .small cannot
+   regress it; the smFoot pair carries .small at the source too (the double belt).
+   The task editor's footer Delete already carries .btn and is unaffected. */
+.db-modal-foot .ghost.danger { inline-size: auto; block-size: auto; padding: 0.55rem 1rem; line-height: inherit; }
 /* S209 (kanban 1:1 parity): the FULLSCREEN WRITING mode — the project editor's
    S46.7 focus contract on the shared modal. The card grows to the viewport (78rem
    measure, the project editor's width), the writing row claims the height, and

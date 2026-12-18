@@ -4,7 +4,7 @@ import { html, raw, toString, type SafeHtml } from '../lib/htmlx'
 import { etag, isHtmx } from '../lib/http'
 import { localeOf, trFor } from '../lib/i18n'
 import { calendarFor, faDigits, formatDateLong } from '../lib/jalali'
-import { QUADRANT_GLYPHS, STATUS_BADGE, STATUS_ICON, icon, quadrantGlyph, statusLabel, timeAgo } from '../lib/html'
+import { QUADRANT_GLYPHS, STATUS_ICON, icon, quadrantGlyph, statusLabel, timeAgo } from '../lib/html'
 import { legacyTaskNote, type SadhanaTaskNote } from '../lib/sadhana-task-controls'
 import { QUADRANTS, orderedQuadrants, todayIn, type SadhanaTask } from '../services/sadhana'
 import { QUADRANT_ACCENTS } from './sadhana-helpers'
@@ -236,10 +236,14 @@ export function dashboardRoutes(cfg: Config) {
       // are RETIRED with the meta line they fed — the card face is the title alone.
       // The signal counts still exist server-side (sigMap feeds the bug bubble).
 
+      // M30 (item 10 — the owner's de-chip ask): the activity row DROPS the STATUS_BADGE
+      // stage chip — the line becomes a quiet log entry (the muted title link + the
+      // note · time sub-line). The stage information is not lost: the projects section
+      // on the same dashboard shows every stage box with its projects. The desktop's
+      // Go twin (dashboard_render.go's dashActivityItem) mirrors this shape in S3.
       const activityItemHtml = (p: ProjectRow): SafeHtml => html`<li class="activity-item">
         <span class="activity-main">
           <a href="/project.html?id=${p.id}">${p.title}</a>
-          ${raw(STATUS_BADGE(p.status, lang))}
         </span>
         <span class="muted small activity-sub">${p.latest_note ? p.latest_note.slice(0, 60) : ''} · ${timeAgo(p.updated_at, lang)}</span>
       </li>`

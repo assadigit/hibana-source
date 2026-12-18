@@ -173,8 +173,8 @@ describe('M29 — the i18n pair + the carriers', () => {
 
   it('board.html carries the bumped carriers (board-page v39, board-bundle v5, chip-render v15, i18n-en v120, i18n.js v173)', () => {
     const html = readPublic('board.html')
-    expect(html.includes('/js/board-page.js?v=39')).toBe(true)
-    expect(html.includes('href="/css/board-bundle.css?v=5"')).toBe(true)
+    expect(html.includes('/js/board-page.js?v=40')).toBe(true)
+    expect(html.includes('href="/css/board-bundle.css?v=6"')).toBe(true)
     expect(html.includes('chip-render.js?v=15')).toBe(true)
     expect(html.includes('/js/i18n-en.js?v=120')).toBe(true)
     expect(html.includes('/js/i18n.js?v=173')).toBe(true)
@@ -199,11 +199,12 @@ describe('M29 — the i18n pair + the carriers', () => {
     expect(readPublic('js/i18n.js').includes('/js/i18n-fa.js?v=114')).toBe(true)
   })
 
-  it('sw.js is at hibana-v477 with the M29/S1 carrier note (the PREVIOUS chain keeps v476)', () => {
+  it('sw.js is at hibana-v478 with the M30/S2 carrier note (the PREVIOUS chain keeps v477; M29/S1 had moved it before)', () => {
     const sw = readPublic('sw.js')
-    expect(sw.includes('const VERSION = "hibana-v477"')).toBe(true)
-    expect(sw.includes('// v477 (M29/S1 \u2014 THE WEB BOARD ROUND')).toBe(true)
-    expect(sw.includes('PREVIOUS: v476 (S290')).toBe(true)
+    expect(sw.includes('const VERSION = "hibana-v478"')).toBe(true)
+    // the M29 note rides the chain now (the v478 line's PREVIOUS segment — the
+    // standalone '// v477 (' spelling retired when M30/S2 moved the head)
+    expect(sw.includes('PREVIOUS: v477 (M29/S1 \u2014 THE WEB BOARD ROUND')).toBe(true)
   })
 })
 

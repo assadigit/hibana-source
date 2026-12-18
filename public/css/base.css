@@ -514,9 +514,15 @@ button.active { background: var(--accent-soft); }
 /* Small icon-only controls get a ≥40px hit area via a padded pseudo-element.
    NB: .btn.ghost.danger AND .ghost.small.danger (text buttons like the modal's
    Delete and the note Clear button) are EXCLUDED — they need the auto-width
-   shape, not the 1.75rem square (which clips text like "حذف" or "پاک‌کردن" to a circle). */
+   shape, not the 1.75rem square (which clips text like "حذف" or "پاک‌کردن" to a circle).
+   M30 (item 8 — the owner's DELETE-button find, the belt): the shared confirm's OK
+   is ALSO excluded by attribute — a text-carrying confirm (data-hib-confirm="ok")
+   can never take the 28px square even if a future edit strips its .small class;
+   devboard.css pins the same auto-width law for the sprint modal's .db-modal-foot
+   danger confirms. Icon ✕/glyph squares (toast dismiss, tag chips, emoji clear)
+   carry no visible label and KEEP this shape. */
 .hurdle .toggle,
-.ghost.danger:not(.btn):not(.small),
+.ghost.danger:not(.btn):not(.small):not([data-hib-confirm="ok"]),
 .theme-floater,
 [data-theme-toggle] {
   position: relative;
@@ -528,7 +534,7 @@ button.active { background: var(--accent-soft); }
   line-height: 1;
 }
 .hurdle .toggle::after,
-.ghost.danger:not(.btn):not(.small)::after,
+.ghost.danger:not(.btn):not(.small):not([data-hib-confirm="ok"])::after,
 .theme-floater::after,
 [data-theme-toggle]::after {
   content: "";

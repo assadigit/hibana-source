@@ -8,8 +8,8 @@
   <link rel="preload" as="font" type="font/woff2" href="/vendor/general-sans/GeneralSans-500.woff2" crossorigin>
   <link rel="preload" as="font" type="font/woff2" href="/vendor/general-sans/GeneralSans-600.woff2" crossorigin>
   <link rel="stylesheet" href="/css/variables.css?v=27">
-  <link rel="stylesheet" href="/css/base.css?v=14">
-  <link rel="stylesheet" href="/css/layout.css?v=67">
+  <link rel="stylesheet" href="/css/base.css?v=15">
+  <link rel="stylesheet" href="/css/layout.css?v=68">
   <link rel="stylesheet" href="/css/dashboard.css?v=43">
   <link rel="stylesheet" href="/css/dashboard-todo.css?v=25">
   <link rel="stylesheet" href="/css/components.css?v=11">
@@ -21,7 +21,7 @@
   <link rel="stylesheet" href="/css/notifications.css?v=12">
   <link rel="stylesheet" href="/css/polish-batch.css?v=30">
   <link rel="stylesheet" href="/css/project-header.css?v=51">
-  <link rel="stylesheet" href="/css/devboard.css?v=49">
+  <link rel="stylesheet" href="/css/devboard.css?v=50">
   <link rel="stylesheet" href="/css/misc.css?v=24">
   <link rel="stylesheet" href="/css/themes.css?v=9">
   <link rel="stylesheet" href="/css/claude-dark-theme.css?v=32">
@@ -46,7 +46,7 @@
   <script src="/js/mcp-settings.js?v=10" defer></script>
   <script src="/vendor/alpine.min.js" defer></script>
   <script src="/vendor/jalaali.min.js" defer></script>
-  <script src="/js/app.js?v=222" defer></script>
+  <script src="/js/app.js?v=223" defer></script>
   <script src="/js/hib-init.js?v=13" defer></script>
   <script src="/js/touch-drag.js?v=2" defer></script>
   <script src="/js/nav.js?v=45" defer></script>
@@ -215,7 +215,10 @@
           </label>
           <input id="avatar-file" type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden @change="upload($event)">
           <div class="row">
-            <button type="button" class="ghost danger" x-show="pic" @click="remove()"><span data-i18n="settings.removeAvatar">Remove</span></button>
+            <!-- M30 (item 8): .small joins the danger ghosts — these carry visible text
+                 ("Remove"/حذف تصویر), so the bare ghost-danger shape clipped them into the
+                 28px icon square (base.css's rule excludes text buttons via .small). -->
+            <button type="button" class="ghost small danger" x-show="pic" @click="remove()"><span data-i18n="settings.removeAvatar">Remove</span></button>
           </div>
           <span class="muted small" data-i18n="settings.avatarHint">Shown next to your name. Automatically cropped to a square.</span>
         </div>
@@ -344,7 +347,7 @@
           <span data-i18n="settings.sendToBot">Send this to your bot:</span> <code x-text="code"></code>
         </div>
         <div class="row wrap" x-show="ready && linked">
-          <button type="button" class="ghost danger" @click="unlink()"><span data-i18n="settings.unlink">Unlink</span></button>
+          <button type="button" class="ghost small danger" @click="unlink()"><span data-i18n="settings.unlink">Unlink</span></button>
         </div>
         <p class="muted small" data-i18n="settings.telegramHint">After linking, text any idea to the bot — it creates the Idea and replies with a link back.</p>
       </div>

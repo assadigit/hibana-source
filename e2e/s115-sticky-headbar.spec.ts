@@ -69,31 +69,55 @@ test('S179: the compact sticky cluster — Move-to… beside ✕ at the inline-e
   // retired sticky headbar's corner contract lives on in the compact card's own
   // hover-revealed cluster (.dash-note-acts: Move-to… + delete at the inline-end
   // corner). The seeded account has one note; the dashboard renders it compact.
+  // M34 (D-177/D-178): the cluster grew to FOUR members — Move-to…, the pencil
+  // (the modal editor's trigger), the four-dot recolor picker, and ✕ — ONE line in
+  // the card's end corner (the fixed 180px paper's budget: 3×1.6rem icons +
+  // 4×1rem dots = 164px). The pin re-points to the new truth with its INTENT
+  // preserved: the members sit together at the inline-END corner in DOM order
+  // (Move-to… first, ✕ keeps the far-end seat), each consecutive pair ≤ the
+  // cluster's own gap + a touch of layout slack, and the whole line inside the card.
   const card = page.locator('#notebook .note-card-dash').first()
   await expect(card).toBeVisible({ timeout: 10_000 })
   const move = card.locator('.dash-note-move summary')
+  const pencil = card.locator('[data-note-edit]')
+  const dots = card.locator('.dash-note-dots')
   const del = card.locator('[data-note-delete]')
   await expect(move).toBeAttached()
+  await expect(pencil).toBeAttached()
+  await expect(dots).toBeAttached()
   await expect(del).toBeAttached()
 
   // The cluster is HOVER-REVEALED on pointer devices: hidden (opacity 0) at rest,
-  // lit on card hover, and the two controls sit together at the card's inline-END
-  // corner (Move-to… first, ✕ beside it — the delete keeps the far-end seat).
+  // lit on card hover, and the members sit together at the card's inline-END
+  // corner in DOM order (Move-to…, pencil, dots, ✕ — the delete keeps the far-end
+  // seat; the dots ride the colorPickerHtml family's own 1rem visual).
   await expect.poll(async () => card.locator('.dash-note-acts').evaluate((el) => getComputedStyle(el).opacity), { timeout: 3_000 }).toBe('0')
   await card.hover()
   // the 0.15s reveal transition — poll until it settles fully lit
   await expect.poll(async () => parseFloat(await card.locator('.dash-note-acts').evaluate((el) => getComputedStyle(el).opacity)), { timeout: 3_000 }).toBe(1)
 
   const mBox = await move.boundingBox()
+  const pBox = await pencil.boundingBox()
+  const oBox = await dots.boundingBox()
   const dBox = await del.boundingBox()
   const cBox = await card.boundingBox()
   expect(mBox, 'the Move-to trigger renders').toBeTruthy()
+  expect(pBox, 'the pencil renders').toBeTruthy()
+  expect(oBox, 'the dots render').toBeTruthy()
   expect(dBox, 'the delete renders').toBeTruthy()
   expect(cBox).toBeTruthy()
-  // LTR: Move-to… sits INLINE-START of the ✕, both inside the card's end corner.
+  // LTR: the members sit INLINE-START of the ✕ in DOM order, all inside the card's
+  // end corner. Consecutive gaps: the cluster's own 0.2rem gap + slack (≤ 8px);
+  // the whole one-line cluster stays inside the paper (the ≤32px corner law kept).
   expect(mBox!.x).toBeLessThan(dBox!.x)
-  expect(dBox!.x - (mBox!.x + mBox!.width)).toBeLessThanOrEqual(4) // the pair sits together
+  expect(pBox!.x).toBeGreaterThan(mBox!.x)
+  expect(oBox!.x).toBeGreaterThan(pBox!.x)
+  expect(dBox!.x - (oBox!.x + oBox!.width)).toBeLessThanOrEqual(8)
+  expect(oBox!.x - (pBox!.x + pBox!.width)).toBeLessThanOrEqual(8)
+  expect(pBox!.x - (mBox!.x + mBox!.width)).toBeLessThanOrEqual(8)
   expect(cBox!.x + cBox!.width - (dBox!.x + dBox!.width)).toBeLessThan(32)
+  // the four dots paint the NOTE_COLORS family (the round's own visual law)
+  await expect(card.locator('.dash-note-dots .color-dot')).toHaveCount(4)
   // Keyboard focus reveals the cluster too (:focus-within — the block-9 contract).
   await card.locator('.note-render').focus()
   await expect.poll(async () => parseFloat(await card.locator('.dash-note-acts').evaluate((el) => getComputedStyle(el).opacity)), { timeout: 3_000 }).toBe(1)

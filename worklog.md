@@ -339,6 +339,34 @@ the composer mode, the pencil + the reader's Edit open the modal FILLED (notes +
 lists), a save re-renders, Copy-as-Markdown copies the real raw, the guard's
 open-side, the 0040 attach/detach arms answer the compact widget, zero page errors.
 
+THE CI RECORD (honestly told, the S277 flake protocol): the feature push 47706ad
+cut the release v0.4.1.81 (published 2026-12-19T16:25:54Z, the release lane green)
++ the CD lane green (dev + prod + the zone purge) — but CI attempt 1's e2e shard 1
+caught a REAL pin: s115-sticky-headbar's S179 geometry arm asserts the Move-to/delete
+pair sits together ≤4px — the round's pencil+dots insertion moved the pair-gap to
+108.7px (the audit's "no absence pins break" list missed this geometry pin; the CI
+lane caught it exactly as designed). THE RE-POINT (the amendment 60d5bd4, the M29
+precedent shape): the pin's INTENT preserved — the four members sit together at the
+inline-end corner in DOM order, consecutive pairs ≤8px, the whole one-line cluster
+inside the paper (≤32px corner law kept), the four dots counted, the hover +
+keyboard reveal unchanged — green locally against the real localnode. AT 60d5bd4:
+CI attempt 1's ci job failed on the obsidian-export flake (the CI-runner's GitHub
+secondary rate-limit window — the log shows "GitHub push failed (403): rate limited"
+inside the healthcheck backup arm; the test passes locally ×2 — the M32 CI-margin
+class) — re-run: **attempts 2+3 ALL GREEN = CI GREEN ×2 CONSECUTIVE** at the pushed
+head 60d5bd4 (the ci + both e2e shards). The release + CD lanes green at both heads
+(the version unchanged 0.4.1.81 — the amendment ride).
+
+THE LIVE VERIFICATION at the close: both workers {ok, db up, schema 78} re-probed
+(prod hibana.ir + dev hibana.aliassadi.workers.dev) + every new carrier byte verified
+live on BOTH (app.js?v=224 — the delegated dots handler bytes present ×1 ·
+quicknotes.css?v=52 — the dash-note-dots rules ×3 · sw.js hibana-v479) + the old
+?v= URLs still answer 200 (app.js?v=223 + quicknotes.css?v=51 — the immutable law).
+NOT VERIFIED, recorded honestly: the live UI login with the session's provided test
+credentials rejected 401 on BOTH workers (the credential-rotation class the M30/
+M32 sessions recorded; the authed live verify rides the local probe + the battery +
+the CI lanes).
+
 THE SW-LADDER re-key (the carriers-move-with-the-bump pattern, pin intents
 preserved): task-view-s238 + focus-mode-s237 + sprint-ui-s243/244/245/246 +
 acceptance-s247 + board-fold-m29 + delete-sweep-m30 all re-pointed to hibana-v479

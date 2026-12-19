@@ -69,8 +69,8 @@ describe('S238 wiring — the DOM half (the island-style tripwires)', () => {
     expect(html.includes('/css/devboard.css?v=')).toBe(false)
     expect(html.includes('/css/polish-batch.css?v=')).toBe(false)
     expect(html.includes('/css/quicknotes.css?v=')).toBe(false)
-    expect(html.includes('/js/i18n-en.js?v=120')).toBe(true)
-    expect(html.includes('/js/i18n.js?v=173')).toBe(true)
+    expect(html.includes('/js/i18n-en.js?v=121')).toBe(true)
+    expect(html.includes('/js/i18n.js?v=174')).toBe(true)
     // S244: the shared date control joins (after the jalaali vendor, before devboard.js)
     expect(html.indexOf('/vendor/jalaali.min.js')).toBeGreaterThan(-1)
     expect(html.indexOf('/vendor/jalaali.min.js')).toBeLessThan(html.indexOf('/js/due-control.js?v=3'))
@@ -181,12 +181,12 @@ describe('S238 wiring — the DOM half (the island-style tripwires)', () => {
     // the lazy FA injector literal moved to v113 (the round's own post-bump edits —
     // the badge/label FA keys + the dialog re-localizer — re-bumped the carriers;
     // S276/MCP v2 Phase 4 first set v111, S266/MCP Phase 4 v110 — the write-surface round)
-    expect(readPublic('js/i18n.js').includes('/js/i18n-fa.js?v=114')).toBe(true)
+    expect(readPublic('js/i18n.js').includes('/js/i18n-fa.js?v=115')).toBe(true)
   })
 
-  it('sw.js is at hibana-v479 and the round notes the carrier bumps (M34/S1 — the quick-notes\u2019 edit + recolor round: app.js v224 + quicknotes.css v52; the M30/S2 — the delete-sweep + activity-de-chip round moved the ladder — app.js v223 + devboard.js v42 + base.css v15 + layout.css v68 + devboard.css v50 + board-bundle v6 + projects-bundle v6; the S238 pin intent is preserved, the ladder moved with the carriers; M29/S1 had moved it before)', () => {
+  it('sw.js is at hibana-v480 and the round notes the carrier bumps (M36/S1 — the owner\u2019s all-candidates order\u2019s web half: app.js v225 + quicknotes.css v53 + i18n-en v121 + i18n.js v174; the S238 pin intent is preserved, the ladder moved with the carriers; M34/S1 had moved it before) (M36/S1 — the owner’s all-candidates order’s web half moved the ladder — app.js v225 + quicknotes.css v53 + i18n-en v121 + i18n.js v174 [the lazy i18n-fa.js?v=115 injector] + whiteboard.html’s notes pane; the pin intent is preserved, the ladder moved with the carriers)', () => {
     const sw = readPublic('sw.js')
-    expect(sw.includes('const VERSION = "hibana-v479"')).toBe(true)
+    expect(sw.includes('const VERSION = "hibana-v480"')).toBe(true)
     expect(sw.includes('// v468 (S267/M1 — the invites polish round)')).toBe(true)
     // the S238 note stays in the history block (the discipline: every prior entry
     // is recoverable; the history block carries the last rounds)

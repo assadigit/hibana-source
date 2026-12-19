@@ -174,9 +174,9 @@ describe('M30 — the carriers (the ?v= law + the SW chain)', () => {
     }
   })
 
-  it('board.html carries the bumped carriers (app v224, devboard v42, board-page v40, board-bundle v6 — M34/S1 moved app to v224)', () => {
+  it('board.html carries the bumped carriers (app v225, devboard v42, board-page v40, board-bundle v6 — M36/S1 moved app to v225) (M36/S1 — the owner’s all-candidates order’s web half moved the ladder — app.js v225 + quicknotes.css v53 + i18n-en v121 + i18n.js v174 [the lazy i18n-fa.js?v=115 injector] + whiteboard.html’s notes pane; the pin intent is preserved, the ladder moved with the carriers)', () => {
     const html = readPublic('board.html')
-    expect(html).toContain('/js/app.js?v=224"')
+    expect(html).toContain('/js/app.js?v=225"')
     expect(html).toContain('/js/devboard.js?v=42"')
     expect(html).toContain('/js/board-page.js?v=40"')
     expect(html).toContain('/css/board-bundle.css?v=6"')
@@ -189,9 +189,9 @@ describe('M30 — the carriers (the ?v= law + the SW chain)', () => {
     expect(readPublic('js/project-page.js')).toContain("s.src = '/js/devboard.js?v=42'")
   })
 
-  it('sw.js is at hibana-v479 with the M34/S1 carrier note (the quick-notes\u2019 edit + recolor round moved the ladder — app.js v224 + quicknotes.css v52; the M30/S2 pin intent is preserved, M30/S2 had moved it before; the PREVIOUS chain now keeps v478)', () => {
+  it('sw.js is at hibana-v480 with the M36/S1 carrier note (the owner\u2019s all-candidates order\u2019s web half moved the ladder — app.js v225 + quicknotes.css v53; the M34/S1 pin intent is preserved, M34/S1 had moved it before; the PREVIOUS chain now keeps v479) (M36/S1 — the owner’s all-candidates order’s web half moved the ladder — app.js v225 + quicknotes.css v53 + i18n-en v121 + i18n.js v174 [the lazy i18n-fa.js?v=115 injector] + whiteboard.html’s notes pane; the pin intent is preserved, the ladder moved with the carriers)', () => {
     const sw = readPublic('sw.js')
-    expect(sw).toContain('const VERSION = "hibana-v479"')
+    expect(sw).toContain('const VERSION = "hibana-v480"')
     expect(sw).toContain('v479 (M34/S1 — THE QUICK-NOTES\u2019 EDIT + RECOLOR ROUND')
     expect(sw).toContain('PREVIOUS: v478 (M30/S2 — THE WEB SHARED-CHROME ROUND')
     expect(sw).not.toContain('const VERSION = "hibana-v478"')

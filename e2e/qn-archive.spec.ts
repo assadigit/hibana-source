@@ -519,3 +519,102 @@ test.describe('S65: archive reader Copy as Markdown + keyboard nav', () => {
     }
   })
 })
+
+// M36/S1 (the owner's all-candidates order's web half, D-181=A + D-180=A): the
+// composer's two-faces law CLOSED (all three client arms — the note-mode Enter, the
+// list fresh-create, the list append — carry notesComposeUrl()'s face flag, so the
+// compact face survives every swap where it used to be replaced by the FULL
+// notebook) + THE DORMANT FULL-CARD FAMILY REVIVED on the whiteboard page's own
+// notes pane (the unflagged hx-get mounts the full family below the fabric sheet).
+test.describe('M36: the composer two-faces law + the whiteboard notes pane', () => {
+  test.beforeEach(async ({ page }) => {
+    await login(page, TEST_EMAIL)
+  })
+
+  test('the note-mode Enter keeps the COMPACT face (the audit\'s live find, closed)', async ({ page }) => {
+    const ids: string[] = []
+    try {
+      await page.goto('/app')
+      // the compact face stands before the round
+      await expect(page.locator('#notebook.notebook-dash-wrap')).toBeVisible()
+      await expect(page.locator('#notebook .note-view-radio')).toHaveCount(0)
+      // type + Enter — the arm that re-rendered the FULL notebook at the pin
+      await page.fill('#note-compose-box', 'm36 e2e enter arm')
+      await page.press('#note-compose-box', 'Enter')
+      // the compact face SURVIVES the swap + the new note paints
+      await expect(page.locator('#notebook.notebook-dash-wrap')).toBeVisible({ timeout: 8_000 })
+      await expect(page.locator('#notebook .note-view-radio')).toHaveCount(0)
+      await expect(page.locator('#notebook .note-card-dash')).toHaveCount(1)
+      await expect(page.locator('#notebook')).toContainText('m36 e2e enter arm')
+      const list = await page.evaluate(() => (document.querySelector('#notebook .note-card-dash') || {}).id)
+      ids.push(String(list).replace(/^note-/, ''))
+    } finally {
+      for (const nid of ids) await page.evaluate(async (id) => { await fetch(`/api/notes/${id}`, { method: 'DELETE' }) }, nid)
+    }
+  })
+
+  test('the list-mode append keeps the COMPACT face + appends to the last list (the M35 recorded arm, closed)', async ({ page }) => {
+    const ids: string[] = []
+    try {
+      const listId = await mkQuickNote(page, 'm36 seed item', 'list', 'M36 e2e list')
+      ids.push(listId)
+      await page.goto('/app')
+      // switch the composer to List mode (the seg button) + commit a line through +
+      await page.click('#notebook .seg-btn[data-note-mode="list"]')
+      await page.fill('#note-compose-box', 'm36 appended item')
+      await page.click('#notebook form[data-note-compose] button[type="submit"]')
+      // the compact face SURVIVES + the appended item rides the list card
+      await expect(page.locator('#notebook.notebook-dash-wrap')).toBeVisible({ timeout: 8_000 })
+      await expect(page.locator('#notebook .note-view-radio')).toHaveCount(0)
+      await expect(page.locator(`#note-${listId}`)).toContainText('2')
+      const items = await page.evaluate((id) => {
+        const card = document.getElementById('note-' + id)
+        return card ? card.querySelectorAll('.note-card-dash .dash-note-title').length + 1 : -1
+      }, listId)
+      expect(items).toBeGreaterThan(0)
+      // the server truth: the append landed on the list (the JSON content)
+      const server = await page.evaluate(async (id) => {
+        const r = await fetch('/api/notes')
+        const j = await r.json() as { notes: { id: string; content: string }[] }
+        return j.notes.find((n) => n.id === id)?.content ?? ''
+      }, listId)
+      expect(server).toContain('m36 appended item')
+    } finally {
+      for (const nid of ids) await page.evaluate(async (id) => { await fetch(`/api/notes/${id}`, { method: 'DELETE' }) }, nid)
+    }
+  })
+
+  test('the whiteboard page mounts the full-card family below the fabric sheet (the revival, D-180=A)', async ({ page }) => {
+    const ids: string[] = []
+    try {
+      const listId = await mkQuickNote(page, 'revival toggle item', 'list', 'M36 revival list')
+      ids.push(listId)
+      await page.goto('/whiteboard.html')
+      // the fabric sheet still owns the page's head
+      await expect(page.locator('#nb-board')).toBeVisible()
+      // the pane mounts the full family: the #notebook card + the view radios + the composer
+      await expect(page.locator('#wb-notes-pane')).toBeVisible()
+      await expect(page.locator('#notebook.notebook-dash-wrap')).toHaveCount(0) // the FULL face, never the compact one
+      const nb = page.locator('#notebook')
+      await expect(nb.locator('.note-view-radio')).toHaveCount(3, { timeout: 10_000 })
+      await expect(nb.locator('form[data-note-compose]')).toHaveCount(1)
+      // the list card carries the FULL family's own grammar: the title input + the
+      // item toggles + the inline add form (the compact face renders none of these)
+      const listCard = page.locator(`#note-${listId}`)
+      await expect(listCard.locator('.note-title')).toHaveCount(1)
+      await expect(listCard.locator('.hurdle .toggle')).toHaveCount(1)
+      await expect(listCard.locator('form.note-add')).toHaveCount(1)
+      // THE ITEM TOGGLE WORKS: click the list item's check button — the done state
+      // flips + the row re-renders (the server answer is the full-face htmx swap)
+      await listCard.locator('.hurdle .toggle').first().click()
+      await expect(listCard.locator('.hurdle.done')).toHaveCount(1, { timeout: 8_000 })
+      // the inline add form appends an item (the full family's own arm)
+      await listCard.locator('form.note-add input[name="text"]').fill('revival added task')
+      await listCard.locator('form.note-add button').click()
+      await expect(listCard.locator('.hurdle')).toHaveCount(2, { timeout: 8_000 })
+      await expect(listCard).toContainText('revival added task')
+    } finally {
+      for (const nid of ids) await page.evaluate(async (id) => { await fetch(`/api/notes/${id}`, { method: 'DELETE' }) }, nid)
+    }
+  })
+})

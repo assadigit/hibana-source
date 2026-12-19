@@ -161,6 +161,9 @@ describe('M30 — the carriers (the ?v= law + the SW chain)', () => {
   it('the bump set is UNIFORM: no page still pins a pre-M30 version of any changed asset', () => {
     const stale = [
       'js/app.js?v=222', 'js/devboard.js?v=41', 'js/board-page.js?v=39',
+      // M34/S1: the quick-notes\u2019 edit + recolor round moved app.js v223->v224 and
+      // quicknotes.css v51->v52 — no page may pin the pre-round versions either.
+      'js/app.js?v=223', 'css/quicknotes.css?v=51',
       'js/sprint-page.js?v=31', 'js/project-page.js?v=89',
       'css/base.css?v=14', 'css/layout.css?v=67', 'css/devboard.css?v=49',
       'css/board-bundle.css?v=5', 'css/projects-bundle.css?v=5',
@@ -171,9 +174,9 @@ describe('M30 — the carriers (the ?v= law + the SW chain)', () => {
     }
   })
 
-  it('board.html carries the bumped carriers (app v223, devboard v42, board-page v40, board-bundle v6)', () => {
+  it('board.html carries the bumped carriers (app v224, devboard v42, board-page v40, board-bundle v6 — M34/S1 moved app to v224)', () => {
     const html = readPublic('board.html')
-    expect(html).toContain('/js/app.js?v=223"')
+    expect(html).toContain('/js/app.js?v=224"')
     expect(html).toContain('/js/devboard.js?v=42"')
     expect(html).toContain('/js/board-page.js?v=40"')
     expect(html).toContain('/css/board-bundle.css?v=6"')
@@ -186,11 +189,11 @@ describe('M30 — the carriers (the ?v= law + the SW chain)', () => {
     expect(readPublic('js/project-page.js')).toContain("s.src = '/js/devboard.js?v=42'")
   })
 
-  it('sw.js is at hibana-v478 with the M30/S2 carrier note (the PREVIOUS chain keeps v477)', () => {
+  it('sw.js is at hibana-v479 with the M34/S1 carrier note (the quick-notes\u2019 edit + recolor round moved the ladder — app.js v224 + quicknotes.css v52; the M30/S2 pin intent is preserved, M30/S2 had moved it before; the PREVIOUS chain now keeps v478)', () => {
     const sw = readPublic('sw.js')
-    expect(sw).toContain('const VERSION = "hibana-v478"')
-    expect(sw).toContain('v478 (M30/S2 — THE WEB SHARED-CHROME ROUND')
-    expect(sw).toContain('PREVIOUS: v477 (M29/S1 — THE WEB BOARD ROUND')
-    expect(sw).not.toContain('const VERSION = "hibana-v477"')
+    expect(sw).toContain('const VERSION = "hibana-v479"')
+    expect(sw).toContain('v479 (M34/S1 — THE QUICK-NOTES\u2019 EDIT + RECOLOR ROUND')
+    expect(sw).toContain('PREVIOUS: v478 (M30/S2 — THE WEB SHARED-CHROME ROUND')
+    expect(sw).not.toContain('const VERSION = "hibana-v478"')
   })
 })

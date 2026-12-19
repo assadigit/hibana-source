@@ -7491,3 +7491,52 @@ byte-parity, the differential + probe arms, the release through the
 merge law.
 
 Credentials used, not stored.
+> **Rotation (HLTH-27):** sessions older than the newest 4 live in
+> `worklog-archive.md` (and verbatim in git history) — this file is the ACTIVE
+> tail only. Rotate with `node scripts/rotate/rotate.mjs --worklog`.
+
+## Session B — the canvasPromos [object Object] fix, web half: the detail fragment's backlinks block renders the real rows (2026-12-15)
+
+The owner's four-part order, part B — landed ahead of M24's single re-pin
+per the owner's own call at the M24 open (one re-pin carries both the
+create-dedupe consumption and this fix; the M24 prompt's own question,
+answered by the owner before the work began).
+
+1. THE BUG (the M22b differential battery's own find, mirrored verbatim
+   under the byte-parity law): detail-helpers.ts interpolated the htmlx
+   html tag's SafeHtml OBJECT into the page's PLAIN template literal —
+   String(SafeHtml) renders '[object Object]', so the whole
+   promoted-from-canvas block was literally that 15-byte token whenever
+   promos existed (the backlinks' HTML never reached the wire; the empty
+   arm rendered empty, so the bug only showed on projects WITH promoted
+   canvas notes).
+2. THE FIX (the file's own idiom — every sibling block is a plain
+   template literal): the block drops the html tag for a plain backtick
+   template, the map gains .join('') (a plain template interpolates
+   arrays with commas; the html tag joined them recursively), icons pass
+   through raw + user text esc()ed exactly as
+   tagChips/boardPreview/shots/history do, and the now-unused htmlx
+   import goes with it (its only use in this file — dashboard.ts's own
+   htmlx use is the correct end-to-end compose + toString shape,
+   untouched).
+3. THE PROOF: the B battery (src/tests/canvaspromos-backlinks-b.test.ts,
+   3 arms × both adapters = 6 tests, green ×2 CONSECUTIVE — the real
+   backlinks block with the raw pencil icon + the escaped 60-char slice +
+   both rows JOINED, the notebook board's /whiteboard.html href, the
+   empty arm stays empty, and never '[object Object]') + verify 143
+   files / 1505 tests + every gate green (tsc · eslint · vitest · prod
+   build · portability · fn-shape · boundaries).
+4. THE RIDE: the push 77dc7084 (the version bump 0.4.1.77 riding the
+   code commit, the M17/M21/M23 shape) → CI 49554451230 + CD 49556675263
+   + the release lane 49554451275 ALL GREEN → THE RELEASE v0.4.1.77 CUT
+   (published 2026-12-15T13:45:25Z) → both workers health {ok:true,
+   schema 78} (re-probed 2026-12-15T14:11Z). ZERO public JS/CSS/HTML
+   bytes (the fragment is server-rendered); the served GET
+   /api/projects/:id fragment bytes CHANGE for projects with promoted
+   canvas notes — the desktop's byte-exact canvasPromosBlock mirror
+   updates in M24's same round.
+
+The desktop half (the canvasPromosBlock Go mirror at the same re-pin)
+rides M24's own round, behind the desktop's NEXT-SESSION-PROMPT.
+
+Credentials used, not stored.

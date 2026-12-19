@@ -13,52 +13,6 @@
 > `worklog-archive.md` (and verbatim in git history) — this file is the ACTIVE
 > tail only. Rotate with `node scripts/rotate/rotate.mjs --worklog`.
 
-## Session B — the canvasPromos [object Object] fix, web half: the detail fragment's backlinks block renders the real rows (2026-12-15)
-
-The owner's four-part order, part B — landed ahead of M24's single re-pin
-per the owner's own call at the M24 open (one re-pin carries both the
-create-dedupe consumption and this fix; the M24 prompt's own question,
-answered by the owner before the work began).
-
-1. THE BUG (the M22b differential battery's own find, mirrored verbatim
-   under the byte-parity law): detail-helpers.ts interpolated the htmlx
-   html tag's SafeHtml OBJECT into the page's PLAIN template literal —
-   String(SafeHtml) renders '[object Object]', so the whole
-   promoted-from-canvas block was literally that 15-byte token whenever
-   promos existed (the backlinks' HTML never reached the wire; the empty
-   arm rendered empty, so the bug only showed on projects WITH promoted
-   canvas notes).
-2. THE FIX (the file's own idiom — every sibling block is a plain
-   template literal): the block drops the html tag for a plain backtick
-   template, the map gains .join('') (a plain template interpolates
-   arrays with commas; the html tag joined them recursively), icons pass
-   through raw + user text esc()ed exactly as
-   tagChips/boardPreview/shots/history do, and the now-unused htmlx
-   import goes with it (its only use in this file — dashboard.ts's own
-   htmlx use is the correct end-to-end compose + toString shape,
-   untouched).
-3. THE PROOF: the B battery (src/tests/canvaspromos-backlinks-b.test.ts,
-   3 arms × both adapters = 6 tests, green ×2 CONSECUTIVE — the real
-   backlinks block with the raw pencil icon + the escaped 60-char slice +
-   both rows JOINED, the notebook board's /whiteboard.html href, the
-   empty arm stays empty, and never '[object Object]') + verify 143
-   files / 1505 tests + every gate green (tsc · eslint · vitest · prod
-   build · portability · fn-shape · boundaries).
-4. THE RIDE: the push 77dc7084 (the version bump 0.4.1.77 riding the
-   code commit, the M17/M21/M23 shape) → CI 49554451230 + CD 49556675263
-   + the release lane 49554451275 ALL GREEN → THE RELEASE v0.4.1.77 CUT
-   (published 2026-12-15T13:45:25Z) → both workers health {ok:true,
-   schema 78} (re-probed 2026-12-15T14:11Z). ZERO public JS/CSS/HTML
-   bytes (the fragment is server-rendered); the served GET
-   /api/projects/:id fragment bytes CHANGE for projects with promoted
-   canvas notes — the desktop's byte-exact canvasPromosBlock mirror
-   updates in M24's same round.
-
-The desktop half (the canvasPromosBlock Go mirror at the same re-pin)
-rides M24's own round, behind the desktop's NEXT-SESSION-PROMPT.
-
-Credentials used, not stored.
-
 ## Session M25b — the D-06 settings family's web half: the AP-32 trash-sweep stamps (2026-12-15)
 
 The owner's four-part order, part C's first build slice — the M25 ritual
@@ -295,3 +249,106 @@ M31 opener: the fresh-sandbox ritual + the re-pin FIRST consuming S1+S2 + item
 the v0.1.102-desktop release through the merge law.
 
 Credentials used, not stored.
+
+## Session M34/S1 — the quick-notes' edit + recolor round: the dots + the modal twin + the 0040 close (2026-12-19)
+
+The M33 ritual's first build slice (the spec docs/specs/quicknotes-edit-recolor-m33.md
+§S1, the audit docs/audits/2026-12-19-quicknotes-edit-recolor-audit.md — both in the
+desktop repo; the owner's three answers D-177=A/D-178=A/D-179=A; the round's record
+RECON §66 — the web-first law: the notebook family's bytes land HERE, the desktop
+consumes them through S2/M35's re-pin, ZERO desktop bytes this session).
+
+THE OPEN (the fresh-sandbox ritual, RECON §61's own law): both repos re-cloned
+token-less · Go 1.27.5 at $HOME/.local/go · the pin 49e8a366 @ v0.4.1.80 verified
+(the island gate --check OK 126 files; the desktop.yml DT-1 twins; /releases/latest =
+v0.1.102-desktop; both workers {ok, schema 78} prod+dev; the pin-vs-main src/+public/
+diff EMPTY — main a0840405 docs-only) · the web worktree at main + bun install +
+Playwright 1.64.0/chromium-1248.
+
+THE THREE DELIVERABLES:
+1. THE RECOLOR DOTS (D-178=A): dashNoteCard's hover acts cluster gains the four-dot
+   picker of the NOTE_COLORS family in the DELEGATED fetch shape — data-note-color +
+   data-note-id on each dot (the compound selector keeps the CARD root's own
+   data-note-color paint out of the handler's match), ONE app.js handler: fetch PATCH
+   {color} → the notesWidgetUrl() re-GET (the flag + the composer-mode echo are live
+   client state the baked htmx attrs cannot carry — the two-faces law; the dormant
+   full-card colorPickerHtml's baked attrs stay unmounted on the compact face). The
+   active dot paints the note's own color; the FA labels are real pairs
+   (زرد/سبز/صورتی/آبی — not the transliterated names the dormant family carries).
+2. THE EDIT TWIN (D-177=A): the compact card grows the data-raw carrier (the archive
+   rows' own esc'd-attribute pattern) — notes: the raw markdown; lists: the title as
+   the OPTIONAL H1 line (an empty title renders no H1 — the modal's title field
+   opens empty, never prefilled with a fallback label; a recorded micro-decision) +
+   the `- [x] item` lines (the reader's copy grammar; one carrier serves the copy
+   source AND the modal's content). app.js: the acts cluster's PENCIL + the reader's
+   Edit button open openNoteEditor FILLED from the carrier (NOT enterNoteEdit — the
+   S179 "no inline editors" design STANDS; enterNoteEdit's compact fallback + the
+   short-note click land on the modal too — the audit's §3 no-op class dead
+   everywhere); openNoteReader prefers the carrier for Copy-as-Markdown (the
+   empty-copy fix); the modal's save: notes → PATCH {content}; lists → PATCH
+   {title, content} with the items rebuilt from the checkbox-line grammar (done state
+   from the [x] markers, fresh ids for every rebuilt line — the carrier carries no
+   ids so every line is a new item record, the create path's line-splitting law, bare
+   lines become open items) shipped as the items JSON string (the exact shape
+   patchStickyCore stores verbatim — zero wire changes, the desktop offline twin
+   consumes the same client bytes). THE DATA-LOSS GUARD: the save never patches
+   content unless a real source existed (hadSource — the carrier or .note-text); the
+   dormant face's list cards (no .note-text) save title-only — the audit's §3 latent
+   wipe class closed everywhere.
+3. THE 0040 FLAG CLOSE (D-178=A): the compact face's detach (attachWidget's
+   hx-patch) + the attach-picker's option buttons + the picker's cancel + the
+   move-pop's picker trigger render face-aware URLs (?dashboard=1 echoed when the
+   render is flagged; the picker GET + the /attach fragment read the flag off their
+   own query, plus a mode echo when the request carries one) — the register's row-13
+   named future web fix, closed end to end; the unflagged renders keep the
+   historical bytes exactly (battery-pinned byte-for-byte).
+
+THE LIVE PROBE'S OWN FIND (the reproduce-first law): the DETACH arm 400'd through the
+form bridge — htmx hx-vals='{"project_id":null}' form-encodes null as the LITERAL
+STRING 'null', and patchNoteSchema's project_id (uuid|null) rejected it — the detach
+button has 400'd on the web since the attach feature shipped (the audit named the
+missing flag on this button, not the body class). Fixed with a schema-level
+preprocess (the 'null'/'' form strings bridge to real null; the JSON path + the uuid
+path untouched) + battery-pinned (the form-encoded detach through the real app, both
+the 'null' and '' arms).
+
+THE LAYOUT HONESTY: the 7-target cluster (move + pencil + 4 dots + delete) on the
+FIXED 180px paper — measured 235px at the coarse 2.5rem law (overflowing the paper +
+the viewport edge at 390px). The final design: the ONE-LINE cluster — 3×1.6rem
+icons + 4×1rem dots + gaps = 164px, inside the paper's 170px inset budget — with the
+S180 coarse 2.5rem bump RETIRED for this cluster (7 targets cannot ride 4×40px; the
+25.6px ≥ 24px WCAG floor stands at every pointer — recorded in the sheet's own
+comment). The reader-hop surface below the one-line cluster stays clickable (the
+S179 design's own read path) — geometry-measured at desktop 1680 + touch 390
+(within=true, readerHopClear=true) + VLM-checked on both shots.
+
+THE PROOF: the M34 battery (quicknotes.test.ts +8 arms: the dots/pencil/carrier
+render EN+FA; the list carrier grammar + the empty-title edge; the 0040 call sites +
+the picker/attach fragments + the null-bridge; the PATCH answer keeps the compact
+face under ?dashboard=1; the list grammar round-trip through the real PATCH with the
+done state preserved) + verify 146 files / 1550 tests GREEN ×2 CONSECUTIVE + every
+gate green (tsc · eslint · vitest · prod build · portability · fn-shape · boundaries
+· escape-lint 243 · cache-bust · css-bundles · i18n parity 1911/1911 · precache
+2398/2404 +4KB headroom — no raise owed · smoke) + the e2e family (notebook +
+qn-archive + palette-quicknotes: 18 green, no anchors moved) + the pre-push sweep
+(43 green: dashboard/login/m30-delete/palette-entry/rail-panel/resume-continue/
+notes-vault/a11y) + THE LIVE PROBE (scripts/probe-quicknotes-m34.mjs — the committed
+reusable artifact): 24 checks ×2 CONSECUTIVE green against the real localnode + a
+real browser — the dots paint (EN+FA), a recolor persists + keeps the compact face +
+the composer mode, the pencil + the reader's Edit open the modal FILLED (notes +
+lists), a save re-renders, Copy-as-Markdown copies the real raw, the guard's
+open-side, the 0040 attach/detach arms answer the compact widget, zero page errors.
+
+THE SW-LADDER re-key (the carriers-move-with-the-bump pattern, pin intents
+preserved): task-view-s238 + focus-mode-s237 + sprint-ui-s243/244/245/246 +
+acceptance-s247 + board-fold-m29 + delete-sweep-m30 all re-pointed to hibana-v479
+with the M34 carrier note; delete-sweep-m30's board.html app.js pin → v224 + the
+stale set gains the pre-round versions.
+
+Carriers: app.js v223→v224 (25 pages) + quicknotes.css v51→v52 (22 pages) + sw.js
+hibana-v478→v479 + package.json 0.4.1.80→0.4.1.81 riding the feature commit. ZERO
+migration, ZERO schema bytes (the zod preprocess is a parse bridge on the existing
+wire, not a schema change), ZERO desktop bytes (the consumption + the Go twin + the
+re-pin + the probe re-points ride S2/M35 per the spec's slicing).
+
+credentials used, not stored

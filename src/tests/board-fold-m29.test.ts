@@ -199,12 +199,12 @@ describe('M29 — the i18n pair + the carriers', () => {
     expect(readPublic('js/i18n.js').includes('/js/i18n-fa.js?v=114')).toBe(true)
   })
 
-  it('sw.js is at hibana-v478 with the M30/S2 carrier note (the PREVIOUS chain keeps v477; M29/S1 had moved it before)', () => {
+  it('sw.js is at hibana-v479 with the M34/S1 carrier note (the quick-notes\u2019 edit + recolor round moved the ladder — app.js v224 + quicknotes.css v52; the M30/S2 pin intent is preserved, M30/S2 had moved it before; the PREVIOUS chain now keeps v478)', () => {
     const sw = readPublic('sw.js')
-    expect(sw.includes('const VERSION = "hibana-v478"')).toBe(true)
-    // the M29 note rides the chain now (the v478 line's PREVIOUS segment — the
-    // standalone '// v477 (' spelling retired when M30/S2 moved the head)
-    expect(sw.includes('PREVIOUS: v477 (M29/S1 \u2014 THE WEB BOARD ROUND')).toBe(true)
+    expect(sw.includes('const VERSION = "hibana-v479"')).toBe(true)
+    // the M30 note rides the chain now (the v479 line's PREVIOUS segment — the
+    // standalone '// v478 (' spelling retired when M34/S1 moved the head)
+    expect(sw.includes('PREVIOUS: v478 (M30/S2 \u2014 THE WEB SHARED-CHROME ROUND')).toBe(true)
   })
 })
 

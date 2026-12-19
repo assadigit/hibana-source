@@ -835,3 +835,306 @@ describe('dashboard compact sticky (S180)', () => {
     expect(zero).not.toContain('dash-note-foot')
   })
 })
+
+// M34 (D-177/D-178): THE QUICK-NOTES' EDIT + RECOLOR ROUND (spec §S1, the audit
+// docs/audits/2026-12-19-quicknotes-edit-recolor-audit.md). The compact card grows
+// the four-dot recolor picker (the delegated fetch shape — data-note-color +
+// data-note-id, one app.js handler) + the pencil (the modal editor's own trigger) +
+// the data-raw carrier (the archive rows' pattern — the reader's copy source AND
+// the modal's content field); the 0040 flag gap closes (the detach + the
+// attach-picker's option buttons render face-aware URLs); the modal's list grammar
+// round-trips through the real PATCH path with the done state preserved.
+describe('dashboard compact sticky edit + recolor (M34)', () => {
+  const base = (id: string, created: string, extra: Record<string, unknown> = {}) =>
+    ({ id, user_id: 'u', kind: 'note', title: null, content: `body of ${id}`, color: 'pink', done: 0, project_id: null, note_date: null, sticky: 0, sort_order: 9, created_at: created, updated_at: created, deleted_at: null, ...extra }) as never
+  const created = '2026-09-28T14:05:00.000Z'
+
+  it('renders the four dots (data-note-color + data-note-id), the active dot, the pencil, and the data-raw carrier — EN + FA', async () => {
+    const { notebookHtml } = await import('../routes/quicknotes-helpers')
+    // EN: four dots of the NOTE_COLORS family, the note's own color active (pink)
+    const html = notebookHtml([base('n1', created)], 'en', 'note', new Map(), true, 1)
+    const dots = [...html.matchAll(/class="color-dot dot-(\w+)( active)?"/g)]
+    expect(dots.map((m) => m[1])).toEqual(['yellow', 'green', 'pink', 'blue'])
+    expect(html).toContain('class="color-dot dot-pink active"')
+    // the delegated shape: BOTH attrs on every dot (the compound the app.js handler matches)
+    for (const c of ['yellow', 'green', 'pink', 'blue']) {
+      expect(html).toContain(`data-note-color="${c}" data-note-id="n1"`)
+    }
+    expect(html).toContain('aria-label="Note color"')
+    expect(html).toContain('aria-label="Blue"')
+    // the pencil — the modal editor's own trigger
+    expect(html).toContain('class="dash-note-edit"')
+    expect(html).toContain('data-note-edit="n1"')
+    expect(html).toContain('aria-label="Edit note"')
+    // the carrier: the raw markdown verbatim (esc'd attribute text)
+    expect(html).toContain('data-raw="body of n1"')
+    // FA: the labels are real pairs (the dot names + the pencil)
+    const fa = notebookHtml([base('n1', created)], 'fa', 'note', new Map(), true, 1)
+    expect(fa).toContain('aria-label="رنگ یادداشت"')
+    expect(fa).toContain('aria-label="آبی"')
+    expect(fa).toContain('aria-label="ویرایش یادداشت"')
+    expect(fa).toContain('data-note-color="yellow" data-note-id="n1"')
+  })
+
+  it("a list card's carrier is the reader's copy grammar: the H1 title + the [x]-marked item lines", async () => {
+    const { notebookHtml } = await import('../routes/quicknotes-helpers')
+    const list = base('l1', created, {
+      kind: 'list',
+      title: 'Chores',
+      content: JSON.stringify([{ id: 'i1', t: 'wash dishes', d: 1 }, { id: 'i2', t: 'dry laundry', d: 0 }]),
+    })
+    const html = notebookHtml([list], 'en', 'note', new Map(), true, 1)
+    expect(html).toContain('data-raw="# Chores\n- [x] wash dishes\n- [ ] dry laundry"')
+    // the pencil + the dots ride the list card too (the modal owns list editing)
+    expect(html).toContain('data-note-edit="l1"')
+    expect(html).toContain('data-note-color="green" data-note-id="l1"')
+    // an EMPTY title renders no H1 — the modal's title field opens empty (never a
+    // fallback label that a save would write into the stored title)
+    const untitled = base('l2', created, { kind: 'list', title: '', content: JSON.stringify([{ id: 'i3', t: 'only item', d: 0 }]) })
+    const html2 = notebookHtml([untitled], 'en', 'note', new Map(), true, 1)
+    expect(html2).toContain('data-raw="- [ ] only item"')
+    expect(html2).not.toContain('data-raw="#')
+  })
+
+  it("the 0040 close: the compact face's detach + picker trigger carry the flag; the full face keeps unflagged bytes", async () => {
+    const { notebookHtml } = await import('../routes/quicknotes-helpers')
+    const titles = new Map([['p1', 'Attached project']])
+    const attached = base('n2', created, { project_id: 'p1' })
+    // the COMPACT face: the detach's hx-patch + the move-pop's picker trigger flagged
+    const dash = notebookHtml([attached], 'en', 'note', titles, true, 1)
+    expect(dash).toContain('hx-patch="/api/notes/n2?dashboard=1"')
+    expect(dash).toContain('hx-get="/api/notes/attach-picker?note_id=n2&dashboard=1"')
+    // the FULL face (the dormant family — no page mounts it, its bytes stay law):
+    // the same attached note renders the historical unflagged detach byte-for-byte
+    // (the picker GET rides the unattached state's attach button — not rendered here)
+    const full = notebookHtml([attached], 'en', 'note', titles, false, 1)
+    expect(full).toContain('hx-patch="/api/notes/n2"')
+    expect(full).not.toContain('?dashboard=1')
+    expect(full).not.toContain('data-raw=') // the carrier is the compact card's own
+    // the full face's UNATTACHED attach button keeps the historical picker GET
+    const unattached = base('n3', created)
+    const full2 = notebookHtml([unattached], 'en', 'note', new Map(), false, 1)
+    expect(full2).toContain('hx-get="/api/notes/attach-picker?note_id=n3"')
+    expect(full2).not.toContain('&dashboard=1')
+  })
+
+  it('the attach-picker renders face-aware URLs when flagged; unflagged stays byte-identical', async () => {
+    const { db, close } = makeTestDb()
+    try {
+      const user = await makeUser(db)
+      const { app, auth } = await makeClient(db, user)
+      await db.execute(
+        "INSERT INTO projects (id, user_id, title, description, type, status, sort_order, latest_note, reminders_enabled, created_at, updated_at) VALUES ('p1', ?, 'Target', '', 'personal', 'spark', 0, '', 0, ?, ?)",
+        [user, created, created],
+      )
+      const res = await app.fetch(new Request('http://local/api/notes', {
+        method: 'POST',
+        headers: auth,
+        body: JSON.stringify({ kind: 'note', content: 'attach me' }),
+      }))
+      const id = ((await res.json()) as { id: string }).id
+
+      // unflagged: the historical URLs, byte-for-byte
+      const plain = await (await app.fetch(new Request(`http://local/api/notes/attach-picker?note_id=${id}`, { headers: auth }))).text()
+      expect(plain).toContain(`hx-patch="/api/notes/${id}" hx-vals='{"project_id":"p1"}'`)
+      expect(plain).toContain(`hx-get="/api/notes/attach?note_id=${id}"`)
+      expect(plain).not.toContain('dashboard=1')
+
+      // flagged (the compact card's own trigger): every URL echoes the face
+      const flagged = await (await app.fetch(new Request(`http://local/api/notes/attach-picker?note_id=${id}&dashboard=1`, { headers: auth }))).text()
+      expect(flagged).toContain(`hx-patch="/api/notes/${id}?dashboard=1" hx-vals='{"project_id":"p1"}'`)
+      expect(flagged).toContain(`hx-get="/api/notes/attach?note_id=${id}&dashboard=1"`)
+    } finally {
+      close()
+    }
+  })
+
+  it('the attach fragment is face-aware: a flagged cancel renders the flagged detach', async () => {
+    const { db, close } = makeTestDb()
+    try {
+      const user = await makeUser(db)
+      const { app, auth } = await makeClient(db, user)
+      const projectId = crypto.randomUUID() // a real uuid — the create schema validates it
+      await db.execute(
+        'INSERT INTO projects (id, user_id, title, description, type, status, sort_order, latest_note, reminders_enabled, created_at, updated_at) VALUES (?, ?, ?, \'\', \'personal\', \'spark\', 0, \'\', 0, ?, ?)',
+        [projectId, user, 'Target', created, created],
+      )
+      const res = await app.fetch(new Request('http://local/api/notes', {
+        method: 'POST',
+        headers: auth,
+        body: JSON.stringify({ kind: 'note', content: 'attach me', project_id: projectId }),
+      }))
+      const id = ((await res.json()) as { id: string }).id
+      expect(id).toBeTruthy()
+
+      const flagged = await (await app.fetch(new Request(`http://local/api/notes/attach?note_id=${id}&dashboard=1`, { headers: auth }))).text()
+      expect(flagged).toContain(`hx-patch="/api/notes/${id}?dashboard=1"`)
+      const plain = await (await app.fetch(new Request(`http://local/api/notes/attach?note_id=${id}`, { headers: auth }))).text()
+      expect(plain).toContain(`hx-patch="/api/notes/${id}"`)
+      expect(plain).not.toContain('dashboard=1')
+    } finally {
+      close()
+    }
+  })
+
+  it('the detach rides the htmx form bridge: a form-encoded project_id=null (or empty) detaches cleanly', async () => {
+    const { db, close } = makeTestDb()
+    try {
+      const user = await makeUser(db)
+      const { app, auth } = await makeClient(db, user)
+      const projectId = crypto.randomUUID()
+      await db.execute(
+        'INSERT INTO projects (id, user_id, title, description, type, status, sort_order, latest_note, reminders_enabled, created_at, updated_at) VALUES (?, ?, ?, \'\', \'personal\', \'spark\', 0, \'\', 0, ?, ?)',
+        [projectId, user, 'Target', created, created],
+      )
+      const res = await app.fetch(new Request('http://local/api/notes', {
+        method: 'POST',
+        headers: auth,
+        body: JSON.stringify({ kind: 'note', content: 'detach me', project_id: projectId }),
+      }))
+      const id = ((await res.json()) as { id: string }).id
+
+      // htmx hx-vals form-encodes {"project_id":null} as the LITERAL STRING 'null' —
+      // the M34 live probe's find (the detach arm 400'd through this bridge since the
+      // attach feature shipped). The schema preprocess bridges it to real null; the
+      // empty-string arm rides the same bridge; the JSON real-null path is untouched.
+      const form = new URLSearchParams()
+      form.set('project_id', 'null')
+      const r1 = await app.fetch(new Request(`http://local/api/notes/${id}`, {
+        method: 'PATCH',
+        headers: { ...auth, 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: form.toString(),
+      }))
+      expect(r1.status).toBe(200)
+      const detached = (await listNotes({ app, auth })).find((n) => n.id === id)!
+      expect(detached.project_id).toBeNull()
+
+      // re-attach, then detach through the empty-string arm
+      const attach = await app.fetch(new Request(`http://local/api/notes/${id}`, {
+        method: 'PATCH',
+        headers: auth,
+        body: JSON.stringify({ project_id: projectId }),
+      }))
+      expect(attach.status).toBe(200)
+      const form2 = new URLSearchParams()
+      form2.set('project_id', '')
+      const r2 = await app.fetch(new Request(`http://local/api/notes/${id}`, {
+        method: 'PATCH',
+        headers: { ...auth, 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: form2.toString(),
+      }))
+      expect(r2.status).toBe(200)
+      const detached2 = (await listNotes({ app, auth })).find((n) => n.id === id)!
+      expect(detached2.project_id).toBeNull()
+    } finally {
+      close()
+    }
+  })
+
+  it("the PATCH answer keeps the compact face under ?dashboard=1 (the two-faces law the recolor rides)", async () => {
+    const { db, close } = makeTestDb()
+    try {
+      const user = await makeUser(db)
+      const { app, auth } = await makeClient(db, user)
+      const res = await app.fetch(new Request('http://local/api/notes', {
+        method: 'POST',
+        headers: auth,
+        body: JSON.stringify({ kind: 'note', content: 'color me' }),
+      }))
+      const id = ((await res.json()) as { id: string }).id
+
+      // the recolor PATCH (the dots' own request): flagged + htmx → the COMPACT widget
+      const patched = await app.fetch(new Request(`http://local/api/notes/${id}?dashboard=1`, {
+        method: 'PATCH',
+        headers: { ...auth, 'HX-Request': 'true' },
+        body: JSON.stringify({ color: 'blue' }),
+      }))
+      expect(patched.status).toBe(200)
+      const html = await patched.text()
+      expect(html).toContain('notebook-dash-wrap')
+      expect(html).toContain('--note-color:#BFDBFE') // the recolor persisted in the re-render
+      expect(html).toContain('class="color-dot dot-blue active"')
+      expect(html).not.toContain('note-view-seg') // the full notebook's view controls never render
+
+      // unflagged htmx → the FULL notebook (the historical behavior, unchanged)
+      const full = await app.fetch(new Request(`http://local/api/notes/${id}`, {
+        method: 'PATCH',
+        headers: { ...auth, 'HX-Request': 'true' },
+        body: JSON.stringify({ color: 'blue' }),
+      }))
+      const fullHtml = await full.text()
+      expect(fullHtml).not.toContain('notebook-dash-wrap')
+    } finally {
+      close()
+    }
+  })
+
+  it("the list grammar round-trips: the carrier lines rebuild the items (done preserved) through the real PATCH", async () => {
+    const { db, close } = makeTestDb()
+    try {
+      const user = await makeUser(db)
+      const { app, auth } = await makeClient(db, user)
+      // a stored list with a done item + an open one
+      const res = await app.fetch(new Request('http://local/api/notes', {
+        method: 'POST',
+        headers: auth,
+        body: JSON.stringify({ kind: 'list', title: 'Chores', content: 'wash dishes\ndry laundry' }),
+      }))
+      const listId = ((await res.json()) as { id: string }).id
+      const listed = (await listNotes({ app, auth })).find((n) => n.id === listId)!
+      const items = JSON.parse(listed.content) as Item[]
+      await app.fetch(new Request(`http://local/api/notes/list/${items[0].id}`, {
+        method: 'PATCH',
+        headers: auth,
+        body: JSON.stringify({ done: 1 }),
+      }))
+
+      // the compact widget renders the carrier: "# Chores\n- [x] wash dishes\n- [ ] dry laundry"
+      const widget = await app.fetch(new Request('http://local/api/notes?dashboard=1', { headers: { ...auth, 'HX-Request': 'true' } }))
+      const html = await widget.text()
+      const m = html.match(/data-raw="([^"]*)"/)
+      expect(m).toBeTruthy()
+      const carrier = (m![1] as string)
+      expect(carrier).toContain('# Chores')
+      expect(carrier).toContain('- [x] wash dishes')
+      expect(carrier).toContain('- [ ] dry laundry')
+
+      // the MODAL's grammar (app.js's own rule, mirrored here as the contract pin):
+      // parse the carrier the way openNoteEditor does (H1 → title, lines → content),
+      // then rebuild the items the way the save does — done state from the markers,
+      // fresh ids for every line, bare lines become open items, blank lines drop.
+      const lines = carrier.split('\n')
+      const titleLine = lines[0].match(/^# (.*)$/)
+      const title = titleLine ? titleLine[1] : ''
+      const contentLines = titleLine ? lines.slice(1).join('\n') : carrier
+      const rebuilt: Item[] = []
+      for (const line of contentLines.split(/\r?\n+/)) {
+        const txt = line.trim()
+        if (!txt) continue
+        const marker = txt.match(/^[-*]?\s*\[([ xX])\]\s*(.*)$/)
+        if (marker) rebuilt.push({ id: crypto.randomUUID(), t: marker[2].trim().slice(0, 300), d: marker[1].toLowerCase() === 'x' ? 1 : 0 })
+        else rebuilt.push({ id: crypto.randomUUID(), t: txt.slice(0, 300), d: 0 })
+      }
+      expect(title).toBe('Chores')
+      expect(rebuilt.map((i) => i.t)).toEqual(['wash dishes', 'dry laundry'])
+      expect(rebuilt.map((i) => i.d)).toEqual([1, 0]) // THE done-state preservation
+
+      // the save's PATCH (the items JSON as the content string) stores verbatim; the
+      // GET re-renders the same items — the round-trip survives the real server.
+      const edited = [...rebuilt, { id: crypto.randomUUID(), t: 'fold towels', d: 0 }]
+      const patch = await app.fetch(new Request(`http://local/api/notes/${listId}?dashboard=1`, {
+        method: 'PATCH',
+        headers: { ...auth, 'HX-Request': 'true' },
+        body: JSON.stringify({ title, content: JSON.stringify(edited) }),
+      }))
+      expect(patch.status).toBe(200)
+      const after = (await listNotes({ app, auth })).find((n) => n.id === listId)!
+      const afterItems = JSON.parse(after.content) as Item[]
+      expect(afterItems.map((i) => i.t)).toEqual(['wash dishes', 'dry laundry', 'fold towels'])
+      expect(afterItems.map((i) => i.d)).toEqual([1, 0, 0])
+      expect(after.title).toBe('Chores')
+    } finally {
+      close()
+    }
+  })
+})

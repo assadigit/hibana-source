@@ -227,6 +227,12 @@ export function quickNotesRoutes(cfg: Config) {
   })
 
   // Attach-picker fragment (htmx): the user's live projects as one-tap attach buttons.
+  // M34 (the 0040 close, D-178): the picker is FACE-AWARE — a request that arrives
+  // flagged (?dashboard=1 — the compact card's own trigger carries it) renders its
+  // option buttons' hx-patch and the cancel's hx-get with the flag echoed (plus a
+  // mode echo when the request carries one), so the attach PATCH + the cancel GET
+  // re-render the COMPACT widget (the two-faces law; PARITY row 13's declined arm,
+  // closed). An unflagged render keeps the historical unflagged URLs byte-for-byte.
   app.get('/attach-picker', async (c) => {
     const user = c.get('user')
     const n = await owned(user.id, c.req.query('note_id') ?? '')
@@ -236,16 +242,24 @@ export function quickNotesRoutes(cfg: Config) {
       [user.id],
     )
     const t = (en: string, fa: string) => trL(localeOf(c), en, fa)
+    const echoParts: string[] = []
+    if (c.req.query('dashboard') === '1') echoParts.push('dashboard=1')
+    const m = c.req.query('mode')
+    if (m === 'list' || m === 'note') echoParts.push(`mode=${m}`)
+    // two echo forms: the option buttons' hx-patch base carries no query (a leading ?),
+    // the cancel's hx-get already carries ?note_id= (an & join)
+    const echo = echoParts.length ? '?' + echoParts.join('&') : ''
+    const echoAmp = echoParts.length ? '&' + echoParts.join('&') : ''
     if (projects.length === 0) {
       return c.html(`<p class="muted small">${t('No projects to attach to yet — create one first.', 'هنوز پروژه‌ای برای اتصال نیست — اول یکی بساز.')}</p>`)
     }
     return c.html(`<div class="attach-picker">
       <div class="row spread"><strong class="small">${t('Attach to…', 'اتصال به…')}</strong>
-        <button class="ghost" hx-get="/api/notes/attach?note_id=${n.id}" hx-target="#attach-${n.id}" hx-swap="innerHTML" aria-label="${t('Cancel', 'انصراف')}">${icon('x')}</button></div>
+        <button class="ghost" hx-get="/api/notes/attach?note_id=${n.id}${echoAmp}" hx-target="#attach-${n.id}" hx-swap="innerHTML" aria-label="${t('Cancel', 'انصراف')}">${icon('x')}</button></div>
       <div class="attach-options">
         ${projects
           .map(
-            (p) => `<button type="button" class="attach-option" hx-patch="/api/notes/${n.id}" hx-vals='{"project_id":"${p.id}"}' hx-target="#notebook" hx-swap="morph">${esc(p.title)}</button>`,
+            (p) => `<button type="button" class="attach-option" hx-patch="/api/notes/${n.id}${echo}" hx-vals='{"project_id":"${p.id}"}' hx-target="#notebook" hx-swap="morph">${esc(p.title)}</button>`,
           )
           .join('')}
       </div>
@@ -253,12 +267,15 @@ export function quickNotesRoutes(cfg: Config) {
   })
 
   // The attach widget fragment alone (button or chip) — used to cancel out of the picker.
+  // M34 (the 0040 close): the fragment is face-aware — a flagged cancel (?dashboard=1)
+  // renders the chip's own detach with the flag echoed, so the compact face's cancel
+  // path never strands an unflagged detach (the two-faces law, closed end to end).
   app.get('/attach', async (c) => {
     const user = c.get('user')
     const n = await owned(user.id, c.req.query('note_id') ?? '')
     if (!n) return errJson(c, ErrorCode.not_found)
     const titles = await attachedTitles(cfg.db, user.id, [n])
-    return c.html(attachWidget(n, titles, localeOf(c)))
+    return c.html(attachWidget(n, titles, localeOf(c), c.req.query('dashboard') === '1'))
   })
 
   // Add a task to a list (works on the owning note's content JSON).

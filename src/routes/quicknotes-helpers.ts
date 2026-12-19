@@ -55,7 +55,12 @@ export const patchNoteSchema = z.object({
   title: z.string().max(120).optional(),
   content: z.string().max(20_000).optional(),
   // Attach/detach: omitted = untouched; null = detach; uuid = attach (ownership checked).
-  project_id: uuidSchema.nullable().optional(),
+  // M34 (the live probe's find): htmx hx-vals='{"project_id":null}' form-encodes null as the
+  // LITERAL STRING 'null' — the detach arm has 400'd through this bridge since the attach
+  // feature shipped (the audit named the missing flag on this button, not the body class).
+  // The preprocess bridges the form encoding to real null; the JSON path (real null) and
+  // the uuid path are untouched.
+  project_id: z.preprocess((v) => (v === 'null' || v === '' ? null : v), uuidSchema.nullable().optional()),
   color: z.enum(NOTE_COLORS).optional(), // sticky-note palette (2026-08-25)
   note_date: isoDateSchema.nullable().optional(), // day binding (0028)
   sticky: z.boolean().optional(),
@@ -296,11 +301,35 @@ export function noteCard(n: QuickNote, lang: Locale, titles: Map<string, string>
   </div>`
 }
 
+/** M34 (D-178): the compact card's four-dot recolor picker — the DELEGATED fetch
+ *  shape (data-note-color + data-note-id → app.js's one handler: fetch PATCH {color}
+ *  → the notesWidgetUrl() re-GET). The active dot paints the note's own color; the
+ *  inline background + border survive a stale cached stylesheet (the colorPickerHtml
+ *  law); the FA labels are real pairs, not the transliterated names. */
+function dashNoteDots(n: QuickNote, lang: Locale): string {
+  const t = (en: string, fa?: string) => trL(lang, en, fa)
+  const label = (c: NoteColor): string =>
+    c === 'yellow' ? t('Yellow', 'زرد') : c === 'green' ? t('Green', 'سبز') : c === 'pink' ? t('Pink', 'صورتی') : t('Blue', 'آبی')
+  return `<span class="dash-note-dots" role="group" aria-label="${t('Note color', 'رنگ یادداشت')}">${NOTE_COLORS.map((c) => {
+    return `<button type="button" class="color-dot dot-${c}${n.color === c ? ' active' : ''}" data-note-color="${c}" data-note-id="${n.id}" aria-label="${label(c)}" title="${label(c)}" style="background:${NOTE_COLOR_HEX[c]};border:1px solid rgb(0 0 0 / 0.18)"></button>`
+  }).join('')}</span>`
+}
+
 /** S179 (advisor block 9): the dashboard's COMPACT sticky — the wrapping row's member.
  *  A clamped render (click → the reader modal), the timestamp line, the attach chip
  *  when linked, and the hover/focus-revealed controls (Move to… + delete; always
  *  visible on touch). Lists render their title + item count and hop to the
- *  whiteboard (the full editor). */
+ *  whiteboard (the full editor).
+ *  M34 (D-177/D-178, the edit + recolor round): the acts cluster gains the pencil
+ *  (the modal editor's own trigger — a short note has no reader hop; lists have no
+ *  other edit path on this face) + the four-dot recolor picker in the DELEGATED
+ *  fetch shape (data-note-color + data-note-id → app.js's one handler → fetch PATCH
+ *  {color} → the notesWidgetUrl() re-GET; the baked htmx attrs of the dormant
+ *  full-card picker are NOT mounted here — the flag + the mode echo are live client
+ *  state baked attrs cannot carry). The card also grows the data-raw carrier (the
+ *  archive rows' own pattern): notes carry the raw markdown; lists the title line +
+ *  the `- [x] item` lines (the reader's own copy grammar) — one carrier serves the
+ *  reader's Copy-as-Markdown AND the modal editor's content field. */
 export function dashNoteCard(n: QuickNote, lang: Locale, titles: Map<string, string>): string {
   const t = (en: string, fa?: string) => trL(lang, en, fa)
   const color = `--note-color:${esc(NOTE_COLOR_HEX[n.color as NoteColor] ?? NOTE_COLOR_HEX.yellow)}`
@@ -311,50 +340,69 @@ export function dashNoteCard(n: QuickNote, lang: Locale, titles: Map<string, str
   // Same recipe the full notebook's card line uses (formatNoteDay + HH:MM).
   const day = formatNoteDay(n.created_at, calendarFor(lang), lang)
   const time = new Date(n.created_at).toLocaleTimeString(lang === 'fa' ? 'fa-IR' : 'en-GB', { hour: '2-digit', minute: '2-digit', hour12: false })
+  // M34: the compact card's own picker trigger is face-flagged (this card only ever
+  // renders on the dashboard face — the picker then renders face-aware options).
+  const pickerFlag = '&dashboard=1'
+  const dotPicker = dashNoteDots(n, lang)
+  // M34 (D-177): the raw-text carrier (the archive rows' own esc'd-attribute law).
+  // Lists: the title as the leading H1 line only when a title exists (an empty title
+  // renders no H1 — the modal's title field opens empty, never prefilled with a
+  // fallback label); the items as `- [x]`/`- [ ]` lines — the reader's copy grammar.
+  const rawMd = n.kind === 'list'
+    ? `${n.title ? `# ${decodeEntities(n.title)}\n` : ''}${parseItems(n.content).map((it) => `- [${it.d ? 'x' : ' '}] ${it.t}`).join('\n')}`
+    : decodeEntities(n.content)
+  const rawAttr = ` data-raw="${esc(rawMd)}"`
   const acts = `<div class="dash-note-acts">
       <details class="dash-note-move">
         <summary aria-label="${t('Move to…', 'انتقال به…')}" title="${t('Move to…', 'انتقال به…')}">${icon('arrow-up-right')}</summary>
         <div class="dash-note-move-pop">
           <button type="button" data-note-move="idea" data-move-id="${n.id}">${icon('idea')}<span>${t('Idea', 'ایده')}</span></button>
           <button type="button" data-note-move="todo" data-move-id="${n.id}">${icon('list-check')}<span>${t('To-do', 'کار')}</span></button>
-          <button type="button" class="dash-note-move-project" hx-get="/api/notes/attach-picker?note_id=${n.id}" hx-target="#attach-${n.id}" hx-swap="innerHTML">${icon('link')}<span>${t('Project note', 'یادداشت پروژه')}</span></button>
+          <button type="button" class="dash-note-move-project" hx-get="/api/notes/attach-picker?note_id=${n.id}${pickerFlag}" hx-target="#attach-${n.id}" hx-swap="innerHTML">${icon('link')}<span>${t('Project note', 'یادداشت پروژه')}</span></button>
         </div>
       </details>
+      <button type="button" class="dash-note-edit" data-note-edit="${n.id}" aria-label="${t('Edit note', 'ویرایش یادداشت')}" title="${t('Edit note', 'ویرایش یادداشت')}">${icon('pencil')}</button>
+      ${dotPicker}
       <button class="dash-note-x" data-note-delete="${n.id}" aria-label="${t('Delete', 'حذف')}" title="${t('Delete', 'حذف')}">${icon('x')}</button>
     </div>`
   if (n.kind === 'note') {
     const content = decodeEntities(n.content)
-    return `<div class="note-card note-card-dash${n.done === 1 ? ' is-note-done' : ''}" id="note-${n.id}" data-kind="note" ${colorAttr} style="${color}">
+    return `<div class="note-card note-card-dash${n.done === 1 ? ' is-note-done' : ''}" id="note-${n.id}" data-kind="note" ${colorAttr}${rawAttr} style="${color}">
       ${acts}
       <div class="note-render markdown-body" dir="auto" data-note-open="${n.id}" title="${t('Read the full note', 'خواندن کامل یادداشت')}" role="button" tabindex="0">${latinRuns(renderMarkdown(content))}</div>
       <div class="note-footer"><span class="small note-meta">${dateChipHtml(n, lang)}${day} ${time}</span>${attached ? `<a class="dash-note-link" href="/project.html?id=${n.project_id}" title="${esc(titles.get(n.project_id!) || '')}">${icon('link')}</a>` : ''}</div>
-      <div class="note-attach" id="attach-${n.id}">${attached ? attachWidget(n, titles, lang) : ''}</div>
+      <div class="note-attach" id="attach-${n.id}">${attached ? attachWidget(n, titles, lang, true) : ''}</div>
     </div>`
   }
   const items = parseItems(n.content)
   const openN = items.filter((it) => !it.d).length
-  return `<div class="note-card note-card-dash${n.done === 1 ? ' is-note-done' : ''}" id="note-${n.id}" data-kind="list" ${colorAttr} style="${color}">
+  return `<div class="note-card note-card-dash${n.done === 1 ? ' is-note-done' : ''}" id="note-${n.id}" data-kind="list" ${colorAttr}${rawAttr} style="${color}">
     ${acts}
     <a class="dash-note-listlink" href="/whiteboard.html" title="${t('Open the notebook', 'باز کردن دفترچه')}">
       <strong class="dash-note-title" dir="auto">${esc(n.title || t('List', 'فهرست'))}</strong>
       <span class="note-render">${items.slice(0, 2).map((it) => esc(it.t)).join('<br>')}</span>
     </a>
     <div class="note-footer"><span class="small note-meta">${trL(lang, '{n} tasks', '{n} کار', { n: lang === 'fa' ? faDigits(String(openN)) : String(openN) })} · ${dateChipHtml(n, lang)}${day} ${time}</span>${attached ? `<a class="dash-note-link" href="/project.html?id=${n.project_id}" title="${esc(titles.get(n.project_id!) || '')}">${icon('link')}</a>` : ''}</div>
-    <div class="note-attach" id="attach-${n.id}">${attached ? attachWidget(n, titles, lang) : ''}</div>
+    <div class="note-attach" id="attach-${n.id}">${attached ? attachWidget(n, titles, lang, true) : ''}</div>
   </div>`
 }
 
-/** Attach widget: a paperclip button when free, a chip (linking to the project) when attached. */
-export function attachWidget(n: QuickNote, titles: Map<string, string>, lang: Locale): string {
+/** Attach widget: a paperclip button when free, a chip (linking to the project) when attached.
+ *  M34 (the 0040 close, D-178): the compact face passes dashboard=true — the detach's
+ *  hx-patch and the attach button's picker GET then carry the ?dashboard=1 echo so the
+ *  htmx re-render stays on the compact face (the two-faces law — the widget picks the
+ *  face off the query; the register's row-13 declined arms, closed). The dormant
+ *  full-card face keeps the unflagged default: its rendered bytes are unchanged. */
+export function attachWidget(n: QuickNote, titles: Map<string, string>, lang: Locale, dashboard = false): string {
   const t = (en: string, fa: string) => trL(lang, en, fa)
   const pid = n.project_id
   if (pid && titles.has(pid)) {
     return `<div class="row attach-row">
       <a dir="auto" class="chip attach-chip" href="/project.html?id=${pid}">${icon('link')}${esc(titles.get(pid)!)}</a>
-      <button class="ghost danger icon-btn" hx-patch="/api/notes/${n.id}" hx-vals='{"project_id":null}' hx-target="#notebook" hx-swap="morph" aria-label="${t('Detach', 'جدا کردن')}" title="${t('Detach', 'جدا کردن')}">${icon('x')}</button>
+      <button class="ghost danger icon-btn" hx-patch="/api/notes/${n.id}${dashboard ? '?dashboard=1' : ''}" hx-vals='{"project_id":null}' hx-target="#notebook" hx-swap="morph" aria-label="${t('Detach', 'جدا کردن')}" title="${t('Detach', 'جدا کردن')}">${icon('x')}</button>
     </div>`
   }
-  return `<button class="ghost small attach-btn" hx-get="/api/notes/attach-picker?note_id=${n.id}" hx-target="#attach-${n.id}" hx-swap="innerHTML" aria-label="${t('Attach to a project', 'اتصال به پروژه')}" title="${t('Attach to a project', 'اتصال به پروژه')}">${icon('link')} <span class="small">${t('Attach', 'اتصال')}</span></button>`
+  return `<button class="ghost small attach-btn" hx-get="/api/notes/attach-picker?note_id=${n.id}${dashboard ? '&dashboard=1' : ''}" hx-target="#attach-${n.id}" hx-swap="innerHTML" aria-label="${t('Attach to a project', 'اتصال به پروژه')}" title="${t('Attach to a project', 'اتصال به پروژه')}">${icon('link')} <span class="small">${t('Attach', 'اتصال')}</span></button>`
 }
 
 /** Project titles for attached chips — scoped to the user (rule 1); orphans render as unattached. */

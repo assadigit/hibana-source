@@ -13,65 +13,6 @@
 > `worklog-archive.md` (and verbatim in git history) — this file is the ACTIVE
 > tail only. Rotate with `node scripts/rotate/rotate.mjs --worklog`.
 
-## Session M25b — the D-06 settings family's web half: the AP-32 trash-sweep stamps (2026-12-15)
-
-The owner's four-part order, part C's first build slice — the M25 ritual
-(the audit + the spec + the owner's four answers D-166…D-169) closed in
-the desktop repo; this session executes the spec's web half, the smallest
-seam the offline story needs.
-
-1. THE SEAMS (the audit's §3 find — the tree's ONLY unstamped
-   null-outs): settings.ts's two trash arms swept attached quick_notes
-   without stamping them — the purge arm's `UPDATE quick_notes SET
-   project_id = NULL WHERE project_id = ?` (:291) and the empty arm's
-   user-scoped twin (:316). Every sibling null-out in the tree stamps
-   (categories.ts:192, projects/index.ts:659, vault/folders.ts:188,
-   mcp/undo.ts:247/:264), and quick_notes is a DELTA family — a desktop
-   holding an attached note never learned the attach was gone: the
-   note's attach chip pointed at a purged project forever, until the
-   note's own next edit. Both sweeps gain `updated_at = ?` (the S05 seam
-   class, one statement covering every affected row — the v0.4.1.78
-   bytes the desktop half's local truth mirrors byte-for-byte).
-2. THE PROOF: the M25b battery (src/tests/sync-trash-stamps-m25b.test.ts,
-   2 arms × both adapters = 4 tests, green ×2 CONSECUTIVE — the purge
-   arm: a trash purge of a soft-deleted project with attached notes
-   moves the swept notes' updated_at past a pre-pull watermark AND the
-   strict-since delta re-serves them with project_id null while a
-   live-project attach stays quiet, the answer keeping the wire's own
-   {ok,kind,id} shape; the empty arm: every purged project's attached
-   notes sweep + stamp in ONE transaction, the delta re-serves them all,
-   the answer keeping the {ok,purgedProjects,purgedNotes,purgedTodos}
-   counts shape) + verify 144 files / 1509 tests + every gate green
-   (tsc · eslint · vitest · prod build · portability · fn-shape ·
-   boundaries).
-3. THE RIDE: the push 7f6e8fe3 (the version bump 0.4.1.78 riding the
-   code commit) → CI 49609341626 GREEN + the release lane 49609341538
-   GREEN → THE RELEASE v0.4.1.78 CUT (published 2026-12-15T17:59:57Z).
-   THE CD FIND (recorded for every future round): the CD run 49613302613
-   died at "Deploy to DEV" — wrangler 4.149.0's deployments POST
-   carries `code_update_strategy:{mode:"deferred",max_delay:300}` and
-   the Cloudflare API answered an intermittent 500 (code 10013,
-   reproduced 5× against BOTH scripts while the platform's status page
-   read "Partially Degraded Service" — the Workers event-subscription
-   incident window; the SAME payload WITHOUT the deferred field
-   succeeds). The deploys completed MANUALLY: dev via `npm run deploy`
-   (version 5c3ca199), prod via the manual CF API deployments POST over
-   wrangler's uploaded version 74bfe913 (deployment 5c3e4ce9 at 100%) +
-   the zone purge → both workers health {ok:true, schema 78} re-probed
-   (hibana.ir + the dev worker, 2026-12-15T18:35Z).
-4. ZERO public JS/CSS/HTML bytes; NO migration (the audit's rule-4
-   ritual not triggered); no wire delta beyond the stamps — invisible
-   to every pre-M25b client.
-
-The desktop consumption half (the re-pin to this ref + the 4th chrome
-entry + the composing trash arm with the age-out filter + the queued
-PATCH/purge/empty/avatar arms + the differential battery + the F-7 lane
-line; NO release) rides the desktop repo's own M25b session; then M25c
-(the page embed + the probes + the PARITY flips + the v0.1.99 release),
-then the owner's order part D (decision 133's notifications page).
-
-Credentials used, not stored.
-
 ## Session M29/S1 — the M28 polish round's web board round: the lane fold + the head "+" + the syncing glyph swap (2026-12-19)
 
 The M28 ritual's first build slice (the spec docs/specs/polish-round-m28.md §S1,
@@ -378,5 +319,71 @@ hibana-v478→v479 + package.json 0.4.1.80→0.4.1.81 riding the feature commit.
 migration, ZERO schema bytes (the zod preprocess is a parse bridge on the existing
 wire, not a schema change), ZERO desktop bytes (the consumption + the Go twin + the
 re-pin + the probe re-points ride S2/M35 per the spec's slicing).
+
+credentials used, not stored
+
+## Session M36/S1 — the owner's all-candidates order, the web half: the composer's two-faces law + the full-card revival (2026-12-20)
+
+The M35 close left the next round to the owner's own call; the owner ordered
+ALL the candidates. This session is the spec's web half
+(docs/specs/all-candidates-m36.md §S1, in the desktop repo; the audit
+docs/audits/2026-12-20-all-candidates-audit.md).
+
+1. **THE COMPOSER'S TWO-FACES LAW CLOSED (the audit's live find — the class
+   was THREE call sites, not the one recorded)**: all three client-side
+   composer arms posted UNFLAGGED at the pin — the note-mode Enter
+   (`POST /api/notes?mode=note` — PROVEN LIVE through the real localnode +
+   Playwright: the compact `#notebook.notebook-dash-wrap` was replaced by the
+   FULL notebook `{dash:false, radios:3, controls:true}` after every Enter —
+   the most common action), the list-mode fresh create, and the list-mode
+   append to the last existing list (the M35 probe's recorded arm). The fix
+   is ONE client-side builder — `notesComposeUrl(base)`, `notesWidgetUrl()`'s
+   exact POST twin — carried by all three arms; the full face keeps the
+   unflagged defaults (its URL bytes unchanged); ZERO server bytes
+   (`widget()` already reads both flags off the query).
+2. **THE DORMANT FULL-CARD FAMILY REVIVED (D-180=A)**: whiteboard.html's own
+   notes pane below the fabric sheet — a "Quick notes" section whose
+   placeholder div carries `hx-get="/api/notes"` (the unflagged widget arm —
+   the full face's own grammar, the two-faces law verbatim) +
+   `hx-trigger="load"` + `hx-swap="outerHTML"`, so the answer IS the
+   `#notebook` section and every dormant arm comes alive on the spot (the
+   inline textarea, the title input, the ⋯ menu's attach widget, the
+   four-dot picker, the item toggles/add/remove, the view/size controls, the
+   sticky carousel). The sheet above is untouched (its own height law; the
+   pane purely additive in the page's scroll); the pane's title/sub are real
+   i18n pairs (`wb.notesTitle`/`wb.notesSub` EN+FA); the pane's wrapper
+   styles ride quicknotes.css's own sheet.
+
+THE PROOF: the M36 battery (`src/tests/all-candidates-m36.test.ts` — 6 arms:
+the flagged create/list-add POSTs answer the COMPACT face + the composer
+modes echo; the unflagged htmx create answers the FULL face; the pane's
+markup + the builder + the three unflagged literals retired; the i18n pairs
++ the pane styles) + the standing carrier pins re-pointed to the M36 ladder
+(the intent-preserved law) + the e2e family (qn-archive's three M36 arms —
+the note-mode Enter keeps the COMPACT face; the list append keeps the COMPACT
+face + appends to the last list + the server truth lands; the whiteboard page
+mounts the full family below the sheet — the title input + the item toggles +
+the inline add form all work — plus notebook + s184 + s115 + s180 +
+palette-quicknotes + fa-locale-guard + mobile-nav, 39 tests green) + the
+verify ladder GREEN (tsc · eslint · vitest 147 files · the prod build ·
+portability · fn-shape · boundaries) + check-cache-bust PASS + i18n parity
+1913/1913 + the css bundles fresh.
+
+THE RELEASE: v0.4.1.82 — the feature commit 6741cc05; CI green (attempt 1);
+the release lane green (published 2026-12-19T22:00:29Z); the CD lane green
+(dev + prod deployed). The live verification at the close: both workers {ok,
+schema 78} + every new carrier byte verified live on BOTH (app.js?v=225 ·
+quicknotes.css?v=53 · sw.js hibana-v480) + the old ?v= still 200. NOT
+VERIFIED honestly: the live UI login (the credentials rejected 401 on both —
+the rotation class, the M34 precedent) — the pane's live auth'd render rides
+the desktop consumption round's probes against the same release ref.
+
+Carriers: app.js v224→v225 (25 pages) + quicknotes.css v52→v53 (22 pages) +
+i18n-en.js v120→v121 + i18n.js v173→v174 (27 pages — the lazy
+i18n-fa.js?v=115 injector) + i18n-fa.js v114→v115 (lazy) + whiteboard.html
+(the pane + the re-bumped tags) + sw.js v479→v480 + package.json 0.4.1.82.
+ZERO migration/schema/wire bytes. The desktop consumption (the re-pin + the
+Lane B item-add arm + the probe arms + the release) rides S2/M36 in the
+desktop repo per the spec's slicing.
 
 credentials used, not stored

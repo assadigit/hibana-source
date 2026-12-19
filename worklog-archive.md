@@ -7540,3 +7540,65 @@ The desktop half (the canvasPromosBlock Go mirror at the same re-pin)
 rides M24's own round, behind the desktop's NEXT-SESSION-PROMPT.
 
 Credentials used, not stored.
+> **Rotation (HLTH-27):** sessions older than the newest 4 live in
+> `worklog-archive.md` (and verbatim in git history) — this file is the ACTIVE
+> tail only. Rotate with `node scripts/rotate/rotate.mjs --worklog`.
+
+## Session M25b — the D-06 settings family's web half: the AP-32 trash-sweep stamps (2026-12-15)
+
+The owner's four-part order, part C's first build slice — the M25 ritual
+(the audit + the spec + the owner's four answers D-166…D-169) closed in
+the desktop repo; this session executes the spec's web half, the smallest
+seam the offline story needs.
+
+1. THE SEAMS (the audit's §3 find — the tree's ONLY unstamped
+   null-outs): settings.ts's two trash arms swept attached quick_notes
+   without stamping them — the purge arm's `UPDATE quick_notes SET
+   project_id = NULL WHERE project_id = ?` (:291) and the empty arm's
+   user-scoped twin (:316). Every sibling null-out in the tree stamps
+   (categories.ts:192, projects/index.ts:659, vault/folders.ts:188,
+   mcp/undo.ts:247/:264), and quick_notes is a DELTA family — a desktop
+   holding an attached note never learned the attach was gone: the
+   note's attach chip pointed at a purged project forever, until the
+   note's own next edit. Both sweeps gain `updated_at = ?` (the S05 seam
+   class, one statement covering every affected row — the v0.4.1.78
+   bytes the desktop half's local truth mirrors byte-for-byte).
+2. THE PROOF: the M25b battery (src/tests/sync-trash-stamps-m25b.test.ts,
+   2 arms × both adapters = 4 tests, green ×2 CONSECUTIVE — the purge
+   arm: a trash purge of a soft-deleted project with attached notes
+   moves the swept notes' updated_at past a pre-pull watermark AND the
+   strict-since delta re-serves them with project_id null while a
+   live-project attach stays quiet, the answer keeping the wire's own
+   {ok,kind,id} shape; the empty arm: every purged project's attached
+   notes sweep + stamp in ONE transaction, the delta re-serves them all,
+   the answer keeping the {ok,purgedProjects,purgedNotes,purgedTodos}
+   counts shape) + verify 144 files / 1509 tests + every gate green
+   (tsc · eslint · vitest · prod build · portability · fn-shape ·
+   boundaries).
+3. THE RIDE: the push 7f6e8fe3 (the version bump 0.4.1.78 riding the
+   code commit) → CI 49609341626 GREEN + the release lane 49609341538
+   GREEN → THE RELEASE v0.4.1.78 CUT (published 2026-12-15T17:59:57Z).
+   THE CD FIND (recorded for every future round): the CD run 49613302613
+   died at "Deploy to DEV" — wrangler 4.149.0's deployments POST
+   carries `code_update_strategy:{mode:"deferred",max_delay:300}` and
+   the Cloudflare API answered an intermittent 500 (code 10013,
+   reproduced 5× against BOTH scripts while the platform's status page
+   read "Partially Degraded Service" — the Workers event-subscription
+   incident window; the SAME payload WITHOUT the deferred field
+   succeeds). The deploys completed MANUALLY: dev via `npm run deploy`
+   (version 5c3ca199), prod via the manual CF API deployments POST over
+   wrangler's uploaded version 74bfe913 (deployment 5c3e4ce9 at 100%) +
+   the zone purge → both workers health {ok:true, schema 78} re-probed
+   (hibana.ir + the dev worker, 2026-12-15T18:35Z).
+4. ZERO public JS/CSS/HTML bytes; NO migration (the audit's rule-4
+   ritual not triggered); no wire delta beyond the stamps — invisible
+   to every pre-M25b client.
+
+The desktop consumption half (the re-pin to this ref + the 4th chrome
+entry + the composing trash arm with the age-out filter + the queued
+PATCH/purge/empty/avatar arms + the differential battery + the F-7 lane
+line; NO release) rides the desktop repo's own M25b session; then M25c
+(the page embed + the probes + the PARITY flips + the v0.1.99 release),
+then the owner's order part D (decision 133's notifications page).
+
+Credentials used, not stored.

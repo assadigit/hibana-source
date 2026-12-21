@@ -413,9 +413,10 @@ describe('S244 — the desktop seam tripwires (the Phase 9 re-pin inventory)', (
     expect((readPublic('js/due-control.js').match(/\bhibanaFetch\(/g) || []).length).toBe(0)
   })
 
-  it('sw.js is at hibana-v480 with the M36/S1 carrier note (the quick-notes\u2019 edit + recolor round moved the ladder — app.js v224 + quicknotes.css v52; the M30/S2 pin intent is preserved, M30/S2 had moved it before) (the delete-sweep + activity-de-chip round moved the ladder — app.js v223 + devboard.js v42 + base.css v15 + layout.css v68 + devboard.css v50; the S244 pin intent is preserved, the carriers moved with it; M29/S1 had moved it before)', () => {
+  it('sw.js is at hibana-v481 with the M40/S1 carrier note (the identity caching + page-width round’s web half moved the ladder — hib-init.js v14 + settings-page.js v22; the pin intent is preserved, the ladder moved with the carriers; M36/S1 had moved it before) (M36/S1the quick-notes\u2019 edit + recolor round moved the ladder — app.js v224 + quicknotes.css v52; the M30/S2 pin intent is preserved, M30/S2 had moved it before) (the delete-sweep + activity-de-chip round moved the ladder — app.js v223 + devboard.js v42 + base.css v15 + layout.css v68 + devboard.css v50; the S244 pin intent is preserved, the carriers moved with it; M29/S1 had moved it before)', () => {
     const sw = readPublic('sw.js')
-    expect(sw.includes('const VERSION = "hibana-v480"')).toBe(true)
+    expect(sw.includes('const VERSION = "hibana-v481"')).toBe(true)
+    expect(sw).toContain('PREVIOUS: v480 (M36/S1')
     expect(sw.includes('// v468 (S267/M1 — the invites polish round)')).toBe(true)
     expect(sw).toMatch(/due-control\.js v1 \(NEW tag on board\+sprint\)/)
     expect(sw).toMatch(/devboard\.js v36/)

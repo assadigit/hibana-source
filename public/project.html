@@ -14,7 +14,7 @@
   <script src="/js/boot.js?v=7"></script>
   <script src="/vendor/alpine.min.js" defer></script>
   <script src="/js/app.js?v=225" defer></script>
-  <script src="/js/hib-init.js?v=13" defer></script>
+  <script src="/js/hib-init.js?v=14" defer></script>
   <script src="/js/touch-drag.js?v=2" defer></script>
   <script src="/js/nav.js?v=45" defer></script>
   <script src="/js/command-palette.js?v=20" defer></script>
@@ -34,9 +34,18 @@
   <!-- pd-page (S185): the Project Detail page's own body class — the warm canvas
        + card/field affordances of the batch-1 color round are scoped to it (see
        project-header.css's S185 section). No other shell page carries this class. -->
+  <!-- M40/S1 (D-191, the owner's width order): the WHOLE page body flows under the
+       standard clamp gutters — shell-flush lifts the 64rem reading measure (layout.css
+       .shell.shell-flush, the shape board.html proves) so every monitor eats its own
+       width (the 27-inch acceptance: no grey dead band); below 1024px max-inline-size
+       never bites, so every small-screen pin is untouched by construction. The pd-shell
+       marker rides misc.css's M40/S1 exemption — the user's page-width 'standard'
+       preference (the 1366px cap) must not re-cage this page either (the board's S207
+       exemption is the precedent; this page KEEPS its clamp gutters). The head
+       card, board, archives and detail tabs all flow — no measure island remains. -->
   <div id="hibana-page-loader" aria-hidden="true"><div class="hibana-page-loader-inner"><div class="hibana-loader-mark" aria-hidden="true"><span class="hibana-loader-glyph">H</span><span class="hibana-loader-orbit"><span class="hibana-loader-spark"></span></span></div><span class="hibana-page-loader-brand">Hibana</span><div class="hibana-loader-track" aria-hidden="true"><span class="hibana-loader-fill"></span></div></div></div>
   <div data-nav></div>
-  <main class="shell" id="main" tabindex="-1">
+  <main class="shell shell-flush pd-shell" id="main" tabindex="-1">
     <!-- hx-indicator omitted on purpose: after the first swap #loading is gone, and the
          default indicator (htmx-request on this element + .htmx-indicator child) behaves
          identically without the "selector returned no matches" console error on every

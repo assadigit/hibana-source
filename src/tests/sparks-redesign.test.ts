@@ -283,15 +283,27 @@ describe('S161 — the Ideas redesign contracts', () => {
         body: JSON.stringify({ dataBase64: bytes.toString('base64'), mimeType: 'image/png' }),
       }))
       expect(put.status).toBe(200)
-      // the HX folder view now renders the banner <img> (not the pastel placeholder)
+      const { path: bannerPath } = (await put.json()) as { path: string }
+      const bannerV = bannerPath.split('/').pop() as string
+      // the HX folder view now renders the banner <img> (not the pastel placeholder) —
+      // M40/S1 (A4): the src is version-stamped by the stored path's basename (a fresh
+      // upload writes a new path, so the img re-renders live while each generation sits
+      // in the browser's immutable cache).
       const view = await (await app.fetch(hx(auth, `http://local/api/projects?status=spark&view=cards&folder=${fid}`))).text()
-      expect(view).toContain(`src="/api/projects/sparks/folders/${fid}/banner/file"`)
+      expect(view).toContain(`src="/api/projects/sparks/folders/${fid}/banner/file?v=${bannerV}"`)
       expect(view).toContain('sfh-banner-img')
       expect(view).toContain('data-sfh-remove')
       // the bytes serve verbatim
       const file = await app.fetch(new Request(`http://local/api/projects/sparks/folders/${fid}/banner/file`, { headers: auth }))
       expect(file.status).toBe(200)
       expect(Buffer.from(await file.arrayBuffer()).toString()).toBe(bytes.toString())
+      // M40/S1 (A4): the two-way identity cache law on the banner route (the family's
+      // third member, D-192) — plain URL 1h; matching ?v immutable; stale ?v 1h.
+      expect(file.headers.get('Cache-Control')).toBe('private, max-age=3600')
+      const imm = await app.fetch(new Request(`http://local/api/projects/sparks/folders/${fid}/banner/file?v=${bannerV}`, { headers: auth }))
+      expect(imm.headers.get('Cache-Control')).toBe('private, max-age=31536000, immutable')
+      const stale = await app.fetch(new Request(`http://local/api/projects/sparks/folders/${fid}/banner/file?v=banner-stale.png`, { headers: auth }))
+      expect(stale.headers.get('Cache-Control')).toBe('private, max-age=3600')
       // remove → the placeholder returns + the bytes 404
       expect((await app.fetch(new Request(`http://local/api/projects/sparks/folders/${fid}/banner`, { method: 'DELETE', headers: auth }))).status).toBe(200)
       const view2 = await (await app.fetch(hx(auth, `http://local/api/projects?status=spark&view=cards&folder=${fid}`))).text()

@@ -103,6 +103,20 @@ describe('profile picture (settings.avatar)', () => {
       const served = new Uint8Array(await file.arrayBuffer())
       expect([...served]).toEqual([...PNG_BYTES])
 
+      // M40/S1 (A4): the two-way identity cache law on the avatar route — ?v matching
+      // the row's current path basename answers immutable (the browser holds each
+      // generation instead of re-downloading per render); absent or stale keeps the
+      // 1h private law (P1-a-2/S69: never public-cacheable).
+      const avatarV = (path2 as string).split('/').pop() as string
+      const [imm, plain, stale] = await Promise.all([
+        app.fetch(new Request(`http://local/api/settings/avatar/file?v=${avatarV}`, { headers: cookie(auth) })),
+        app.fetch(new Request('http://local/api/settings/avatar/file', { headers: cookie(auth) })),
+        app.fetch(new Request('http://local/api/settings/avatar/file?v=avatar-stale.png', { headers: cookie(auth) })),
+      ])
+      expect(imm.headers.get('Cache-Control')).toBe('private, max-age=31536000, immutable')
+      expect(plain.headers.get('Cache-Control')).toBe('private, max-age=3600')
+      expect(stale.headers.get('Cache-Control')).toBe('private, max-age=3600')
+
       const me = await app.fetch(new Request('http://local/api/auth/me', { headers: cookie(auth) }))
       const meBody = (await me.json()) as { user: { avatar_path: string | null } }
       expect(meBody.user.avatar_path).toBe(path2) // publicUser exposes it for the nav chip

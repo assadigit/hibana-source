@@ -192,10 +192,20 @@ describe('project logo byte route: Cache-Control contract (P1-a-2, Phase 1 fix)'
         return new Response('{}', { status: 404 })
       })
 
+      // M40/S1 (A4): the two-way identity cache law — the pin's intent is preserved
+      // (authed bytes are never public-cacheable) and grown to the three-way contract.
       res = await app.fetch(new Request(`http://local/api/projects/${p.id}/logo/file`, { headers: auth }))
       expect(res.status).toBe(200)
-      expect(res.headers.get('Cache-Control')).toBe('private, max-age=3600')
+      expect(res.headers.get('Cache-Control')).toBe('private, max-age=3600') // no ?v — the 1h law
       expect(res.headers.get('Cache-Control')!.startsWith('private')).toBe(true)
+      // ?v matching the row's current basename → immutable (the bytes at that path never change)
+      res = await app.fetch(new Request(`http://local/api/projects/${p.id}/logo/file?v=logo-1.png`, { headers: auth }))
+      expect(res.status).toBe(200)
+      expect(res.headers.get('Cache-Control')).toBe('private, max-age=31536000, immutable')
+      // a stale ?v (a post-swap bookmark) → back to the 1h law; stale pages self-heal
+      res = await app.fetch(new Request(`http://local/api/projects/${p.id}/logo/file?v=logo-old.png`, { headers: auth }))
+      expect(res.status).toBe(200)
+      expect(res.headers.get('Cache-Control')).toBe('private, max-age=3600')
     } finally {
       close()
     }

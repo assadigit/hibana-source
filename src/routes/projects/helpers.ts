@@ -5,7 +5,7 @@ export const STALE_IN_MOTION_STATUSES = "('planning','queued','developing')"
 export const STALE_CUTOFF_DAYS = 14
 export const staleCutoffIso = (): string => new Date(Date.now() - STALE_CUTOFF_DAYS * 24 * 3600 * 1000).toISOString()
 
-import { esc } from '../../lib/http'
+import { esc, identityFileUrl } from '../../lib/http'
 import { queryIn } from '../../lib/inchunk'
 import {
   icon,
@@ -715,7 +715,7 @@ export function sparkFolderHeaderHtml(
   const dig = (n: number) => (lang === 'fa' ? faDigits(String(n)) : String(n))
   const pair = folderPair(folder)
   const banner = folder.banner_path
-    ? `<img class="sfh-banner-img" src="/api/projects/sparks/folders/${folder.id}/banner/file" alt="" data-sfh-img loading="lazy">`
+    ? `<img class="sfh-banner-img" src="${identityFileUrl(`/api/projects/sparks/folders/${folder.id}/banner/file`, folder.banner_path)}" alt="" data-sfh-img loading="lazy">`
     : ''
   const prompt = folder.banner_path
     ? `<div class="sfh-actions" data-sfh-actions>

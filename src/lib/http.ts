@@ -63,6 +63,38 @@ export function mimeForPath(path: string): string {
   return 'image/png'
 }
 
+// M40/S1 (A0, D-193): the identity-family version grammar — ONE recipe for the project
+// logo, the user avatar and the spark-folder banner. The upload paths write a UNIQUE
+// basename per generation (logo-<ms>-<uuid8><ext> · avatar-… · banner-…), so the basename
+// changes exactly when the bytes change: the same immutability guarantee a content hash
+// gives, derivable with pure string ops that the TS render sites and the desktop's Go
+// twin share byte-identically (no async crypto in the render path, no crypto import on
+// the Go side), and the [A-Za-z0-9._-]-only charset makes URL-encoding a no-op on both
+// platforms. Guard: a basename outside that charset renders NO ?v and the byte route
+// keeps today's 1h law — short cache, never stale.
+export function identityVersion(path: string | null | undefined): string | null {
+  const base = (path ?? '').split('/').pop() ?? ''
+  return /^[A-Za-z0-9._-]+$/.test(base) ? base : null
+}
+
+// The img-site builder (A2): appends ?v=<basename> iff a version exists; a null/odd
+// path renders the plain URL. alt/aria bytes are the callers' own, untouched.
+export function identityFileUrl(base: string, path: string | null | undefined): string {
+  const v = identityVersion(path)
+  return v ? `${base}?v=${v}` : base
+}
+
+// The byte-route Cache-Control law (A1): a request whose ?v equals the row's CURRENT
+// stored-path basename answers immutable (the bytes at that path are immutable by
+// construction — every upload writes a new path); anything else — absent, a stale
+// bookmark, a post-swap render — keeps today's 1h private law (P1-a-2/S69: authed
+// bytes are never public-cacheable) so stale pages self-heal on the next render.
+export function identityCacheControl(requested: string | undefined, currentPath: string | null | undefined): string {
+  return requested && requested === identityVersion(currentPath)
+    ? 'private, max-age=31536000, immutable'
+    : 'private, max-age=3600'
+}
+
 // Zod body parsing for every route (rule 10) — JSON or form-encoded (htmx forms).
 // Returns null on parse failure; routes reply 400 consistently.
 // The schema type is deliberately input-loose: schemas with .default()/coerce() have

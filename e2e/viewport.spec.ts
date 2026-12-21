@@ -366,6 +366,59 @@ test('project-detail: the progress board never scrolls the document sideways (S3
   }
 })
 
+// M40/S1 (D-191, the owner's 27-inch order): the project page adopts the standard
+// responsive shell — the WHOLE page body flows under the standard clamp gutters so a
+// big monitor eats its own width (acceptance: NO grey dead band flanking the body).
+// Below 1024px max-inline-size never bites, so the 360/390/768 arms above are
+// untouched by construction; THIS arm pins the ≥1024 geometry: the measure island is
+// GONE (the body exceeds the 64rem reading measure, spans the viewport under the
+// clamp gutters, and never documents-scrolls sideways).
+test('project-detail @≥1024: the flush shell — the page body follows the viewport, not the 64rem measure (M40/S1)', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'Desktop Chromium only')
+  await login(page)
+  const pid = await page.evaluate(async () => {
+    const r = await fetch('/api/projects?status=developing&limit=1', { headers: { Accept: 'application/json' } })
+    const j = await r.json()
+    return j?.projects?.[0]?.id || ''
+  })
+  expect(pid).toBeTruthy()
+  for (const width of [1280, 1920]) {
+    await page.setViewportSize({ width, height: 900 })
+    await page.goto(`/project.html?id=${pid}`)
+    await page.waitForLoadState('networkidle')
+    await page.waitForTimeout(600) // htmx board + filter mount settle
+    const geo = await page.evaluate(() => {
+      const main = document.querySelector('main.shell') as HTMLElement
+      const cs = getComputedStyle(main)
+      const r = main.getBoundingClientRect()
+      const body = getComputedStyle(document.body)
+      return {
+        pref: document.documentElement.dataset.pageWidth || '',
+        maxInline: cs.maxInlineSize,
+        x: Math.round(r.x),
+        width: Math.round(r.width),
+        railGutter: parseFloat(body.paddingInlineStart || '0'),
+        client: document.documentElement.clientWidth,
+        doc: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      }
+    })
+    // the fresh-context default is the 'standard' preference (boot.js paints it when
+    // localStorage is empty) — the exact case that caps every OTHER shell at 1366px.
+    // This arm therefore pins misc.css's M40/S1 exemption: under 'standard' this page
+    // still flows (the board's S207 exemption extended to pd-shell).
+    expect(geo.pref, `@${width} the exercised preference is the capped default`).toBe('standard')
+    expect(geo.maxInline, `@${width} the reading measure is lifted under 'standard'`).toBe('none')
+    // the 64rem island is GONE at big widths (a centered measure would answer exactly 1024)
+    expect(geo.width, `@${width} the main spans past the measure`).toBeGreaterThan(1024)
+    // the acceptance (D-191): the main starts exactly at the nav rail's gutter and
+    // reaches the far edge — NO grey dead band flanks the body (the rail is navigation,
+    // not waste). Below 1024px the rail is gone (padding 0) and the same law holds.
+    expect(geo.x, `@${width} the main starts at the rail gutter, not centered`).toBe(Math.round(geo.railGutter))
+    expect(geo.x + geo.width, `@${width} the main reaches the far edge`).toBeGreaterThanOrEqual(geo.client - 1)
+    expect(geo.doc, `@${width} h-scrolls ${geo.doc}px`).toBeLessThanOrEqual(1)
+  }
+})
+
 test('notifications + 404: no document h-scroll at 360/390 (S43)', async ({ page, browserName }) => {
   test.skip(browserName !== 'chromium', 'Desktop Chromium only')
   await login(page)

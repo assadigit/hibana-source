@@ -3,7 +3,7 @@
 import { Hono } from 'hono'
 import { z } from 'zod'
 import { requireAuth } from '../../auth/middleware'
-import { etag, jsonBody, extForMime, mimeForPath, sniffImageMime, isHtmx } from '../../lib/http'
+import { etag, jsonBody, extForMime, mimeForPath, sniffImageMime, isHtmx, identityCacheControl } from '../../lib/http'
 import { trFor, localeOf, type Locale } from '../../lib/i18n'
 import { githubClient, type GitHubConfig } from '../../services/github'
 import { purgeShotBytes, shotStoreFor } from '../../services/shotstore'
@@ -721,7 +721,9 @@ export function projectsRoutes(cfg: Config) {
       bytes = null
     }
     if (!bytes) return errJson(c, ErrorCode.not_found)
-    return new Response(bytes, { headers: { 'Content-Type': mimeForPath(folder[0].banner_path), 'Cache-Control': 'private, max-age=3600' } })
+    // M40/S1 (A1): the two-way identity cache law — the banner is the family's third
+    // member (D-192), same header contract as the logo/avatar routes.
+    return new Response(bytes, { headers: { 'Content-Type': mimeForPath(folder[0].banner_path), 'Cache-Control': identityCacheControl(c.req.query('v'), folder[0].banner_path) } })
   })
 
   app.delete('/sparks/folders/:id/banner', async (c) => {
@@ -1092,10 +1094,11 @@ export function projectsRoutes(cfg: Config) {
       bytes = null
     }
     if (!bytes) return errJson(c, ErrorCode.not_found)
-    // Phase 1 (P1-a-2): authed per-user bytes never declare public cacheability — the
-    // shared-cache tier does not key on cookies (the S69 lesson every other authed byte
-    // route already follows: media, avatar, banner). TTL unchanged; visibility flipped.
-    return new Response(bytes, { headers: { 'Content-Type': mimeForPath(p.logo_path), 'Cache-Control': 'private, max-age=3600' } })
+    // M40/S1 (A1): the two-way identity cache law — ?v equal to the row's current path
+    // basename answers immutable (the bytes at that path never change); anything else
+    // keeps the 1h private law (P1-a-2/S69: never public-cacheable). S116's
+    // dead-GitHub-read→404 degradation above is untouched.
+    return new Response(bytes, { headers: { 'Content-Type': mimeForPath(p.logo_path), 'Cache-Control': identityCacheControl(c.req.query('v'), p.logo_path) } })
   })
 
   // Remove the logo

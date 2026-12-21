@@ -466,9 +466,14 @@
           avatar.className = 'avatar'
           if (info?.user?.avatar_path) {
             // profile picture (user request) — served through the worker so the GitHub token
-            // never reaches the browser; cache-busted so a fresh upload shows on next load
+            // never reaches the browser. M40/S1: version-stamped by the stored path's
+            // basename — every upload writes a NEW path, so a fresh upload still shows on
+            // the next render while the browser holds each generation in its immutable
+            // cache (the Date.now() stamp retired: it forced a fresh worker→GitHub fetch
+            // on EVERY page load).
+            const v = info.user.avatar_path.split('/').pop() || ''
             const img = document.createElement('img')
-            img.src = '/api/settings/avatar/file?v=' + Date.now()
+            img.src = /^[A-Za-z0-9._-]+$/.test(v) ? '/api/settings/avatar/file?v=' + v : '/api/settings/avatar/file'
             img.alt = ''
             img.decoding = 'async'
             avatar.appendChild(img)

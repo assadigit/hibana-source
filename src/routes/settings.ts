@@ -1,7 +1,7 @@
 import { Hono } from 'hono'
 import { z } from 'zod'
 import { requireAuth } from '../auth/middleware'
-import { jsonBody, extForMime, mimeForPath, sniffImageMime, isHtmx } from '../lib/http'
+import { jsonBody, extForMime, mimeForPath, sniffImageMime, isHtmx, identityCacheControl } from '../lib/http'
 import { toastHtml } from '../lib/html'
 import { localeOf, trFor } from '../lib/i18n'
 import { calendarFor } from '../lib/jalali'
@@ -234,8 +234,11 @@ export function settingsRoutes(cfg: Config) {
     const user = c.get('user')
     if (!user.avatar_path) return errJson(c, ErrorCode.not_found)
     const bytes = await gh().readBinary(user.avatar_path)
+    // M40/S1 (A1): the two-way identity cache law — ?v equal to the row's current path
+    // basename answers immutable (the bytes at that path never change); anything else
+    // keeps the 1h private law (P1-a-2/S69: never public-cacheable).
     return new Response(bytes, {
-      headers: { 'Content-Type': mimeForPath(user.avatar_path), 'Cache-Control': 'private, max-age=3600' },
+      headers: { 'Content-Type': mimeForPath(user.avatar_path), 'Cache-Control': identityCacheControl(c.req.query('v'), user.avatar_path) },
     })
   })
 

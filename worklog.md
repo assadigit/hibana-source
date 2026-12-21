@@ -13,95 +13,6 @@
 > `worklog-archive.md` (and verbatim in git history) — this file is the ACTIVE
 > tail only. Rotate with `node scripts/rotate/rotate.mjs --worklog`.
 
-## Session M29/S1 — the M28 polish round's web board round: the lane fold + the head "+" + the syncing glyph swap (2026-12-19)
-
-The M28 ritual's first build slice (the spec docs/specs/polish-round-m28.md §S1,
-the audit docs/audits/2026-12-18-polish-round-audit.md, the round's record RECON
-§63 — the web-first law: the board family's bytes land HERE, the desktop consumes
-them through S3's re-pin). The open-of-session verification: web main 6fede563
-(the docs tail on the pin 7f6e8fe3 = v0.4.1.78), the pin-vs-main diff re-verified
-EMPTY at the open.
-
-1. THE LANE FOLD (item 4 — the owner's ask: folding Ideas "to have more
-   space"): every standalone-board lane head gains a [data-db-col-fold] chevron
-   (the project board's S175/S176 grammar VERBATIM — leading the head, ▼ open /
-   ▲ flipped, aria-expanded + aria-controls="db-tasks-<st>"); folding hides the
-   cards + the bottom add row + the head action cluster and shrinks the lane to
-   a 2.6rem vertical rail (rotated bottom→top title, count at the foot), the
-   freed width going to the open lanes through the .db-cols[data-any-folded]
-   FLEX SWITCH (the grid's equal tracks cannot shrink per-lane; flex 1 1 11rem
-   distributes the same geometry — live-verified: 238px → 288px open lanes with
-   one folded, back to 5×238 unfolded — the grid path stays byte-identical when
-   nothing is folded). Persistence: the board-scoped 'hibana-db-cols-collapsed'
-   store (the hibana-pd-cols-collapsed pattern — a JSON lane-key array,
-   try/catch-guarded; the db- prefix keeps the two boards' folds independent),
-   re-applied at render's + renderColumn's tails (the focus dim's own law —
-   survives reloads, creates, moves, filter re-renders) + the drop-unfold law
-   (a card dropped on a folded lane unfolds it — the S175 rule).
-2. THE HEAD "+" (item 7): every lane head gains a ghost + icon-button
-   (db-col-add) on the SAME delegated data-add → openEditor path the bottom add
-   uses — zero new seams, zero new fetches. Renders with focus mode on AND off
-   (outside the focus.enabled ternary — battery-pinned). i18n EN + FA
-   (db.addTaskHead + db.foldLane, parity 1911/1911).
-3. THE SYNCING GLYPH SWAP (item 6's web half): chip-render.js's
-   SYNC_ICONS.syncing is now the EXCHANGE shape (the up/down arrow pair —
-   push+pull), retiring the double-arrow refresh glyph that read as a refresh
-   (the M28 audit's find: the desktop toolbar's Sync + Refresh carried
-   BYTE-IDENTICAL glyphs; the desktop Sync CTA's own swap rides S4). The badge
-   family stays four-distinct — battery-pinned.
-4. ITEM 3'S WEB REPRODUCE (the reproduce-first law): run live on the local Node
-   server (schema 78, a seeded user + project) + a real browser session — the
-   three add paths (bottom data-add, the new head +, the enlarge sheet's
-   quick-add) NEVER auto-enter focus (each arm verified: the editor opens, the
-   task lands, focusState.focusedStatus unchanged); the ONLY auto-entry is the
-   DESIGNED S237 §1.5 load auto-restore when the owner's own toggle is ON
-   (live-verified) — the honest classification: the owner's toggle state + the
-   stay-open sheet, NOT an add-path bug. D-174's default A (the sheet STAYS OPEN
-   after an Enter quick-add — the batch-capture grammar) re-verified live; the
-   reproduce does NOT fork, so no question is owed; the desktop verify rides
-   S3/S4.
-5. ITEM 5'S WEB CHECK (D-176 — reproduce-decides): NO web collision of the
-   owner-named class. The web /kanban's edge rail is the compact ICON form
-   (64px, labels display:none — no hover label growth), off-canvas by default
-   (z 38 under the popover's z 80), display:none below 1025px. The collision
-   the owner named is the DESKTOP's label-growing rail — the offset is S3/S4's
-   desktop amendment per the spec's own slicing. Recorded, zero web bytes.
-6. THE VISUAL PROOF: FA/RTL + EN/LTR, light + dark, desktop + 390px — the chevron
-   + the + render on every head at every width (the <800px rule hides only the
-   focus pair); the folded rail 42px with the count + flipped chevron visible;
-   the mobile .db-board scroll intact; ZERO page errors + ZERO console errors.
-7. THE CARRIERS + THE GATES: board-page.js v39 + devboard.css v49 (20 pages) +
-   board-bundle v5 + projects-bundle v5 (regenerated, check-css-bundles green) +
-   chip-render.js v15 (2 pages + 2 injector literals) + i18n-en v120 + i18n.js
-   v173 (27 pages) + i18n-fa v114 (lazy) + sw.js hibana-v477 (PREVIOUS chain
-   intact). check-cache-bust green (all 9 modified files consistent). THE
-   PRECACHE BUDGET RAISED 2396→2404 KB per the gate's own written-reason
-   instruction (the fold grammar + the head markup + the 2 i18n keys measured
-   2398 KB — deliberate feature growth, the owner's named frictions).
-8. THE PROOF: the M29 battery (src/tests/board-fold-m29.test.ts, 17 tests —
-   the fold module, the store separation, the markup, the both-tails re-apply,
-   the drop-unfold, the CSS shapes + the flex switch + the unchanged grid path,
-   the head + on the same data-add contract, the exchange glyph + the
-   four-distinct family, the i18n pair, the uniform carrier bumps, the sw
-   chain, AND item 3's no-auto-enter record pinned byte-wise) + the re-pointed
-   ladder (task-view-s238 + focus-mode-s237 + sprint-ui-s243/244/245/246 +
-   acceptance-s247 — the carriers-move-with-the-bump pattern) + verify 145
-   files / 1526 tests GREEN ×2 CONSECUTIVE + every gate green (tsc · eslint ·
-   vitest · prod build · portability · fn-shape · boundaries · escape-lint ·
-   bundle-size · precache · cache-bust · css-bundles · i18n parity 1911/1911 ·
-   smoke).
-9. ZERO migration, ZERO schema bytes, ZERO wire changes — the fold is
-   client-owned localStorage; the glyph + the markup are pure render bytes.
-   ZERO desktop bytes (the desktop consumption rides S3's re-pin).
-
-The next slice: S2/M30 — THE WEB SHARED-CHROME ROUND (item 8 the
-DELETE-button sweep + the base.css belt + the EN/FA visual regression; item
-10-web the dashboard activity de-chip), behind the desktop repo's M30 opener;
-then S3/M31 the desktop home round (the re-pin + items 1/2/10-Go-twin/11);
-then S4/M32 the desktop polish + the v0.1.102-desktop release.
-
-Credentials used, not stored.
-
 ## Session M30/S2 — the M28 polish round's web shared-chrome round: the DELETE-button sweep + the activity de-chip (2026-12-19)
 
 The M28 ritual's second build slice (the spec docs/specs/polish-round-m28.md §S2,
@@ -385,5 +296,85 @@ i18n-fa.js?v=115 injector) + i18n-fa.js v114→v115 (lazy) + whiteboard.html
 ZERO migration/schema/wire bytes. The desktop consumption (the re-pin + the
 Lane B item-add arm + the probe arms + the release) rides S2/M36 in the
 desktop repo per the spec's slicing.
+
+credentials used, not stored
+
+## Session M40/S1 — the identity caching + page-width round, the web half: the version-stamped identity family + the project-page flush (2026-12-22)
+
+The M40 ritual (the audit docs/audits/2026-12-22-logo-cache-kanban-width-m40-audit.md
++ the spec docs/specs/logo-cache-page-width-m40.md, both in the desktop repo at the
+ceremony commit c1796a2 — PUSHED FIRST this session after the §70 dry-run proof: the
+classic token answers 401 = the SIXTH dead classic in a row; the fine-grained PAT is
+alive through the login-username form and carried the push + this session's own) —
+this session builds the web half per the web-first law, arms A0-A5.
+
+1. THE IDENTITY CACHING LAW (the owner's "project logos and identities must be
+   cached" order; D-193 the version = the basename of the stored path, guard
+   [A-Za-z0-9._-]+ else no param): ONE home in src/lib/http.ts
+   (identityVersion/identityFileUrl/identityCacheControl) + the three byte routes
+   answer the two-way Cache-Control (?v matching the row's current basename →
+   private, max-age=31536000, immutable — the bytes at that path never change;
+   absent/mismatch → today's 1h law; the P1-a-2/S69 never-public law kept; the
+   S116 + github_not_configured guards untouched): logo index.ts:1079, avatar
+   settings.ts:233, banner index.ts:710 (D-192 the banner joins the family) + every
+   identity img site version-stamped (detail-helpers.ts:707 the logo <img> +
+   projects/helpers.ts:718 the banner <img> + hib-init.js + settings-page.js the
+   avatar sites — the Date.now() cache-busters RETIRED: a fresh URL on every render
+   meant a fresh worker→GitHub fetch on EVERY page load; the S171 sync propagates
+   the freshly loaded version).
+2. THE PROJECT-PAGE FLUSH (D-191, the owner's 27-inch order): project.html's main
+   goes shell-flush + pd-shell. THE BUILD'S OWN FIND (the e2e catch, honestly
+   recorded): the audit missed the html[data-page-width="standard"] 1366px
+   page-width cap — the fresh-context flush arm measured max-inline-size 1366px —
+   so misc.css gains the M40/S1 exemption (main.shell.pd-shell, the board's S207
+   exemption extended to the project page; this page KEEPS its clamp gutters,
+   board-shell's padding:0 shape does not fit). The measured live geometry: main
+   starts exactly at the nav rail's gutter (88px @1280) and reaches the far edge,
+   maxInline none under the exercised 'standard' default — no grey dead band.
+3. THE PROOF: the M40 battery (src/tests/identity-cache-m40.test.ts, 8 arms — the
+   grammar + the guard + the two-way law; the version-stamped src + the swap
+   changes the src + the odd-basename no-param; the Date.now() grep-pin; the flush
+   markup + the exemption bytes in misc.css + both bundles; the carrier ladder) +
+   the re-pointed three-way header pins (isolation-fixes:195-198 the logo ·
+   avatar.test.ts · sparks-redesign the banner + its versioned src) + the 9
+   sw-ladder pins re-pointed v480→v481 with the PREVIOUS: v480 anchor + the
+   FN-ALLOWLIST pin re-anchor L777→L779 (the PATCH anon; the banner comment's
+   2-line shift, the body untouched) + the NEW e2e flush arm (viewport.spec @1280/
+   1920, the 'standard' preference exercised) + verify GREEN ×2 CONSECUTIVE
+   (tsc · eslint · vitest 148 files / 1564 tests · prod build · portability ·
+   fn-shape · boundaries) + every gate green (cache-bust [hib-init v14 +
+   settings-page v22 + misc v25] · css-bundles fresh [both bundles regenerated
+   with the exemption] · i18n parity 1913/1913 · escape-lint 243 · bundle-size
+   +2.1% · precache +1KB headroom · smoke) + THE E2E FAMILY ×2 CONSECUTIVE
+   (viewport + s209-kanban-parity + s207-kanban-frame + rail-panel + fa-locale-guard
+   + mobile-nav-active + a11y + m30-delete-button — 59 tests both passes) + the
+   probe-user purge (9→1, the standing fixture kept).
+4. THE RELEASE: v0.4.1.83 — the feature commit 1290937b (54 files); CI GREEN ×2
+   CONSECUTIVE at the pushed head (attempt 1 ALL GREEN + the FULL re-run attempt 2
+   ALL GREEN, zero flakes — runs 50890533281 both attempts); the release lane
+   green (published 2026-12-21T20:21:44Z, tag fd154b0b); the CD lane green ×2
+   (runs 50892748108 + 50894980173 — one per CI completion; dev + prod deployed +
+   probed + the zone purge). THE LIVE VERIFICATION at the close: both workers
+   {ok:true, db:up, schema 78} probed ×2 (prod hibana.ir + dev
+   hibana.aliassadi.workers.dev) + every new carrier byte verified live on BOTH
+   (hib-init.js?v=14 the versioned-avatar grammar ×1 · settings-page.js?v=22 ·
+   misc.css?v=25 the pd-shell exemption ×1 · sw.js hibana-v481) + the old ?v=
+   URLs still answer 200 (hib-init?v=13 + misc?v=24 — the immutable law).
+   NOT VERIFIED, recorded honestly: THE LOGO LIVE PROBE through a real session —
+   the test account aliassadi@live.com answers 401 invalid_credentials on BOTH
+   workers with the block's password (the credential-rotation class the M30/M32/
+   M34/M36 sessions recorded; the owner's one open input: the current password, or
+   the owner's own eyeball — "does the SportSignal logo load in your plain browser
+   at hibana.ir?"). The workers' GITHUB_TOKEN rotation arm did NOT fire (conditional
+   on the probe proving the web side broken — it stays unproven either way; the
+   desktop root cause is proven and rides S2).
+
+Carriers: hib-init.js v13→v14 (25 pages) + settings-page.js v21→v22 (settings) +
+misc.css v24→v25 (21 pages) + board/projects-bundle.css regenerated + sw.js
+v480→v481 + package.json 0.4.1.82→0.4.1.83. ZERO migration/schema bytes, ZERO
+wire changes (the ?v is a query param the existing routes read). The desktop
+consumption half (the re-pin to 1290937b ATOMIC per D-170 + the Go twins +
+the serveLogoFile wire arm + the four-way serve law + the v0.1.106-desktop rung
+through the merge law) rides the desktop repo's S2 per the spec's slicing.
 
 credentials used, not stored

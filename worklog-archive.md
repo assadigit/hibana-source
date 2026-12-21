@@ -7602,3 +7602,95 @@ line; NO release) rides the desktop repo's own M25b session; then M25c
 then the owner's order part D (decision 133's notifications page).
 
 Credentials used, not stored.
+> **Rotation (HLTH-27):** sessions older than the newest 4 live in
+> `worklog-archive.md` (and verbatim in git history) — this file is the ACTIVE
+> tail only. Rotate with `node scripts/rotate/rotate.mjs --worklog`.
+
+## Session M29/S1 — the M28 polish round's web board round: the lane fold + the head "+" + the syncing glyph swap (2026-12-19)
+
+The M28 ritual's first build slice (the spec docs/specs/polish-round-m28.md §S1,
+the audit docs/audits/2026-12-18-polish-round-audit.md, the round's record RECON
+§63 — the web-first law: the board family's bytes land HERE, the desktop consumes
+them through S3's re-pin). The open-of-session verification: web main 6fede563
+(the docs tail on the pin 7f6e8fe3 = v0.4.1.78), the pin-vs-main diff re-verified
+EMPTY at the open.
+
+1. THE LANE FOLD (item 4 — the owner's ask: folding Ideas "to have more
+   space"): every standalone-board lane head gains a [data-db-col-fold] chevron
+   (the project board's S175/S176 grammar VERBATIM — leading the head, ▼ open /
+   ▲ flipped, aria-expanded + aria-controls="db-tasks-<st>"); folding hides the
+   cards + the bottom add row + the head action cluster and shrinks the lane to
+   a 2.6rem vertical rail (rotated bottom→top title, count at the foot), the
+   freed width going to the open lanes through the .db-cols[data-any-folded]
+   FLEX SWITCH (the grid's equal tracks cannot shrink per-lane; flex 1 1 11rem
+   distributes the same geometry — live-verified: 238px → 288px open lanes with
+   one folded, back to 5×238 unfolded — the grid path stays byte-identical when
+   nothing is folded). Persistence: the board-scoped 'hibana-db-cols-collapsed'
+   store (the hibana-pd-cols-collapsed pattern — a JSON lane-key array,
+   try/catch-guarded; the db- prefix keeps the two boards' folds independent),
+   re-applied at render's + renderColumn's tails (the focus dim's own law —
+   survives reloads, creates, moves, filter re-renders) + the drop-unfold law
+   (a card dropped on a folded lane unfolds it — the S175 rule).
+2. THE HEAD "+" (item 7): every lane head gains a ghost + icon-button
+   (db-col-add) on the SAME delegated data-add → openEditor path the bottom add
+   uses — zero new seams, zero new fetches. Renders with focus mode on AND off
+   (outside the focus.enabled ternary — battery-pinned). i18n EN + FA
+   (db.addTaskHead + db.foldLane, parity 1911/1911).
+3. THE SYNCING GLYPH SWAP (item 6's web half): chip-render.js's
+   SYNC_ICONS.syncing is now the EXCHANGE shape (the up/down arrow pair —
+   push+pull), retiring the double-arrow refresh glyph that read as a refresh
+   (the M28 audit's find: the desktop toolbar's Sync + Refresh carried
+   BYTE-IDENTICAL glyphs; the desktop Sync CTA's own swap rides S4). The badge
+   family stays four-distinct — battery-pinned.
+4. ITEM 3'S WEB REPRODUCE (the reproduce-first law): run live on the local Node
+   server (schema 78, a seeded user + project) + a real browser session — the
+   three add paths (bottom data-add, the new head +, the enlarge sheet's
+   quick-add) NEVER auto-enter focus (each arm verified: the editor opens, the
+   task lands, focusState.focusedStatus unchanged); the ONLY auto-entry is the
+   DESIGNED S237 §1.5 load auto-restore when the owner's own toggle is ON
+   (live-verified) — the honest classification: the owner's toggle state + the
+   stay-open sheet, NOT an add-path bug. D-174's default A (the sheet STAYS OPEN
+   after an Enter quick-add — the batch-capture grammar) re-verified live; the
+   reproduce does NOT fork, so no question is owed; the desktop verify rides
+   S3/S4.
+5. ITEM 5'S WEB CHECK (D-176 — reproduce-decides): NO web collision of the
+   owner-named class. The web /kanban's edge rail is the compact ICON form
+   (64px, labels display:none — no hover label growth), off-canvas by default
+   (z 38 under the popover's z 80), display:none below 1025px. The collision
+   the owner named is the DESKTOP's label-growing rail — the offset is S3/S4's
+   desktop amendment per the spec's own slicing. Recorded, zero web bytes.
+6. THE VISUAL PROOF: FA/RTL + EN/LTR, light + dark, desktop + 390px — the chevron
+   + the + render on every head at every width (the <800px rule hides only the
+   focus pair); the folded rail 42px with the count + flipped chevron visible;
+   the mobile .db-board scroll intact; ZERO page errors + ZERO console errors.
+7. THE CARRIERS + THE GATES: board-page.js v39 + devboard.css v49 (20 pages) +
+   board-bundle v5 + projects-bundle v5 (regenerated, check-css-bundles green) +
+   chip-render.js v15 (2 pages + 2 injector literals) + i18n-en v120 + i18n.js
+   v173 (27 pages) + i18n-fa v114 (lazy) + sw.js hibana-v477 (PREVIOUS chain
+   intact). check-cache-bust green (all 9 modified files consistent). THE
+   PRECACHE BUDGET RAISED 2396→2404 KB per the gate's own written-reason
+   instruction (the fold grammar + the head markup + the 2 i18n keys measured
+   2398 KB — deliberate feature growth, the owner's named frictions).
+8. THE PROOF: the M29 battery (src/tests/board-fold-m29.test.ts, 17 tests —
+   the fold module, the store separation, the markup, the both-tails re-apply,
+   the drop-unfold, the CSS shapes + the flex switch + the unchanged grid path,
+   the head + on the same data-add contract, the exchange glyph + the
+   four-distinct family, the i18n pair, the uniform carrier bumps, the sw
+   chain, AND item 3's no-auto-enter record pinned byte-wise) + the re-pointed
+   ladder (task-view-s238 + focus-mode-s237 + sprint-ui-s243/244/245/246 +
+   acceptance-s247 — the carriers-move-with-the-bump pattern) + verify 145
+   files / 1526 tests GREEN ×2 CONSECUTIVE + every gate green (tsc · eslint ·
+   vitest · prod build · portability · fn-shape · boundaries · escape-lint ·
+   bundle-size · precache · cache-bust · css-bundles · i18n parity 1911/1911 ·
+   smoke).
+9. ZERO migration, ZERO schema bytes, ZERO wire changes — the fold is
+   client-owned localStorage; the glyph + the markup are pure render bytes.
+   ZERO desktop bytes (the desktop consumption rides S3's re-pin).
+
+The next slice: S2/M30 — THE WEB SHARED-CHROME ROUND (item 8 the
+DELETE-button sweep + the base.css belt + the EN/FA visual regression; item
+10-web the dashboard activity de-chip), behind the desktop repo's M30 opener;
+then S3/M31 the desktop home round (the re-pin + items 1/2/10-Go-twin/11);
+then S4/M32 the desktop polish + the v0.1.102-desktop release.
+
+Credentials used, not stored.

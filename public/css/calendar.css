@@ -37,7 +37,11 @@
   transition: border-color 0.12s ease, background 0.12s ease;
 }
 .cal-cell.empty { border-color: transparent; background: transparent; cursor: default; }
-.cal-cell:hover:not(.empty) { border-color: var(--line-strong); background: var(--bg-soft); }
+.cal-cell:hover:not(.empty):not(.other-month) { border-color: var(--line-strong); background: var(--bg-soft); }
+/* M41/F14: the neighbor-month edge days — real day numbers, muted + covered,
+   never interactive (no data-date = no click binding by construction). */
+.cal-cell.other-month { border-color: transparent; background: transparent; cursor: default; }
+.cal-cell.other-month .cal-day-num { color: var(--muted); font-weight: 400; }
 .cal-cell.today { border-color: var(--brand); border-width: 2px; }
 .cal-cell.has-items { background: var(--bg-soft); border-color: var(--line-strong); }
 .cal-day-num { font-size: var(--fs-sm); font-weight: 600; color: var(--text); }

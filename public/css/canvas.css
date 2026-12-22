@@ -599,10 +599,12 @@
   border: 1px solid var(--line);
   border-radius: var(--radius);
   background-color: var(--nb-paper, #fdfdfb); /* theme-aware paper (dark sheet in dark mode) */
-  background-image:
-    linear-gradient(var(--nb-grid, rgb(28 28 26 / 0.05)) 1px, transparent 1px),
-    linear-gradient(90deg, var(--nb-grid, rgb(28 28 26 / 0.05)) 1px, transparent 1px);
-  background-size: 26px 26px;
+  /* M41/F19 (the owner's pre-answered pick — "quieter, wider dot grid"): the
+     26px square grid retires for a 36px dot pitch at a whisper alpha. The
+     sheet reads as plain paper until you look for the dots — the minimal
+     background the owner asked for. */
+  background-image: radial-gradient(var(--nb-dot, rgb(28 28 26 / 0.10)) 1.2px, transparent 1.2px);
+  background-size: 36px 36px;
   overflow: hidden;
 }
 /* Ink stays legible on the dark sheet: black pen → light, blue keeps its hue

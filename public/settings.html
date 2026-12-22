@@ -9,22 +9,22 @@
   <link rel="preload" as="font" type="font/woff2" href="/vendor/general-sans/GeneralSans-600.woff2" crossorigin>
   <link rel="stylesheet" href="/css/variables.css?v=27">
   <link rel="stylesheet" href="/css/base.css?v=15">
-  <link rel="stylesheet" href="/css/layout.css?v=68">
+  <link rel="stylesheet" href="/css/layout.css?v=69">
   <link rel="stylesheet" href="/css/dashboard.css?v=43">
   <link rel="stylesheet" href="/css/dashboard-todo.css?v=25">
-  <link rel="stylesheet" href="/css/components.css?v=11">
-  <link rel="stylesheet" href="/css/canvas.css?v=11">
-  <link rel="stylesheet" href="/css/quicknotes.css?v=53">
+  <link rel="stylesheet" href="/css/components.css?v=12">
+  <link rel="stylesheet" href="/css/canvas.css?v=12">
+  <link rel="stylesheet" href="/css/quicknotes.css?v=54">
   <link rel="stylesheet" href="/css/to-do-list.css?v=13">
   <link rel="stylesheet" href="/css/polish-ui.css?v=39">
-  <link rel="stylesheet" href="/css/calendar.css?v=10">
+  <link rel="stylesheet" href="/css/calendar.css?v=11">
   <link rel="stylesheet" href="/css/notifications.css?v=12">
   <link rel="stylesheet" href="/css/polish-batch.css?v=30">
   <link rel="stylesheet" href="/css/project-header.css?v=51">
   <link rel="stylesheet" href="/css/devboard.css?v=50">
   <link rel="stylesheet" href="/css/misc.css?v=25">
   <link rel="stylesheet" href="/css/themes.css?v=9">
-  <link rel="stylesheet" href="/css/claude-dark-theme.css?v=32">
+  <link rel="stylesheet" href="/css/claude-dark-theme.css?v=33">
   <link rel="stylesheet" href="/css/mcp.css?v=2">
   <link rel="stylesheet" href="/css/rtl.css?v=5">
   <link rel="stylesheet" href="/vendor/manrope/font-face.css">
@@ -42,22 +42,22 @@
        with "prefs is not defined" etc. (~80 expression errors) and ALL settings interactivity
        was dead on a hard load (silent since the inline-script extraction, 317724e). The
        alpine:init backup inside the file only worked in the old pre-extraction timing too. -->
-  <script src="/js/settings-page.js?v=22" defer></script>
+  <script src="/js/settings-page.js?v=23" defer></script>
   <script src="/js/mcp-settings.js?v=10" defer></script>
   <script src="/vendor/alpine.min.js" defer></script>
   <script src="/vendor/jalaali.min.js" defer></script>
-  <script src="/js/app.js?v=225" defer></script>
+  <script src="/js/app.js?v=226" defer></script>
   <script src="/js/hib-init.js?v=14" defer></script>
   <script src="/js/touch-drag.js?v=2" defer></script>
-  <script src="/js/nav.js?v=45" defer></script>
+  <script src="/js/nav.js?v=46" defer></script>
   <script src="/js/command-palette.js?v=20" defer></script>
   <script src="/js/mobile-nav.js?v=17" defer></script>
   <script src="/js/zen-mode.js?v=1" defer></script>
   <script src="/js/micro-interactions.js?v=1" defer></script>
   <script src="/js/go-to.js?v=4" defer></script>
   <script src="/js/install-prompt.js?v=1" defer></script>
-  <script src="/js/i18n-en.js?v=121" defer></script>
-  <script src="/js/i18n.js?v=174" defer></script>
+  <script src="/js/i18n-en.js?v=122" defer></script>
+  <script src="/js/i18n.js?v=175" defer></script>
 </head>
 <body>
   <div data-nav></div>
@@ -93,11 +93,46 @@
       </label>
       <label><span data-i18n="settings.timezone">Timezone</span>
         <select x-model="timezone" @change="save()">
-          <option value="UTC">UTC</option>
-          <option value="Asia/Tehran">Asia/Tehran (GMT+3:30)</option>
-          <option value="Europe/London">Europe/London</option>
-          <option value="America/New_York">America/New_York</option>
-          <option value="America/Los_Angeles">America/Los_Angeles</option>
+          <option id="tz-system" value="UTC" data-i18n="settings.tzSystem">System default</option>
+          <option value="UTC">UTC (GMT+0:00)</option>
+          <option value="Asia/Tehran">Tehran (GMT+3:30)</option>
+          <option value="Asia/Dubai">Dubai (GMT+4:00)</option>
+          <option value="Asia/Baghdad">Baghdad (GMT+3:00)</option>
+          <option value="Asia/Kabul">Kabul (GMT+4:30)</option>
+          <option value="Asia/Istanbul">Istanbul (GMT+3:00)</option>
+          <option value="Europe/Moscow">Moscow (GMT+3:00)</option>
+          <option value="Asia/Riyadh">Riyadh (GMT+3:00)</option>
+          <option value="Asia/Jerusalem">Jerusalem (GMT+2:00)</option>
+          <option value="Asia/Baku">Baku (GMT+4:00)</option>
+          <option value="Asia/Yerevan">Yerevan (GMT+4:00)</option>
+          <option value="Asia/Tashkent">Tashkent (GMT+5:00)</option>
+          <option value="Asia/Almaty">Almaty (GMT+5:00)</option>
+          <option value="Asia/Karachi">Karachi (GMT+5:00)</option>
+          <option value="Asia/Kolkata">Kolkata (GMT+5:30)</option>
+          <option value="Asia/Kathmandu">Kathmandu (GMT+5:45)</option>
+          <option value="Asia/Dhaka">Dhaka (GMT+6:00)</option>
+          <option value="Asia/Bangkok">Bangkok (GMT+7:00)</option>
+          <option value="Asia/Jakarta">Jakarta (GMT+7:00)</option>
+          <option value="Asia/Hong_Kong">Hong Kong (GMT+8:00)</option>
+          <option value="Asia/Seoul">Seoul (GMT+9:00)</option>
+          <option value="Asia/Tokyo">Tokyo (GMT+9:00)</option>
+          <option value="Australia/Perth">Perth (GMT+8:00)</option>
+          <option value="Pacific/Auckland">Auckland (GMT+13:00)</option>
+          <option value="Europe/London">London (GMT+0:00)</option>
+          <option value="Europe/Paris">Paris (GMT+1:00)</option>
+          <option value="Australia/Sydney">Sydney (GMT+11:00)</option>
+          <option value="Australia/Brisbane">Brisbane (GMT+10:00)</option>
+          <option value="Pacific/Honolulu">Honolulu (GMT-10:00)</option>
+          <option value="America/Anchorage">Anchorage (GMT-9:00)</option>
+          <option value="America/Los_Angeles">Los Angeles (GMT-8:00)</option>
+          <option value="America/Denver">Denver (GMT-7:00)</option>
+          <option value="America/Chicago">Chicago (GMT-6:00)</option>
+          <option value="America/Toronto">Toronto (GMT-5:00)</option>
+          <option value="America/New_York">New York (GMT-5:00)</option>
+          <option value="America/Mexico_City">Mexico City (GMT-6:00)</option>
+          <option value="Asia/Singapore">Singapore (GMT+8:00)</option>
+          <option value="Asia/Shanghai">Shanghai (GMT+8:00)</option>
+          <option value="Asia/Taipei">Taipei (GMT+8:00)</option>
         </select>
       </label>
       <!-- Phase 6 item 12: ONE page width everywhere. Local preference (boot.js paints

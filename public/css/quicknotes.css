@@ -1646,8 +1646,8 @@ body.pd-detail-lock { overflow: hidden; }
 .pd-cat-qa .pd-cat-swatches { inline-size: 100%; }
 .pd-cat-settings-list { display: grid; gap: 0.3rem; margin-block-start: 0.5rem; }
 .pd-cat-row {
-  display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem;
-  padding: 0.35rem 0.2rem;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem;
+  padding: 0.3rem 0.1rem;
   border-block-end: 1px solid color-mix(in srgb, var(--line) 60%, transparent);
   /* S172: wrap, don't h-scroll — at 360px the chip + usage + actions used to
      overflow into a horizontal scroll slab; the actions now fold to a second
@@ -1655,8 +1655,20 @@ body.pd-detail-lock { overflow: hidden; }
   row-gap: 0.35rem;
 }
 .pd-cat-row:last-child { border-block-end: 0; }
-.pd-cat-usage { margin-inline-start: auto; }
-.pd-cat-row-actions { display: flex; gap: 0.3rem; }
+.pd-cat-usage { margin-inline-start: auto; white-space: nowrap; }
+.pd-cat-row-actions { display: flex; gap: 0.25rem; flex: none; }
+/* M41/F02 (D-195 — the compact one-line grammar): the FA action labels
+   («ویرایش»/«بایگانی»/«حذف») + the usage noun + the base button padding
+   (0.55rem 1rem) folded the row to two lines at the owner's ≥1024px widths.
+   The row's action cluster now reads ONE line: icon-leading labels + tighter
+   paddings + the 0.75rem size rung. The sub-1024 wrap fallback stays (S172). */
+.pd-cat-row-actions .ghost.small,
+.pd-cat-row-actions .small {
+  padding: 0.3rem 0.55rem;
+  font-size: 0.75rem;
+  gap: 0.3rem;
+}
+.pd-cat-row-actions .small .icon { inline-size: 0.9rem; block-size: 0.9rem; }
 .pd-cat-edit {
   display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem;
   padding: 0.4rem 0.2rem;

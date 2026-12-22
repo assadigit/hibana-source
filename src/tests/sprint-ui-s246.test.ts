@@ -490,7 +490,7 @@ describe('S246 — the desktop seam tripwires + the ladder (the Phase 9 re-pin i
 
   it('sw.js is at hibana-v481 with the M40/S1 carrier note (the identity caching + page-width round’s web half moved the ladder — hib-init.js v14 + settings-page.js v22; the pin intent is preserved, the ladder moved with the carriers; M36/S1 had moved it before) (M36/S1the quick-notes\u2019 edit + recolor round moved the ladder — app.js v224 + quicknotes.css v52; the M30/S2 pin intent is preserved, M30/S2 had moved it before) (the delete-sweep + activity-de-chip round moved the ladder — app.js v223 + devboard.js v42 + base.css v15 + layout.css v68 + devboard.css v50; the S246 pin intent is preserved, the carriers moved with it; M29/S1 had moved it before)', () => {
     const sw = readPublic('sw.js')
-    expect(sw.includes('const VERSION = "hibana-v481"')).toBe(true)
+    expect(sw.includes('const VERSION = "hibana-v482"')).toBe(true)
     expect(sw).toContain('PREVIOUS: v480 (M36/S1')
     expect(sw.includes('// v468 (S267/M1 — the invites polish round)')).toBe(true)
     expect(sw).toMatch(/devboard\.js v37/)
@@ -498,8 +498,8 @@ describe('S246 — the desktop seam tripwires + the ladder (the Phase 9 re-pin i
   })
 
   it('the lazy devboard injector literals moved to v41 (the s242v33 lesson: the check reads them — S260 moved them from v40)', () => {
-    expect(readPublic('js/board-page.js').includes('/js/devboard.js?v=42')).toBe(true)
-    expect(readPublic('js/sprint-page.js').includes('/js/devboard.js?v=42')).toBe(true)
-    expect(readPublic('js/project-page.js').includes('/js/devboard.js?v=42')).toBe(true)
+    expect(readPublic('js/board-page.js').includes('/js/devboard.js?v=43')).toBe(true)
+    expect(readPublic('js/sprint-page.js').includes('/js/devboard.js?v=43')).toBe(true)
+    expect(readPublic('js/project-page.js').includes('/js/devboard.js?v=43')).toBe(true)
   })
 })

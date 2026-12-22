@@ -197,7 +197,7 @@ html[data-theme='claude-dark'] {
   --dot-building: #d97757;
   --dot-grid: rgb(232 230 220 / 0.06);
   --nb-paper: #262524;
-  --nb-grid: rgb(232 230 220 / 0.05);
+  --nb-dot: rgb(232 230 220 / 0.12); /* M41/F19: the dark sheet's dot grid (a hair more alpha to stay visible on dark paper) */
   --nb-ink: invert(1) hue-rotate(180deg) brightness(0.92);
 
   /* ---------- Brand ---------- */

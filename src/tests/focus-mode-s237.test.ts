@@ -209,10 +209,22 @@ describe('S237 wiring — the DOM half is pinned to the core (the island-style t
     }
   })
 
-  it('sw.js is at hibana-v481 and the round notes the carrier bumps (M40/S1 — the identity caching + page-width round’s web half: hib-init.js v14 + settings-page.js v22; the pin intent is preserved, the ladder moved with the carriers; M36/S1 had moved it before) (M36/S1 — the owner\u2019s all-candidates order\u2019s web half: app.js v225 + quicknotes.css v53 + i18n-en v121 + i18n.js v174; the S237 pin intent is preserved, the ladder moved with the carriers; M34/S1 had moved it before) (M36/S1 — the owner’s all-candidates order’s web half moved the ladder — app.js v225 + quicknotes.css v53 + i18n-en v121 + i18n.js v174 [the lazy i18n-fa.js?v=115 injector] + whiteboard.html’s notes pane; the pin intent is preserved, the ladder moved with the carriers)', () => {
+  it('M41/F09 (D-194): a manual OFF PERSISTS — clearFocus writes the toggle OFF + clears the last-lane key (the retired "the LAST key stays" grammar is gone)', () => {
+    const bp = readPublic('js/board-page.js')
+    // the D-194 grammar: the OFF persists via both storage writes
+    expect(bp.includes("writeToggle('off')")).toBe(true)
+    expect(bp.includes('focusStorage.clearLast()')).toBe(true)
+    // the retired grammar is gone
+    expect(bp.includes('the LAST key stays')).toBe(false)
+    // the persistence keys remain the spec §1.5 pair the core owns
+    expect(bp.includes("localStorage.getItem(FC().TOGGLE_KEY)")).toBe(true)
+    expect(bp.includes("localStorage.getItem(FC().LAST_KEY)")).toBe(true)
+  })
+
+  it('sw.js is at hibana-v482 and the round notes the carrier bumps (M40/S1 — the identity caching + page-width round’s web half: hib-init.js v14 + settings-page.js v22; the pin intent is preserved, the ladder moved with the carriers; M36/S1 had moved it before) (M36/S1 — the owner\u2019s all-candidates order\u2019s web half: app.js v225 + quicknotes.css v53 + i18n-en v121 + i18n.js v174; the S237 pin intent is preserved, the ladder moved with the carriers; M34/S1 had moved it before) (M36/S1 — the owner’s all-candidates order’s web half moved the ladder — app.js v225 + quicknotes.css v53 + i18n-en v121 + i18n.js v174 [the lazy i18n-fa.js?v=115 injector] + whiteboard.html’s notes pane; the pin intent is preserved, the ladder moved with the carriers)', () => {
     const sw = readPublic('sw.js')
-    expect(sw.includes('const VERSION = "hibana-v481"')).toBe(true)
-    expect(sw).toContain('PREVIOUS: v480 (M36/S1')
+    expect(sw.includes('const VERSION = "hibana-v482"')).toBe(true)
+    expect(sw).toContain('PREVIOUS: v481 (M40/S1')
     expect(sw.includes('// v468 (S267/M1 — the invites polish round)')).toBe(true)
     // the S237 note stays in the history block (the discipline: every prior entry
     // is recoverable; the history block carries the last rounds)

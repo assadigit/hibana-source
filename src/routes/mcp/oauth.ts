@@ -429,7 +429,7 @@ function consentForm(lang: Locale, opts: {
 
   const body = `
   <p style="font-size:1.05rem;line-height:1.7">
-    <strong>${esc(clientName)}</strong> ${t('wants to connect to your Hibana.', 'می‌خواهد به هبانای تو وصل شود.')}
+    <strong>${esc(clientName)}</strong> ${t('wants to connect to your Hibana.', 'می‌خواهد به هیبانای تو وصل شود.')}
     ${preapproved
       ? t('This app will return you to', 'این اپ تو را برمی‌گرداند به') + ' <code>' + esc(host) + '</code>.'
       : t('Check carefully: this app will return you to', 'خوب نگاه کن: این اپ تو را برمی‌گرداند به') + ' <code>' + esc(host) + '</code> ' + t('— an address it chose itself.', '— نشانی‌ای که خودش انتخاب کرده.')}
@@ -455,7 +455,7 @@ function consentForm(lang: Locale, opts: {
       <button type="submit" name="choice" value="cancel" style="background:none;border:1px solid #e5e0d8;color:#9c948a;border-radius:.7rem;padding:.45rem .9rem;cursor:pointer">${t('Cancel', 'لغو')}</button>
     </div>
   </form>`
-  return shell(lang, t('Connect an app to Hibana', 'اتصال یک اپ به هبانا'), body)
+  return shell(lang, t('Connect an app to Hibana', 'اتصال یک اپ به هیبانا'), body)
 }
 
 export { PREAPPROVED_REDIRECTS as OAUTH_PREAPPROVED_REDIRECTS }

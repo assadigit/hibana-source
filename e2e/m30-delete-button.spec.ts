@@ -134,12 +134,15 @@ test('M30 item 8: the shared confirm\'s DELETE covers its text — EN desktop + 
   assertCovers(mm, 'EN mobile confirm')
 })
 
-test('M30 item 8: the shared confirm\'s حذف covers its text — FA desktop + mobile (RTL)', async ({ page, browserName }) => {
+test('M30 item 8: the shared confirm\'s پاک کردن covers its text — FA desktop + mobile (RTL)', async ({ page, browserName }) => {
   test.skip(browserName !== 'chromium', 'Desktop Chromium only')
   await login(page, FA_EMAIL)
   const pid = await seedLabeledProject(page)
   const { m, label } = await openConfirmAndMeasure(page, pid)
-  expect(label).toBe('حذف')
+  // M41/F04 (D-198): the confirm-modal delete button in fa reads «پاک کردن» —
+  // common.delete's «حذف» keeps its own sites elsewhere. The pin moves WITH the
+  // intent (the ladder discipline).
+  expect(label).toBe('پاک کردن')
   assertCovers(m, 'FA desktop confirm')
 
   await page.setViewportSize({ width: 390, height: 844 })

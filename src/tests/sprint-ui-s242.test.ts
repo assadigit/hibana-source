@@ -268,7 +268,7 @@ describe('S242 — the desktop seam tripwires (the Phase 9 re-pin inventory)', (
       expect(html).toMatch(/\/js\/emoji-picker\.js\?v=\d+/)
       // M30/S2 moved devboard.js to v42 (the DELETE sweep's smFoot fix) — the pin
       // moves with it (was v41, moved by S260's S259 micro-fix)
-      expect(html).toMatch(/\/js\/devboard\.js\?v=42/)
+      expect(html).toMatch(/\/js\/devboard\.js\?v=43/)
       // S244: the shared date control rides both modal-serving pages (D6); S254 → v2,
       // S256 (FE-13's esc twin consolidation) → v3
       expect(html).toMatch(/\/js\/due-control\.js\?v=3/)

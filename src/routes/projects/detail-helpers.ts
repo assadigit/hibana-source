@@ -30,7 +30,7 @@ import { projectProgress } from './helpers'
 // tell his own entries from an agent's at a glance. Reuses the pd-tag chip
 // grammar (same shape as the tag chips above) with a fixed pastel dot.
 function agentChip(actor: string, lang: Locale): string {
-  return `<span dir="auto" class="pd-tag pd-agent-tag" title="${esc(trL(lang, 'Written by an AI agent through Hibana AI access', 'نوشتهٔ یک عامل هوش مصنوعی از طریق دسترسی هوش مصنوعی هبانا'))}"><i class="pd-tag-dot" style="background:#8b7bd8"></i>${esc(trL(lang, 'Agent', 'عامل'))}: ${esc(actor)}</span>`
+  return `<span dir="auto" class="pd-tag pd-agent-tag" title="${esc(trL(lang, 'Written by an AI agent through Hibana AI access', 'نوشتهٔ یک عامل هوش مصنوعی از طریق دسترسی هوش مصنوعی هیبانا'))}"><i class="pd-tag-dot" style="background:#8b7bd8"></i>${esc(trL(lang, 'Agent', 'عامل'))}: ${esc(actor)}</span>`
 }
 
 

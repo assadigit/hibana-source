@@ -215,12 +215,11 @@ dialog.dialog-wide .modal textarea { min-block-size: 7.5rem; }
   width: 100%;
   display: grid;
   gap: 1rem;
-  /* Strong elevation (2026-08-26 user request): centered dialogs must read clearly on top
-     of the app — deep layered shadow + a darker backdrop instead of a hairline card. */
-  box-shadow:
-    0 32px 80px rgb(0 0 0 / 0.42),
-    0 12px 28px rgb(0 0 0 / 0.32),
-    0 2px 8px rgb(0 0 0 / 0.24);
+  /* M41/F22 (D-200, the owner's whole-family scope — the round's consistency
+     mandate): the three-layer low-opacity black rim retires. Every centered
+     dialog now carries the house's quiet dropdown elevation — the same
+     --shadow-dropdown token the confirm card + the menus ride. */
+  box-shadow: var(--shadow-dropdown);
 }
 .modal label { display: grid; gap: 0.3rem; font-size: var(--fs-md); color: var(--muted); }
 

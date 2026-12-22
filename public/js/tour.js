@@ -162,13 +162,23 @@
   // transform: translate(-50%,-50%) and the ANCHORED branch never reset it — going
   // Back / dot-jumping from a centered step to an anchored one shifted the card by
   // half its own size, straight off screen; (2) the vertical clamp assumed a ~200px
-  // card. Now: the transform is always reset when anchoring, the card's REAL
-  // offsetWidth/Height are measured after its content paints, everything is clamped
-  // against 12px viewport margins, and a narrow left-edge target (a rail icon) opens
-  // the card BESIDE itself instead of clamping against the left margin. A resize or
-  // any scroll re-renders the current step (rAF-debounced) so the coachmark follows.
+  // card. A resize or any scroll re-renders the current step (rAF-debounced) so the
+  // coachmark follows.
+  //
+  // M41/F13 (D-199, the owner's total-rework order — the mock gate waived: "Do it.
+  // I dont want to see the mock, check with vlm yourself"): the placer is rewritten
+  // as a COLLISION-AWARE four-quadrant popover. The old grammar's "below when it
+  // fits" put the card straight over the board's toolbar rows (the owner's
+  // collision report — .db-toolbar + the .db-filter family sit at the top of the
+  // content band the card opened into). The new grammar: candidates right-of →
+  // below → left-of → above (each viewport-clamped, vertically centered on the
+  // target for the beside arms), the FIRST candidate that fits the viewport
+  // WITHOUT covering a visible chrome row wins; a chrome-covering candidate is
+  // the last resort, only when no clean one fits; the final fallback clamps into
+  // the largest free quadrant. The card never covers the toolbar family again.
   const placeCardBeside = (cardEl, target) => {
     const M = 12
+    const GAP = 14
     const vw = window.innerWidth
     const vh = window.innerHeight
     const r = target.getBoundingClientRect()
@@ -179,26 +189,53 @@
     cardEl.style.maxWidth = Math.min(340, vw - 2 * M) + 'px'
     cardEl.style.maxHeight = (vh - 2 * M) + 'px'
     cardEl.style.overflowY = 'auto'
+    cardEl.style.width = ''
     const cw = cardEl.offsetWidth
     const ch = cardEl.offsetHeight
-    // horizontal: centered on the target, unless the target is a narrow element
-    // hugging the left edge (the rail + its icons) — then the card opens to its
-    // RIGHT so the rail column stays visible under the veil.
-    let left
-    if (r.width <= 96 && r.right < vw * 0.35 && r.right + 14 + cw <= vw - M) {
-      left = r.right + 14
-    } else {
-      left = Math.min(Math.max(r.left + r.width / 2 - cw / 2, M), Math.max(M, vw - cw - M))
+    // the chrome band(s) the card must not cover — the toolbar family (the board's
+    // .db-toolbar + the .db-filter/.pd-filter bars; the tour replays from the rail's
+    // Help icon on ANY page, and the board is where the owner saw the collision).
+    const obstacles = []
+    document.querySelectorAll('.db-toolbar, .db-filter, .pd-filter').forEach((el) => {
+      const o = el.getBoundingClientRect()
+      if (o.width > 0 && o.height > 0 && o.bottom > 0 && o.top < vh) obstacles.push(o)
+    })
+    const coversChrome = (l, t) => obstacles.some((o) => l < o.right + GAP && l + cw > o.left - GAP && t < o.bottom + GAP && t + ch > o.top - GAP)
+    // the four candidate arms; each is viewport-clamped, the beside arms vertically
+    // center on the target (the popover idiom), the below/above arms center on the
+    // target's x.
+    const clampX = (x) => Math.min(Math.max(x, M), Math.max(M, vw - cw - M))
+    const clampY = (y) => Math.min(Math.max(y, M), Math.max(M, vh - ch - M))
+    const arms = [
+      () => ({ left: clampX(r.right + GAP), top: clampY(r.top + r.height / 2 - ch / 2) }),
+      () => ({ left: clampX(r.left + r.width / 2 - cw / 2), top: clampY(r.bottom + GAP) }),
+      () => ({ left: clampX(r.left - GAP - cw), top: clampY(r.top + r.height / 2 - ch / 2) }),
+      () => ({ left: clampX(r.left + r.width / 2 - cw / 2), top: clampY(r.top - GAP - ch) }),
+    ]
+    const fits = (p) => p.left >= M && p.left + cw <= vw - M && p.top >= M && p.top + ch <= vh - M
+    // pass 1: viewport-fitting AND chrome-clean; pass 2: viewport-fitting (a
+    // chrome-covering last resort — some narrow viewports leave no clean arm).
+    let choice = null
+    for (const cleanPass of [true, false]) {
+      for (const arm of arms) {
+        const p = arm()
+        if (!fits(p)) continue
+        if (cleanPass && coversChrome(p.left, p.top)) continue
+        choice = p
+        break
+      }
+      if (choice) break
     }
-    // vertical: below when it fits, else above, else clamped into view.
-    let top
-    if (r.bottom + 12 + ch <= vh - M) top = r.bottom + 12
-    else if (r.top - 12 - ch >= M) top = r.top - 12 - ch
-    else top = Math.max(M, Math.min(r.bottom + 12, vh - ch - M))
-    cardEl.style.left = left + 'px'
-    cardEl.style.top = top + 'px'
+    // the final fallback: clamp into the largest free quadrant (right of the target
+    // when there is more room to its right, else left; below when more room below).
+    if (!choice) {
+      const left = r.right + GAP + cw <= vw - M ? r.right + GAP : Math.max(M, r.left - GAP - cw)
+      const top = r.bottom + GAP + ch <= vh - M ? r.bottom + GAP : Math.max(M, r.top - GAP - ch)
+      choice = { left: clampX(left), top: clampY(top) }
+    }
+    cardEl.style.left = choice.left + 'px'
+    cardEl.style.top = choice.top + 'px'
     cardEl.style.bottom = 'auto'
-    cardEl.style.width = ''
   }
 
   const placeCardCentered = (cardEl) => {

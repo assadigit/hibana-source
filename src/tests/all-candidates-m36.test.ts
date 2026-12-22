@@ -135,8 +135,8 @@ describe('M36 — the dormant full-card family revived on the Notebook page (D-1
     expect(html).toContain('<canvas id="nb-board"></canvas>')
     expect(html).toContain('data-sticky-palette')
     // the carriers re-bumped on this page
-    expect(html).toContain('/js/app.js?v=225')
-    expect(html).toContain('/css/quicknotes.css?v=53')
+    expect(html).toContain('/js/app.js?v=226')
+    expect(html).toContain('/css/quicknotes.css?v=54')
   })
 
   it('app.js carries the face-aware compose builder + all three client arms use it (the unflagged literals are gone)', () => {

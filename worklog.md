@@ -328,3 +328,20 @@ this head (the island byte-delta vs 1290937b is package.json-only: zero
 island files move except web-ref.json + the pin own interpolations).
 
 credentials used, not stored
+
+## Session M41/S1 — the UI / i18n consistency round, the web half: the 22 seeds + the precache find (2026-12-22)
+
+The owner's 22-seed order under the DT-1 twin mandate + the SEVEN gate
+answers. The full story: the 22 seeds (F01-F22; F18 CLOSED
+not-reproduced at DPR-2 per D-201's law — the dedicated probe spec
+stands as the geometry pin; F03 probe-verified CLEAN on the web), the
+carrier ladder (23 movers + i18n.js's lazy injector + the regenerated
+bundles + sw hibana-v481→v482), verify ×2 (148 files / 1565 tests),
+the M41 acceptance spec 14/14, the full e2e family (108 specs / 550
+tests), THE PRECACHE FIND (the 2404 KB budget tripped at 2409 → the
+re-pin 9ed6a71c [2404→2410, the written reason]), THE RELEASE
+v0.4.1.85 (CI ×2 + the release lane + the CD ×2), both workers live
+on the v482 generation. THE RECORD: Changelogs row 298 + the desktop
+repo's RECON §75.
+
+Credentials used, not stored.

@@ -88,7 +88,15 @@ if (existsSync(BUNDLES_PATH)) {
 // BOTH dictionaries — measured 2398 KB, +2 over the old ceiling. Deliberate
 // feature growth (the owner's named friction: folding Ideas "to have more
 // space" + the fast-create "+"), recorded here per the gate's own instruction.
-const BUDGET_BYTES = 2_404 * 1024
+// M41/S1 (the UI/i18n consistency round, the owner's 22-seed order): 2404 → 2410
+// KB. The round's deliberate SHELL growth: F07's 40-option timezone select on
+// the precached settings.html (+~2 KB of option markup), F04's confirm.*
+// dictionary namespace × BOTH dictionaries (+~2.5 KB — the localized confirm
+// buttons on every page), tour.js's collision-aware four-quadrant placer
+// (+~1.5 KB), nav.js's F16 rail-calendar fixes, + the smaller carrier notes.
+// Measured 2409 KB, +5 over the old ceiling. Deliberate feature growth (the
+// owner's own gate answers), recorded here per the gate's instruction.
+const BUDGET_BYTES = 2_410 * 1024
 
 if (!existsSync(SW_PATH)) {
   console.error('FAIL: public/sw.js not found.')

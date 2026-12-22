@@ -39,7 +39,11 @@ const contrastFn = readFileSync(join(ROOT, 'e2e', 'fixtures', 'contrast-fn.js'),
 // ---- pinned baselines (re-pin DOWN only) ------------------------------------------
 const BASELINE = {
   login: { overflow: 0, touch: 2, clipped: 0, contrast: 0 },
-  dashboard: { overflow: 6, touch: 49, clipped: 0, contrast: 0 },
+  // M42/G06 (D-209): touch 49 -> 50 — the activity section's own collapse toggle
+  //  joins the KNOWN ringed compact family (the same .dash-collapse-btn class as
+  //  the ov-tasks/todo heads; the owner's collapsed-by-default order added the
+  //  one member; the ringed-family exemption doctrine, not a regression).
+  dashboard: { overflow: 6, touch: 50, clipped: 0, contrast: 0 },
 } as const
 
 type AuditOut = {

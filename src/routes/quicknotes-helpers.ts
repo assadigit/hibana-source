@@ -241,7 +241,12 @@ export function latinRuns(html: string): string {
  *  Every card carries an attach widget (paperclip) linking it to an Idea/project (user request).
  *  S179 (advisor block 9): the DASHBOARD variant renders the COMPACT sticky — no inline
  *  editors (the whiteboard owns editing), a clamped render, the hover-revealed controls
- *  (delete + Move to…), and the reader-modal hop on click. */
+ *  (delete + Move to…), and the reader-modal hop on click.
+ *  M42/G01 (D-204, the safe-space law): the hover-revealed cluster (the color dots +
+ *  done + the client-injected ⋯ + ✕) owns ONE RESERVED STRIP — the headbar track,
+ *  visible in EVERY view (list/sticky/grid); the content rows (title input, text/render,
+ *  footer meta) NEVER carry cluster members again — the owner's picture-1 collision
+ *  (the chip row sitting ON the title line) is impossible by construction. */
 export function noteCard(n: QuickNote, lang: Locale, titles: Map<string, string>): string {
   const t = (en: string, fa?: string) => trL(lang, en, fa)
   const attach = attachWidget(n, titles, lang)
@@ -251,8 +256,13 @@ export function noteCard(n: QuickNote, lang: Locale, titles: Map<string, string>
     pid && titles.has(pid)
       ? `<button class="ghost icon-btn note-done-btn" data-note-done="${n.id}" aria-pressed="${n.done === 1}" aria-label="${t('Mark done', 'انجام‌شده علامت بزن')}" title="${t('Mark done — stays on the project record', 'انجام‌شده — در پروژه می‌ماند')}">${icon(n.done === 1 ? 'check' : 'unchecked')}</button>`
       : ''
+  // M42/G01 (D-204): the hover cluster — dots + done + ⋯ + ✕ — owns THE RESERVED
+  // headbar strip in EVERY view; the content rows never share it. Full note: the
+  // noteCard() docstring above. DOM order = done, dots, ✕ (the injected ⋯ rides
+  // order:-1 at the inline-start; the ✕ keeps the far inline-END dismiss seat).
   const headbar = (pid: string | null) => `<div class="note-headbar">
       ${doneBtn(pid)}
+      ${colorPickerHtml(n, lang)}
       <button class="ghost danger icon-btn" data-note-delete="${n.id}" aria-label="${t('Delete', 'حذف')}">${icon('x')}</button>
     </div>`
   const doneCls = n.done === 1 ? ' is-note-done' : ''
@@ -268,14 +278,10 @@ export function noteCard(n: QuickNote, lang: Locale, titles: Map<string, string>
            the clamp actually truncates — a visible control at the cut point, not a dead ellipsis. -->
       <div class="note-render markdown-body" dir="auto" data-note-open="${n.id}" title="${t('Read the full note', 'خواندن کامل یادداشت')}" role="button" tabindex="0">${latinRuns(renderMarkdown(content))}</div>
       <button type="button" class="note-more" data-note-more="${n.id}" hidden>${t('More…', 'بیشتر…')}</button>
+      <!-- M42/G01 (D-204): the footer carries ONLY the meta now — the cluster lives
+           in the reserved headbar strip above. -->
       <div class="row spread note-footer">
-        <!-- Session 28 (user request): the meta chip carries the weekday + Jalali day +
-             month next to the clock — «یکشنبه ۲۱ شهریور ۰۱:۲۳» — so a glance says which
-             DAY the note was touched, not just the time. fa keeps fa-IR 24h Persian
-             digits; en uses a 24h clock to match (was '01:23 AM'). -->
         <span class="small muted note-meta">${dateChipHtml(n, lang)}${formatNoteDay(n.updated_at, calendarFor(lang), lang)} ${new Date(n.updated_at).toLocaleTimeString(lang === 'fa' ? 'fa-IR' : 'en-GB', { hour: '2-digit', minute: '2-digit', hour12: false })}</span>
-        <span class="row note-footer-right">${colorPickerHtml(n, lang)}${doneBtn(n.project_id)}
-        <button class="ghost danger icon-btn" data-note-delete="${n.id}" aria-label="${t('Delete', 'حذف')}">${icon('x')}</button></span>
       </div>
       <div class="note-attach" id="attach-${n.id}">${attach}</div>
     </div>`
@@ -289,8 +295,8 @@ export function noteCard(n: QuickNote, lang: Locale, titles: Map<string, string>
           hx-patch="/api/notes/${n.id}" hx-trigger="change" hx-target="#notebook" hx-swap="morph">
         ${dateChipHtml(n, lang)}
       </span>
-      <span class="row note-head-right">${colorPickerHtml(n, lang)}${doneBtn(n.project_id)}
-      <button class="ghost danger icon-btn" data-note-delete="${n.id}" aria-label="${t('Delete', 'حذف')}">${icon('x')}</button></span>
+      <!-- M42/G01 (D-204): the title row carries ONLY the title + the day chip now —
+           the cluster lives in the reserved headbar strip above. -->
     </div>
     <ul class="hurdles note-items">${itemsHtml(items, lang)}</ul>
     <form class="row note-add" hx-post="/api/notes/list/${n.id}" hx-target="#notebook" hx-swap="morph">

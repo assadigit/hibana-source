@@ -113,7 +113,27 @@
 .dash-activity-panel > *:not(.dash-sec-head) { padding-inline: 1rem; }
 .dash-projects-panel > .dash-stale-row { margin-block-start: 0.6rem; }
 .dash-projects-panel > .stat-carousel { padding-block: 0.75rem 1rem; }
-.dash-ov-panel > .dash-proj-lower { padding-block: 0.75rem 1rem; }
+/* M42/G07 (D-210, the layer law — the owner's order: «کارهای همهٔ پروژه‌ها» needs a
+   layering, a bg layer behind the cards): the overview row paints its CONTAINING
+   LAYER — the house card grammar (var(--card) fill + the 1px var(--line) ring +
+   var(--radius) corners + the 0.75rem inner padding) — riding the panel's own 1rem
+   inset line (margin-inline replaces the child padding-inline, so the layer's ring
+   aligns with the head's text edge and never doubles the panel's own ring), and
+   the four cards below retire their own boxed rings inside it: ONE container,
+   quiet contents. Logical properties only — RTL mirrors free; the dark theme
+   rides the same tokens. */
+.dash-ov-panel > .dash-proj-lower {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 0.75rem;
+  margin: 0.75rem 1rem 1rem;
+}
+.dash-ov-panel > .dash-proj-lower > .card {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
 /* S184: the ov-head's own 0.55rem margin (misc.css — still load-bearing on the
    projects/sparks pages where the head is NOT inside a panel) retires INSIDE the
    dashboard panel: the head strip's own padding owns the hairline→body beat. */

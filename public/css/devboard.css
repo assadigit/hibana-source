@@ -5,7 +5,14 @@
    squeeze. Now: fs-md + 600 weight (the toolbar's control register), single line,
    ellipsized, flexing to claim the free space; the full name rides the span's title
    attribute. The .db-title class is shared by sprint.html's #sp-title — the same
-   smaller register applies there (consistency, and it was equally cramped). */
+   smaller register applies there (consistency, and it was equally cramped).
+   M42/G02 (D-205, the RTL seat law): the switcher hugs the SAME visual edge as EN,
+   RTL-mirrored — the h2's inline-start seat, right after the back link on
+   /board.html?project= and at the toolbar's own padding on the /kanban entry
+   (where the back link is hidden). The old polish-batch plaintext rule on
+   .db-title made the h2's paragraph follow the PROJECT NAME's language (a Latin
+   name seated the whole button ~490px off the edge in fa) — .db-title left the
+   plaintext family; the text carriers (#db-title + #sp-title) keep it. */
 .db-toolbar { display: flex; align-items: center; gap: 0.7rem; padding: 0.7rem 0.9rem; margin-block-end: 1rem; flex-wrap: wrap; }
 .db-title { margin: 0; font-size: var(--fs-md); font-weight: 600; flex: 1 1 auto; min-inline-size: 0; line-height: 1.3; }
 .db-flex-gap { flex: 1; }
@@ -1466,23 +1473,25 @@ main.board-shell .db-frame { overflow-x: auto; overflow-y: visible; }
    own responsive rules in project-header.css. */
 main.board-shell .db-cols { grid-template-columns: repeat(5, minmax(11rem, 1fr)); }
 
-/* The lane surface — subtle border tinted toward the accent, no heavy shadow. The
-   existing .pd-col border (project-header.css) already tints via --pd-c; this adds
-   the rounded corner + neutral body so the lane reads as one anchored surface. */
+/* The lane surface — M42/G08 (D-211, the minimal board — the owner's order: "the
+   kanban background is still too messy and cluttered"): the kanban lane's own BOXED
+   RING + var(--card) FILL RETIRE. The lanes sit directly on the mother container's
+   ONE surface (.db-frame — its boundary is THE boundary); each lane's only line is
+   the head's hairline block-end rule (project-header.css's .pd-col-head). The flex
+   column + the stretch geometry stay (the S210 drop-zone contract is untouched). */
 .db-cols > .pd-col {
-  border-radius: var(--radius-sm);   /* 14px — within the 12–16px target */
-  border-width: 1px;
-  border-style: solid;
+  border: 0;
+  border-radius: 0;
   box-shadow: none;
-  background: var(--card);
+  background: transparent;
   display: flex;
   flex-direction: column;
   min-block-size: 0;                 /* allow the body to scroll within a tall lane */
 }
-/* The header strip already uses --pd-h tint (project-header.css); keep it light and
-   rounded to match the lane corner. */
+/* M42/G08: the head-corner rounding override retires with the tinted strip — the
+   transparent head carries the hairline rule only (project-header.css owns it). */
 .db-cols > .pd-col > .pd-col-head {
-  border-radius: calc(var(--radius-sm) - 1px) calc(var(--radius-sm) - 1px) 0 0;
+  border-radius: 0;
 }
 /* The task list grows to fill the lane; a tall lane's overflow scrolls inside it
    (no nested scroll trap: the lane itself is the scroll context for its cards). */
@@ -1919,7 +1928,7 @@ main.board-shell .db-filter .chip .prio-dot { inline-size: 8px; block-size: 8px;
   letter-spacing: 0.01em;
   gap: 0.3rem;
 }
-.db-cols .pd-col-title::before { inline-size: 0.65rem; block-size: 0.65rem; }
+.db-cols .pd-col-title::before { inline-size: 6px; block-size: 6px; } /* M42/G08 (D-211): the quiet 6px status dot — the dot + the title ink are the board's only coding */
 .db-cols .detail-tab-count {
   padding: 0.08rem 0.5rem;
   font-weight: 600;

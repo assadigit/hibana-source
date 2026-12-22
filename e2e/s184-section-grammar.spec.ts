@@ -144,6 +144,12 @@ test('S184-2: ONE inset + ONE head geometry — 3rem min-height head strips, 1re
   await login(page)
   await page.waitForSelector('.resume-strip', { timeout: 10_000 })
   await page.waitForTimeout(400)
+  // M42/G06 (D-209): the activity section ships COLLAPSED by default (the owner's
+  // order) — expand it through its own explicit toggle before measuring, so the
+  // head-grammar sweep still covers the panel (the click doubles as the toggle's
+  // own live proof).
+  await page.click('#dashboard-activity [data-dash-collapse]')
+  await page.waitForTimeout(200)
 
   const panels = await page.evaluate(() => {
     const sels = ['.resume-strip.card', '.dash-todo-panel', '.dash-projects-panel', '.dash-ov-panel', '.card.notebook-dashboard', '.dash-activity-panel']
@@ -159,6 +165,13 @@ test('S184-2: ONE inset + ONE head geometry — 3rem min-height head strips, 1re
       const br = body.getBoundingClientRect()
       const bcs = getComputedStyle(body)
       const hcs = getComputedStyle(head)
+      // M42/G07 (D-210): the ov panel's first body block is THE CONTAINING LAYER —
+      // its RING rides the same 16px line as the title (the layer's own 0.75rem
+      // inner padding + the row's old 1rem child-inset move the ring, not the
+      // contents' inset, onto the ONE line; the quiet cards inside sit deeper BY
+      // DESIGN — one container, quiet contents). Every OTHER panel keeps the
+      // original content-inset measure.
+      const isLayer = sel === '.dash-ov-panel'
       return {
         sel,
         missing: false,
@@ -169,8 +182,9 @@ test('S184-2: ONE inset + ONE head geometry — 3rem min-height head strips, 1re
         // the title's ABSOLUTE inset from the card's border edge ≈ 16px (+ the 1px card border)
         titleInset: tr.left - cr.left,
         // the first body block's CONTENT inset — its own inline padding joins the
-        // same 16px line as the title (the wrappers span the card's full width)
-        bodyInset: br.left + parseFloat(bcs.paddingLeft) - cr.left,
+        // same 16px line as the title (the wrappers span the card's full width);
+        // the G07 layer's RING line (its margin-inline edge) is the panel's body line
+        bodyInset: isLayer ? br.left - cr.left : br.left + parseFloat(bcs.paddingLeft) - cr.left,
         titleSize: getComputedStyle(title).fontSize,
         titleWeight: getComputedStyle(title).fontWeight,
         centered: hcs.alignItems,

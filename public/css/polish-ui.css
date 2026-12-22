@@ -763,6 +763,22 @@ body.has-mobile-nav { padding-block-end: calc(3.9rem + env(safe-area-inset-botto
   background: var(--card); color: var(--text); inline-size: 100%;
 }
 .settings-section select:hover, .settings-section input:hover { border-color: var(--line-strong); }
+/* M42/G04 (D-207, the twin-button law): the categories' inline composer input is
+   EXEMPT from the section's full-width label-input grammar above. The categories
+   section carries .settings-section while the tags section (a plain .card) does
+   not — so the 100%-wide #cat-add-name squeezed the create button to its
+   min-content and the row wrapped into the two-row stacked square the owner
+   pictured (the plus above «ساخت», sitting apart over the swatch row). With the
+   exemption the create row mirrors the tags row exactly: input + the compact
+   one-row create button, the same ambient base grammar. */
+#cat-add-form input {
+  /* the tags row's own ambient grammar (base.css `input`): auto width + the base
+     padding + the base surface — the settings-section label rule above does not
+     reach the tags row, and it must not reach this twin either. */
+  inline-size: auto;
+  padding: 0.55rem 0.75rem;
+  background: var(--bg);
+}
 /* S89: the offline-sync row in Settings → Preferences — the badge's ONE home now
    (it left the rail + brand bar). Same label/hint rhythm as the section's <label>
    rows, but a flex row so the amber retry chip (hidden while the queue is empty —

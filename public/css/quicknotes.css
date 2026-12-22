@@ -272,17 +272,23 @@
    the top-left; they should be top-right — [x] is always top-right"): the row now
    packs at the INLINE-END — top-right in LTR, top-left in RTL (the corner the eye
    goes to for dismiss, matching the fabric sticky + every modal in the app).
-   Hidden in list view, which keeps its own delete in the footer/head. */
-#notebook .note-headbar { display: none; }
-#notebook :is(#nv-sticky:checked, #nv-grid:checked) ~ .note-list > .note-card .note-headbar {
+   M42/G01 (D-204, the safe-space law): the headbar is now THE RESERVED STRIP in
+   EVERY view (list/sticky/grid) — the whole hover-revealed cluster (the color dots
+   + done + the injected ⋯ + ✕) lives HERE and the content rows (title/text/footer
+   meta) never carry a cluster member. The strip's own min-block + its 0.15rem row
+   gap ARE the standard safe space the owner ordered (picture 1's chip-row-on-the-
+   title collision is impossible by construction). */
+#notebook .note-card .note-headbar {
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  min-block-size: 1.9rem; /* Session 28 (user: "make the button whitespace less"): was 2.75rem — a 44px strip holding a 14px icon; now a slim 30px strip, hit area preserved by the ::after ring below. */
+  gap: 0.25rem;
+  min-block-size: 1.9rem; /* Session 28 (user: "make the button whitespace less"): was 2.75rem — a 44px strip holding a 14px icon; now a slim 30px strip, hit area preserved by the ::after ring below. The M42 cluster (1.75rem controls + 1rem dots) fits inside. */
   padding-inline: 0.15rem;
   flex: none;
+  margin-block-end: 0.15rem; /* the reserved strip's own row gap (D-204) */
 }
-#notebook :is(#nv-sticky:checked, #nv-grid:checked) ~ .note-list > .note-card .note-headbar [data-note-delete] {
+#notebook .note-card .note-headbar [data-note-delete] {
   /* Session 28: compact visual box (1.75rem ≈ 28px, was 2.75rem/44px) — the icon is
      0.85rem so the old box was ~70% padding. The tap target stays ≥44px via the
      base.css .ghost.danger::after ring (inset -0.55rem ⇒ 2.85rem hit zone). */
@@ -290,22 +296,22 @@
   display: grid; place-items: center;
   border-radius: 50%;
 }
-#notebook :is(#nv-sticky:checked, #nv-grid:checked) ~ .note-list > .note-card .note-headbar [data-note-delete]:hover { background: rgb(0 0 0 / 0.14); }
-#notebook :is(#nv-sticky:checked, #nv-grid:checked) ~ .note-list > .note-card .note-headbar [data-note-delete] .icon { inline-size: 0.85rem; block-size: 0.85rem; }
+#notebook .note-card .note-headbar [data-note-delete]:hover { background: rgb(0 0 0 / 0.14); }
+#notebook .note-card .note-headbar [data-note-delete] .icon { inline-size: 0.85rem; block-size: 0.85rem; }
+#notebook .note-card .note-headbar .note-done-btn { align-self: center; }
 /* S115 (owner, the collision fix): the headbar's two controls shared the inline-END
    corner — [✕][⋯] side by side, one mis-tap from deleting what the owner meant to
    configure. The sketch separates them to opposite corners: ⋯ at the inline-START
    (top-left LTR / top-right RTL), ✕ alone at the inline-END dismiss seat. DOM order
-   is doneBtn → ✕ → menu, so `order: -1` moves the menu first and its auto margin
-   absorbs the run between the corners — flex-end keeps ✕ pinned to the far seat.
-   Logical properties mirror both corners in RTL for free. */
-#notebook :is(#nv-sticky:checked, #nv-grid:checked) ~ .note-list > .note-card .note-headbar .spark-menu {
+   is doneBtn → dots → ✕ → menu, so `order: -1` moves the menu first and its auto
+   margin absorbs the run between the corners — flex-end keeps ✕ pinned to the far
+   seat. Logical properties mirror both corners in RTL for free. M42/G01: the rule
+   rides the universal strip (every view carries it). */
+#notebook .note-card .note-headbar .spark-menu {
   order: -1;
   margin-inline-start: 0;
   margin-inline-end: auto;
 }
-#notebook :is(#nv-sticky:checked, #nv-grid:checked) ~ .note-list > .note-card .note-footer-right [data-note-delete],
-#notebook :is(#nv-sticky:checked, #nv-grid:checked) ~ .note-list > .note-card .note-head-right [data-note-delete] { display: none; }
 #notebook :is(#nv-sticky:checked, #nv-grid:checked) ~ .note-list .note-text { background: transparent; border-color: transparent; }
 #notebook :is(#nv-sticky:checked, #nv-grid:checked) ~ .note-list .note-text:focus { background: transparent; border-color: transparent; }
 #notebook :is(#nv-sticky:checked, #nv-grid:checked) ~ .note-list .note-footer { color: #3f3f46; }
@@ -319,16 +325,17 @@
 #notebook :is(#nv-sticky:checked, #nv-grid:checked) ~ .note-list .markdown-body pre { background: rgb(63 63 70 / 0.08); border-color: rgb(63 63 70 / 0.2); }
 #notebook :is(#nv-sticky:checked, #nv-grid:checked) ~ .note-list .markdown-body blockquote { border-inline-start-color: rgb(63 63 70 / 0.35); color: rgb(63 63 70 / 0.8); }
 #notebook :is(#nv-sticky:checked, #nv-grid:checked) ~ .note-list .markdown-body hr { border-block-start-color: rgb(63 63 70 / 0.3); }
-/* Sticky hover palette (2026-08-25): four compact dots IN the footer/head row, revealed on
-   hover (always on touch). No absolute positioning — they live inline with the meta/delete. */
-#notebook .note-color-picker { display: none; gap: 0.25rem; align-items: center; }
-#notebook :is(#nv-sticky:checked, #nv-grid:checked) ~ .note-list > .note-card:hover .note-color-picker { display: inline-flex; }
+/* Sticky hover palette (2026-08-25): four compact dots, revealed on hover (always on
+   touch). M42/G01 (D-204): the dots live in THE RESERVED STRIP (the headbar) — never
+   inline with the meta/title/content rows again. The reveal rides every view
+   (list/sticky/grid — the safe-space law is identical across the family). */
+#notebook .note-card .note-headbar .note-color-picker { display: none; gap: 0.25rem; align-items: center; }
+#notebook .note-card:hover .note-headbar .note-color-picker { display: inline-flex; }
 @media (hover: none) {
-  #notebook :is(#nv-sticky:checked, #nv-grid:checked) ~ .note-list > .note-card .note-color-picker { display: inline-flex; }
+  #notebook .note-card .note-headbar .note-color-picker { display: inline-flex; }
 }
 .note-color-picker .color-dot { inline-size: 1rem; block-size: 1rem; border-radius: 50%; padding: 0; cursor: pointer; flex: none; }
 .note-color-picker .color-dot.active { outline: 2px solid rgb(0 0 0 / 0.55); outline-offset: 1px; }
-.note-footer-right, .note-head-right { gap: 0.5rem; }
 .note-color-picker .dot-yellow { background: #fff59d; }
 .note-color-picker .dot-green { background: #bbf7d0; }
 .note-color-picker .dot-pink { background: #fbcfe8; }
@@ -346,8 +353,9 @@
   /* Session 20 (AA): mirror of the [data-theme='dark'] rules above — meta text gets the
      readable light ink on the dark sticky fills (system-dark users get the same fix). */
 }
-#notebook #nv-list:checked ~ .note-list .note-color-picker { display: none; }
-#notebook #nv-grid:checked ~ .note-list .note-color-picker { display: none; }
+/* M42/G01 (D-204): the old per-view picker-hiding rules (list/grid never-show) are
+   RETIRED — the dots reveal on hover in EVERY view now, always inside the reserved
+   headbar strip. */
 /* Grid view (2026-08-26 user request): a compact 3×3-maximum grid of square sticky
    notes — no carousel arrows, no page-length list. Cards are HALF the original size
    (2026-08-26: ≥50% smaller per user request): 6 columns instead of 3, gap halved to
@@ -620,7 +628,8 @@
    documentElement.dir (rtl for fa — i18n.js) governs; the card's dir=auto children never
    bleed into this row. */
 .note-card .note-footer { display: flex; align-items: center; gap: 0.25rem; padding-inline-start: 0.1rem; padding-inline-end: 0.1rem; }
-.note-card .note-footer .note-footer-right { margin-inline-start: auto; display: flex; align-items: center; gap: 0.3rem; }
+/* M42/G01 (D-204): the footer-right cluster row is RETIRED — the cluster lives in the
+   reserved headbar strip now; the footer carries ONLY the meta. */
 
 /* --- quick-note ↔ project attach (user request 2026-08-25) ------------------ */
 .note-attach { margin-block-start: 0.05rem; }
@@ -1797,9 +1806,13 @@ body.pd-detail-lock { overflow: hidden; }
   flex: 0 0 11.25rem;
   max-inline-size: 11.25rem;
   display: grid;
-  grid-template-rows: minmax(0, 1fr) auto;
+  /* M42/G01 (D-204, the safe-space law): the hover-revealed acts cluster owns THE
+     RESERVED FIRST TRACK — the cluster NEVER overlays the render/text again (the
+     picture-1 collision class). Track order: the acts strip (auto) + the content
+     (1fr) + the footer — the same grammar as the notebook card's headbar strip. */
+  grid-template-rows: auto minmax(0, 1fr) auto;
   gap: 0.2rem;
-  padding: 0.55rem 0.6rem 0.5rem;
+  padding: 0.4rem 0.6rem 0.5rem;
   background: var(--note-color, #FFF59D); /* the PAPER — the sticky yellows stay the only tinted surfaces */
   color: #4D440A; /* S180 block 1: the paper's own dark-brown ink (8.76:1 on #FFF59D) */
   border: 1px solid rgb(0 0 0 / 0.10);
@@ -1866,14 +1879,17 @@ body.pd-detail-lock { overflow: hidden; }
      164px — inside the 170px the paper's insets allow — so the reader-hop surface
      below it stays clickable, the S179 design's own read path). */
 .notebook-dashboard .dash-note-acts {
-  position: absolute;
-  inset-block-start: 0.3rem;
-  inset-inline-end: 0.3rem;
-  display: inline-flex;
+  /* M42/G01 (D-204): the RETIRED absolute overlay (inset 0.3rem over the render —
+     the cluster sat ON the content) becomes the RESERVED STRIP: a static flex row
+     at the card's top track, hover-revealed by opacity but ALWAYS occupying its own
+     space — the reveal can never collide with the note text. */
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
   gap: 0.2rem;
+  min-block-size: 1.6rem;
   opacity: 0;
   transition: opacity 0.15s ease;
-  z-index: 2;
 }
 .notebook-dashboard .note-card-dash:hover .dash-note-acts,
 .notebook-dashboard .note-card-dash:focus-within .dash-note-acts,

@@ -395,10 +395,13 @@ test('dark theme: the canvas + lane surfaces flip tokens; the illustrations stay
   })
   expect(dark.theme).toBe('claude-dark')
   expect(dark.canvas).toBe('rgb(25, 24, 23)') // --statcard-bg dark #191817 — the neutral canvas
-  expect(dark.lane).toBe('rgb(31, 30, 28)') // --card dark #1f1e1c — the lane surface on the canvas
-  expect(dark.canvas).not.toBe(dark.lane) // the lanes read as surfaces
+  // M42/G08 (D-211, the minimal board): the lane's own --card FILL retires — the
+  // lanes sit directly on the mother container's one canvas (transparent here);
+  // the head's hairline rule is the lane's only line.
+  expect(dark.lane).toBe('rgba(0, 0, 0, 0)')
+  expect(dark.canvas).not.toBe(dark.lane) // the canvas reads as THE one surface
   expect(parseFloat(dark.imgOpacity)).toBeGreaterThan(0.6) // visible but subdued (0.72)
-  expect(dark.headerTint).not.toBe('rgba(0, 0, 0, 0)') // the tinted header strip survives dark
+  expect(dark.headerTint).toBe('rgba(0, 0, 0, 0)') // M42/G08: the tinted header strip is retired — the tints never return (the dot + the ink carry the coding)
   expect(errors).toEqual([])
 })
 

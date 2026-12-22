@@ -576,14 +576,20 @@ a.related-note,
 .history li,
 .pd-archive-title,
 
-/* — board: card titles, header title, category/label/sprint chips, filter
+/* — board: card titles, category/label/sprint chips, filter
      toggles — (S31b's .pd-task-title/.db-card-title/.cmdk-label/.hurdle-text
-     now live inside the law — kept verbatim below) — */
+     now live inside the law — kept verbatim below). M42/G02 (D-205): .db-title
+     LEFT the plaintext family — the board's h2 now wraps the SWITCHER CONTROL,
+     and plaintext resolved the h2's paragraph direction from the PROJECT NAME's
+     first strong character: a Latin-named project («Hibana») on the fa board
+     resolved LTR and seated the whole switcher ~490px off the mirrored
+     inline-start edge (the owner's picture 2, the drawn rectangle). The family's
+     TEXT carriers keep it: #db-title (the name span inside the switcher) +
+     #sp-title (the sprint page's own h2 text) — the rule below. — */
 .pd-task-title,
 .db-card-title,
 .cmdk-label,
 .hurdle-text,
-.db-title,
 .db-cat-chip,
 .db-mini-chip,
 .db-sprint-badge,
@@ -642,6 +648,13 @@ a.related-note,
 .pd-sd-preview,
 .pd-sd-preview :is(p, h1, h2, h3, h4, h5, h6, li, blockquote, dd, dt, th, td, .sd-note, .sd-note-pop, .sd-note-txt),
 .toast-msg { unicode-bidi: plaintext; }
+/* M42/G02 (D-205): the plaintext family's own text carriers on the board family
+   — the project-name span inside the switcher button + the sprint page's title
+   h2 (a plain-text h2 sharing the .db-title class). A Latin project name still
+   reads LTR inside the switcher; a Farsi name reads RTL; the SWITCHER'S SEAT
+   itself never moves — the seat is chrome, not content. */
+#db-title,
+#sp-title { unicode-bidi: plaintext; }
 
 /* — the TYPING side of the law (composers + editors + inline edits): the
      GitHub textarea recipe — per-paragraph direction while typing, the

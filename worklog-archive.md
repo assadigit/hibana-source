@@ -7694,3 +7694,95 @@ then S3/M31 the desktop home round (the re-pin + items 1/2/10-Go-twin/11);
 then S4/M32 the desktop polish + the v0.1.102-desktop release.
 
 Credentials used, not stored.
+> **Rotation (HLTH-27):** sessions older than the newest 4 live in
+> `worklog-archive.md` (and verbatim in git history) — this file is the ACTIVE
+> tail only. Rotate with `node scripts/rotate/rotate.mjs --worklog`.
+
+## Session M30/S2 — the M28 polish round's web shared-chrome round: the DELETE-button sweep + the activity de-chip (2026-12-19)
+
+The M28 ritual's second build slice (the spec docs/specs/polish-round-m28.md §S2,
+the audit docs/audits/2026-12-18-polish-round-audit.md, the round's record RECON
+§63 — the web-first law: the shared-chrome bytes land HERE, the desktop consumes
+them through S3's re-pin). The open-of-session verification: web main d06d951a
+(the M29/S1 docs tail on the pin e66cf294 = v0.4.1.79), the pin-vs-main src/+public/
+diff re-verified EMPTY at the open.
+
+1. ITEM 8 — THE DELETE-BUTTON SWEEP: the audit's byte-verified root cause
+   (base.css:519's 1.75rem [28px] icon-square rule hit app.js's plain
+   'ghost danger' confirm OK — the rule's own comment already EXCLUDED text-wide
+   danger buttons) closed three ways. (a) THE SOURCE FIXES: every TEXT-carrying
+   ghost-danger button gains .small — app.js's shared confirm OK
+   ('ghost small danger') + devboard.js's smFoot danger confirm
+   ("Delete Sprint"/"حذف اسپرینت") + settings.html's Remove-avatar + Unlink pair;
+   the task editor's footer Delete keeps its pre-existing .btn exclusion. (b) THE
+   BELT: base.css's square-shape selector narrows with :not([data-hib-confirm="ok"])
+   on BOTH rules (the shape + the hit ring — a text confirm can never take the 28px
+   square even if a future edit strips its .small) + devboard.css pins the
+   .db-modal-foot danger confirms' auto-width (the smFoot family's own belt).
+   (c) THE SWEEP, census-pinned: every ghost-danger hit in the tree classified —
+   the four text buttons above (fixed); every remaining bare 'ghost danger' is an
+   ICON-only ✕/glyph/SVG square (toast dismiss, DRAFT_X, tag chips, emoji clear,
+   problem-del, the server-side ✕ rows, the quicknotes .icon-btn family) and STAYS
+   square per the owner's own "make sure similar problem doesn't appear somewhere
+   else" order — the battery pins the exact per-controller counts (a new bare hit
+   OR a mis-swept lawful square both fail).
+2. ITEM 10-WEB — THE ACTIVITY LOG DE-CHIP: dashboard.ts's activityItemHtml DROPS
+   STATUS_BADGE — the row becomes the quiet log entry (the muted title link + the
+   note · time sub-line; the LINK stays, the row stays a list item); the stage
+   information is not lost (the projects section's boxes on the same dashboard);
+   the STATUS_BADGE import retired from dashboard.ts (the helper stays in
+   lib/html.ts — the archive/search/timeline surfaces keep it); layout.css's
+   .activity-main sheds the dead title↔badge gap + the stale badge comment. THE FA
+   RENDER CHECKED LIVE (RTL): lang=fa, dir=rtl, the activity row chip-less
+   ("فعالیت … · همین حالا", the link + sub-line present, badge count ZERO)
+   through the REAL route + a real browser. The desktop's Go twin
+   (dashboard_render.go's dashActivityItem) mirrors the shape in S3 — ZERO Go
+   bytes this round.
+3. THE VISUAL REGRESSION (item 8(d)): e2e/m30-delete-button.spec.ts (4 tests) —
+   the DELETE button MEASURED ≥ its text on the shared confirm + the smFoot pair,
+   EN + FA (the "حذف" case), desktop + 390px — all green against the real Node
+   server + a real browser. The used-value lesson recorded: getComputedStyle
+   resolves width:auto to the used px, so the honest assertion is box ≥ text +
+   ≥ 40px (never the 28px sliver), not a literal 'auto'.
+4. THE PROOF: the M30 battery (src/tests/delete-sweep-m30.test.ts, 16 tests) +
+   the FN-ALLOWLIST re-anchor (dashboard.ts's overdue-chip anon L565→L569 — the
+   de-chip's net +4 line shift, the body untouched) + the SW-ladder re-key
+   (task-view-s238 + focus-mode-s237 + sprint-ui-s242/243/244/245/246 +
+   acceptance-s247 + board-fold-m29 — the carriers-move-with-the-bump pattern) +
+   verify 146 files / 1542 tests GREEN ×2 CONSECUTIVE + every gate green
+   (precache 2398/2404 KB — no raise owed; i18n 1911/1911; cache-bust;
+   css-bundles; escape-lint; bundle-size +2.0%) + the LOCAL pre-push e2e sweep
+   (94 tests: the modal/dashboard/CTA families + the board family — the M29
+   CI-catch lesson applied).
+5. THE CARRIERS: app.js v222→v223 (25 pages) + devboard.js v41→v42
+   (board/project/sprint + the 3 injector literals) + board-page.js v39→v40 +
+   sprint-page.js v31→v32 + project-page.js v89→v90 + base.css v14→v15 (24) +
+   layout.css v67→v68 (23) + devboard.css v49→v50 (20) + board-bundle.css v5→v6 +
+   projects-bundle.css v5→v6 (regenerated) + sw.js hibana-v477→v478 (PREVIOUS
+   chain intact). Version 0.4.1.80 riding the code commit (the M17 shape).
+6. CI AT THE PUSHED HEAD 49e8a366 (run 50378112226): attempt 1's ci job died AT
+   actions/checkout (infra flake — ZERO code steps ran; both e2e shards checked
+   out the same head fine and passed) — honestly recorded; the re-run: attempt 2
+   ALL GREEN + attempt 3 ALL GREEN = CI GREEN ×2 CONSECUTIVE (the S277 flake
+   protocol: recorded not silenced). THE RELEASE v0.4.1.80 CUT (the release lane
+   green — published 2026-12-18T20:05:42Z, tag at 49e8a366). THE CD LANE through
+   the NORMAL path (3 runs at the head, ALL SUCCESS: Deploy DEV + Deploy PROD +
+   the zone purge; the recorded wrangler-4.149.0 deferred-POST fallback NOT
+   needed). BOTH WORKERS health {ok, db:"up", schema 78} re-probed (prod + dev,
+   2026-12-18T20:51Z) + every new carrier byte verified live on BOTH (app.js?v=223
+   ×1, base.css?v=15 ×2, devboard.js?v=42 ×4, layout.css?v=68 ×1, sw.js v478) +
+   the old ?v= URLs still answer 200 (the immutable-law direction).
+7. NOT VERIFIED, honestly: the LIVE UI LOGIN probe — the session's provided test
+   credentials were rejected ("Wrong email/username or password") on BOTH
+   workers (the credential-rotation class, the M17/M19/M20/M21/M23 finding
+   verbatim); the live authed verify rides the local battery + the CI lanes. The
+   owner may want to update the test password.
+8. ZERO migration, ZERO schema bytes, ZERO wire changes, ZERO desktop bytes (the
+   consumption rides S3's re-pin; the pin stays at e66cf294 until then).
+
+The next slice: S3/M31 — THE DESKTOP HOME ROUND (the desktop repo, behind the
+M31 opener: the fresh-sandbox ritual + the re-pin FIRST consuming S1+S2 + item
+10's Go twin + items 1/2/11 + the desktop teeth); then S4/M32 the desktop polish +
+the v0.1.102-desktop release through the merge law.
+
+Credentials used, not stored.

@@ -13,95 +13,6 @@
 > `worklog-archive.md` (and verbatim in git history) — this file is the ACTIVE
 > tail only. Rotate with `node scripts/rotate/rotate.mjs --worklog`.
 
-## Session M30/S2 — the M28 polish round's web shared-chrome round: the DELETE-button sweep + the activity de-chip (2026-12-19)
-
-The M28 ritual's second build slice (the spec docs/specs/polish-round-m28.md §S2,
-the audit docs/audits/2026-12-18-polish-round-audit.md, the round's record RECON
-§63 — the web-first law: the shared-chrome bytes land HERE, the desktop consumes
-them through S3's re-pin). The open-of-session verification: web main d06d951a
-(the M29/S1 docs tail on the pin e66cf294 = v0.4.1.79), the pin-vs-main src/+public/
-diff re-verified EMPTY at the open.
-
-1. ITEM 8 — THE DELETE-BUTTON SWEEP: the audit's byte-verified root cause
-   (base.css:519's 1.75rem [28px] icon-square rule hit app.js's plain
-   'ghost danger' confirm OK — the rule's own comment already EXCLUDED text-wide
-   danger buttons) closed three ways. (a) THE SOURCE FIXES: every TEXT-carrying
-   ghost-danger button gains .small — app.js's shared confirm OK
-   ('ghost small danger') + devboard.js's smFoot danger confirm
-   ("Delete Sprint"/"حذف اسپرینت") + settings.html's Remove-avatar + Unlink pair;
-   the task editor's footer Delete keeps its pre-existing .btn exclusion. (b) THE
-   BELT: base.css's square-shape selector narrows with :not([data-hib-confirm="ok"])
-   on BOTH rules (the shape + the hit ring — a text confirm can never take the 28px
-   square even if a future edit strips its .small) + devboard.css pins the
-   .db-modal-foot danger confirms' auto-width (the smFoot family's own belt).
-   (c) THE SWEEP, census-pinned: every ghost-danger hit in the tree classified —
-   the four text buttons above (fixed); every remaining bare 'ghost danger' is an
-   ICON-only ✕/glyph/SVG square (toast dismiss, DRAFT_X, tag chips, emoji clear,
-   problem-del, the server-side ✕ rows, the quicknotes .icon-btn family) and STAYS
-   square per the owner's own "make sure similar problem doesn't appear somewhere
-   else" order — the battery pins the exact per-controller counts (a new bare hit
-   OR a mis-swept lawful square both fail).
-2. ITEM 10-WEB — THE ACTIVITY LOG DE-CHIP: dashboard.ts's activityItemHtml DROPS
-   STATUS_BADGE — the row becomes the quiet log entry (the muted title link + the
-   note · time sub-line; the LINK stays, the row stays a list item); the stage
-   information is not lost (the projects section's boxes on the same dashboard);
-   the STATUS_BADGE import retired from dashboard.ts (the helper stays in
-   lib/html.ts — the archive/search/timeline surfaces keep it); layout.css's
-   .activity-main sheds the dead title↔badge gap + the stale badge comment. THE FA
-   RENDER CHECKED LIVE (RTL): lang=fa, dir=rtl, the activity row chip-less
-   ("فعالیت … · همین حالا", the link + sub-line present, badge count ZERO)
-   through the REAL route + a real browser. The desktop's Go twin
-   (dashboard_render.go's dashActivityItem) mirrors the shape in S3 — ZERO Go
-   bytes this round.
-3. THE VISUAL REGRESSION (item 8(d)): e2e/m30-delete-button.spec.ts (4 tests) —
-   the DELETE button MEASURED ≥ its text on the shared confirm + the smFoot pair,
-   EN + FA (the "حذف" case), desktop + 390px — all green against the real Node
-   server + a real browser. The used-value lesson recorded: getComputedStyle
-   resolves width:auto to the used px, so the honest assertion is box ≥ text +
-   ≥ 40px (never the 28px sliver), not a literal 'auto'.
-4. THE PROOF: the M30 battery (src/tests/delete-sweep-m30.test.ts, 16 tests) +
-   the FN-ALLOWLIST re-anchor (dashboard.ts's overdue-chip anon L565→L569 — the
-   de-chip's net +4 line shift, the body untouched) + the SW-ladder re-key
-   (task-view-s238 + focus-mode-s237 + sprint-ui-s242/243/244/245/246 +
-   acceptance-s247 + board-fold-m29 — the carriers-move-with-the-bump pattern) +
-   verify 146 files / 1542 tests GREEN ×2 CONSECUTIVE + every gate green
-   (precache 2398/2404 KB — no raise owed; i18n 1911/1911; cache-bust;
-   css-bundles; escape-lint; bundle-size +2.0%) + the LOCAL pre-push e2e sweep
-   (94 tests: the modal/dashboard/CTA families + the board family — the M29
-   CI-catch lesson applied).
-5. THE CARRIERS: app.js v222→v223 (25 pages) + devboard.js v41→v42
-   (board/project/sprint + the 3 injector literals) + board-page.js v39→v40 +
-   sprint-page.js v31→v32 + project-page.js v89→v90 + base.css v14→v15 (24) +
-   layout.css v67→v68 (23) + devboard.css v49→v50 (20) + board-bundle.css v5→v6 +
-   projects-bundle.css v5→v6 (regenerated) + sw.js hibana-v477→v478 (PREVIOUS
-   chain intact). Version 0.4.1.80 riding the code commit (the M17 shape).
-6. CI AT THE PUSHED HEAD 49e8a366 (run 50378112226): attempt 1's ci job died AT
-   actions/checkout (infra flake — ZERO code steps ran; both e2e shards checked
-   out the same head fine and passed) — honestly recorded; the re-run: attempt 2
-   ALL GREEN + attempt 3 ALL GREEN = CI GREEN ×2 CONSECUTIVE (the S277 flake
-   protocol: recorded not silenced). THE RELEASE v0.4.1.80 CUT (the release lane
-   green — published 2026-12-18T20:05:42Z, tag at 49e8a366). THE CD LANE through
-   the NORMAL path (3 runs at the head, ALL SUCCESS: Deploy DEV + Deploy PROD +
-   the zone purge; the recorded wrangler-4.149.0 deferred-POST fallback NOT
-   needed). BOTH WORKERS health {ok, db:"up", schema 78} re-probed (prod + dev,
-   2026-12-18T20:51Z) + every new carrier byte verified live on BOTH (app.js?v=223
-   ×1, base.css?v=15 ×2, devboard.js?v=42 ×4, layout.css?v=68 ×1, sw.js v478) +
-   the old ?v= URLs still answer 200 (the immutable-law direction).
-7. NOT VERIFIED, honestly: the LIVE UI LOGIN probe — the session's provided test
-   credentials were rejected ("Wrong email/username or password") on BOTH
-   workers (the credential-rotation class, the M17/M19/M20/M21/M23 finding
-   verbatim); the live authed verify rides the local battery + the CI lanes. The
-   owner may want to update the test password.
-8. ZERO migration, ZERO schema bytes, ZERO wire changes, ZERO desktop bytes (the
-   consumption rides S3's re-pin; the pin stays at e66cf294 until then).
-
-The next slice: S3/M31 — THE DESKTOP HOME ROUND (the desktop repo, behind the
-M31 opener: the fresh-sandbox ritual + the re-pin FIRST consuming S1+S2 + item
-10's Go twin + items 1/2/11 + the desktop teeth); then S4/M32 the desktop polish +
-the v0.1.102-desktop release through the merge law.
-
-Credentials used, not stored.
-
 ## Session M34/S1 — the quick-notes' edit + recolor round: the dots + the modal twin + the 0040 close (2026-12-19)
 
 The M33 ritual's first build slice (the spec docs/specs/quicknotes-edit-recolor-m33.md
@@ -376,5 +287,44 @@ wire changes (the ?v is a query param the existing routes read). The desktop
 consumption half (the re-pin to 1290937b ATOMIC per D-170 + the Go twins +
 the serveLogoFile wire arm + the four-way serve law + the v0.1.106-desktop rung
 through the merge law) rides the desktop repo's S2 per the spec's slicing.
+
+credentials used, not stored
+
+## Session M40/S1b — the audit-drift hotfix: the parse5 override (2026-12-22)
+
+A one-file supply-chain round, fired by the DESKTOP M40/S2 session's security
+lane (run 50937892174): the same npm audit (--omit=dev --audit-level=high)
+that answered GREEN on THIS repo's CI at the v0.4.1.83 head (1290937b, runs
+50890533281 attempt 1 + attempt 2, 2026-12-21T20:21Z) answered RED four hours
+later on the desktop lane at the SAME package.json bytes — the advisory DB
+flipped overnight with ZERO repo bytes between (GHSA-wp8c-jm64-5g84, parse5
+7.0.0-8.1.0 denial-of-service through incorrect low-surrogate pairing, HIGH;
+the chain: fabric@7.4.0 [the latest — nothing to bump] -> jsdom ^26 -> 26.1.0
+-> parse5 ^7.2.1 -> 7.3.0). The local reproduction confirmed the finding
+deterministic (a fresh npm install --package-lock-only + audit answers 3
+high); the M40 round added ZERO vulnerable bytes — the world moved, the tree
+did not.
+
+THE FIX — the house OWN overrides pattern (the tar / cross-spawn / ws
+precedents — the fourth entry in an existing block, established for exactly
+this class): package.json overrides gains parse5 ^8.1.1 (the fixed line;
+jsdom@31 own parse5 pin is ^8.1.1 — the same generation jsdom itself ships).
+THE RISK, ASSESSED AND RECORDED: the vulnerable path never executes anywhere
+in the shipped artifacts — vitest runs environment node (zero jsdom), the
+worker never loads jsdom, and the browser canvas pages ride the VENDORED
+public/vendor/fabric.min.js (the shim bundle — whose bytes this change does
+not touch: the override moves one lock resolution, zero src/ and zero
+public/ bytes). THE LADDER: bun install (the lock carries parse5@8.1.1, 2
+packages moved) + the audit re-run at the patched package.json — found 0
+vulnerabilities, EXIT=0 + bun run verify GREEN x2 CONSECUTIVE (tsc · eslint
+· vitest 148 files / 1564 tests · the prod build · portability · fn-shape ·
+import-boundaries — EXIT=0 both passes). The version rides the house
+pattern: 0.4.1.83 -> 0.4.1.84.
+
+THE RELEASE: v0.4.1.84 (the release lane + the CD lane ride the push; both
+workers re-probed at the close). THE DESKTOP SEAM: the M40/S2 round security
+lane audits THIS repo package.json at WEB_REF — the desktop re-pin moves to
+this head (the island byte-delta vs 1290937b is package.json-only: zero
+island files move except web-ref.json + the pin own interpolations).
 
 credentials used, not stored

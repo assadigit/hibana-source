@@ -43,7 +43,7 @@
        was dead on a hard load (silent since the inline-script extraction, 317724e). The
        alpine:init backup inside the file only worked in the old pre-extraction timing too. -->
   <script src="/js/settings-page.js?v=24" defer></script>
-  <script src="/js/mcp-settings.js?v=11" defer></script>
+  <script src="/js/mcp-settings.js?v=12" defer></script>
   <script src="/vendor/alpine.min.js" defer></script>
   <script src="/vendor/jalaali.min.js" defer></script>
   <script src="/js/app.js?v=227" defer></script>
@@ -515,12 +515,12 @@
                 <div class="mcp-token" :class="tk.revoked_at ? 'is-revoked' : ''">
                   <code class="mcp-token-secret" x-text="tk.prefix + '…' + tk.last4"></code>
                   <span class="mcp-token-meta">
-                    <span x-text="$t('mcp.tokenCreated','Created') + ' ' + fmtDate(tk.created_at)"></span>
-                    <span x-text="$t('mcp.lastUsed','Last used') + ': ' + (tk.last_used_at ? timeAgo(tk.last_used_at) : $t('mcp.never','never'))"></span>
+                    <span x-text="tL('mcp.tokenCreated','Created') + ' ' + fmtDate(tk.created_at)"></span>
+                    <span x-text="tL('mcp.lastUsed','Last used') + ': ' + (tk.last_used_at ? timeAgo(tk.last_used_at) : $t('mcp.never','never'))"></span>
                   </span>
-                  <span class="mcp-token-state" x-show="tk.revoked_at" x-text="$t('mcp.stRevoked','Revoked')"></span>
+                  <span class="mcp-token-state" x-show="tk.revoked_at" x-text="tL('mcp.stRevoked','Revoked')"></span>
                   <button type="button" class="mcp-token-delete" x-show="!tk.revoked_at" @click="deleteToken(tk)"
-                          :title="$t('mcp.tokenDelete','Delete this token')" :aria-label="$t('mcp.tokenDelete','Delete this token')">
+                          :title="tL('mcp.tokenDelete','Delete this token')" :aria-label="tL('mcp.tokenDelete','Delete this token')">
                     <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M6 7l1 13a1 1 0 0 0 1 .9h8a1 1 0 0 0 1-.9l1-13M10 11v6M14 11v6"/></svg>
                   </button>
                 </div>
@@ -606,7 +606,7 @@
         <p class="muted small" style="margin-block:.2rem .5rem" data-i18n="mcp.actIntro">Both the agents and you — what changed, who did it, and whether it can still be undone.</p>
 
         <div class="mcp-act-filters" role="group" aria-label="Activity filters" data-i18n-aria-label="mcp.activityFilters">
-          <div class="mcp-chip-row" role="group" :aria-label="i18n, $t('mcp.fWho','Who')">
+          <div class="mcp-chip-row" role="group" :aria-label="tL('mcp.fWho','Who')">
             <button type="button" class="mcp-chip" :class="filters.actor === '' ? 'is-on' : ''" @click="filters.actor = ''; applyFilters()" data-i18n="mcp.fWhoAll">Everyone</button>
             <button type="button" class="mcp-chip" :class="filters.actor === 'agent' ? 'is-on' : ''" @click="filters.actor = 'agent'; applyFilters()" data-i18n="mcp.fWhoAgents">Agents</button>
             <button type="button" class="mcp-chip" :class="filters.actor === 'user' ? 'is-on' : ''" @click="filters.actor = 'user'; applyFilters()" data-i18n="mcp.fWhoYou">You</button>
@@ -650,16 +650,16 @@
           <!-- the dual-calendar date filter: one calendar face at a time, the
                other reads instantly in the row times (T8). Shamsi input takes
                Persian digits (2025-12-01 / ۱۴۰۴-۰۹-۱۰). -->
-          <div class="mcp-filter-date" role="group" :aria-label="i18n, $t('mcp.fDate','Date')">
+          <div class="mcp-filter-date" role="group" :aria-label="tL('mcp.fDate','Date')">
             <select x-model="actCal" aria-label="Calendar" data-i18n-aria-label="mcp.calLabel">
               <option value="gregorian" data-i18n="mcp.calGregorian">Gregorian</option>
               <option value="shamsi" data-i18n="mcp.calShamsi">Shamsi</option>
             </select>
-            <input type="date" x-show="actCal === 'gregorian'" x-model="filters.from" @change="applyFilters()" :aria-label="i18n, $t('mcp.fFrom','From')" :title="i18n, $t('mcp.fFrom','From')">
-            <input type="text" inputmode="numeric" x-show="actCal === 'shamsi'" x-model="filters.from" @change="applyFilters()" placeholder="۱۴۰۴-۰۹-۱۰" :aria-label="i18n, $t('mcp.fFrom','From')">
+            <input type="date" x-show="actCal === 'gregorian'" x-model="filters.from" @change="applyFilters()" :aria-label="tL('mcp.fFrom','From')" :title="tL('mcp.fFrom','From')">
+            <input type="text" inputmode="numeric" x-show="actCal === 'shamsi'" x-model="filters.from" @change="applyFilters()" placeholder="۱۴۰۴-۰۹-۱۰" :aria-label="tL('mcp.fFrom','From')">
             <span aria-hidden="true">→</span>
-            <input type="date" x-show="actCal === 'gregorian'" x-model="filters.to" @change="applyFilters()" :aria-label="i18n, $t('mcp.fTo','To')" :title="$t('mcp.fTo','To')">
-            <input type="text" inputmode="numeric" x-show="actCal === 'shamsi'" x-model="filters.to" @change="applyFilters()" placeholder="۱۴۰۴-۰۹-۱۱" :aria-label="i18n, $t('mcp.fTo','To')">
+            <input type="date" x-show="actCal === 'gregorian'" x-model="filters.to" @change="applyFilters()" :aria-label="tL('mcp.fTo','To')" :title="$t('mcp.fTo','To')">
+            <input type="text" inputmode="numeric" x-show="actCal === 'shamsi'" x-model="filters.to" @change="applyFilters()" placeholder="۱۴۰۴-۰۹-۱۱" :aria-label="tL('mcp.fTo','To')">
           </div>
           <button type="button" class="mcp-chip" x-show="activeFilterCount() > 0" @click="clearFilters()" data-i18n="mcp.fClear">Clear filters</button>
         </div>

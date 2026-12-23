@@ -173,8 +173,12 @@
       actCal: 'gregorian',   // the dual-calendar date filter's active face
       undoSheet: null,       // { entry, conflict, working }
 
-      i18n: 0, // M44/I04: bumped when the language resolves — the $t aria bindings
+      i18n: 0, // M44/I04: bumped when the language resolves — the $t bindings
       // that evaluate at Alpine init (before the lazy FA dict lands) re-render on it.
+      // tL reads the tick (the void-this.i18n idiom — the house pattern): a plain
+      // $t call has NO reactive dep, so its binding never re-evaluates once the
+      // dictionary lands; tL's read of the tick gives every label its re-render.
+      tL(k, f) { void this.i18n; return t(k, f) },
       async init() {
         document.addEventListener('hibana:i18n', () => { this.i18n++ })
         try { await window.hibanaI18n?.ready; this.i18n++ } catch { /* keep EN fallback */ }

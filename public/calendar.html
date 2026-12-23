@@ -13,13 +13,13 @@
   <link rel="stylesheet" href="/css/dashboard.css?v=45">
   <link rel="stylesheet" href="/css/dashboard-todo.css?v=26">
   <link rel="stylesheet" href="/css/components.css?v=12">
-  <link rel="stylesheet" href="/css/canvas.css?v=12">
+  <link rel="stylesheet" href="/css/canvas.css?v=13">
   <link rel="stylesheet" href="/css/quicknotes.css?v=55">
   <link rel="stylesheet" href="/css/to-do-list.css?v=13">
-  <link rel="stylesheet" href="/css/polish-ui.css?v=40">
-  <link rel="stylesheet" href="/css/calendar.css?v=11">
+  <link rel="stylesheet" href="/css/polish-ui.css?v=41">
+  <link rel="stylesheet" href="/css/calendar.css?v=12">
   <link rel="stylesheet" href="/css/notifications.css?v=12">
-  <link rel="stylesheet" href="/css/polish-batch.css?v=31">
+  <link rel="stylesheet" href="/css/polish-batch.css?v=32">
   <link rel="stylesheet" href="/css/project-header.css?v=53">
   <link rel="stylesheet" href="/css/devboard.css?v=52">
   <link rel="stylesheet" href="/css/misc.css?v=26">
@@ -33,12 +33,12 @@
   <script src="/vendor/alpine.min.js" defer></script>
   <script src="/js/queue.js?v=3" defer></script>
   <script src="/js/app.js?v=227" defer></script>
-  <script src="/js/hib-init.js?v=14" defer></script>
+  <script src="/js/hib-init.js?v=15" defer></script>
   <script src="/js/touch-drag.js?v=2" defer></script>
   <script src="/vendor/jalaali.min.js" defer></script>
   <script src="/js/jalali-holidays.js?v=1" defer></script>
-  <script src="/js/i18n-en.js?v=122" defer></script>
-  <script src="/js/i18n.js?v=175" defer></script>
+  <script src="/js/i18n-en.js?v=123" defer></script>
+  <script src="/js/i18n.js?v=177" defer></script>
   <script src="/js/nav.js?v=47" defer></script>
   <script src="/js/command-palette.js?v=20" defer></script>
   <script src="/js/mobile-nav.js?v=17" defer></script>
@@ -53,6 +53,10 @@
   <div id="hibana-page-loader" aria-hidden="true"><div class="hibana-page-loader-inner"><div class="hibana-loader-mark" aria-hidden="true"><span class="hibana-loader-glyph">H</span><span class="hibana-loader-orbit"><span class="hibana-loader-spark"></span></span></div><span class="hibana-page-loader-brand">Hibana</span><div class="hibana-loader-track" aria-hidden="true"><span class="hibana-loader-fill"></span></div></div></div>
   <div data-nav></div>
   <main class="shell" id="main" tabindex="-1">
+    <!-- M44/I03 (D-221): THE CALENDAR BOARD — one containing layer (the .db-frame
+         grammar the owner ordered for the kanban): the month head + the grid + the
+         legend ride a bg surface so the white day cells LAYER over it. -->
+    <div class="cal-board">
     <!-- Task 24 #3: the heading IS the displayed month (e.g. «مهر ۱۴۰۵» / “October 2026”) —
          the redundant month label between the arrows is gone. -->
     <div class="row spread cal-head">
@@ -92,9 +96,10 @@
       <span class="cal-legend-item cal-drag" draggable="true" data-legend-kind="sadhana"><span class="cal-dot cal-dot-sadhana"></span> <span data-i18n="calendar.sadhana">To-do</span></span>
       <span class="cal-legend-item cal-drag" draggable="true" data-legend-kind="note"><span class="cal-dot cal-dot-note"></span> <span data-i18n="calendar.legendNote">Note</span></span>
       <span class="cal-legend-item"><span class="cal-weekend-swatch"></span> <span id="cal-weekend-legend" data-i18n="calendar.weekendLegend">Weekend (Fridays)</span></span>
-      <span class="cal-legend-item"><span class="cal-holiday-swatch"></span> <span data-i18n="calendar.holiday">Holiday / تعطیل</span></span>
+      <span class="cal-legend-item"><span class="cal-holiday-swatch"></span> <span data-i18n="calendar.holiday">Holiday</span></span>
       <span class="cal-legend-hint" data-i18n="calendar.dragHint">Drag a dot onto a day to plan it there</span>
     </div>
+    </div><!-- /.cal-board -->
 
     <div id="cal-day-detail" class="cal-day-detail" hidden>
       <h3 id="cal-day-title"></h3>
@@ -152,6 +157,6 @@
     </div>
   </main>
 
-  <script src="/js/calendar-page.js?v=7" defer></script>
+  <script src="/js/calendar-page.js?v=8" defer></script>
 </body>
 </html>

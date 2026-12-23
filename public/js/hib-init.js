@@ -363,7 +363,7 @@
       const btn = document.createElement('button')
       btn.type = 'button'
       btn.className = 'pw-toggle'
-      btn.setAttribute('aria-label', 'Show password')
+      btn.setAttribute('aria-label', window.hibanaI18n?.t?.('a11y.showPassword') || 'Show password')
       btn.setAttribute('aria-pressed', 'false')
       btn.innerHTML = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>'
       const eyeIcon = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>'
@@ -372,11 +372,25 @@
         const show = input.type === 'password'
         input.type = show ? 'text' : 'password'
         btn.innerHTML = show ? eyeOffIcon : eyeIcon
-        btn.setAttribute('aria-label', show ? 'Hide password' : 'Show password')
+        btn.setAttribute('aria-label', show ? (window.hibanaI18n?.t?.('a11y.hidePassword') || 'Hide password') : (window.hibanaI18n?.t?.('a11y.showPassword') || 'Show password'))
         btn.setAttribute('aria-pressed', String(show))
       })
       wrap.appendChild(btn)
     })
+    // M44/I04 (D-222): the wire-time label followed whatever language was resolved at
+    // DOMContentLoaded — the lazy FA dict lands later, so re-localize every toggle when
+    // it does (the hibana:i18n event fires at the end of every apply()).
+    if (!window.__hibanaPwI18nWired) {
+      window.__hibanaPwI18nWired = true
+      document.addEventListener('hibana:i18n', () => {
+        document.querySelectorAll('.pw-toggle').forEach((btn) => {
+          const pressed = btn.getAttribute('aria-pressed') === 'true'
+          const show = window.hibanaI18n?.t?.('a11y.showPassword')
+          const hide = window.hibanaI18n?.t?.('a11y.hidePassword')
+          btn.setAttribute('aria-label', pressed ? (hide || 'Hide password') : (show || 'Show password'))
+        })
+      })
+    }
 
     // Session 19 (user request): Farsi numerals when writing Farsi. Typed Latin digits
     // (0-9) auto-convert to Persian (۰-۹) IF the character before the caret is a Farsi

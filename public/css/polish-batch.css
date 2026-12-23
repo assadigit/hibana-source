@@ -338,7 +338,12 @@
     repeating-linear-gradient(135deg, color-mix(in srgb, var(--danger) 7%, transparent) 0 5px, transparent 5px 11px),
     color-mix(in srgb, var(--danger) 7%, var(--card));
 }
-/* Holiday badge inside the cell — small, truncates long names */
+/* Holiday badge inside the cell — M44/I03 (D-221): the owner's order "instead of
+   resizing the box, make the text on it appear in multiple lines". The nowrap
+   RETIRES (it forced day 1's long name to blow its column past the equal 1/7
+   share); the badge now WRAPS to as many lines as its cell can hold (the equal-
+   height grid feeds every row the tallest row's height) and clamps at 3 lines —
+   the full name rides the cell's title/tooltip as before. */
 .cal-hol-badge {
   display: block;
   font-size: 0.58rem;
@@ -348,12 +353,16 @@
   padding: 0.05rem 0.25rem;
   border-radius: 4px;
   margin-block-start: 0.15rem;
-  white-space: nowrap;
+  white-space: normal;
+  overflow-wrap: anywhere;
   overflow: hidden;
-  text-overflow: ellipsis;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  max-inline-size: 100%;
   font-weight: 600;
 }
-.cal-cell.cal-holiday .cal-hol-badge { display: block; }
+.cal-cell.cal-holiday .cal-hol-badge { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; }
 .cal-cell:not(.cal-holiday) .cal-hol-badge { display: none; }
 /* The Friday column header (جمعه) gets a muted weekend tint */
 .cal-dow-weekend { color: var(--muted); font-weight: 700; }

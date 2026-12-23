@@ -96,7 +96,17 @@ if (existsSync(BUNDLES_PATH)) {
 // (+~1.5 KB), nav.js's F16 rail-calendar fixes, + the smaller carrier notes.
 // Measured 2409 KB, +5 over the old ceiling. Deliberate feature growth (the
 // owner's own gate answers), recorded here per the gate's instruction.
-const BUDGET_BYTES = 2_410 * 1024
+// M44/S1 (the five-seed acceptance round, the owner's v0.4.1.88 order): 2410 →
+// 2424 KB. The round's deliberate growth: I04's 27 new EN+FA dictionary keys ×
+// both dictionaries (+~2.5 KB), the sadhana page's paintStaticLang + the
+// hibana:i18n re-render (+~2.2 KB), I01's note item menu + the inline rename
+// flow in notes-page.js (+~3.5 KB), the i18n.js retry + language-memo fallback
+// (+~1.5 KB), I02's token row render + delete flow in mcp-settings.js (+~2 KB),
+// the FAB/toolbar aria localization across the SHELL pages (+~1 KB), the rest
+// carrier comments. Measured 2422 KB, +12 over the old ceiling. Deliberate
+// feature growth (the owner's own order), recorded here per the gate's
+// instruction — the ratchet law stays: DOWN when the diet shrinks things.
+const BUDGET_BYTES = 2_424 * 1024
 
 if (!existsSync(SW_PATH)) {
   console.error('FAIL: public/sw.js not found.')

@@ -824,7 +824,13 @@
 /* Settings screen (the only page using .shell.narrow): extra breathing room between items. */
 .shell.narrow .card { margin-block-end: clamp(2.5rem, 5vw, 3.5rem); }
 .shell.narrow .card > h3 { margin-block-end: 1.1rem; }
-.shell.narrow label { display: block; margin-block-end: 1.25rem; }
+/* M44/I05 (D-223): the display:block half RETIRES — it beat polish-ui.css's
+   .settings-section label { display: grid } on specificity (0,2,1 over 0,1,1) and
+   forced the account card's email/password rows into inline label→input flow: the
+   four inputs started right after their labels at four different offsets (the
+   owner's sawtooth screenshot). The label grammar now stacks (label above, input
+   below — one shared column); only the breathing-room margin stays here. */
+.shell.narrow label { margin-block-end: 1.25rem; }
 .btn {
   display: inline-flex;
   align-items: center;

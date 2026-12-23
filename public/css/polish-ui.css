@@ -758,7 +758,12 @@ body.has-mobile-nav { padding-block-end: calc(3.9rem + env(safe-area-inset-botto
 .settings-section label { display: grid; gap: 0.3rem; align-items: start; }
 .settings-section label > span:not(.muted) { font-weight: 500; font-size: var(--fs-sm); }
 .settings-section label > .muted.small { color: var(--muted); font-size: var(--fs-xs); line-height: 1.4; opacity: 0.9; }
-.settings-section select, .settings-section input[type="text"], .settings-section input:not([type]) {
+/* M44/I05 (D-223): the field grammar covers EVERY text-like input — email +
+   password joined text/untyped. Before, the account card's email/password fields
+   kept base.css's auto width (228–254px content-sized) while their siblings
+   stretched: the ragged right edge the owner pictured. One column, one width. */
+.settings-section select, .settings-section input[type="text"], .settings-section input:not([type]),
+.settings-section input[type="email"], .settings-section input[type="password"] {
   font: inherit; padding: 0.45rem 0.6rem; border: 1px solid var(--line); border-radius: var(--radius-sm);
   background: var(--card); color: var(--text); inline-size: 100%;
 }

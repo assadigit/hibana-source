@@ -118,21 +118,19 @@
    LAYER — the house card grammar (var(--card) fill + the 1px var(--line) ring +
    var(--radius) corners + the 0.75rem inner padding) — riding the panel's own 1rem
    inset line (margin-inline replaces the child padding-inline, so the layer's ring
-   aligns with the head's text edge and never doubles the panel's own ring), and
-   the four cards below retire their own boxed rings inside it: ONE container,
-   quiet contents. Logical properties only — RTL mirrors free; the dark theme
-   rides the same tokens. */
+   aligns with the head's text edge and never doubles the panel's own ring).
+   M43/H02 (D-213, the owner's v0.1.109 order: "add some border box for each box"):
+   the M42 ring-retirement below RETIRES — each of the four status boxes keeps its
+   OWN boxed ring inside the layer (the base .card grammar: the 1px var(--line)
+   ring + the var(--card) fill + the house radius). BOTH of the owner's orders
+   live together: the bg layer behind them + a border box on each box. Logical
+   properties only — RTL mirrors free; the dark theme rides the same tokens. */
 .dash-ov-panel > .dash-proj-lower {
   background: var(--card);
   border: 1px solid var(--line);
   border-radius: var(--radius);
   padding: 0.75rem;
   margin: 0.75rem 1rem 1rem;
-}
-.dash-ov-panel > .dash-proj-lower > .card {
-  background: transparent;
-  border-color: transparent;
-  box-shadow: none;
 }
 /* S184: the ov-head's own 0.55rem margin (misc.css — still load-bearing on the
    projects/sparks pages where the head is NOT inside a panel) retires INSIDE the

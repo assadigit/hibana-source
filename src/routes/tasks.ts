@@ -46,9 +46,16 @@ const rowHtml = (t: OvTaskListRow, lang: Locale): string => {
   const chip = t.cat_name && t.cat_fill && t.cat_ink
     ? `<span class="cat-chip cat-chip-sm" style="background:${esc(t.cat_fill)};color:${esc(t.cat_ink)}" dir="auto">${esc(t.cat_name)}</span> `
     : ''
-  return `<li><a class="ov-item ovt-row" href="/project.html?id=${t.project_id}">
-          ${chip}<span class="ov-item-title ovt-row-title" dir="auto">${esc(t.title)}</span>
-          <span class="ov-item-proj" dir="auto"><span class="ov-proj-dot" style="--proj-hue: ${projectHueVar(t.project_id)}" aria-hidden="true"></span>${esc(t.project_title)}<span class="ovt-when" title="${trL(lang, 'Last updated', 'آخرین به‌روزرسانی')}"> · ${timeAgo(when, lang)}</span></span>
+  // M43/H05 (D-216, the row-direction law — the owner's v0.1.109 order: "the
+  // subheading keeps ltr, while the main heading is rtl, make them both rtl, or
+  // ltr"): dir="auto" moves to the ROW — the title + the project line follow ONE
+  // direction (the row's first strong character, the title's own language); the
+  // per-span dir="auto" pair (each line resolving independently) rendered a Latin
+  // project name LTR under its RTL Persian task title — the reported split.
+  // The category chip keeps its own dir="auto" (a self-isolating inline run).
+  return `<li><a class="ov-item ovt-row" dir="auto" href="/project.html?id=${t.project_id}">
+          ${chip}<span class="ov-item-title ovt-row-title">${esc(t.title)}</span>
+          <span class="ov-item-proj"><span class="ov-proj-dot" style="--proj-hue: ${projectHueVar(t.project_id)}" aria-hidden="true"></span>${esc(t.project_title)}<span class="ovt-when" title="${trL(lang, 'Last updated', 'آخرین به‌روزرسانی')}"> · ${timeAgo(when, lang)}</span></span>
         </a></li>`
 }
 

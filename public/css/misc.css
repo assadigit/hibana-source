@@ -1228,13 +1228,19 @@ html[data-theme='claude-dark'] .ov-ring { stroke: var(--line-strong, #4a463f); }
    the eye separates "what it is" from "which project it's from") and carries the
    owning project's identity hue dot (S179 block 13: --proj-hue — the project's
    stable hash accent, set inline by the builders; stage dots speak status
-   elsewhere, this one says WHICH project). */
+   elsewhere, this one says WHICH project).
+   M43/H03 (D-214, the owner's v0.1.109 order: "the meta data (for example
+   project name) should have lighter and brighter text compare to main title —
+   less opacity and brighter"): the meta register drops to the 72%-muted mix —
+   a visibly lighter line under the title in every theme (light AND the claude
+   dark, where the old full-strength muted sat one family with the link ink).
+   The dot's identity hue is a BACKGROUND — it keeps its full strength. */
 .ov-item-proj {
   display: inline-flex;
   align-items: center;
   gap: 0.3rem;
   font-size: 0.72rem;
-  color: var(--muted);
+  color: color-mix(in srgb, var(--muted) 72%, transparent); /* M43/H03: the lighter, brighter meta register */
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

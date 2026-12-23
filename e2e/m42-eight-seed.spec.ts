@@ -320,8 +320,8 @@ test('G06 (fa): the activity section ships collapsed; the explicit toggle expand
   expect(reloaded).toBe(true)
 })
 
-// ── G07 — the «کارهای همهٔ پروژه‌ها» container layer (D-210) ─────────────────
-test('G07 (fa): the overview row sits in its containing layer — the ring + the quiet contents', async ({ page }) => {
+// ── G07 — the «کارهای همهٔ پروژه‌ها» container layer (D-210; M43/H02 re-record) ─
+test('G07 (fa): the overview row sits in its containing layer — the ring + the boxed contents', async ({ page }) => {
   await login(page, USERS.fa)
   await page.evaluate(async () => {
     await fetch('/api/projects', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title: 'پروژهٔ لایه', status: 'developing' }) })
@@ -342,7 +342,10 @@ test('G07 (fa): the overview row sits in its containing layer — the ring + the
   })
   expect(layer.bg).not.toBe('rgba(0, 0, 0, 0)') // the layer's fill
   expect(layer.borderColor).not.toBe('rgba(0, 0, 0, 0)') // the hairline ring
-  expect(layer.cardBorder).toBe('rgba(0, 0, 0, 0)') // the four cards' own rings retired inside the layer
+  // M43/H02 (D-213, the owner's v0.1.109 order: "add some border box for each
+  // box"): the M42 ring-retirement retires — every status box keeps its OWN boxed
+  // ring inside the layer (both of the owner's orders live together).
+  expect(layer.cardBorder).not.toBe('rgba(0, 0, 0, 0)') // each box's own ring is present
   // the screenshot family: fa light + dark
   await page.screenshot({ path: `${SHOT_DIR}/g07-overview-layer-fa-light.png`, fullPage: false })
   await page.evaluate(() => { document.documentElement.dataset.theme = 'claude-dark' })
@@ -351,8 +354,11 @@ test('G07 (fa): the overview row sits in its containing layer — the ring + the
   await page.evaluate(() => { delete document.documentElement.dataset.theme })
 })
 
-// ── G08 — the MINIMAL kanban (D-211) ─────────────────────────────────────────
-test('G08 (fa+en, light+dark): the minimal board — the tints + rings retired, the dot + ink carry the coding', async ({ page }) => {
+// ── G08 — the kanban look (D-211; M43/H04 RE-RECORDED with the owner's revert
+// order: "revert to the old kanban look (previous version) currently it's
+// borderless and ugly" — the M41/v0.4.1.85 boxed generation restored; the
+// assertions below pin the RESTORED look, fa+en, light+dark) ─────────────────
+test('G08 (fa+en, light+dark): the boxed board — the lane rings + fills + the pastel heads restored', async ({ page }) => {
   for (const email of [USERS.fa, USERS.en]) {
     await login(page, email)
     const lang = email === USERS.fa ? 'fa' : 'en'
@@ -384,26 +390,30 @@ test('G08 (fa+en, light+dark): the minimal board — the tints + rings retired, 
     })
     expect(board.length).toBe(5)
     for (const lane of board) {
-      expect(lane.headBg).toBe('rgba(0, 0, 0, 0)') // the pastel tint retired
-      expect(lane.headRule).toMatch(/1px/) // the ONE hairline block-end rule
-      expect(lane.laneBorder).toBe('0px') // the lane's boxed ring retired
-      expect(lane.laneBg).toBe('rgba(0, 0, 0, 0)') // the lane fill retired
-      expect(lane.dotSize).toBe('6px') // the quiet 6px status dot
+      // M43/H04 (D-215): the M41 look restored — the lane's boxed ring + fill,
+      // the head's pastel tint, the 0.65rem dot (the M42/G08 minimal grammar
+      // retired by the owner's revert order).
+      expect(lane.headBg).not.toBe('rgba(0, 0, 0, 0)') // the pastel head tint restored
+      expect(lane.headRule).toMatch(/^0px/) // the hairline rule retired with the revert
+      expect(lane.laneBorder).toBe('1px') // the lane's boxed ring restored
+      expect(lane.laneBg).not.toBe('rgba(0, 0, 0, 0)') // the var(--card) lane fill restored
+      expect(lane.dotSize).toMatch(/10\.[0-9]+px/) // the 0.65rem (~10.4px) status dot restored
       expect(lane.dotBg).not.toBe('rgba(0, 0, 0, 0)') // the dot carries the coding
       expect(lane.ink).not.toBe('rgba(0, 0, 0, 0)') // the title ink carries the coding
     }
     // the screenshot family: light + dark
-    await page.screenshot({ path: `${SHOT_DIR}/g08-minimal-board-${lang}-light.png`, fullPage: false })
+    await page.screenshot({ path: `${SHOT_DIR}/g08-boxed-board-${lang}-light.png`, fullPage: false })
     await page.evaluate(() => { document.documentElement.dataset.theme = 'claude-dark' })
     await page.waitForTimeout(300)
-    await page.screenshot({ path: `${SHOT_DIR}/g08-minimal-board-${lang}-dark.png`, fullPage: false })
+    await page.screenshot({ path: `${SHOT_DIR}/g08-boxed-board-${lang}-dark.png`, fullPage: false })
     const darkBoard = await page.evaluate(() => {
       const head = document.querySelector('.db-cols .pd-col-head') as HTMLElement
       const lane = document.querySelector('.db-cols .pd-col') as HTMLElement
       return { headBg: getComputedStyle(head).backgroundColor, laneBg: getComputedStyle(lane).backgroundColor }
     })
-    expect(darkBoard.headBg).toBe('rgba(0, 0, 0, 0)') // the tints never return in dark
-    expect(darkBoard.laneBg).toBe('rgba(0, 0, 0, 0)')
+    // M43/H04: the boxed grammar holds in dark too (the tokens' own dark values)
+    expect(darkBoard.headBg).not.toBe('rgba(0, 0, 0, 0)')
+    expect(darkBoard.laneBg).not.toBe('rgba(0, 0, 0, 0)')
     await page.evaluate(() => { delete document.documentElement.dataset.theme })
     await page.context().clearCookies()
   }

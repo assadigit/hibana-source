@@ -1473,25 +1473,31 @@ main.board-shell .db-frame { overflow-x: auto; overflow-y: visible; }
    own responsive rules in project-header.css. */
 main.board-shell .db-cols { grid-template-columns: repeat(5, minmax(11rem, 1fr)); }
 
-/* The lane surface — M42/G08 (D-211, the minimal board — the owner's order: "the
-   kanban background is still too messy and cluttered"): the kanban lane's own BOXED
-   RING + var(--card) FILL RETIRE. The lanes sit directly on the mother container's
-   ONE surface (.db-frame — its boundary is THE boundary); each lane's only line is
-   the head's hairline block-end rule (project-header.css's .pd-col-head). The flex
-   column + the stretch geometry stay (the S210 drop-zone contract is untouched). */
+/* The lane surface — subtle border tinted toward the accent, no heavy shadow. The
+   existing .pd-col border (project-header.css) already tints via --pd-c; this adds
+   the rounded corner + neutral body so the lane reads as one anchored surface.
+   M43/H04 (D-215, the owner's revert order: "each box needs a border box + a
+   wrapp background that contain all of them, revert to the old kanban look
+   (previous version) currently it's borderless and ugly"): the M42/G08 minimal
+   grammar (border 0 + transparent) RETIRES — the M41/v0.4.1.85 boxed lane
+   (the var(--card) fill + the 1px ring + the rounded corners) is restored
+   verbatim, on top of the mother container's own var(--card) wrapper surface
+   (.db-frame above — never removed, standing as the wrapper background the
+   owner asks for). */
 .db-cols > .pd-col {
-  border: 0;
-  border-radius: 0;
+  border-radius: var(--radius-sm);   /* 14px — within the 12–16px target */
+  border-width: 1px;
+  border-style: solid;
   box-shadow: none;
-  background: transparent;
+  background: var(--card);
   display: flex;
   flex-direction: column;
   min-block-size: 0;                 /* allow the body to scroll within a tall lane */
 }
-/* M42/G08: the head-corner rounding override retires with the tinted strip — the
-   transparent head carries the hairline rule only (project-header.css owns it). */
+/* The header strip already uses --pd-h tint (project-header.css); keep it light and
+   rounded to match the lane corner. (M43/H04: restored with the boxed lane.) */
 .db-cols > .pd-col > .pd-col-head {
-  border-radius: 0;
+  border-radius: calc(var(--radius-sm) - 1px) calc(var(--radius-sm) - 1px) 0 0;
 }
 /* The task list grows to fill the lane; a tall lane's overflow scrolls inside it
    (no nested scroll trap: the lane itself is the scroll context for its cards). */
@@ -1928,7 +1934,7 @@ main.board-shell .db-filter .chip .prio-dot { inline-size: 8px; block-size: 8px;
   letter-spacing: 0.01em;
   gap: 0.3rem;
 }
-.db-cols .pd-col-title::before { inline-size: 6px; block-size: 6px; } /* M42/G08 (D-211): the quiet 6px status dot — the dot + the title ink are the board's only coding */
+.db-cols .pd-col-title::before { inline-size: 0.65rem; block-size: 0.65rem; } /* M43/H04 (D-215): the M41 0.65rem status dot restored with the boxed lane (the M42/G08 6px quiet dot retired by the owner's revert order) */
 .db-cols .detail-tab-count {
   padding: 0.08rem 0.5rem;
   font-weight: 600;

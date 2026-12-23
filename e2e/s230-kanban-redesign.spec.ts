@@ -395,13 +395,14 @@ test('dark theme: the canvas + lane surfaces flip tokens; the illustrations stay
   })
   expect(dark.theme).toBe('claude-dark')
   expect(dark.canvas).toBe('rgb(25, 24, 23)') // --statcard-bg dark #191817 — the neutral canvas
-  // M42/G08 (D-211, the minimal board): the lane's own --card FILL retires — the
-  // lanes sit directly on the mother container's one canvas (transparent here);
-  // the head's hairline rule is the lane's only line.
-  expect(dark.lane).toBe('rgba(0, 0, 0, 0)')
-  expect(dark.canvas).not.toBe(dark.lane) // the canvas reads as THE one surface
+  // M43/H04 (D-215, the owner's revert order: "revert to the old kanban look
+  // (previous version) currently it's borderless and ugly"): the M42/G08 minimal
+  // grammar retired — the lane's own var(--card) FILL is RESTORED (the dark card
+  // token, distinct from the canvas) + the head's dark wash rides the lane.
+  expect(dark.lane).toBe('rgb(31, 30, 28)') // var(--card) dark — the boxed lane fill restored
+  expect(dark.canvas).not.toBe(dark.lane) // the lane reads as its own anchored surface again
   expect(parseFloat(dark.imgOpacity)).toBeGreaterThan(0.6) // visible but subdued (0.72)
-  expect(dark.headerTint).toBe('rgba(0, 0, 0, 0)') // M42/G08: the tinted header strip is retired — the tints never return (the dot + the ink carry the coding)
+  expect(dark.headerTint).toBe('rgba(80, 100, 128, 0.14)') // M43/H04: the dark head wash restored with the boxed generation
   expect(errors).toEqual([])
 })
 

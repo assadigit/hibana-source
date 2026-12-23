@@ -523,10 +523,18 @@ const ovBoxHtml = (st: OvStatus, counts: OvCounts, recent: Record<OvStatus, OvTa
   // carries the OWNING PROJECT'S IDENTITY HUE (S179 block 13: --proj-hue — the
   // project's stable hash accent; the old stage-keyed dot gave the same dot two
   // meanings, stage dots speak status everywhere else).
+  // M43/H05 (D-216, the row-direction law — the owner's v0.1.109 order: "the
+  // subheading keeps ltr, while the main heading is rtl, make them both rtl, or
+  // ltr"): dir="auto" moves to the ROW — the anchor's first strong character IS
+  // the title's (the row's first content), so the pair follows the heading's own
+  // language and the meta line renders on the SAME start edge as its title (the
+  // old per-span dir="auto" resolved each line independently: a Latin project
+  // name rendered LTR under its RTL Persian task title — the split the owner
+  // reported, measured live with the house VLM).
   const items = recent[st]
-    .map((t) => `<li><a class="ov-item" href="/project.html?id=${t.project_id}" data-full="${esc(t.title)}">
-          <span class="ov-item-title" dir="auto" title="${esc(t.title)}">${esc(t.title)}</span>
-          <span class="ov-item-proj muted small" dir="auto"><span class="ov-proj-dot" style="--proj-hue: ${projectHueVar(t.project_id)}" aria-hidden="true"></span>${esc(t.project_title)}</span>
+    .map((t) => `<li><a class="ov-item" dir="auto" href="/project.html?id=${t.project_id}" data-full="${esc(t.title)}">
+          <span class="ov-item-title" title="${esc(t.title)}">${esc(t.title)}</span>
+          <span class="ov-item-proj muted small"><span class="ov-proj-dot" style="--proj-hue: ${projectHueVar(t.project_id)}" aria-hidden="true"></span>${esc(t.project_title)}</span>
         </a></li>`)
     .join('')
   // S126: the header joins the stage cards' convention — [dot] [label] [count pill]

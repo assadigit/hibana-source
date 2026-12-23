@@ -13,72 +13,6 @@
 > `worklog-archive.md` (and verbatim in git history) — this file is the ACTIVE
 > tail only. Rotate with `node scripts/rotate/rotate.mjs --worklog`.
 
-## Session M36/S1 — the owner's all-candidates order, the web half: the composer's two-faces law + the full-card revival (2026-12-20)
-
-The M35 close left the next round to the owner's own call; the owner ordered
-ALL the candidates. This session is the spec's web half
-(docs/specs/all-candidates-m36.md §S1, in the desktop repo; the audit
-docs/audits/2026-12-20-all-candidates-audit.md).
-
-1. **THE COMPOSER'S TWO-FACES LAW CLOSED (the audit's live find — the class
-   was THREE call sites, not the one recorded)**: all three client-side
-   composer arms posted UNFLAGGED at the pin — the note-mode Enter
-   (`POST /api/notes?mode=note` — PROVEN LIVE through the real localnode +
-   Playwright: the compact `#notebook.notebook-dash-wrap` was replaced by the
-   FULL notebook `{dash:false, radios:3, controls:true}` after every Enter —
-   the most common action), the list-mode fresh create, and the list-mode
-   append to the last existing list (the M35 probe's recorded arm). The fix
-   is ONE client-side builder — `notesComposeUrl(base)`, `notesWidgetUrl()`'s
-   exact POST twin — carried by all three arms; the full face keeps the
-   unflagged defaults (its URL bytes unchanged); ZERO server bytes
-   (`widget()` already reads both flags off the query).
-2. **THE DORMANT FULL-CARD FAMILY REVIVED (D-180=A)**: whiteboard.html's own
-   notes pane below the fabric sheet — a "Quick notes" section whose
-   placeholder div carries `hx-get="/api/notes"` (the unflagged widget arm —
-   the full face's own grammar, the two-faces law verbatim) +
-   `hx-trigger="load"` + `hx-swap="outerHTML"`, so the answer IS the
-   `#notebook` section and every dormant arm comes alive on the spot (the
-   inline textarea, the title input, the ⋯ menu's attach widget, the
-   four-dot picker, the item toggles/add/remove, the view/size controls, the
-   sticky carousel). The sheet above is untouched (its own height law; the
-   pane purely additive in the page's scroll); the pane's title/sub are real
-   i18n pairs (`wb.notesTitle`/`wb.notesSub` EN+FA); the pane's wrapper
-   styles ride quicknotes.css's own sheet.
-
-THE PROOF: the M36 battery (`src/tests/all-candidates-m36.test.ts` — 6 arms:
-the flagged create/list-add POSTs answer the COMPACT face + the composer
-modes echo; the unflagged htmx create answers the FULL face; the pane's
-markup + the builder + the three unflagged literals retired; the i18n pairs
-+ the pane styles) + the standing carrier pins re-pointed to the M36 ladder
-(the intent-preserved law) + the e2e family (qn-archive's three M36 arms —
-the note-mode Enter keeps the COMPACT face; the list append keeps the COMPACT
-face + appends to the last list + the server truth lands; the whiteboard page
-mounts the full family below the sheet — the title input + the item toggles +
-the inline add form all work — plus notebook + s184 + s115 + s180 +
-palette-quicknotes + fa-locale-guard + mobile-nav, 39 tests green) + the
-verify ladder GREEN (tsc · eslint · vitest 147 files · the prod build ·
-portability · fn-shape · boundaries) + check-cache-bust PASS + i18n parity
-1913/1913 + the css bundles fresh.
-
-THE RELEASE: v0.4.1.82 — the feature commit 6741cc05; CI green (attempt 1);
-the release lane green (published 2026-12-19T22:00:29Z); the CD lane green
-(dev + prod deployed). The live verification at the close: both workers {ok,
-schema 78} + every new carrier byte verified live on BOTH (app.js?v=225 ·
-quicknotes.css?v=53 · sw.js hibana-v480) + the old ?v= still 200. NOT
-VERIFIED honestly: the live UI login (the credentials rejected 401 on both —
-the rotation class, the M34 precedent) — the pane's live auth'd render rides
-the desktop consumption round's probes against the same release ref.
-
-Carriers: app.js v224→v225 (25 pages) + quicknotes.css v52→v53 (22 pages) +
-i18n-en.js v120→v121 + i18n.js v173→v174 (27 pages — the lazy
-i18n-fa.js?v=115 injector) + i18n-fa.js v114→v115 (lazy) + whiteboard.html
-(the pane + the re-bumped tags) + sw.js v479→v480 + package.json 0.4.1.82.
-ZERO migration/schema/wire bytes. The desktop consumption (the re-pin + the
-Lane B item-add arm + the probe arms + the release) rides S2/M36 in the
-desktop repo per the spec's slicing.
-
-credentials used, not stored
-
 ## Session M40/S1 — the identity caching + page-width round, the web half: the version-stamped identity family + the project-page flush (2026-12-22)
 
 The M40 ritual (the audit docs/audits/2026-12-22-logo-cache-kanban-width-m40-audit.md
@@ -244,3 +178,61 @@ RECORD: Changelogs row 299 + the desktop repo's RECON §76 (the S2
 half).
 
 Credentials used, not stored.
+## Session M43/S1 — the v0.1.109 regression round, the web half: the kanban revert + the rail calendar's transposed term (2026-12-24)
+
+The owner's v0.1.109 acceptance feedback opened M43 (the standing NEXT-SESSION-PROMPT's
+own law: the release's regressions are the next round's seeds). This session is the
+spec's web half (docs/specs/v109-regressions-m43.md + the audit
+docs/audits/2026-12-24-v109-regressions-m43-audit.md, both in the desktop repo;
+the ceremony commit 2ad6863 on full-port; D-212…D-218).
+
+1. **H04 THE KANBAN REVERT (D-215)** — the owner's verdict on M42/G08's minimal
+   board ("currently it's borderless and ugly… revert to the old kanban look
+   (previous version)"): the M41/v0.4.1.85 boxed generation restored VERBATIM —
+   project-header.css reverted whole (the per-status colored ring + the 3px
+   inline-start lead edge + the pastel head strip + the rounded corners + the
+   0.55rem dot + the drag-over edge + the q-arrived accent border), devboard.css's
+   three G08 hunks reverted (the /kanban lanes' var(--card) fill + 1px ring + 14px
+   radius + the head's corner rounding + the 0.65rem dot) while the G02 fa-seat
+   comment stays (the owner's fixed switcher seat is untouched), the .db-frame
+   wrapper background stands (never removed — the "wrapp background that contain
+   all of them"), the bundles regenerated (board v9 + projects v9). The M42
+   acceptance spec's G07/G08 arms re-recorded with the round's intent.
+2. **H02 the per-box rings (D-213)** — the «کارهای همهٔ پروژه‌ها» boxes keep their
+   OWN boxed rings inside the M42 container layer (G07's ring-retirement retired;
+   BOTH of the owner's orders live together: the bg layer behind them + a border
+   box on each box).
+3. **H03 the meta register (D-214)** — the project-name line drops to the
+   72%-muted mix (the "less opacity and brighter" register; the identity-hue dot
+   keeps its full strength — it's a background).
+4. **H05 the row-direction law (D-216)** — `dir="auto"` moves to the ROW (the
+   ov-item anchor + the quadrant-head wrapper): the title + the project-name meta
+   follow ONE direction, the heading's own language. The old per-span split
+   (measured live with the house VLM: a Latin project name rendered LTR under its
+   RTL Persian task title — the owner's "the subheading keeps ltr" report).
+5. **H06 THE RAIL CALENDAR'S «22 دی» (D-217)** — nav.js's inlined jalaali jcD2G
+   carried a TRANSPOSED gd term (`jcMod(jcDiv(i,153),5)` instead of
+   `jcDiv(jcMod(i,153),5)` — every other inlined copy and the vendor carry the
+   correct order): toG(1405,10,1) answered Dec 2 instead of Dec 22, the fa grid
+   walked 20 days early, and today (Dec 23) landed on cell #22 — the owner's exact
+   report, reproduced in isolation before the fix and green after (the clock-pinned
+   probe: «۲» under «دی ۱۴۰۵»).
+
+The ladder: bun run verify ×2 CONSECUTIVE + the M43 acceptance spec 5/5 ×2 + the
+M42 spec 9/9 ×2 (re-recorded) + the FULL e2e family (the two shards) + every gate
+green (cache-bust · i18n parity 1931/1931 · escape-lint 243 · bundle-size ·
+precache 2410 holds · css-bundles fresh). THE ONE FAMILY RED honestly diagnosed:
+the s120 recording-tile arm failed twice in the first shard run — the baseline
+check at the clean HEAD answered the SAME red, and the root was THIS SESSION's
+environment (the manual server's HIBANA_SHOTS_DIR ≠ the specs' E2E_SHOTS — the
+fixture path contract, the S199 note's own law); re-aligned, the arm is green.
+
+The standing witness: the logo live probe NOT RUN (no fresh test-account
+credential supplied this session — the M40 rotation class stands as recorded).
+
+Carriers: misc.css v25→v26 (21) + dashboard.css v44→v45 (20) + project-header.css
+v52→v53 (20) + devboard.css v51→v52 (20) + nav.js v46→v47 (18) + board-bundle.css
+v8→v9 + projects-bundle.css v8→v9 + sw.js hibana-v483→v484 + package 0.4.1.87.
+ZERO migration/schema/wire/dictionary bytes. The desktop consumption half (the
+re-pin + H01's Go twin + H05's Go twins + the m11 difftest GREEN ×2 +
+v0.1.110-desktop through the merge law) rides the desktop repo's S2.

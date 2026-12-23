@@ -147,14 +147,15 @@ test('light: the five columns are ONE family (tints, dots, inks through the toke
   expect(tokens.urgentBg).toBe('#F9DFE6')
   expect(tokens.urgentText).toBe('#A81F42')
 
-  // Block 3 — every column resolves through its --col-* tokens: dot + ink (the
-  // coding's carriers). M42/G08 (D-211): the lane heads' PASTEL TINTS are RETIRED —
-  // the minimal board's coding lives on the DOT + the title INK alone (the tints
-  // never return); the pins assert the retired form honestly.
+  // Block 3 — every column resolves through its --col-* tokens: dot + ink + the
+  // head's pastel tint. M43/H04 (D-215, the owner's revert order: "revert to the
+  // old kanban look (previous version) currently it's borderless and ugly"):
+  // the M41 tinted head strip is RESTORED — the M42/G08 retirement retired; the
+  // pins assert the restored form honestly (tint + dot + ink through the tokens).
   for (const status of STATUSES) {
     const key = STATUS_KEY[status]
     const col = page.locator(`.pd-col[data-status="${status}"]`)
-    await expect(col.locator('.pd-col-head')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+    await expect(col.locator('.pd-col-head')).toHaveCSS('background-color', FAMILY[key].tint)
     await expect(col.locator('.pd-col-title')).toHaveCSS('color', FAMILY[key].ink)
     const dot = await col.locator('.pd-col-title').evaluate((el) => getComputedStyle(el, '::before').backgroundColor)
     expect(dot, `${status} dot`).toBe(FAMILY[key].dot)
@@ -194,9 +195,10 @@ test('dark: the palette twins resolve onto the clay/near-black identity', async 
   expect(focused.borderColor).toBe('rgb(217, 119, 87)') // --primary's dark twin: the clay accent
   expect(focused.shadow).not.toBe('none')
 
-  // The columns re-point at the dark washes through the SAME rule set. M42/G08
-  // (D-211): the head tint is RETIRED in dark too — the dot carries the coding.
-  await expect(page.locator('.pd-col[data-status="idea"] .pd-col-head')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+  // The columns re-point at the dark washes through the SAME rule set. M43/H04
+  // (D-215): the dark head wash is RESTORED with the boxed generation (the idea
+  // lane's dark --col-idea-bg wash), the M42/G08 transparent retirement retired.
+  await expect(page.locator('.pd-col[data-status="idea"] .pd-col-head')).toHaveCSS('background-color', 'rgba(80, 100, 128, 0.14)')
   const darkDot = await page.locator('.pd-col[data-status="idea"] .pd-col-title').evaluate((el) => getComputedStyle(el, '::before').backgroundColor)
   expect(darkDot).toBe('rgb(123, 154, 184)')
 })

@@ -189,6 +189,7 @@ export interface ProjectRow {
   logo_path: string | null // 0047 — project logo (GitHub assets repo path; NULL = no logo)
   pinned_at: string | null // 0063 (S161) — spec #5: pinned-at stamp (NULL = unpinned); pinned ideas float to their folder's top
   cover_shot_id: string | null // 0063 (S161) — spec #4: the manually-marked cover screenshot id (NULL = latest upload is the thumb)
+  last_checked_at: string | null // 0079 (P&T S3) — last dedicated-page open; NULL = never opened (due reads created_at, lib/checkin.ts)
 }
 
 // --- Spark folders (0036, batch s — idea shelves) --------------------------------

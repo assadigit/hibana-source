@@ -1037,6 +1037,22 @@ export function projectsRoutes(cfg: Config) {
     return c.json({ ok: true })
   })
 
+  // P&T pack (Session 3): the project check-in stamp. The dedicated project page's
+  // own successful ENTRY fires this exactly once per page load (project-page.js's
+  // afterSwap once-guard) — task edits, board moves, notes and background refreshes
+  // never do. The write touches ONLY last_checked_at: a check-in is not a content
+  // change, so updated_at (the recents/activity ordering + the sync content delta)
+  // must stay untouched. No journal entry for the same reason — it is a read-path
+  // signal, not a user content action.
+  app.post('/:id/check-in', async (c) => {
+    const user = c.get('user')
+    const p = await getOwnedProject(cfg, user.id, c.req.param('id'))
+    if (!p) return errJson(c, ErrorCode.not_found)
+    const now = new Date().toISOString()
+    await cfg.db.execute('UPDATE projects SET last_checked_at = ? WHERE id = ? AND user_id = ?', [now, p.id, user.id])
+    return c.json({ ok: true, lastCheckedAt: now })
+  })
+
   // --- Project logo upload (user request 2026-09) ---
   // Same pattern as user avatars: base64 PNG/JPEG → GitHub assets repo → logo_path on
   // the projects row. Served via GET /api/projects/:id/logo/file.

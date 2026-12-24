@@ -46,6 +46,80 @@
    rings below it (the panels own the surface + inset grammar). */
 .dash-pt-head { min-inline-size: 0; }
 .dash-sec-head .dash-sec-title.dash-sub-title { font-size: 1rem; }
+/* ═══ P&T pack (Session 3): the project check-in control + due list ═══
+   The compact control beside the Projects subsection heading (pack 01 §4.3):
+   a quiet pill (clock glyph + label + count pill). Non-alarming by design —
+   zero due drops the count and reads fully muted (pack 03 §4: no warning);
+   any due count tints the pill with the house warn register only through the
+   COUNT, never a red/amber flood. The popover is the dash-todo-style-pop recipe
+   (absolute, viewport-clamped width, card surface, soft shadow); the rows are
+   the ov-item anatomy (strong name + muted meta line). Logical properties
+   only — RTL mirrors free; every color rides theme tokens (light + dark). */
+.dash-pt-heading { min-inline-size: 0; flex-wrap: wrap; }
+.checkin-wrap { position: relative; display: inline-flex; min-inline-size: 0; }
+.checkin-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.22rem 0.6rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text);
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  white-space: nowrap;
+}
+.checkin-toggle:hover { border-color: var(--line-strong); background: color-mix(in srgb, var(--line) 22%, transparent); }
+.checkin-toggle:focus-visible { outline: 2px solid var(--focus-ring, var(--accent)); outline-offset: 1px; }
+.checkin-toggle .icon { inline-size: 0.85rem; block-size: 0.85rem; flex: none; color: var(--muted); }
+.checkin-toggle.is-quiet { color: var(--muted); }
+.checkin-count {
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  padding: 0 0.4rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  color: var(--text);
+}
+.checkin-pop {
+  position: absolute;
+  z-index: 30;
+  inset-block-start: calc(100% + 0.45rem);
+  inset-inline-start: 0;
+  inline-size: min(19rem, calc(100vw - 2rem));
+  padding: 0.75rem;
+  background: var(--card);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  box-shadow: 0 6px 20px rgb(30 20 10 / 0.08), 0 2px 6px rgb(30 20 10 / 0.05);
+}
+.checkin-pop[hidden] { display: none; }
+.checkin-pop-title { margin: 0 0 0.5rem; font-size: var(--fs-md); color: var(--muted); }
+.checkin-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.1rem;
+  max-block-size: min(18rem, 40vh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.checkin-item {
+  display: grid;
+  gap: 0.05rem;
+  padding: 0.4rem 0.45rem;
+  border-radius: 8px;
+  text-decoration: none;
+  text-align: start;
+}
+.checkin-item:hover { background: color-mix(in srgb, var(--line) 34%, transparent); }
+.checkin-item:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.checkin-name { font-size: 0.85rem; font-weight: 600; overflow-wrap: anywhere; text-align: start; }
+.checkin-when { font-size: 0.72rem; }
+.checkin-empty { margin: 0; padding: 0.2rem 0; }
 /* S184 (the layout audit, item 4): ONE card-level header link grammar. Every
    section head link wears .dash-sec-link — one color (the app's link ink), one
    size (fs-sm), one weight (500), one trailing arrow, "Go to [page]" wording.

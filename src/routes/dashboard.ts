@@ -10,6 +10,7 @@ import { QUADRANTS, orderedQuadrants, todayIn, type SadhanaTask } from '../servi
 import { QUADRANT_ACCENTS } from './sadhana-helpers'
 import { PROJECT_STAGES } from '../types'
 import type { Config, ProjectRow, ProjectStatus, UserRow } from '../types'
+import { checkInDueCutoffIso } from '../lib/checkin'
 import { dashboardOverviewRowHtml, loadOverviewData, STALE_IN_MOTION_STATUSES, staleCutoffIso } from './projects/helpers'
 import { attachedTitles, notebookHtml, type QuickNote } from './quicknotes'
 
@@ -65,7 +66,7 @@ export function dashboardRoutes(cfg: Config) {
     // at the 03:17 tick; resetDueRecurring is idempotent (only resets tasks past their
     // due date), so daily is frequent enough.
 
-    const [byStatus, recent, activeProjects, solvedThisWeek, vaultNoteRows, notes, noteTotal, todoTasks, todoNameRows, todoNoteRows, urgentTasks, urgentCount, staleProjects, ovData] = await Promise.all([
+    const [byStatus, recent, activeProjects, solvedThisWeek, vaultNoteRows, notes, noteTotal, todoTasks, todoNameRows, todoNoteRows, urgentTasks, urgentCount, staleProjects, checkinRows, ovData] = await Promise.all([
       cfg.db.query<{ status: string; n: number }>(
         "SELECT status, COUNT(*) AS n FROM projects WHERE user_id = ? AND deleted_at IS NULL AND (archived_state IS NULL OR archived_state != 'offline') GROUP BY status",
         [user.id],
@@ -164,6 +165,24 @@ export function dashboardRoutes(cfg: Config) {
          ORDER BY updated_at ASC LIMIT 3`,
         [user.id, staleCutoffIso()],
       ),
+      // P&T pack (Session 3): the check-in due list — every ACTIVE project (all five
+      // lifecycle stages; archived-offline + deleted stay out, the projects section's
+      // own scope) whose check-in is older than the 14-day interval. NULL = never
+      // opened since the feature shipped → the due check falls back to created_at
+      // (migration 0079's documented policy; one cutoff from lib/checkin.ts so the
+      // SQL twin and isCheckInDue can never drift apart). Oldest first — the most
+      // overdue project leads the popover list.
+      // S57 belt (the loadOverviewData doctrine): a D1 that hasn't applied 0079 yet
+      // has no last_checked_at — the catch answers an empty list (the control reads
+      // quiet until the migration lands; the deploy-ahead-of-D1 race never 500s the
+      // whole dashboard).
+      cfg.db.query<{ id: string; title: string; status: ProjectStatus; last_checked_at: string | null; created_at: string }>(
+        `SELECT id, title, status, last_checked_at, created_at FROM projects
+         WHERE user_id = ? AND deleted_at IS NULL AND (archived_state IS NULL OR archived_state != 'offline')
+           AND ((last_checked_at IS NULL AND created_at <= ?) OR last_checked_at <= ?)
+         ORDER BY COALESCE(last_checked_at, created_at) ASC, title ASC`,
+        [user.id, checkInDueCutoffIso(), checkInDueCutoffIso()],
+      ).catch(() => [] as { id: string; title: string; status: ProjectStatus; last_checked_at: string | null; created_at: string }[]),
       // S124 (owner wireframe): the dashboard's projects section gets the SAME overview
       // the projects home wears — the open-tasks donut + recent boxes ride the new
       // unified container's lower panel. One shared loader (projects/helpers), one
@@ -563,6 +582,80 @@ export function dashboardRoutes(cfg: Config) {
       // Dashboard section order + visibility (user request 2026-08-26). dash_order is a
       // CSV of section ids; only the ones with dash_show_* = 1 render. Unknown/missing ids
       // are dropped; any shown section not listed is appended so a bad order can't lose it.
+      // P&T pack (Sessions 1–3): the three Projects & Tasks builders, extracted so the
+      // section renderer stays under the fn-shape ceiling (each is a pure template
+      // move — byte-identical output, one responsibility each).
+      // S3: the compact check-in control BESIDE the Projects heading (pack 01 §4.3).
+      // Activating it opens the due-project list — server-rendered in the popover (no
+      // fetch), the FAB-menu recipe for the toggling (app.js: aria-expanded + Escape +
+      // outside click). Zero due = the quiet register: no count pill, no warning (pack
+      // 03 §4); the empty list still opens with its own clear line. The NEVER-checked
+      // row shows no fabricated date — "Not checked yet" (migration 0079's policy).
+      const checkInControlHtml = (due: typeof checkinRows): SafeHtml => html`<span class="checkin-wrap">
+                <button type="button" class="checkin-toggle${due.length ? '' : ' is-quiet'}" data-checkin-toggle aria-expanded="false" aria-haspopup="true" title="${t('Project check-in', 'بررسی پروژه‌ها')}" aria-label="${due.length ? t('{n} projects to check', '{n} پروژه برای بررسی', { n: num(due.length) }) : t('Project check-in', 'بررسی پروژه‌ها')}">
+                  ${raw(icon('clock', 'icon'))}<span class="checkin-label">${t('Project check-in', 'بررسی پروژه‌ها')}</span>${due.length ? html`<b class="checkin-count board-count">${num(due.length)}</b>` : html``}
+                </button>
+                <div class="checkin-pop" data-checkin-pop hidden>
+                  <p class="checkin-pop-title">${t("You haven't checked on these projects recently.", 'مدتی است این پروژه‌ها را بررسی نکرده‌ای.')}</p>
+                  ${due.length ? html`<ul class="checkin-list">
+                    ${due.map((p) => html`<li><a class="checkin-item" href="/project.html?id=${p.id}">
+                      <strong class="checkin-name" dir="auto">${p.title}</strong>
+                      <span class="checkin-when muted small">${p.last_checked_at ? t('Checked {x} ago', 'بررسی {x} پیش', { x: timeAgo(p.last_checked_at, lang) }) : t('Not checked yet', 'هنوز بررسی نشده')}</span>
+                    </a></li>`)}
+                  </ul>` : html`<p class="checkin-empty muted small">${t('All caught up — nothing to check right now.', 'همه سرِ جاست — الان چیزی برای بررسی نیست.')}</p>`}
+                </div>
+              </span>`
+      // S184 (the layout audit, item 5): the handles ride the NAV ROW beside the dots —
+      // static siblings BELOW the stage, never an overlay on the columns (the S42
+      // overlay covered the last visible column's rows + badges; the "arrow overlaps
+      // the red badge" + "Developing column cut off" reports were that handle). The
+      // snap rail (mandatory + start alignment, dashboard.css) already stops every
+      // page on column edges; the driver (app.js) + the at-start/at-end step-aside are
+      // untouched — it queries the handle buttons wherever they sit inside the root.
+      // P&T pack (Session 2): the nav row also carries the restrained position
+      // indicator — "1–3 of 5" (the visible stage range of the total five). The
+      // visible range is a viewport fact, so the server ships it empty and
+      // syncStatCarousel fills it on init + every scroll — the same
+      // progressive-enhancement shape as the JS-built dots row beside it.
+      const stageCarouselHtml = (): SafeHtml => html`<div class="stat-carousel" data-stat-carousel>
+            <div class="stat-stage">
+              <div class="stat-strip stat-boxes" data-stat-track role="group" aria-label="${t('Projects by stage', 'پروژه‌ها بر اساس مرحله')}">
+              ${CAROUSEL.map(statBox)}
+              </div>
+            </div>
+            <div class="stat-carousel-nav">
+              <button type="button" class="stat-arrow" data-stat-prev aria-label="${t('Previous stages', 'مراحل قبلی')}">${raw(icon('chevron-left'))}</button>
+              <div class="stat-dots" data-stat-dots aria-hidden="true"></div>
+              <span class="stat-range" data-stat-range></span>
+              <button type="button" class="stat-arrow" data-stat-next aria-label="${t('Next stages', 'مراحل بعدی')}">${raw(icon('chevron-right'))}</button>
+            </div>
+          </div>`
+      // S179 (advisor blocks 5+12) → S183 (depth audit): the overview is its OWN
+      // sibling panel card (head strip + hairline inside it, the four fixed cards as
+      // its body) — same section-card grammar as every other dashboard section. The
+      // .dash-ov class + ov-tasks id STAY (the shared collapse store + the Settings
+      // hide key off them). P&T pack (Session 1): the panel is the Tasks SUBSECTION of
+      // the parent Projects & Tasks section — h3, one ladder rung down.
+      const tasksPanelHtml = (): SafeHtml => html`<section class="dash-ov ov" id="ov-tasks" aria-labelledby="ov-tasks-h">
+            <div class="dash-ov-panel card">
+            <div class="ov-head dash-sec-head">
+              <h3 id="ov-tasks-h" class="dash-sec-title dash-sub-title">${t('Tasks', 'کارها')} <span class="ov-open-total">${t('{n} open', '{n} باز', { n: num(ovData.counts.idea + ovData.counts.planned + ovData.counts.in_progress + ovData.counts.bug) })}</span></h3>
+              <span class="dash-sec-actions">
+                <!-- S184 (the layout audit, item 4): the card-level link — /tasks.html is
+                     the overview's own destination page (S126 built it for exactly this
+                     surface), so the head carries the same "Go to [page]" grammar as
+                     every panel (the audit: "add one only if it has a destination
+                     page" — it has one). -->
+                <a class="dash-sec-link" href="/tasks.html">${t('Go to tasks', 'رفتن به کارها')} ${raw(icon('arrow-right', 'icon arrow'))}</a>
+                <button type="button" class="dash-collapse-btn" data-dash-collapse="ov-tasks" aria-label="${t('Collapse section', 'جمع کردن بخش')}"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+              </span>
+            </div>
+            <div class="dash-proj-lower" role="group" aria-label="${t('Tasks across all projects', 'کارهای همهٔ پروژه‌ها')}">
+              ${raw(dashboardOverviewRowHtml(ovData.counts, ovData.recent, lang))}
+            </div>
+            </div>
+          </section>`
+
       const sections: Record<string, () => SafeHtml> = {
         todo: todoSection,
 
@@ -585,7 +678,10 @@ export function dashboardRoutes(cfg: Config) {
                grammar). The overview below becomes its own sibling panel. -->
           <div class="dash-projects-panel card">
           <div class="row spread dash-projects-head dash-sec-head">
-            <h3 class="dash-sec-title dash-sub-title">${t('Projects', 'پروژه‌ها')}</h3>
+            <span class="row dash-pt-heading">
+              <h3 class="dash-sec-title dash-sub-title">${t('Projects', 'پروژه‌ها')}</h3>
+              ${checkInControlHtml(checkinRows)}
+            </span>
             <a class="dash-sec-link" href="/projects.html">${t('Go to projects', 'رفتن به بخش پروژه‌ها')} ${raw(icon('arrow-right', 'icon arrow'))}</a>
           </div>
           <!-- S72: stale-projects nudge ("needs attention"). In-motion projects untouched
@@ -605,57 +701,9 @@ export function dashboardRoutes(cfg: Config) {
                  path to the rest. View all lands on the FULL stale view (S75). -->
             <a class="dash-stale-more small" href="/projects.html?stale=1">${t('View all', 'مشاهده همه')} ${raw(icon('arrow-right', 'icon arrow'))}</a>
           </div>` : html``}
-          <!-- S184 (the layout audit, item 5): the handles ride the NAV ROW beside the
-               dots — static siblings BELOW the stage, never an overlay on the columns
-               (the S42 overlay covered the last visible column's rows + badges; the
-               "arrow overlaps the red badge" + "Developing column cut off" reports
-               were that handle). The snap rail (mandatory + start alignment,
-               dashboard.css) already stops every page on column edges; the driver
-               (app.js) + the at-start/at-end step-aside are untouched — it queries
-               the handle buttons wherever they sit inside the carousel root. -->
-          <div class="stat-carousel" data-stat-carousel>
-            <div class="stat-stage">
-              <div class="stat-strip stat-boxes" data-stat-track role="group" aria-label="${t('Projects by stage', 'پروژه‌ها بر اساس مرحله')}">
-              ${CAROUSEL.map(statBox)}
-              </div>
-            </div>
-            <div class="stat-carousel-nav">
-              <button type="button" class="stat-arrow" data-stat-prev aria-label="${t('Previous stages', 'مراحل قبلی')}">${raw(icon('chevron-left'))}</button>
-              <div class="stat-dots" data-stat-dots aria-hidden="true"></div>
-              <!-- P&T pack (Session 2): the restrained position indicator — "1–3 of 5"
-                   (the visible stage range of the total five). The visible range is a
-                   viewport fact, so the server ships it empty and syncStatCarousel
-                   fills it on init + every scroll — the same progressive-enhancement
-                   shape as the JS-built dots row beside it. -->
-              <span class="stat-range" data-stat-range></span>
-              <button type="button" class="stat-arrow" data-stat-next aria-label="${t('Next stages', 'مراحل بعدی')}">${raw(icon('chevron-right'))}</button>
-            </div>
+          ${stageCarouselHtml()}
           </div>
-          </div>
-          <!-- S179 (advisor blocks 5+12) → S183 (depth audit): the overview is its OWN
-               sibling panel card now (head strip + hairline inside it, the four fixed
-               cards as its body) — same section-card grammar as every other dashboard
-               section. The .dash-ov class + ov-tasks id STAY (the shared collapse store
-               + the Settings hide key off them). -->
-          <section class="dash-ov ov" id="ov-tasks" aria-labelledby="ov-tasks-h">
-            <div class="dash-ov-panel card">
-            <div class="ov-head dash-sec-head">
-              <h3 id="ov-tasks-h" class="dash-sec-title dash-sub-title">${t('Tasks', 'کارها')} <span class="ov-open-total">${t('{n} open', '{n} باز', { n: num(ovData.counts.idea + ovData.counts.planned + ovData.counts.in_progress + ovData.counts.bug) })}</span></h3>
-              <span class="dash-sec-actions">
-                <!-- S184 (the layout audit, item 4): the card-level link — /tasks.html is
-                     the overview's own destination page (S126 built it for exactly this
-                     surface), so the head carries the same "Go to [page]" grammar as
-                     every panel (the audit: "add one only if it has a destination
-                     page" — it has one). -->
-                <a class="dash-sec-link" href="/tasks.html">${t('Go to tasks', 'رفتن به کارها')} ${raw(icon('arrow-right', 'icon arrow'))}</a>
-                <button type="button" class="dash-collapse-btn" data-dash-collapse="ov-tasks" aria-label="${t('Collapse section', 'جمع کردن بخش')}"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
-              </span>
-            </div>
-            <div class="dash-proj-lower" role="group" aria-label="${t('Tasks across all projects', 'کارهای همهٔ پروژه‌ها')}">
-              ${raw(dashboardOverviewRowHtml(ovData.counts, ovData.recent, lang))}
-            </div>
-            </div>
-          </section>
+          ${tasksPanelHtml()}
         </section>`,
         notebook: (): SafeHtml => raw(notebookHtml(notes, lang, 'note', noteTitles, true, noteTotal[0]?.n)),
         activity: (): SafeHtml => html`<section class="activity-section is-collapsed" id="dashboard-activity">

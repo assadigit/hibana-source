@@ -31,8 +31,21 @@
         // R4.2: Record this project visit for the command palette's "Recent" section.
         // Fires after the htmx swap renders the project HTML (title lives in the <h1>).
         if (id) {
+          // P&T pack (Session 3): the check-in reset — ONE POST per page ENTRY, fired on
+          // the FIRST successful swap of #project-body (the dedicated project page's own
+          // load; a failed load never swaps, so it never stamps). The once-guard is the
+          // pack's rule made mechanical: task edits, board moves, notes and the page's
+          // later fragment refreshes land in OTHER requests (fetch flows or later
+          // swaps) and can never re-fire this. The catch stays quiet by design — the
+          // stamp is a non-critical reminder signal; the dashboard recomputes the due
+          // list from the server on the next load either way.
+          let checkInDone = false
           ctx.on('htmx:afterSwap', (e) => {
             if (e.target?.id !== 'project-body' && e.detail?.target?.id !== 'project-body') return
+            if (!checkInDone) {
+              checkInDone = true
+              fetch('/api/projects/' + id + '/check-in', { method: 'POST' }).catch(() => {})
+            }
             const h1 = document.querySelector('#project-body header h1')
             const status = document.querySelector('#project-body [data-status]')?.dataset.status
             if (h1 && h1.textContent) {

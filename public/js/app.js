@@ -1199,6 +1199,37 @@ window.hibana = (() => {
     if (e.key === 'Escape') setFabOpen(false)
   })
 
+  // ---- P&T pack (Session 3): the project check-in popover --------------------------------
+  // The FAB-menu recipe applied to the dashboard's check-in control: toggle +
+  // hidden panel + aria-expanded + Escape (focus returns to the toggle) + outside
+  // click. Delegated on document so it survives every htmx re-render of the
+  // dashboard main. The due list itself is server-rendered inside the popover (no
+  // fetch); opening a project row is plain navigation — the project page's own
+  // entry load performs the timestamp reset.
+  const setCheckInOpen = (toggle, open) => {
+    const pop = toggle.parentElement && toggle.parentElement.querySelector('[data-checkin-pop]')
+    if (pop) pop.hidden = !open
+    toggle.setAttribute('aria-expanded', String(open))
+  }
+  document.addEventListener('click', (e) => {
+    const toggle = e.target.closest('[data-checkin-toggle]')
+    if (toggle) {
+      e.stopPropagation()
+      setCheckInOpen(toggle, toggle.getAttribute('aria-expanded') !== 'true')
+      return
+    }
+    if (!e.target.closest('.checkin-wrap')) {
+      document.querySelectorAll('[data-checkin-toggle][aria-expanded="true"]').forEach((t) => setCheckInOpen(t, false))
+    }
+  })
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return
+    const open = document.querySelector('[data-checkin-toggle][aria-expanded="true"]')
+    if (!open) return
+    setCheckInOpen(open, false)
+    open.focus() // pack §4.3: the overlay closes and restores focus correctly
+  })
+
   // Quick-capture shortcut (audit 18/19): Ctrl/Cmd+N opens the New Task dialog (the FAB's
   // primary action, 2026-08-30) from any page. Skipped while typing (inputs,
   // contenteditable) and when a dialog is already open.

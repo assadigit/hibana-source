@@ -1,0 +1,13 @@
+-- 0079 (P&T pack Session 3): the project check-in timestamp.
+-- The pack's Projects & Tasks redesign reminder semantic: last_checked_at = the last
+-- time the owner OPENED the project's own page (/project.html?id=…) — deliberately
+-- separate from updated_at (a task edit, a board move or a note is NOT a check-in;
+-- those bump updated_at and must never reset the reminder).
+-- Due policy for NULL (never opened since the feature shipped): the due check falls
+-- back to created_at — a project the owner created two days ago and never opened is
+-- NOT "due" (creation itself was the last touch), an old one honestly is. No backfill
+-- UPDATE: the rule is computed on read (this column + created_at, one rule shared by
+-- SQL in dashboard.ts and lib/checkin.ts), so the migration stays pure-DDL additive,
+-- and the desktop twin mirrors ONE rule, not a data change.
+-- UTC ISO strings, like every timestamp (rule 3).
+ALTER TABLE projects ADD COLUMN last_checked_at TEXT;

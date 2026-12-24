@@ -538,8 +538,11 @@ const ovBoxHtml = (st: OvStatus, counts: OvCounts, recent: Record<OvStatus, OvTa
   // old per-span dir="auto" resolved each line independently: a Latin project
   // name rendered LTR under its RTL Persian task title — the split the owner
   // reported, measured live with the house VLM).
+  // P&T pack (Session 5): every preview row deep-links to the parent project's
+  // board AND carries the task's stable ID (?task=) — project-page.js locates the
+  // exact card, reveals its column and flashes it. Never the title as a key.
   const items = recent[st]
-    .map((t) => `<li><a class="ov-item" dir="auto" href="/project.html?id=${t.project_id}" data-full="${esc(t.title)}">
+    .map((t) => `<li><a class="ov-item" dir="auto" href="/project.html?id=${t.project_id}&task=${t.id}" data-full="${esc(t.title)}">
           <span class="ov-item-title" title="${esc(t.title)}">${esc(t.title)}</span>
           <span class="ov-item-proj muted small"><span class="ov-proj-dot" style="--proj-hue: ${projectHueVar(t.project_id)}" aria-hidden="true"></span>${esc(t.project_title)}</span>
         </a></li>`)

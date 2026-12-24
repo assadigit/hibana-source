@@ -218,6 +218,58 @@ describe('P&T S4 — the Tasks subsection: five previews, full counts, per-row a
   })
 })
 
+describe('P&T S5 — the task deep-link: parent board + stable-ID locate + flash', () => {
+  it('every preview row links to the parent project AND carries the task\u2019s stable id (dashboard + tasks page)', async () => {
+    const { db, close } = makeTestDb()
+    try {
+      const user = await makeUser(db)
+      const { app, auth } = await makeClient(db, user)
+      const pid = await createProject(app, auth, 'Deep Project', 'developing')
+      const mk = (title: string, status: string) => app.fetch(new Request(`http://local/api/projects/${pid}/devtasks`, {
+        method: 'POST', headers: auth, body: JSON.stringify({ title, status, priority: 'medium' }),
+      }))
+      await mk('target task', 'in_progress')
+
+      const html = await dashHtml(app, auth)
+      const inProg = html.slice(html.indexOf('data-ov-box="in_progress"'))
+      // The href = parent project + the task's stable ID (never the title as a key).
+      expect(inProg).toMatch(/\/project\.html\?id=[0-9a-f-]+&task=[0-9a-f-]+/)
+
+      const res = await app.fetch(new Request('http://local/api/ov-tasks?status=in_progress', { headers: { ...auth, 'HX-Request': 'true' } }))
+      const pageHtml = await res.text()
+      expect(pageHtml).toMatch(/\/project\.html\?id=[0-9a-f-]+&task=[0-9a-f-]+/)
+    } finally {
+      close()
+    }
+  })
+
+  it('project-page.js locates by stable ID, unfolds a folded column, flashes + degrades quietly (source pins)', () => {
+    const js = readPublic('js/project-page.js')
+    expect(js.includes('function pdLocateDeepTask()')).toBe(true)
+    expect(js.includes('URLSearchParams(location.search).get(\'task\')')).toBe(true)
+    // The stable-ID card selector — never the title.
+    expect(js.includes('.pd-task-wrap[data-pd-task=')).toBe(true)
+    expect(js.includes('CSS.escape(wanted)')).toBe(true)
+    // The restrained temporary highlight + its removal.
+    expect(js.includes("classList.add('pd-task-flash')")).toBe(true)
+    expect(js.includes("classList.remove('pd-task-flash')")).toBe(true)
+    // A folded column unfolds to reveal (the pdConsumeColHash doctrine).
+    expect(js.includes("col.hasAttribute('data-collapsed')")).toBe(true)
+    // Missing task = the board still opened + a quiet toast (never a blocking error).
+    expect(js.includes("'project.taskGone'")).toBe(true)
+    // Reduced motion: the scroll is instant (no smooth glide).
+    expect(js.includes('prefers-reduced-motion')).toBe(true)
+  })
+
+  it('project-header.css carries the task-arrival flash with its reduced-motion twin (source pins)', () => {
+    const css = readPublic('css/project-header.css')
+    expect(css).toContain('.pd-task-wrap.pd-task-flash .pd-task')
+    expect(css).toContain('@keyframes pdTaskFlash')
+    const reduced = css.slice(css.indexOf('.pd-task-wrap.pd-task-flash'))
+    expect(reduced).toContain('@media (prefers-reduced-motion: reduce)')
+  })
+})
+
 describe('P&T S3 — the dashboard control + due list', () => {
   it('renders beside the Projects heading with the honest count; NULL rows read "Not checked yet"; oldest leads', async () => {
     const { db, close } = makeTestDb()

@@ -115,13 +115,17 @@ test('dashboard: the unified projects container carries the overview row; the fi
   await expect(kids.nth(2)).toHaveAttribute('data-ov-box', 'planned')
   await expect(kids.nth(3)).toHaveAttribute('data-ov-box', 'in_progress')
   await expect(container.locator('.ov-box[data-ov-box="bug"] .ov-item-title', { hasText: 'e2e fire task' })).toBeVisible()
-  await expect(container.locator('.ov-box[data-ov-box="bug"] .ov-item').first()).toHaveAttribute('href', `/project.html?id=${pid}`)
+  // P&T pack (Session 5): the preview row deep-links to the parent board AND carries
+  // the task's stable id (?task=…) for the locate + flash.
+  await expect(container.locator('.ov-box[data-ov-box="bug"] .ov-item').first()).toHaveAttribute('href', new RegExp(`^/project\\.html\\?id=${pid}&task=[0-9a-f-]+$`))
   await expect(container.locator('.ov-box[data-ov-box="planned"] .ov-item-title', { hasText: 'e2e plan task' })).toBeVisible()
-  // the lower panel is a HORIZONTAL scroller (overflow-x) with snap points
+  // P&T pack (Session 4): the lower panel is a responsive GRID now — four columns at
+  // desktop (two at tablet, stacked on mobile); the old horizontal scroller + snap
+  // rail retired (every category visible at every width, nothing swiped).
+  const trackCount = await container.locator('.dash-proj-lower').evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(' ').length)
+  expect(trackCount).toBe(4)
   const overflowX = await container.locator('.dash-proj-lower').evaluate((el) => getComputedStyle(el).overflowX)
-  expect(['auto', 'scroll']).toContain(overflowX)
-  const snapType = await container.locator('.dash-proj-lower').evaluate((el) => getComputedStyle(el).scrollSnapType)
-  expect(snapType).not.toBe('none')
+  expect(overflowX).toBe('visible')
   // S129 (owner request): the container's floating New-project button is retired —
   // the global capture FAB (+ menu, unchanged below) is the dashboard's creation path.
   await expect(container.locator('.dash-proj-fab')).toHaveCount(0)

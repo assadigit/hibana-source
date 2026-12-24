@@ -46,6 +46,9 @@
               checkInDone = true
               fetch('/api/projects/' + id + '/check-in', { method: 'POST' }).catch(() => {})
             }
+            // P&T pack (Session 5): the task-preview deep link (?task=<id>) — the
+            // board has landed with this swap, so the locate can run now.
+            pdLocateDeepTask()
             const h1 = document.querySelector('#project-body header h1')
             const status = document.querySelector('#project-body [data-status]')?.dataset.status
             if (h1 && h1.textContent) {
@@ -1398,6 +1401,53 @@
           }
         }
         pdConsumeColHash()
+
+        // --- P&T pack (Session 5): the task-preview deep link (?task=<id>) ------------
+        // The dashboard's (and the tasks page's) task rows land here. The locate is
+        // read-only: find the exact card by its STABLE ID (never the title), reveal
+        // its column (unfold if folded — the pdConsumeColHash doctrine: the fold is a
+        // layout preference, never a wall), bring it into view, and flash the
+        // restrained temporary highlight (.pd-task-flash, project-header.css — the
+        // .pd-col.q-arrived grammar one level down; reduced-motion keeps the tint,
+        // drops the pulse). A card hidden beyond a column's 5-visible cap is reached
+        // by expanding that column's own "more" reveal (driven through its button, the
+        // sanctioned path). A task that never appears is gone (done/archived/deleted)
+        // — the board still opened, so a quiet toast explains; nothing blocks.
+        let pdTaskLocateDone = false
+        let pdTaskLocateTries = 0
+        function pdLocateDeepTask() {
+          const wanted = new URLSearchParams(location.search).get('task')
+          if (!wanted || pdTaskLocateDone) return
+          const find = () => document.querySelector('.pd-task-wrap[data-pd-task="' + CSS.escape(wanted) + '"]')
+          let card = find()
+          if (!card) {
+            // Beyond the 5-visible cap? Expand the unexpanded columns (the button's
+            // own handler fetches + renders the hidden tail asynchronously).
+            document.querySelectorAll('[data-pd-more]').forEach((btn) => {
+              const list = btn.closest('[data-pd-tasks]')
+              if (list && list.dataset.expanded !== '1') btn.click()
+            })
+            if (pdTaskLocateTries++ < 24) { setTimeout(pdLocateDeepTask, 130); return } // the async reveals settle
+            window.hibana?.toast(_t('project.taskGone', "That task is no longer on this board — it may have been done, archived or deleted."), 'info')
+            pdTaskLocateDone = true
+            return
+          }
+          pdTaskLocateDone = true
+          const col = card.closest('.pd-col')
+          if (col && col.hasAttribute('data-collapsed')) {
+            const foldKey = col.dataset.status
+            const folded = pdCollapsedGet()
+            const fi = folded.indexOf(foldKey)
+            if (foldKey && fi >= 0) { folded.splice(fi, 1); pdCollapsedSet(folded); pdApplyCollapsed() }
+          }
+          const reduced = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+          requestAnimationFrame(() => {
+            if (!card.isConnected) return
+            card.scrollIntoView({ block: 'center', inline: 'nearest', behavior: reduced ? 'auto' : 'smooth' })
+            card.classList.add('pd-task-flash')
+            setTimeout(() => card && card.classList.remove('pd-task-flash'), reduced ? 2600 : 1900)
+          })
+        }
 
         // --- Redesigned header (user sketch 2026-08-29) ---------------------------------
 

@@ -633,6 +633,9 @@ window.__hibanaDictEN = {
       'project.shotPinNone': 'No tasks yet — add tasks in the progress boxes first.',
       'project.shotPinSearch': 'Search tasks…',
       'project.shotUnpin': 'Unpin — keep the picture, just detach it',
+      /* P&T pack (Session 5): the missing-task toast (the board opened; the task is
+         done/archived/deleted — never a blocking error). */
+      'project.taskGone': "That task is no longer on this board — it may have been done, archived or deleted.",
       'project.shotPinned': 'Pinned', 'project.shotUnpinned': 'Unpinned',
       'project.taskShotsTitle': 'Pinned pictures', 'project.shotsNone': 'No pictures pinned to this item yet.',
       'project.shotFixedLabel': 'fixed', 'project.shotOpenLabel': 'open problem',

@@ -630,6 +630,9 @@ window.__hibanaDictFA = {
       'project.shotPinNone': 'هنوز کاری نیست — اول در جعبه‌های پیشرفت کار اضافه کن.',
       'project.shotPinSearch': 'جست‌وجوی کارها…',
       'project.shotUnpin': 'برداشتن سنجاق — تصویر می‌ماند، فقط جدا می‌شود',
+      /* P&T pack (Session 5): the missing-task toast — mirrors 'project.taskGone' in
+         i18n-en.js. */
+      'project.taskGone': 'این کار دیگر روی این برد نیست — شاید انجام شده، بایگانی شده یا حذف شده باشد.',
       'project.shotPinned': 'سنجاق شد', 'project.shotUnpinned': 'سنجاش برداشته شد',
       'project.taskShotsTitle': 'تصاویر سنجاق‌شده', 'project.shotsNone': 'هنوز تصویری به این قلم سنجاق نشده.',
       'project.shotFixedLabel': 'درست شد', 'project.shotOpenLabel': 'باز',

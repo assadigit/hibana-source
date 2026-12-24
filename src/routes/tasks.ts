@@ -53,7 +53,7 @@ const rowHtml = (t: OvTaskListRow, lang: Locale): string => {
   // per-span dir="auto" pair (each line resolving independently) rendered a Latin
   // project name LTR under its RTL Persian task title — the reported split.
   // The category chip keeps its own dir="auto" (a self-isolating inline run).
-  return `<li><a class="ov-item ovt-row" dir="auto" href="/project.html?id=${t.project_id}">
+  return `<li><a class="ov-item ovt-row" dir="auto" href="/project.html?id=${t.project_id}&task=${t.id}">
           ${chip}<span class="ov-item-title ovt-row-title">${esc(t.title)}</span>
           <span class="ov-item-proj"><span class="ov-proj-dot" style="--proj-hue: ${projectHueVar(t.project_id)}" aria-hidden="true"></span>${esc(t.project_title)}<span class="ovt-when" title="${trL(lang, 'Last updated', 'آخرین به‌روزرسانی')}"> · ${timeAgo(when, lang)}</span></span>
         </a></li>`

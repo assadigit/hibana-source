@@ -14147,6 +14147,25 @@ input.qe-name,
   background: var(--accent-soft);
   animation: pdArrived 1.6s ease;
 }
+/* P&T pack (Session 5): the task-arrival flash — the dashboard's task preview
+   deep-link (?task=…) lands on the board and pins the EXACT card with the same
+   restrained accent grammar the column mark uses (.pd-col.q-arrived above), one
+   level down: an inset accent ring on the task card + the shared radial pulse.
+   Reduced-motion keeps the tint (state, not color alone — the ring) and drops
+   the pulse. Temporary by contract: project-page.js removes the class after the
+   interval; no data changes. */
+.pd-task-wrap.pd-task-flash .pd-task {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent);
+  animation: pdTaskFlash 1.8s ease;
+}
+@keyframes pdTaskFlash {
+  0% { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 55%, transparent), 0 0 0 0 color-mix(in srgb, var(--accent) 40%, transparent); }
+  100% { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 10%, transparent), 0 0 0 12px color-mix(in srgb, var(--accent) 0%, transparent); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pd-task-wrap.pd-task-flash .pd-task { animation: none; }
+}
 @media (prefers-reduced-motion: reduce) {
   .detail-tab.q-arrived { animation: none; }
 }

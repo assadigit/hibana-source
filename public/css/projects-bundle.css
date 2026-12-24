@@ -3495,6 +3495,10 @@ body.has-mobile-nav:has(.gal-selbar) {
   align-items: center;
   gap: 0.35rem;
   padding: 0.22rem 0.6rem;
+  /* P&T pack (Session 6, a11y): the 40px tap law — this is a PRIMARY control (it
+     opens the due list), not one of the ringed compact chips; the a11y audit's
+     smallTouch floor caught it at ~30px, so the box grows instead of the baseline. */
+  min-block-size: 2.5rem;
   border: 1px solid var(--line);
   border-radius: 999px;
   background: transparent;

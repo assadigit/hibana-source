@@ -201,7 +201,7 @@ describe('M29 — the i18n pair + the carriers', () => {
 
   it('sw.js is at hibana-v481 with the M40/S1 carrier note (the identity caching + page-width round’s web half moved the ladder — hib-init.js v14 + settings-page.js v22; the pin intent is preserved, the ladder moved with the carriers; M36/S1 had moved it before) (M36/S1the owner\u2019s all-candidates order\u2019s web half moved the ladder — app.js v225 + quicknotes.css v53; the M34/S1 pin intent is preserved, M34/S1 had moved it before; the PREVIOUS chain now keeps v479) (M36/S1 — the owner’s all-candidates order’s web half moved the ladder — app.js v225 + quicknotes.css v53 + i18n-en v121 + i18n.js v174 [the lazy i18n-fa.js?v=115 injector] + whiteboard.html’s notes pane; the pin intent is preserved, the ladder moved with the carriers)', () => {
     const sw = readPublic('sw.js')
-    expect(sw.includes('const VERSION = "hibana-v487"')).toBe(true)
+    expect(sw.includes('const VERSION = "hibana-v488"')).toBe(true)
     expect(sw).toContain('PREVIOUS: v480 (M36/S1')    // the M30 note rides the chain now (the v479 line's PREVIOUS segment — the
     // standalone '// v478 (' spelling retired when M34/S1 moved the head)
     expect(sw.includes('PREVIOUS: v479 (M34/S1 \u2014 THE QUICK-NOTES\u2019 EDIT + RECOLOR ROUND')).toBe(true)

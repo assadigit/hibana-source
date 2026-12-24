@@ -1534,7 +1534,19 @@ window.hibana = (() => {
   // option), close with Escape (the menu folds AND focus returns to the summary,
   // so Tab continues from the trigger, not from behind the popover).
   document.addEventListener('keydown', (e) => {
-    const menu = e.target && e.target.closest ? e.target.closest('.dash-note-move') : null
+    let menu = e.target && e.target.closest ? e.target.closest('.dash-note-move') : null
+    if (!menu) {
+      // M45/A-b (the CI gate's catch): the roving focus may ride the BODY-LEVEL
+      // lifted pop (the S186 law) — e.target.closest('.dash-note-move') misses a
+      // body-level button (the pop's own seat), the same class the Escape closer
+      // already owns; without this resolution the SECOND arrow press dead-ends
+      // (the first lands from the summary, then the focus sits on the portal).
+      const lifted = document.querySelector('body > .dash-note-move-pop')
+      if (lifted && e.target instanceof Element && lifted.contains(e.target)) {
+        menu = Array.from(document.querySelectorAll('details.dash-note-move[open]'))
+          .find((dt) => dt.__movePop === lifted) || null
+      }
+    }
     if (!menu) return
     if (e.key === 'Escape') {
       if (menu.open) {

@@ -332,3 +332,40 @@ at their own rounds — the M44 precedent, the h06 dashboard content is e2e-DB
 state-dependent and re-records only as noise).
 
 credentials used, not stored
+
+
+## Session M45/S1b — the CI gate's catch: the lifted-seat roving hole (2026-12-24)
+
+The first push's CI caught a real M45 bug (the gate doing exactly its job): the S180
+roving's SECOND arrow press dead-ended once the focus rode the BODY-LEVEL lifted
+Move-to… pop — e.target.closest('.dash-note-move') misses a body-level button (the
+pop's own seat), the same class the M45/A Escape closer already owned; the first
+arrow landed (focus still on the summary, inside the details), the second never
+moved (the S180-5 arm's exact assertion, red on both CI shards' retries + reproduced
+locally). The S179/S105 arm failed on the same lift's spec drift (it still asserted
+the docked position:absolute contract).
+
+1. THE FIX (app.js, the S180 keydown handler): the menu resolution now falls
+   through to the lifted seat when the target sits inside the body-level portal —
+   the owning <details> resolves through __movePop (Array.find over the open move
+   menus). Escape keeps its two-closer cooperation: the S180 branch (now reachable
+   from the portal) folds + refocuses the summary, and the M45 body-level closer's
+   docked-pop guard steps aside (the pop is home before it runs).
+2. THE S179/S105 ARM RE-RECORDED to the lift law: the pop resolves through
+   body > .dash-note-move-pop, position:fixed, z >= 30 (the body rule is 60),
+   positioned below the trigger, closing DOCKS it home (no body-level orphans) —
+   the old position:absolute-at-the-cluster's-foot contract is the superseded
+   S179 era, re-recorded with the round's intent (the M43 H02/H04 precedent).
+3. THE LADDER: app.js v228→v229 (25 pages) + sw hibana-v487→v488 (the inline
+   PREVIOUS chain carrying the S1b story) + the 11 ladder-pin suites moved
+   (the 10 + the M36 suite the sweep caught) — the byte-addressed ?v= law.
+
+THE BATTERY (S1b, at the new head): vitest 148 files / 1566 tests EXIT=0 +
+node --check (sw.js + app.js) + check-cache-bust PASS + check-i18n-parity PASS
++ check-css-bundles PASS + bundle-size PASS + precache PASS (+15 KB headroom,
+2425/2440) + escape-lint PASS 238 sinks + THE TWO CI REDS GREEN (s180-sticky-restore
+18/18 incl. the S180-5 roving + the re-recorded S179/S105 arm) + the M45 acceptance
+spec 4/4 ×2 + s115-sticky-headbar GREEN. The full family rides the CI lane again on
+this push (the same gate that caught it).
+
+credentials used, not stored

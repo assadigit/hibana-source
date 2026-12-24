@@ -378,14 +378,20 @@ test('S179: the compact sticky Move-to popover — the three destinations, lifte
   await login(page)
   // S179 (advisor block 9): the view-options menu is retired with the dashboard's
   // full notebook — its lift contract lives on in the compact sticky's Move-to
-  // popover (a native <details> menu: Idea / To-do / Project note). The popover is
-  // position:absolute at the cluster's foot with z-index 30 — above the wrap row,
-  // NOT clipped by the card (no overflow:hidden on .note-card-dash).
+  // popover (a native <details> menu: Idea / To-do / Project note). Since M45/A
+  // (D-226) the pop LIFTS to a body-level fixed portal while open (the S186
+  // law) — above everything, clamped in-viewport, never clipped or collided.
   const card = page.locator('#notebook .note-card-dash').first()
   await expect(card).toBeVisible({ timeout: 15_000 })
   const menu = card.locator('.dash-note-move')
   await menu.locator('summary').click()
-  const pop = card.locator('.dash-note-move-pop')
+  // M45/A (D-226): while open the pop LIFTS to <body> (the S186 law) — the
+  // body-level position:fixed portal anchored to the trigger's geometry
+  // (trailing edge + clamp + flip), so the sticky carousel's scrollport and
+  // the dashboard column's bottom can never clip or collide it (the owner's
+  // "the menu went below the sidebar and collided" report). The S179
+  // contract — never clipped, above the wrap row — now holds by construction.
+  const pop = page.locator('body > .dash-note-move-pop')
   await expect(pop).toBeVisible()
   // the three destinations, in the advisor's order
   const options = pop.locator('button')
@@ -393,16 +399,17 @@ test('S179: the compact sticky Move-to popover — the three destinations, lifte
   await expect(options.nth(0)).toContainText('Idea')
   await expect(options.nth(1)).toContainText('To-do')
   await expect(options.nth(2)).toContainText('Project note')
-  // the lift: absolute + z ≥ 30 + positioned below the trigger
+  // the lift: body-level fixed + z ≥ 30 + positioned below the trigger
   const style = await pop.evaluate((el) => { const cs = getComputedStyle(el); return { position: cs.position, z: cs.zIndex } })
-  expect(style.position).toBe('absolute')
+  expect(style.position).toBe('fixed')
   expect(Number(style.z)).toBeGreaterThanOrEqual(30)
   const triggerBox = await menu.locator('summary').boundingBox()
   const popBox = await pop.boundingBox()
   expect(popBox!.y).toBeGreaterThan(triggerBox!.y)
-  // Closing returns it home (no orphans).
+  // Closing DOCKS it home (no body-level orphans).
   await menu.locator('summary').click()
-  await expect(pop).toBeHidden()
+  await expect(pop).toHaveCount(0)
+  await expect(menu.locator('summary')).toBeFocused()
 })
 
 /* ── 9. The success toast: "Saved ✓" on pastel green, × at the top-right ──────── */

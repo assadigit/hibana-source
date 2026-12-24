@@ -132,3 +132,25 @@ first. Product decisions come from the implementation pack
 | Baseline test/build status recorded | Done (this entry) |
 | Status + changelog files exist | Done |
 | Risks and migration needs identified | Done (status file §4) |
+
+## Session 06b — the CI-green close-out + LIVE deploy (2026-12-25, web `0ec439fe`→`b25eb11d`)
+
+**Outcome: Done + LIVE.**
+
+- The earlier checkpoints' CI runs exposed what the sandbox-only battery could not:
+  five e2e failure classes (the CI Playwright suite). All fixed: s184-2's title-rung
+  pin (the pack's 16px subsection titles on the two P&T panels), s121's dashboard cap
+  3→5 + the deep-link href regex (stable ids are not uuid-hex), analytics' grid
+  geometry (landed in S5, confirmed), the dashboard visual baseline re-pin
+  (1347→1399px, the house re-pin practice), and the a11y smallTouch FLOOR FIX (the
+  check-in toggle grows to the 40px tap law — a primary control, not a ringed chip;
+  the baseline stays 50).
+- Full local verification the CI way: both shards, one worker each — **292 + 289
+  passed, zero failures**.
+- One follow-on catch: the post-CSS-bump bundle refresh (CI's dist-wiring shape
+  check) — committed `24acc561`.
+- **CI GREEN on `24acc561` → CD deployed the feature live.** Migration 0079 applied
+  to BOTH databases with the repo's bookmark ritual (prod bookmark `00003971…`,
+  dev `00001c1e…`; scripts/d1-migrate.mjs; Changelogs.md §9 records) — live health
+  probes: **schema_version 79** on hibana.ir and on dev. The check-in belt resolves;
+  the feature is fully live.

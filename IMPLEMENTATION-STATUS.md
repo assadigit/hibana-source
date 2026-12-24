@@ -17,7 +17,7 @@ evidence, and what remains. Update at the end of every session (pack §02 rule 7
 | 03 | Project check-in (migration 0079, control, due list, reset-on-open) | **Done** (web — `20f9ce59`) |
 | 04 | Cross-project task aggregation (5 previews, 4/2/1 grid) | **Done** (web — `69d9fb1f`) |
 | 05 | Task → Kanban deep-link locate + highlight + responsive polish | **Done** (web — `f4371de6`) |
-| 06 | Regression + visual QA (web half) | **Done** (web — final checkpoint below; screenshots in the session handoff, not the repo) |
+| 06 | Regression + visual QA (web half) | **Done + LIVE** (web `0ec439fe`→`b25eb11d`: CI green on `24acc561`, deployed by CD; migration 0079 applied to BOTH D1s with the bookmark ritual — prod `00003971…`, dev `00001c1e…`; live health: schema 79 on hibana.ir + dev) |
 | D1 | Desktop half: localapi Go twins + store/sync for check-in + island re-pin + release | **Not started** — the next session's rung (see §4) |
 
 Per-session evidence lands in `CHANGELOG-IMPLEMENTATION.md` as each session closes.
@@ -212,8 +212,9 @@ rung — per the twin law it lands in the same feature round:
 ## 5. Environment notes (for the next session in THIS sandbox)
 
 - Repos: `/home/z/my-project/hibana-source` and `/home/z/my-project/hibana-desktop`
-  (clones from GitHub main, remote URLs sanitized; push with the session-provided token,
-  which is stored OUTSIDE the repos — never commit it).
+  (clones from GitHub main; web HEAD after this round: `b25eb11d`).
+- The web half is DEPLOYED LIVE (CI green `24acc561` → CD shipped it; both D1s at
+  schema 79 via the bookmark ritual — see Changelogs.md §9).
 - Go 1.27.5 installed at `/home/z/.local/go` (`export PATH=$PATH:/home/z/.local/go`,
   `GOTOOLCHAIN=local`).
 - Web deps installed (bun.lock). `npm run verify` ≈ 3–4 min.

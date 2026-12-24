@@ -7989,3 +7989,87 @@ Lane B item-add arm + the probe arms + the release) rides S2/M36 in the
 desktop repo per the spec's slicing.
 
 credentials used, not stored
+
+> **Rotation (HLTH-27):** sessions older than the newest 4 live in
+> `worklog-archive.md` (and verbatim in git history) — this file is the ACTIVE
+> tail only. Rotate with `node scripts/rotate/rotate.mjs --worklog`.
+
+## Session M40/S1 — the identity caching + page-width round, the web half: the version-stamped identity family + the project-page flush (2026-12-22)
+
+The M40 ritual (the audit docs/audits/2026-12-22-logo-cache-kanban-width-m40-audit.md
++ the spec docs/specs/logo-cache-page-width-m40.md, both in the desktop repo at the
+ceremony commit c1796a2 — PUSHED FIRST this session after the §70 dry-run proof: the
+classic token answers 401 = the SIXTH dead classic in a row; the fine-grained PAT is
+alive through the login-username form and carried the push + this session's own) —
+this session builds the web half per the web-first law, arms A0-A5.
+
+1. THE IDENTITY CACHING LAW (the owner's "project logos and identities must be
+   cached" order; D-193 the version = the basename of the stored path, guard
+   [A-Za-z0-9._-]+ else no param): ONE home in src/lib/http.ts
+   (identityVersion/identityFileUrl/identityCacheControl) + the three byte routes
+   answer the two-way Cache-Control (?v matching the row's current basename →
+   private, max-age=31536000, immutable — the bytes at that path never change;
+   absent/mismatch → today's 1h law; the P1-a-2/S69 never-public law kept; the
+   S116 + github_not_configured guards untouched): logo index.ts:1079, avatar
+   settings.ts:233, banner index.ts:710 (D-192 the banner joins the family) + every
+   identity img site version-stamped (detail-helpers.ts:707 the logo <img> +
+   projects/helpers.ts:718 the banner <img> + hib-init.js + settings-page.js the
+   avatar sites — the Date.now() cache-busters RETIRED: a fresh URL on every render
+   meant a fresh worker→GitHub fetch on EVERY page load; the S171 sync propagates
+   the freshly loaded version).
+2. THE PROJECT-PAGE FLUSH (D-191, the owner's 27-inch order): project.html's main
+   goes shell-flush + pd-shell. THE BUILD'S OWN FIND (the e2e catch, honestly
+   recorded): the audit missed the html[data-page-width="standard"] 1366px
+   page-width cap — the fresh-context flush arm measured max-inline-size 1366px —
+   so misc.css gains the M40/S1 exemption (main.shell.pd-shell, the board's S207
+   exemption extended to the project page; this page KEEPS its clamp gutters,
+   board-shell's padding:0 shape does not fit). The measured live geometry: main
+   starts exactly at the nav rail's gutter (88px @1280) and reaches the far edge,
+   maxInline none under the exercised 'standard' default — no grey dead band.
+3. THE PROOF: the M40 battery (src/tests/identity-cache-m40.test.ts, 8 arms — the
+   grammar + the guard + the two-way law; the version-stamped src + the swap
+   changes the src + the odd-basename no-param; the Date.now() grep-pin; the flush
+   markup + the exemption bytes in misc.css + both bundles; the carrier ladder) +
+   the re-pointed three-way header pins (isolation-fixes:195-198 the logo ·
+   avatar.test.ts · sparks-redesign the banner + its versioned src) + the 9
+   sw-ladder pins re-pointed v480→v481 with the PREVIOUS: v480 anchor + the
+   FN-ALLOWLIST pin re-anchor L777→L779 (the PATCH anon; the banner comment's
+   2-line shift, the body untouched) + the NEW e2e flush arm (viewport.spec @1280/
+   1920, the 'standard' preference exercised) + verify GREEN ×2 CONSECUTIVE
+   (tsc · eslint · vitest 148 files / 1564 tests · prod build · portability ·
+   fn-shape · boundaries) + every gate green (cache-bust [hib-init v14 +
+   settings-page v22 + misc v25] · css-bundles fresh [both bundles regenerated
+   with the exemption] · i18n parity 1913/1913 · escape-lint 243 · bundle-size
+   +2.1% · precache +1KB headroom · smoke) + THE E2E FAMILY ×2 CONSECUTIVE
+   (viewport + s209-kanban-parity + s207-kanban-frame + rail-panel + fa-locale-guard
+   + mobile-nav-active + a11y + m30-delete-button — 59 tests both passes) + the
+   probe-user purge (9→1, the standing fixture kept).
+4. THE RELEASE: v0.4.1.83 — the feature commit 1290937b (54 files); CI GREEN ×2
+   CONSECUTIVE at the pushed head (attempt 1 ALL GREEN + the FULL re-run attempt 2
+   ALL GREEN, zero flakes — runs 50890533281 both attempts); the release lane
+   green (published 2026-12-21T20:21:44Z, tag fd154b0b); the CD lane green ×2
+   (runs 50892748108 + 50894980173 — one per CI completion; dev + prod deployed +
+   probed + the zone purge). THE LIVE VERIFICATION at the close: both workers
+   {ok:true, db:up, schema 78} probed ×2 (prod hibana.ir + dev
+   hibana.aliassadi.workers.dev) + every new carrier byte verified live on BOTH
+   (hib-init.js?v=14 the versioned-avatar grammar ×1 · settings-page.js?v=22 ·
+   misc.css?v=25 the pd-shell exemption ×1 · sw.js hibana-v481) + the old ?v=
+   URLs still answer 200 (hib-init?v=13 + misc?v=24 — the immutable law).
+   NOT VERIFIED, recorded honestly: THE LOGO LIVE PROBE through a real session —
+   the test account aliassadi@live.com answers 401 invalid_credentials on BOTH
+   workers with the block's password (the credential-rotation class the M30/M32/
+   M34/M36 sessions recorded; the owner's one open input: the current password, or
+   the owner's own eyeball — "does the SportSignal logo load in your plain browser
+   at hibana.ir?"). The workers' GITHUB_TOKEN rotation arm did NOT fire (conditional
+   on the probe proving the web side broken — it stays unproven either way; the
+   desktop root cause is proven and rides S2).
+
+Carriers: hib-init.js v13→v14 (25 pages) + settings-page.js v21→v22 (settings) +
+misc.css v24→v25 (21 pages) + board/projects-bundle.css regenerated + sw.js
+v480→v481 + package.json 0.4.1.82→0.4.1.83. ZERO migration/schema bytes, ZERO
+wire changes (the ?v is a query param the existing routes read). The desktop
+consumption half (the re-pin to 1290937b ATOMIC per D-170 + the Go twins +
+the serveLogoFile wire arm + the four-way serve law + the v0.1.106-desktop rung
+through the merge law) rides the desktop repo's S2 per the spec's slicing.
+
+credentials used, not stored

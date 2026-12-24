@@ -13,86 +13,6 @@
 > `worklog-archive.md` (and verbatim in git history) — this file is the ACTIVE
 > tail only. Rotate with `node scripts/rotate/rotate.mjs --worklog`.
 
-## Session M40/S1 — the identity caching + page-width round, the web half: the version-stamped identity family + the project-page flush (2026-12-22)
-
-The M40 ritual (the audit docs/audits/2026-12-22-logo-cache-kanban-width-m40-audit.md
-+ the spec docs/specs/logo-cache-page-width-m40.md, both in the desktop repo at the
-ceremony commit c1796a2 — PUSHED FIRST this session after the §70 dry-run proof: the
-classic token answers 401 = the SIXTH dead classic in a row; the fine-grained PAT is
-alive through the login-username form and carried the push + this session's own) —
-this session builds the web half per the web-first law, arms A0-A5.
-
-1. THE IDENTITY CACHING LAW (the owner's "project logos and identities must be
-   cached" order; D-193 the version = the basename of the stored path, guard
-   [A-Za-z0-9._-]+ else no param): ONE home in src/lib/http.ts
-   (identityVersion/identityFileUrl/identityCacheControl) + the three byte routes
-   answer the two-way Cache-Control (?v matching the row's current basename →
-   private, max-age=31536000, immutable — the bytes at that path never change;
-   absent/mismatch → today's 1h law; the P1-a-2/S69 never-public law kept; the
-   S116 + github_not_configured guards untouched): logo index.ts:1079, avatar
-   settings.ts:233, banner index.ts:710 (D-192 the banner joins the family) + every
-   identity img site version-stamped (detail-helpers.ts:707 the logo <img> +
-   projects/helpers.ts:718 the banner <img> + hib-init.js + settings-page.js the
-   avatar sites — the Date.now() cache-busters RETIRED: a fresh URL on every render
-   meant a fresh worker→GitHub fetch on EVERY page load; the S171 sync propagates
-   the freshly loaded version).
-2. THE PROJECT-PAGE FLUSH (D-191, the owner's 27-inch order): project.html's main
-   goes shell-flush + pd-shell. THE BUILD'S OWN FIND (the e2e catch, honestly
-   recorded): the audit missed the html[data-page-width="standard"] 1366px
-   page-width cap — the fresh-context flush arm measured max-inline-size 1366px —
-   so misc.css gains the M40/S1 exemption (main.shell.pd-shell, the board's S207
-   exemption extended to the project page; this page KEEPS its clamp gutters,
-   board-shell's padding:0 shape does not fit). The measured live geometry: main
-   starts exactly at the nav rail's gutter (88px @1280) and reaches the far edge,
-   maxInline none under the exercised 'standard' default — no grey dead band.
-3. THE PROOF: the M40 battery (src/tests/identity-cache-m40.test.ts, 8 arms — the
-   grammar + the guard + the two-way law; the version-stamped src + the swap
-   changes the src + the odd-basename no-param; the Date.now() grep-pin; the flush
-   markup + the exemption bytes in misc.css + both bundles; the carrier ladder) +
-   the re-pointed three-way header pins (isolation-fixes:195-198 the logo ·
-   avatar.test.ts · sparks-redesign the banner + its versioned src) + the 9
-   sw-ladder pins re-pointed v480→v481 with the PREVIOUS: v480 anchor + the
-   FN-ALLOWLIST pin re-anchor L777→L779 (the PATCH anon; the banner comment's
-   2-line shift, the body untouched) + the NEW e2e flush arm (viewport.spec @1280/
-   1920, the 'standard' preference exercised) + verify GREEN ×2 CONSECUTIVE
-   (tsc · eslint · vitest 148 files / 1564 tests · prod build · portability ·
-   fn-shape · boundaries) + every gate green (cache-bust [hib-init v14 +
-   settings-page v22 + misc v25] · css-bundles fresh [both bundles regenerated
-   with the exemption] · i18n parity 1913/1913 · escape-lint 243 · bundle-size
-   +2.1% · precache +1KB headroom · smoke) + THE E2E FAMILY ×2 CONSECUTIVE
-   (viewport + s209-kanban-parity + s207-kanban-frame + rail-panel + fa-locale-guard
-   + mobile-nav-active + a11y + m30-delete-button — 59 tests both passes) + the
-   probe-user purge (9→1, the standing fixture kept).
-4. THE RELEASE: v0.4.1.83 — the feature commit 1290937b (54 files); CI GREEN ×2
-   CONSECUTIVE at the pushed head (attempt 1 ALL GREEN + the FULL re-run attempt 2
-   ALL GREEN, zero flakes — runs 50890533281 both attempts); the release lane
-   green (published 2026-12-21T20:21:44Z, tag fd154b0b); the CD lane green ×2
-   (runs 50892748108 + 50894980173 — one per CI completion; dev + prod deployed +
-   probed + the zone purge). THE LIVE VERIFICATION at the close: both workers
-   {ok:true, db:up, schema 78} probed ×2 (prod hibana.ir + dev
-   hibana.aliassadi.workers.dev) + every new carrier byte verified live on BOTH
-   (hib-init.js?v=14 the versioned-avatar grammar ×1 · settings-page.js?v=22 ·
-   misc.css?v=25 the pd-shell exemption ×1 · sw.js hibana-v481) + the old ?v=
-   URLs still answer 200 (hib-init?v=13 + misc?v=24 — the immutable law).
-   NOT VERIFIED, recorded honestly: THE LOGO LIVE PROBE through a real session —
-   the test account aliassadi@live.com answers 401 invalid_credentials on BOTH
-   workers with the block's password (the credential-rotation class the M30/M32/
-   M34/M36 sessions recorded; the owner's one open input: the current password, or
-   the owner's own eyeball — "does the SportSignal logo load in your plain browser
-   at hibana.ir?"). The workers' GITHUB_TOKEN rotation arm did NOT fire (conditional
-   on the probe proving the web side broken — it stays unproven either way; the
-   desktop root cause is proven and rides S2).
-
-Carriers: hib-init.js v13→v14 (25 pages) + settings-page.js v21→v22 (settings) +
-misc.css v24→v25 (21 pages) + board/projects-bundle.css regenerated + sw.js
-v480→v481 + package.json 0.4.1.82→0.4.1.83. ZERO migration/schema bytes, ZERO
-wire changes (the ?v is a query param the existing routes read). The desktop
-consumption half (the re-pin to 1290937b ATOMIC per D-170 + the Go twins +
-the serveLogoFile wire arm + the four-way serve law + the v0.1.106-desktop rung
-through the merge law) rides the desktop repo's S2 per the spec's slicing.
-
-credentials used, not stored
-
 ## Session M40/S1b — the audit-drift hotfix: the parse5 override (2026-12-22)
 
 A one-file supply-chain round, fired by the DESKTOP M40/S2 session's security
@@ -236,3 +156,114 @@ v8→v9 + projects-bundle.css v8→v9 + sw.js hibana-v483→v484 + package 0.4.1
 ZERO migration/schema/wire/dictionary bytes. The desktop consumption half (the
 re-pin + H01's Go twin + H05's Go twins + the m11 difftest GREEN ×2 +
 v0.1.110-desktop through the merge law) rides the desktop repo's S2.
+## Session M44/S1 — the five-seed acceptance round, the web half: the note item menu + the token delete register + the calendar board layer + the total language register + the account column (2026-12-24)
+
+The owner's five-seed order (the v0.4.1.88 acceptance: the notes sidebar's
+right-click remove/rename + the '...' delete path; the access tokens'
+per-token delete icon; the calendar's container layer + equal boxes +
+multi-line text + the muted passed days; the total Farsi/English register;
+the account card's aligned column). This record closes the round's web half
+— the two commits 00f424df (S1, D-219…D-225) + 15faa4a2 (S1b, THE tL
+FOLLOW-UP) = v0.4.1.88 (the spec docs/specs/five-seed-m44.md + the audit
+docs/audits/2026-12-24-five-seed-m44-audit.md, both in the desktop repo;
+the ceremony commit af37430 on full-port).
+
+1. **I01 THE NOTE ITEM MENU (D-219)** — ONE menu grammar for the sidebar's
+   note items: right-click on a list card OR a tree row opens the note's own
+   floating menu AT the cursor (Open / Rename… / Move to folder… / Duplicate
+   / — / Move to Trash; the trash view answers Restore / Delete forever);
+   EVERY card carries a visible ⋯ (data-vault-card-kebab, notes.css's
+   quiet-ghost grammar) so the delete path never depends on the mouse
+   button; the rename commits IN PLACE through the tree's inline composer
+   (box.dataset.noteRename → PATCH {title} → the open editor + the note
+   index + the cards refresh); openMenu gains the optional rect override —
+   the cursor seat.
+2. **I02 THE TOKEN DELETE REGISTER (D-220)** — each grant's REAL token rows
+   render under its card (refresh() loads them through the masked
+   GET /grants/:id/tokens — the hib_xxxx…xxxx shape + created/last-used
+   meta); every ACTIVE row carries the unmistakable TRASH button (title/aria
+   localized); the confirm → POST /tokens/:id/revoke — the EXISTING endpoint
+   is the delete; the row re-renders muted at 55% with its Revoked badge.
+   ZERO wire bytes.
+3. **I03 THE CALENDAR BOARD LAYER (D-221)** — calendar.html wraps the month
+   head + grid + legend in ONE .cal-board containing surface (the .db-frame
+   grammar the owner ordered for the kanban: bg-soft + the hairline ring +
+   the house radius); calendar.css: minmax(0,1fr) columns +
+   grid-auto-rows:1fr — the measured pre-state: day 1's nowrap holiday
+   badge blew its column past the equal 1/7 share ("some of them are
+   different sizes"); the badge wraps multi-line, clamped at 3 (the full
+   name rides the tooltip); calendar-page.js marks is-past DATE-WISE (any
+   cell whose date < today — the leading 28/29/30 AND current-month days
+   already gone) and the other-month cells carry the muted box grammar
+   (border + quiet surface); today/selected/has-items keep their own looks.
+4. **I04 THE LANGUAGE REGISTER (D-222)** — the one-pass FA/EN DOM sweep is
+   the instrument: [a] the SADHANA page booted HALF-ENGLISH for an FA
+   account (the sweep's biggest find) — its whole static family repaints
+   through paintStaticLang (the Quick Add modal's labels/buttons, the
+   deadline picker's tabs/foot, the quadrant editor, the archive shell, the
+   undo toast's resting fallback, the carousel hint, the header
+   aria-labels) + the page follows the GLOBAL hibana:i18n event; [b] the
+   FAB stack's aria-labels (5 pages) + the projects/sparks toolbar's
+   View/Search/Status/Tag + the notes page's folders/list/editor chrome +
+   the settings statics + the gallery Filter + the sparks Loading ideas
+   localize through data-i18n-aria-label; [c] the Alpine early-eval class
+   (the moveUp/moveDown titles, the reports export titles, the mcp $t
+   filter arias, the AI model note) rides the components' i18nTick law;
+   [d] hib-init's password-toggle aria re-localizes on hibana:i18n; [e]
+   ensureFaDict RETRIES once before the EN fallback + a failed
+   /api/auth/me falls back to the LAST-SUCCESSFUL language memo
+   (localStorage hibana-lang) — a transient blip no longer flips an FA
+   user's whole page English; [f] the dev references retire from the UI
+   strings + the bilingual fallbacks go plain; +27 EN+FA dictionary keys,
+   parity 1958/1958.
+5. **I05 THE ACCOUNT COLUMN (D-223)** — the ROOT measured with CDP's
+   CSS.getMatchedStylesForNode: canvas.css:827's .shell.narrow label
+   { display: block } beat polish-ui.css's .settings-section label
+   { display: grid } on specificity (0,2,1 > 0,1,1) and forced the account
+   card's email/password rows into inline label→input flow (the owner's
+   sawtooth: four inputs at four offsets, 228-254px content widths); the
+   display:block half RETIRES (the margin rhythm stays); polish-ui.css's
+   field grammar extends to input[type=email] + input[type=password] — one
+   column, one width; the #cat-add-form exemption (M42/G04) untouched.
+6. **THE S1b tL FOLLOW-UP (15faa4a2)** — the mcp $t bindings' comma-operator
+   prefix REPLACED by the house METHOD idiom: the component gains
+   tL(k, f) { void this.i18n; return t(k, f) } — the reactive tick read —
+   and the 12 touched bindings (the token rows' delete title/aria +
+   created/last-used/revoked labels, the fWho/fDate/fFrom/fTo filter
+   arias, the undo-modal + access-editor statics) ride it: a plain $t call
+   has NO reactive dep — the rows rendered EN on a cold first boot and
+   never re-evaluated once the lazy FA dict landed (the m44 acceptance
+   spec's I02 caught it live on a fresh server; reproduced + verified
+   fixed on the cold path ×2).
+
+The ladder: bun run verify ×2 CONSECUTIVE + node --check on every touched
+JS + every gate green (cache-bust [the injector literals cross-checked] ·
+i18n parity 1958/1958 · css-bundles · escape-lint 238 sinks · bundle-size ·
+**precache 2422/2424 — the budget re-pinned 2410→2424 with the written M44
+reason**) + THE M44 ACCEPTANCE SPEC 6/6 GREEN ×2 (warm + cold) + THE FULL
+e2e family in the two shards + the ladder pins in 10 suites moved with the
+carriers. THE RELEASE v0.4.1.88: CI + the release lane + the CD ×2 green;
+both workers live on sw hibana-v486 (re-probed at the records tail:
+{ok:true, db:up, schema_version:78} ×2 on prod + dev).
+
+The standing witness: the logo live probe ran with the owner-supplied
+test-account credential at the records tail and answered 401
+invalid_credentials on BOTH workers (prod + dev) — the M40
+credential-rotation class's NINTH session; the owner's one open input
+stays (the current password or the eyeball answer).
+
+Carriers: calendar.css v11→v12 (20p) + polish-batch.css v31→v32 +
+polish-ui.css v40→v41 + canvas.css v12→v13 + notes.css v22→v23 + mcp.css
+v2→v3 + board-bundle.css v9→v10 (board+sprint) + projects-bundle.css
+v9→v10 + calendar-page.js v7→v8 + notes-page.js v25→v26 + sadhana-page.js
+v17→v18 + mcp-settings.js v10→v12 (S1 + the S1b byte change) +
+hib-init.js v14→v15 (25p) + i18n.js v175→v177 (27p — the lazy
+i18n-fa.js?v=117 injector) + i18n-en.js v122→v123 (27p) + i18n-fa.js
+v116→v117 (lazy) + settings-page.js v23→v24 + reports-page.js v11→v12 +
+sw.js hibana-v484→v486 + package.json 0.4.1.88. ZERO migration/schema/wire
+bytes. The desktop consumption half CLOSED at the 92eab34 --no-ff merge +
+the v0.1.111-desktop tag (island @ 15faa4a2 / web v0.4.1.88, the tag lane
+ALL SIX green, every digest match, /releases/latest answered
+2026-12-24T00:15:30Z).
+
+credentials used, not stored

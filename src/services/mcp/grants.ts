@@ -141,6 +141,30 @@ export async function revokeGrant(db: Db, userId: string, grantId: string): Prom
   return res.changes > 0
 }
 
+/** M45/B (D-227): hard-DELETE a grant — the owner's order ("a delete button for
+ *  each token created, completely visible"): revoke KEEPS the row as history;
+ *  delete REMOVES it. The grant row + its tokens + scope rows + pending proposals
+ *  + oauth rows go in ONE transaction (the FK cascade order made explicit — the
+ *  plain-Node SQLite path may run with FKs off, so the deletes are never assumed).
+ *  The audit trail OUTLIVES the deletion by design (mcp_audit_log.grant_id carries
+ *  no FK — 0068's own comment: "audit outlives grant deletion"); no audit row is
+ *  written for user-side settings mutations (the revoke route's own precedent —
+ *  the activity timeline is the AGENTS' record). Returns false when the grant is
+ *  not the user's. */
+export async function deleteGrant(db: Db, userId: string, grantId: string): Promise<boolean> {
+  const rows = await db.query<{ name: string }>('SELECT name FROM mcp_grants WHERE id = ? AND user_id = ?', [grantId, userId])
+  if (!rows.length) return false
+  await db.transaction(async (tx) => {
+    tx.sql('DELETE FROM mcp_tokens WHERE grant_id = ?', [grantId])
+    tx.sql('DELETE FROM mcp_grant_projects WHERE grant_id = ?', [grantId])
+    tx.sql('DELETE FROM mcp_pending_changes WHERE grant_id = ?', [grantId])
+    tx.sql('DELETE FROM mcp_oauth_codes WHERE grant_id = ?', [grantId])
+    tx.sql('DELETE FROM mcp_oauth_tokens WHERE grant_id = ?', [grantId])
+    tx.sql('DELETE FROM mcp_grants WHERE id = ? AND user_id = ?', [grantId, userId])
+  })
+  return true
+}
+
 /** Load the engine-ready grant (row + scope rows). Null when absent/foreign. */
 export async function loadGrant(db: Db, userId: string, grantId: string): Promise<McpGrant | null> {
   const rows = await db.query<McpGrantRow>('SELECT * FROM mcp_grants WHERE id = ? AND user_id = ?', [grantId, userId])

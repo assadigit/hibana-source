@@ -210,6 +210,68 @@ describe('MCP Settings admin API (Phase 2)', () => {
     }
   })
 
+  // M45/B (D-227): the grant DELETE — the owner's order ("a delete button for each
+  // token created, completely visible"). Revoke keeps the row; delete removes the
+  // grant AND its tokens in one transaction, and a deleted grant's token dies at
+  // the very next request. User isolation rides the same 404 law as every route.
+  it('M45 grant delete: removes the grant + its tokens, the token dies, foreign ids 404, idempotent-404 on re-delete', async () => {
+    const h = await makeHarness()
+    try {
+      const u = await makeUser(h.db)
+      const headers = await h.authed(u)
+      await setMcpEnabled(h.db, u, true)
+      const p1 = await seedProject(h.db, u, 'One')
+      const grantId = await createGrant(h.db, u, { name: 'Phase5 live check', areas: { projects: 'read', tasks: 'write' }, scope: 'selected', projectIds: [p1], expiryDays: 0 })
+      const tok = await h.app.request(`${ORIGIN}/api/mcp-settings/grants/${grantId}/tokens`, { method: 'POST', headers })
+      const { secret } = (await tok.json()) as { secret: string }
+      // a pending proposal from the same grant rides the isolation check too
+      await h.db.execute(
+        "INSERT INTO mcp_pending_changes (id, user_id, grant_id, tool, target_type, target_id, proposed_json, summary, status, created_at, expires_at) VALUES (?, ?, ?, 'update_project', 'project', ?, '{}', 's', 'pending', ?, ?)",
+        [crypto.randomUUID(), u, grantId, p1, new Date().toISOString(), new Date().toISOString()],
+      )
+
+      const rpc = (s: string) => h.app.request(`${ORIGIN}/mcp`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json, text/event-stream', Authorization: `Bearer ${s}` },
+        body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' }),
+      })
+      expect((await rpc(secret)).status).toBe(200)
+
+      const del = await h.app.request(`${ORIGIN}/api/mcp-settings/grants/${grantId}`, { method: 'DELETE', headers })
+      expect(del.status).toBe(200)
+
+      // the grant is GONE from the list (revoke would have kept it, status=revoked)
+      const list = await h.app.request(`${ORIGIN}/api/mcp-settings/grants`, { headers })
+      const { grants } = (await list.json()) as { grants: { id: string }[] }
+      expect(grants.find((g) => g.id === grantId)).toBeUndefined()
+
+      // every dependent row went with it (tokens + scope + pending)
+      const dep = await h.db.query<{ t: number; gp: number; pc: number }>(
+        'SELECT (SELECT COUNT(*) FROM mcp_tokens WHERE grant_id = ?) AS t, (SELECT COUNT(*) FROM mcp_grant_projects WHERE grant_id = ?) AS gp, (SELECT COUNT(*) FROM mcp_pending_changes WHERE grant_id = ?) AS pc',
+        [grantId, grantId, grantId],
+      )
+      expect(dep[0].t).toBe(0)
+      expect(dep[0].gp).toBe(0)
+      expect(dep[0].pc).toBe(0)
+
+      // the token is dead at the next request
+      expect((await rpc(secret)).status).toBe(401)
+
+      // re-delete → 404 (not the user's / not there anymore); a foreign user's id → 404
+      const again = await h.app.request(`${ORIGIN}/api/mcp-settings/grants/${grantId}`, { method: 'DELETE', headers })
+      expect(again.status).toBe(404)
+      const u2 = await makeUser(h.db)
+      const g2 = await createGrant(h.db, u2, { name: 'U2', areas: { projects: 'read' }, scope: 'all', expiryDays: 0 })
+      const foreign = await h.app.request(`${ORIGIN}/api/mcp-settings/grants/${g2}`, { method: 'DELETE', headers })
+      expect(foreign.status).toBe(404)
+      // …and u2's own delete works (isolation cut both ways)
+      const own = await h.app.request(`${ORIGIN}/api/mcp-settings/grants/${g2}`, { method: 'DELETE', headers: await h.authed(u2) })
+      expect(own.status).toBe(200)
+    } finally {
+      h.close()
+    }
+  })
+
   it('the audit feed lists calls newest-first and never contains a secret', async () => {
     const h = await makeHarness()
     try {

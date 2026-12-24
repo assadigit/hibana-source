@@ -267,3 +267,68 @@ ALL SIX green, every digest match, /releases/latest answered
 2026-12-24T00:15:30Z).
 
 credentials used, not stored
+
+## Session M45/S1 — the three-seed refinement round, the web half: the move-menu lift + the grant delete + the calendar polish (2026-12-24)
+
+The M45 ritual (the audit docs/audits/2026-12-24-three-seed-m45-audit.md + the spec
+docs/specs/three-seed-m45.md, both in the desktop repo; the owner's three-seed order
+on the M44 generation, D-226…D-231, under the DT-1 twin law; the desktop consumption
+half = the next desktop rung [the atomic re-pin to THIS head + the v0.1.112-desktop
+release]):
+
+1. THE MOVE-MENU LIFT (D-226, the owner's report "when tried to use arrow icon to
+   open up it's menu the menu went below the sidebar and collided"): the compact
+   sticky's Move-to… details pop joins the S186 lift law — while open it is a
+   body-level portal (position:fixed, body > .dash-note-move-pop) anchored to its
+   summary through the shared hibanaMenu.floatPop geometry (clamp + flip); closing
+   docks it back; outside-click/scroll/resize/Escape fold it (the Escape closer owns
+   the floating-roving seat too — e.target.closest('.dash-note-move') misses a
+   body-level button, the acceptance probe's own find); the S180 roving reads the
+   floating seat through menu.__movePop.
+2. THE GRANT DELETE (D-227, "it needs a delete button for each token created
+   completely visible [next to edit access and test]"): the NEW DELETE
+   /api/mcp-settings/grants/:id + the deleteGrant service transaction (grant +
+   tokens + scope rows + pending + oauth rows; the audit trail outlives it —
+   mcp_audit_log.grant_id carries no FK by 0068's own design) + the unconditional
+   Delete button on EVERY status card (expired/revoked included — revoke only ever
+   showed on active ones) + the tL-reactive confirm/toast + i18n EN+FA.
+3. THE CALENDAR REFINEMENT (D-228, the owner's nine-section brief): the dark board
+   layer (claude-dark's card==bg-soft made the M44 board flush with the cells — the
+   new mix sits a shade between the page bg and the card), the integrated quiet
+   switcher (no divider, the selected option a restrained accent-soft fill + the AA
+   --link ink), the 22-a pin era RETIRES (flat 12px circles everywhere, legend rides
+   the same grammar, many/lots rescale 10/9px), the weekday «تعطیل رسمی»/"Public
+   Holiday" label (weekend-exempt by the brief's own rule). Zero functionality
+   bytes touched (the switch, the nav, the deep links, the drag dots, the
+   composers all preserved).
+4. THE LADDER: app.js v227→228 + quicknotes v55→56 + calendar v12→13 + polish-batch
+   v32→33 + claude-dark-theme v33→34 + the two bundles v10→11 + calendar-page v8→9
+   + mcp-settings v12→13 + the i18n trio (en v123→124, fa v117→118, i18n.js v177→178
+   with the lazy i18n-fa.js?v=118 injector) + sw hibana-v486→v487 + package.json
+   0.4.1.89 + the 10 ladder-pin suites + the M44-pair pins moved. The precache
+   budget re-pinned 2424→2440 KB with the written M45 reason (measured 2424.6 KB).
+5. THE LADDER'S OWN FINDS (the probe caught both, both fixed the same session): the
+   dock-step race (the toggle listener's in-details querySelector misses the lifted
+   pop — Escape stranded the portal; the __movePop-first resolution) + the
+   floating-roving Escape gap (the S180 closer matches .dash-note-move only — the
+   new closer owns the body-level seat).
+
+THE BATTERY (re-run fresh at the commit session's head — the prior session died
+before the commit, every claim re-earned): bun run verify ×2 CONSECUTIVE (tsc +
+eslint 0/0 + vitest 148 files / 1566 tests EXIT=0 both passes + the prod build +
+portability + fn-shape + import-boundaries) + node --check on every touched file +
+check-cache-bust PASS (injector literals cross-checked) + check-i18n-parity PASS
+1962/1962 (+4 keys) + check-css-bundles PASS + bundle-size PASS (+2.9%) + the
+precache re-pin (2425 raw / 2440 budget, +15 KB headroom) + escape-lint PASS 238
+sinks + the M45 acceptance spec (e2e/m45-three-seed.spec.ts: A01 the lift + B01
+the delete + C01/C01b the calendar) 4/4 GREEN ×2 + the impacted families
+(m44-five-seed + m42-eight-seed + fa-locale-guard: 16 passed; viewport +
+m43-v109-regressions + m30-delete-button + m41-s1-ui-i18n: 39 passed, 1 skipped)
+GREEN at the head — the FULL e2e family rides the CI lane on the push (the
+2-shard matrix, the release chain's own gate). The screenshot family:
+docs/assets/m45/ (the isolated /tmp/m45.db probe, port 3117 — never the shared
+e2e DB, so no test-data drift rides the pins; the m42/m43 families stay pinned
+at their own rounds — the M44 precedent, the h06 dashboard content is e2e-DB
+state-dependent and re-records only as noise).
+
+credentials used, not stored

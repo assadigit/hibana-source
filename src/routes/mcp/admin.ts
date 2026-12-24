@@ -18,6 +18,7 @@ import {
   createGrant,
   updateGrant,
   revokeGrant,
+  deleteGrant,
   listGrants,
   loadGrant,
   mcpEnabled,
@@ -403,6 +404,17 @@ export function mcpSettingsRoutes(cfg: Config) {
   app.post('/grants/:id/revoke', async (c) => {
     const user = c.get('user')
     const ok = await revokeGrant(cfg.db, user.id, c.req.param('id'))
+    if (!ok) return errJson(c, ErrorCode.not_found)
+    return c.json({ ok: true })
+  })
+
+  // M45/B (D-227): the hard delete — the owner's order ("a delete button for each
+  // token created, completely visible next to edit access and test"). Revoke keeps
+  // the row for history; delete removes the grant AND its tokens (the service's
+  // transaction). The audit trail survives (no FK — by schema design).
+  app.delete('/grants/:id', async (c) => {
+    const user = c.get('user')
+    const ok = await deleteGrant(cfg.db, user.id, c.req.param('id'))
     if (!ok) return errJson(c, ErrorCode.not_found)
     return c.json({ ok: true })
   })

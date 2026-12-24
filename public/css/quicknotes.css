@@ -1947,9 +1947,12 @@ body.pd-detail-lock { overflow: hidden; }
 .notebook-dashboard .dash-note-acts .dash-note-edit:hover { color: #4D440A; }
 
 /* The Move-to… popover (a native <details> menu; keyboard wiring in app.js —
-   S180 block 5: Enter opens, ArrowDown/ArrowUp cycle, Escape closes). */
-.notebook-dashboard .dash-note-move { position: relative; }
-.notebook-dashboard .dash-note-move-pop {
+   S180 block 5: Enter opens, ArrowDown/ArrowUp cycle, Escape closes).
+   M45/A (D-226): the pop is scope-FREE (it only ever renders inside the compact
+   dashboard card, but its OPEN state lives on <body> — see below); the in-flow
+   absolute rules stay as the no-JS fallback seat. */
+.dash-note-move { position: relative; }
+.dash-note-move-pop {
   position: absolute;
   inset-block-start: calc(100% + 0.25rem);
   inset-inline-end: 0;
@@ -1963,7 +1966,19 @@ body.pd-detail-lock { overflow: hidden; }
   border-radius: var(--radius-sm);
   box-shadow: 0 6px 20px rgb(30 20 10 / 0.12), 0 2px 6px rgb(30 20 10 / 0.06);
 }
-.notebook-dashboard .dash-note-move-pop button {
+/* M45/A (D-226): while OPEN the pop is a body-level portal (position:fixed — the
+   S186 lift law): the sticky carousel's scrollport and the dashboard column's
+   bottom edge can no longer clip or collide with it (the owner's report: "the
+   menu went below the sidebar and collided"). app.js anchors it to the summary
+   through the shared hibanaMenu geometry (trailing edge + clamp + flip);
+   inset:auto drops the in-flow offsets so left/top own the seat. The grammar
+   above (the scoped block) restyles the same element in either seat. */
+body > .dash-note-move-pop {
+  position: fixed;
+  inset: auto;
+  z-index: 60;
+}
+.dash-note-move-pop button {
   display: flex;
   align-items: center;
   gap: 0.45rem;
@@ -1979,9 +1994,9 @@ body.pd-detail-lock { overflow: hidden; }
   text-align: start;
   cursor: pointer;
 }
-.notebook-dashboard .dash-note-move-pop button:hover { background: var(--bg-soft); }
-.notebook-dashboard .dash-note-move-pop button:focus-visible { outline: 2px solid var(--focus-ring, var(--accent)); outline-offset: -1px; }
-.notebook-dashboard .dash-note-move-pop .icon { inline-size: 0.95rem; block-size: 0.95rem; color: var(--muted); flex: none; }
+.dash-note-move-pop button:hover { background: var(--bg-soft); }
+.dash-note-move-pop button:focus-visible { outline: 2px solid var(--focus-ring, var(--accent)); outline-offset: -1px; }
+.dash-note-move-pop .icon { inline-size: 0.95rem; block-size: 0.95rem; color: var(--muted); flex: none; }
 /* the compact card's attach slot (the picker lands here; attached chips show) */
 .notebook-dashboard .note-card-dash .note-attach { grid-column: 1 / -1; }
 .notebook-dashboard .note-card-dash .note-attach:empty { display: none; }

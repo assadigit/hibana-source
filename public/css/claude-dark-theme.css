@@ -507,3 +507,16 @@ html[data-theme='claude-dark'] .db-due-row.st-urgent { color: #e08585; }
 html[data-theme='claude-dark'] .db-due-row.st-overdue { color: #f0a0a0; }
 html[data-theme='claude-dark'] .db-dep-badge.st-blocked { color: #d9a45b; }
 html[data-theme='claude-dark'] .db-dep-badge.st-ready { color: #8fb58f; }
+
+/* M45/C (D-228, brief §1): the calendar board's LAYERED surface, dark edition.
+   This theme's --card and --bg-soft are the SAME #1f1e1c, so the M44/I03 board
+   (bg-soft) sat flush with the day cells (card) — zero separation. The board now
+   mixes a shade between the page background (#141413) and the card: dark enough
+   to read as the grid's own sunken layer, quiet enough to stay a "slightly
+   elevated surface" rather than a bright panel (the brief's own dark-mode
+   direction). The day cells keep var(--card) + the hairline ring, so they sit
+   a step ABOVE the board — the layering the brief asks for, inverted for dark. */
+html[data-theme='claude-dark'] .cal-board {
+  background: color-mix(in srgb, var(--bg) 55%, var(--bg-soft));
+  border-color: var(--line);
+}

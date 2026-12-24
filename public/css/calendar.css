@@ -86,27 +86,25 @@
 .cal-cell.has-items { background: var(--bg-soft); border-color: var(--line-strong); }
 .cal-day-num { font-size: var(--fs-sm); font-weight: 600; color: var(--text); }
 .cal-cell.today .cal-day-num { color: var(--link); } /* F14 (session 9): --brand as text was 2.9:1 — --link is the text-safe teal */
-/* Day markers: PIN-STYLE (22-a #3+#8, supersedes the 14→18px bumps) — 24px, saturated
-   system hue per kind, a white separation ring, a gloss highlight and a soft drop
-   shadow so days with items read like pins stuck on the month. Done items keep 45%
-   opacity (quiet, but findable). */
-.cal-dots { display: flex; gap: 5px; flex-wrap: wrap; padding-block-start: 2px; }
+/* Day markers, M45/C (D-228, brief §5): FLAT — the 22-a "pin" era RETIRES (the
+   owner's refinement brief: "Remove the 3D/beveled appearance. Remove heavy
+   shadows and glossy effects… flat, clean, contemporary color indicators").
+   12px circles, kind hue only, no border ring, no gloss, no drop shadow; done
+   items keep the 45% quiet opacity. Small enough that a day holds plenty, bold
+   enough in hue that the legend ↔ cell language stays one system. */
+.cal-dots { display: flex; gap: 4px; flex-wrap: wrap; padding-block-start: 2px; }
 .cal-dot {
-  /* 22-a: 18 → 24px — clearly larger/bolder day signals */
-  inline-size: 24px;
-  block-size: 24px;
+  inline-size: 12px;
+  block-size: 12px;
   border-radius: 50%;
   background: var(--muted);
-  border: 2.5px solid var(--card);
-  box-shadow:
-    inset 0 2px 2px rgb(255 255 255 / 0.4),   /* pin-head gloss */
-    0 2px 5px rgb(30 20 10 / 0.35),           /* soft drop shadow */
-    0 0 0 1px rgb(30 20 10 / 0.06);           /* hairline so light hues hold the edge */
+  border: 0;
+  box-shadow: none;
+  flex: none;
 }
-/* 22-a #4/#8: kind hues are design-system tokens only — info blue / warning amber /
-   brand teal / ok green (the note dot moved from --color-success to the deeper AA
-   --ok for contrast on the near-white grid; sadhana now links to the identity --brand
-   token instead of the duplicate --color-primary). */
+/* M45/C (brief §5's color direction): modern blue / refined amber / modern teal /
+   natural green — the same design-system tokens the pin era used (info blue,
+   warning amber, brand teal, ok green), now carrying them flat. */
 .cal-dot-project { background: var(--color-info); }
 .cal-dot-task { background: var(--color-warning); }
 .cal-dot-sadhana { background: var(--brand); }
@@ -245,8 +243,8 @@
   .cal-cell { min-block-size: 3.5rem; padding: 0.25rem; }
   .cal-day-num { font-size: var(--fs-xs); }
   .cal-dow { font-size: 0.65rem; }
-  .cal-dot { inline-size: 19px; block-size: 19px; border-width: 2px; } /* 24px pins shrink one step on phones */
-  .cal-legend-item .cal-dot { inline-size: 19px; block-size: 19px; }
+  .cal-dot { inline-size: 11px; block-size: 11px; } /* flat dots step down one notch on phones */
+  .cal-legend-item .cal-dot { inline-size: 11px; block-size: 11px; }
 }
 
 /* --- Activity timeline feed (Phase B4.2) ------------------------------------- */

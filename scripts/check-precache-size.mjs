@@ -97,6 +97,15 @@ if (existsSync(BUNDLES_PATH)) {
 // Measured 2409 KB, +5 over the old ceiling. Deliberate feature growth (the
 // owner's own gate answers), recorded here per the gate's instruction.
 // M44/S1 (the five-seed acceptance round, the owner's v0.4.1.88 order): 2410 →
+// 2440 KB. M45's deliberate growth (on top of M44's 2424 pin): the three-seed
+// refinement round — A's app.js lift block (+~2.7 KB over 25 pages' worth of one
+// shared file) + quicknotes.css's portal grammar (+~1.1 KB), B's mcp-settings.js
+// deleteGrant + the settings.html button (+~1.6 KB), C's calendar-page.js holiday
+// label (+~0.8 KB) + the switcher/dot/label CSS across calendar.css, polish-batch.css
+// + claude-dark-theme.css (+~2.5 KB) + i18n's 4 new EN+FA key pairs (+~0.6 KB ×2
+// dictionaries). Measured 2424.6 KB — the M44 pin's rounding boundary, +0.6 over.
+// Deliberate feature growth (the owner's own three-seed order), recorded per the
+// gate's instruction — the ratchet law stays: DOWN when the diet shrinks things.
 // 2424 KB. The round's deliberate growth: I04's 27 new EN+FA dictionary keys ×
 // both dictionaries (+~2.5 KB), the sadhana page's paintStaticLang + the
 // hibana:i18n re-render (+~2.2 KB), I01's note item menu + the inline rename
@@ -106,7 +115,7 @@ if (existsSync(BUNDLES_PATH)) {
 // carrier comments. Measured 2422 KB, +12 over the old ceiling. Deliberate
 // feature growth (the owner's own order), recorded here per the gate's
 // instruction — the ratchet law stays: DOWN when the diet shrinks things.
-const BUDGET_BYTES = 2_424 * 1024
+const BUDGET_BYTES = 2_440 * 1024
 
 if (!existsSync(SW_PATH)) {
   console.error('FAIL: public/sw.js not found.')

@@ -707,7 +707,7 @@ describe('S247 — §24-6 the same instant both ways (dueDayLabel)', () => {
 describe('S247 — the public/ hygiene (the cache-bust ladder moved with the fix)', () => {
   it(`devboard.css is at v52 on all 20 carrier pages (0076 /recover.html joins the set — it ships reset.html's full sheet ladder; the S256 FE-5 head swap moved board/sprint/projects/project onto the per-page bundles; S265 bumped the sheet for the §5.1 empty-group viewport pin; M29/S1 bumped it for the lane fold + the head; M30/S2 bumped it for the smFoot belt) and sw.js is at hibana-v481 with the M40/S1 carrier note (the identity caching + page-width round’s web half moved the ladder — hib-init.js v14 + settings-page.js v22; the pin intent is preserved, the ladder moved with the carriers; M36/S1 had moved it before) (M36/S1the quick-notes\u2019 edit + recolor round moved the ladder — app.js v224 + quicknotes.css v52; the M30/S2 pin intent is preserved, M30/S2 had moved it before) (the delete-sweep + activity-de-chip round moved the ladder — app.js v223 + devboard.js v42 + base.css v15 + layout.css v68 + devboard.css v50; the S247 pin intent is preserved; M29/S1 had moved it before`, () => {
     const sw = readPublic('sw.js')
-    expect(sw.includes('const VERSION = "hibana-v486"')).toBe(true)
+    expect(sw.includes('const VERSION = "hibana-v487"')).toBe(true)
     expect(sw).toContain('PREVIOUS: v480 (M36/S1')
     expect(sw.includes('// v468 (S267/M1 — the invites polish round)')).toBe(true)
     // the AA fix values are the shipped ones (the a11y e2e pins the rendered ratios)

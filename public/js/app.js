@@ -1548,7 +1548,9 @@ window.hibana = (() => {
     if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return
     if (!menu.open) return
     e.preventDefault()
-    const buttons = Array.from(menu.querySelectorAll('.dash-note-move-pop button'))
+    // M45/A: while open the pop LIFTS to <body> (the S186 law) — menu.__movePop
+    // carries the reference; in the docked seat it equals the querySelector answer.
+    const buttons = Array.from((menu.__movePop || menu.querySelector('.dash-note-move-pop') || { querySelectorAll: () => [] }).querySelectorAll('button'))
     if (!buttons.length) return
     const idx = buttons.indexOf(document.activeElement)
     const next = idx === -1
@@ -4041,6 +4043,88 @@ window.hibana = (() => {
     return { floatPop, dockPop, closeAll, isLifted }
   })()
   window.hibanaMenu = hibanaMenu
+
+  // ---- M45/A (D-226): the compact sticky's Move-to… details pop rides the lift law --
+  // The owner's report: "when tried to use arrow icon to open up it's menu the menu
+  // went below the sidebar and collided". The native <details> pop renders INSIDE the
+  // dashboard's compact notebook column — absolutely placed under the arrow, where the
+  // sticky carousel's scrollport or the column's own bottom edge clips/collides it,
+  // exactly the S82 class the ⋯ menu measured. While open, the pop LIFTS to
+  // document.body (position:fixed via the body > .dash-note-move-pop rule in
+  // quicknotes.css) anchored to its summary through the shared hibanaMenu.floatPop
+  // geometry (logical trailing edge + viewport clamp + flip-above); closing docks it
+  // back inside the details. The toggle event does NOT bubble — capture catches it
+  // on the way down.
+  function closeDashMoveMenus() {
+    document.querySelectorAll('details.dash-note-move[open]').forEach((dt) => { dt.open = false })
+  }
+  document.addEventListener('toggle', (e) => {
+    const dt = e.target
+    if (!(dt instanceof HTMLDetailsElement) || !dt.classList.contains('dash-note-move')) return
+    // the pop resolves through __movePop FIRST: on CLOSE it is already lifted to
+    // <body>, so the in-details querySelector cannot see it anymore (the dock-step
+    // race the live probe caught — Escape left the portal stranded open).
+    const pop = (dt.__movePop && dt.__movePop.isConnected ? dt.__movePop : dt.querySelector('.dash-note-move-pop'))
+    const summary = dt.querySelector('summary')
+    if (!pop || !summary) return
+    dt.__movePop = pop // the S180 keyboard roving reads the floating seat through this
+    if (dt.open) {
+      hibanaMenu.closeAll() // one menu family at a time — the ⋯ pops fold first
+      pop.hidden = false
+      hibanaMenu.floatPop(pop, summary, dt)
+    } else if (hibanaMenu.isLifted(pop)) {
+      hibanaMenu.dockPop(pop)
+    }
+  }, true)
+  // Outside click folds the open details (and docks its lifted pop) — the native
+  // element only folds on its own summary; a click on the page must not leave the
+  // menu floating. A click on a pop button folds too (Idea/To-do: the [data-note-move]
+  // handler above already folded it; Project note: the htmx attach picker renders in
+  // the card's #attach slot, so the menu must not sit on top of it).
+  document.addEventListener('click', (e) => {
+    if (!document.querySelector('details.dash-note-move[open]')) return
+    // M45/A: the KEYBOARD-ACTIVATION click is not an "outside click". Chromium
+    // synthesizes it (detail 0) when Enter lands on the summary, and its dispatch
+    // can race the toggle's own open state — the closer once saw that click as
+    // "outside the details" and insta-folded the menu it was opening (the S180-5
+    // live find). detail 0 = keyboard; a real pointer click (mouse detail >= 1,
+    // touch detail >= 1) still folds. The click on the summary itself is inside
+    // the details either way.
+    if (e.detail === 0) return
+    if (e.target.closest('body > .dash-note-move-pop')) { closeDashMoveMenus(); return }
+    if (!e.target.closest('details.dash-note-move')) closeDashMoveMenus()
+  })
+  // The lifted pop is position:fixed — a SCROLLED carousel (or a resized window)
+  // would visually detach it from its arrow. Fold every open menu on the USER's
+  // scroll (the S82 detach law) — but a scroll EVENT alone is not proof of user
+  // intent: layout-driven scrolls (the resume strip's async insert shifting the
+  // page after the dashboard boot; the activation scrollIntoView that follows
+  // Enter on the summary) would insta-close a menu that just opened (the S180-5
+  // live find: open → incidental scroll 13ms later → closed before the eye saw
+  // it). wheel + touchmove mark the user's hand; everything else is layout noise.
+  let dashMoveUserScroll = false
+  document.addEventListener('wheel', () => { dashMoveUserScroll = true }, { passive: true, capture: true })
+  document.addEventListener('touchmove', () => { dashMoveUserScroll = true }, { passive: true, capture: true })
+  document.addEventListener('scroll', () => {
+    if (!dashMoveUserScroll) return
+    dashMoveUserScroll = false
+    closeDashMoveMenus()
+  }, { capture: true, passive: true })
+  window.addEventListener('resize', () => closeDashMoveMenus(), { passive: true })
+  // Escape while focus rides the FLOATING pop: the S180 keyboard closer matches
+  // e.target.closest('.dash-note-move'), but after the lift the roving focus sits
+  // on a body-level button — inside NO details — so the old closer misses it (the
+  // acceptance probe caught it: Escape after ArrowDown stranded the portal). This
+  // closer owns that seat: fold + return focus to the summary (the S180 contract).
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' || !document.querySelector('body > .dash-note-move-pop')) return
+    const dt = document.querySelector('details.dash-note-move[open]')
+    if (dt && document.activeElement && dt.contains(document.activeElement)) return // S180's own closer owns that seat
+    e.preventDefault()
+    closeDashMoveMenus()
+    const summary = dt ? dt.querySelector('summary') : null
+    if (summary) summary.focus()
+  })
 
   // Lift a note ⋯ pop out of the clipped paper: body + fixed, aligned under its button
   // (inline-end edges match), flipping above when the viewport bottom is near. Stamps

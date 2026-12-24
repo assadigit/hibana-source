@@ -746,3 +746,4 @@ must stay last). Restore is in-place and destructive: `npx wrangler d1 time-trav
 | 2026-12-13T14:13:15.352Z | pm-app-prod | 76 | 000032e7-00000000-00005140-4e026c7859fc596acde0c112644d9fa4 | pre-migration bookmark (prod) — M16 0077_hurdles_stamps (hurdles updated_at + COALESCE backfill + rule-9 index) |
 | 2026-12-14T21:02:10.968Z | pm-app-dev | 77 | 000019bb-00000000-00005141-26c8c9df9c18c5168f80a1fef8970bed | pre-migration bookmark (dev) |
 | 2026-12-14T21:02:19.785Z | pm-app-prod | 77 | 00003367-00000000-00005141-d400b183a3a7069d05f8fce6d22a515a | pre-migration bookmark (prod) |
+| 2026-12-24T22:40:55.037Z | pm-app-prod | 78 | 00003971-00000000-0000514b-87a28a5c6551b51efef71747f57124a0 | pre-migration bookmark (prod) |

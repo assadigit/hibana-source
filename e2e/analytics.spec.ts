@@ -117,7 +117,7 @@ test('dashboard: the unified projects container carries the overview row; the fi
   await expect(container.locator('.ov-box[data-ov-box="bug"] .ov-item-title', { hasText: 'e2e fire task' })).toBeVisible()
   // P&T pack (Session 5): the preview row deep-links to the parent board AND carries
   // the task's stable id (?task=…) for the locate + flash.
-  await expect(container.locator('.ov-box[data-ov-box="bug"] .ov-item').first()).toHaveAttribute('href', new RegExp(`^/project\\.html\\?id=${pid}&task=[0-9a-f-]+$`))
+  await expect(container.locator('.ov-box[data-ov-box="bug"] .ov-item').first()).toHaveAttribute('href', new RegExp(`^/project\\.html\\?id=${pid}&task=[^&]+$`))
   await expect(container.locator('.ov-box[data-ov-box="planned"] .ov-item-title', { hasText: 'e2e plan task' })).toBeVisible()
   // P&T pack (Session 4): the lower panel is a responsive GRID now — four columns at
   // desktop (two at tablet, stacked on mobile); the old horizontal scroller + snap

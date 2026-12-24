@@ -163,7 +163,9 @@ test('EN overview: donut totals + box order and links', async ({ page, browserNa
   await expect(boxes.nth(3)).toHaveAttribute('data-ov-box', 'planned')
   const firstBug = boxes.nth(0).locator('.ov-item').first()
   await expect(firstBug).toContainText('Fix login loop') // born 10m ago beats the 50m one
-  await expect(firstBug).toHaveAttribute('href', `/project.html?id=${P1}`)
+  // P&T pack (Session 5): the row deep-links to the parent project AND carries the
+  // task's stable id for the board locate + flash.
+  await expect(firstBug).toHaveAttribute('href', new RegExp(`^/project\\.html\\?id=${P1}&task=[^&]+$`))
   await expect(boxes.nth(1).locator('.ov-item')).toHaveCount(1)
   await expect(boxes.nth(1).locator('.ov-item')).toContainText('Build importer')
   // the done task appears NOWHERE (open-only feeds)
@@ -251,9 +253,11 @@ test('S126: cards cap at 3 (no scroller), full-width row, View all reaches the r
   const lower = page.locator('.dash-proj-lower')
   await expect(lower).toBeVisible({ timeout: 15_000 })
 
-  // 1) cap: exactly 3 planned rows, newest-born first, and NO internal scrollbar
+  // 1) cap: the dashboard's planned rows ship FIVE (the P&T pack Session 4 moved the
+  //    dashboard's Tasks-subsection ceiling 3 → 5; the projects home keeps its own
+  //    3), newest first, and NO internal scrollbar
   const plannedBox = lower.locator('[data-ov-box="planned"]')
-  await expect(plannedBox.locator('.ov-item')).toHaveCount(3)
+  await expect(plannedBox.locator('.ov-item')).toHaveCount(5)
   await expect(plannedBox.locator('.ov-item').first()).toContainText('cap plan 5')
   const scrollHeights = await plannedBox.locator('.ov-items').evaluate((el) => ({ sh: el.scrollHeight, ch: el.clientHeight }))
   expect(scrollHeights.sh).toBeLessThanOrEqual(scrollHeights.ch + 1)

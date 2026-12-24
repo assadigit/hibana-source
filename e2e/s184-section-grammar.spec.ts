@@ -198,8 +198,13 @@ test('S184-2: ONE inset + ONE head geometry — 3rem min-height head strips, 1re
     expect(p.headPadInline).toBe('16px')
     expect(Math.abs(p.titleInset - 16)).toBeLessThanOrEqual(1)
     expect(Math.abs(p.bodyInset - 16)).toBeLessThanOrEqual(1)
-    // One title size + one weight (the S157 ladder's 500 — S183 kept, S184 pins)
-    expect(p.titleSize).toBe('18px')
+    // One title size + one weight (the S157 ladder's 500 — S183 kept, S184 pins).
+    // P&T pack (Session 1): the projects + ov panels are now SUBSECTIONS of the one
+    // parent Projects & Tasks section — their titles wear .dash-sub-title (16px, one
+    // rung below the parent h2's 18px — the pack's §1 hierarchy through size alone);
+    // every other panel head keeps the 18px section rung.
+    const expectSub = p.sel === '.dash-projects-panel' || p.sel === '.dash-ov-panel'
+    expect(p.titleSize).toBe(expectSub ? '16px' : '18px')
     expect(p.titleWeight).toBe('500')
     expect(p.centered).toBe('center')
   }

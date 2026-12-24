@@ -135,7 +135,7 @@ describe('M36 — the dormant full-card family revived on the Notebook page (D-1
     expect(html).toContain('<canvas id="nb-board"></canvas>')
     expect(html).toContain('data-sticky-palette')
     // the carriers re-bumped on this page
-    expect(html).toContain('/js/app.js?v=229')
+    expect(html).toContain('/js/app.js?v=230') // P&T S2 moved the ladder (app v230)
     expect(html).toContain('/css/quicknotes.css?v=56')
   })
 

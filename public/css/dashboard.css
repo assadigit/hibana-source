@@ -36,6 +36,16 @@
   margin-inline-start: auto;          /* the inline-end shore, even when the title wraps */
   white-space: nowrap;
 }
+/* ═══ P&T pack (Session 1): the Projects & Tasks parent head ═══
+   ONE parent section title above the two sibling panels (the pack's §1
+   structure — Projects and Tasks stay distinct, vertically stacked
+   subsections). The parent keeps the section rung (18px / 500); the panels'
+   subsection titles step DOWN one rung (16px / 500) so the hierarchy reads
+   through size alone, per the S157 ladder doctrine (size + ink lead, never
+   weight). The strip itself is plain — no card chrome, flush with the panel
+   rings below it (the panels own the surface + inset grammar). */
+.dash-pt-head { min-inline-size: 0; }
+.dash-sec-head .dash-sec-title.dash-sub-title { font-size: 1rem; }
 /* S184 (the layout audit, item 4): ONE card-level header link grammar. Every
    section head link wears .dash-sec-link — one color (the app's link ink), one
    size (fs-sm), one weight (500), one trailing arrow, "Go to [page]" wording.
@@ -168,6 +178,16 @@
    at-start/at-end step-aside, the 40px tap law and the snap rail (x mandatory +
    start — a column is never half-cut) are unchanged. */
 .stat-carousel-nav { display: flex; align-items: center; justify-content: center; gap: 0.75rem; margin-block-start: 0.7rem; }
+/* P&T pack (Session 2): the position indicator — "1–3 of 5". The quiet caption
+   register (fs-xs, muted, tabular digits); it rides the nav row beside the dots
+   and keeps the same centered rhythm. The JS driver (syncStatCarousel) fills it
+   from the track's real stride geometry, so the server ships it empty. */
+.stat-range {
+  font-size: var(--fs-xs);
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
 /* min-inline-size: 0 breaks the grid-item auto-minimum chain (the track's max-content
    ~591px would otherwise size the stage and overflow the section); display stays block —
    the .stat-strip stretches to the stage width as a block-level flex container. */

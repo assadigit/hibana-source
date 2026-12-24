@@ -408,6 +408,10 @@ window.__hibanaDictEN = {
          while still reading honestly on the default board. */
       'dashboard.quadrantEmptyQ1': 'Nothing waiting here.', 'dashboard.quadrantEmptyQ3': 'Nothing scheduled ahead.', 'dashboard.quadrantEmptyQ2': 'Nothing pressing right now.', 'dashboard.quadrantEmptyQ4': 'Nothing urgent right now.',
       'dashboard.moveFailed': "Couldn't move it — try again",
+      /* P&T pack (Session 2): the projects carousel's position indicator — the
+         visible stage range of the total five ("1–3 of 5"). app.js fills it from
+         the track's real stride geometry. */
+      'dashboard.stageRange': '{a}–{b} of {n}',
       /* S182: the S106 see-more keys (seeMore/seeLess/moreCount) RETIRED with the
          frost pill — the fixed 3-row window + the list's own scroll own the reveal. */
       'dashboard.taskUpdateFailed': "Couldn't update the task",

@@ -567,6 +567,16 @@ export function dashboardRoutes(cfg: Config) {
         todo: todoSection,
 
         projects: (): SafeHtml => html`<section class="dash-projects-section">
+          <!-- P&T pack (Session 1): ONE parent section — Projects & Tasks — with
+               Projects and Tasks as two distinct, vertically stacked subsections
+               (pack 01 §1: separate classification systems, never merged). The
+               parent head rides the section grid above both sibling panels; the
+               panels keep the S183 head-inside-card grammar, their ids/classes and
+               the shared 'ov-tasks' collapse-store id (one store entry still folds
+               this panel + the projects page's own overview). -->
+          <div class="dash-pt-head dash-sec-head">
+            <h2 class="dash-sec-title">${t('Projects & Tasks', 'پروژه‌ها و کارها')}</h2>
+          </div>
           <!-- S183 (depth audit — L2/L3): the section head moves INSIDE its panel card
                (header strip + hairline — the owner's 4-layer model), and the stage-box
                carousel + the stale nudge ride in the SAME panel as the section body —
@@ -575,7 +585,7 @@ export function dashboardRoutes(cfg: Config) {
                grammar). The overview below becomes its own sibling panel. -->
           <div class="dash-projects-panel card">
           <div class="row spread dash-projects-head dash-sec-head">
-            <h2 class="dash-sec-title">${t('Projects', 'پروژه‌ها')}</h2>
+            <h3 class="dash-sec-title dash-sub-title">${t('Projects', 'پروژه‌ها')}</h3>
             <a class="dash-sec-link" href="/projects.html">${t('Go to projects', 'رفتن به بخش پروژه‌ها')} ${raw(icon('arrow-right', 'icon arrow'))}</a>
           </div>
           <!-- S72: stale-projects nudge ("needs attention"). In-motion projects untouched
@@ -612,6 +622,12 @@ export function dashboardRoutes(cfg: Config) {
             <div class="stat-carousel-nav">
               <button type="button" class="stat-arrow" data-stat-prev aria-label="${t('Previous stages', 'مراحل قبلی')}">${raw(icon('chevron-left'))}</button>
               <div class="stat-dots" data-stat-dots aria-hidden="true"></div>
+              <!-- P&T pack (Session 2): the restrained position indicator — "1–3 of 5"
+                   (the visible stage range of the total five). The visible range is a
+                   viewport fact, so the server ships it empty and syncStatCarousel
+                   fills it on init + every scroll — the same progressive-enhancement
+                   shape as the JS-built dots row beside it. -->
+              <span class="stat-range" data-stat-range></span>
               <button type="button" class="stat-arrow" data-stat-next aria-label="${t('Next stages', 'مراحل بعدی')}">${raw(icon('chevron-right'))}</button>
             </div>
           </div>
@@ -624,7 +640,7 @@ export function dashboardRoutes(cfg: Config) {
           <section class="dash-ov ov" id="ov-tasks" aria-labelledby="ov-tasks-h">
             <div class="dash-ov-panel card">
             <div class="ov-head dash-sec-head">
-              <h2 id="ov-tasks-h" class="dash-sec-title">${t('Overall project tasks', 'کارهای همهٔ پروژه‌ها')} <span class="ov-open-total">${t('{n} open', '{n} باز', { n: num(ovData.counts.idea + ovData.counts.planned + ovData.counts.in_progress + ovData.counts.bug) })}</span></h2>
+              <h3 id="ov-tasks-h" class="dash-sec-title dash-sub-title">${t('Tasks', 'کارها')} <span class="ov-open-total">${t('{n} open', '{n} باز', { n: num(ovData.counts.idea + ovData.counts.planned + ovData.counts.in_progress + ovData.counts.bug) })}</span></h3>
               <span class="dash-sec-actions">
                 <!-- S184 (the layout audit, item 4): the card-level link — /tasks.html is
                      the overview's own destination page (S126 built it for exactly this
@@ -635,7 +651,7 @@ export function dashboardRoutes(cfg: Config) {
                 <button type="button" class="dash-collapse-btn" data-dash-collapse="ov-tasks" aria-label="${t('Collapse section', 'جمع کردن بخش')}"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
               </span>
             </div>
-            <div class="dash-proj-lower" role="group" aria-label="${t('Overall project tasks', 'کارهای همهٔ پروژه‌ها')}">
+            <div class="dash-proj-lower" role="group" aria-label="${t('Tasks across all projects', 'کارهای همهٔ پروژه‌ها')}">
               ${raw(dashboardOverviewRowHtml(ovData.counts, ovData.recent, lang))}
             </div>
             </div>

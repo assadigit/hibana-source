@@ -94,7 +94,7 @@ test('dashboard: the same head exists and the collapse state is SHARED across su
   await page.goto('/dashboard.html')
   const panel = page.locator('#ov-tasks')
   await expect(panel).toBeVisible({ timeout: 15_000 })
-  await expect(page.locator('#ov-tasks-h')).toContainText('Overall project tasks')
+  await expect(page.locator('#ov-tasks-h')).toContainText('Tasks')
   await expect(page.locator('.dash-proj-lower')).toBeVisible()
   // collapse HERE…
   await page.locator('#ov-tasks [data-dash-collapse="ov-tasks"]').click()

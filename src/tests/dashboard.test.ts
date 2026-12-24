@@ -164,7 +164,12 @@ describe('dashboard stat boxes', () => {
       // title wears .dash-sec-title with the go-to link at the inline-end.
       // S184 (the layout audit, item 4): every card-level head link wears the ONE
       // .dash-sec-link grammar ("Go to [page]" + trailing arrow).
-      expect(html).toContain('<h2 class="dash-sec-title">Projects</h2>')
+      // P&T pack (Session 1): ONE parent head (h2 "Projects & Tasks") rides the section
+      // grid above the two sibling panels; the panels' subsection titles are h3s
+      // (.dash-sub-title) one ladder rung down — Projects + Tasks, stacked and distinct.
+      expect(html).toContain('<h2 class="dash-sec-title">Projects &amp; Tasks</h2>')
+      expect(html).toContain('<h3 class="dash-sec-title dash-sub-title">Projects</h3>')
+      expect(html).toContain('<h3 id="ov-tasks-h" class="dash-sec-title dash-sub-title">Tasks')
       expect(html).toContain('<a class="dash-sec-link" href="/projects.html">')
       expect(html).toContain('Go to projects')
 

@@ -407,6 +407,10 @@ window.__hibanaDictFA = {
          while still reading honestly on the default board. */
       'dashboard.quadrantEmptyQ1': 'اینجا چیزی در انتظار نیست.', 'dashboard.quadrantEmptyQ3': 'چیزی برای برنامه‌ریزی نیست.', 'dashboard.quadrantEmptyQ2': 'الان کار فوری‌ای نیست.', 'dashboard.quadrantEmptyQ4': 'الان چیزی فوری نیست.',
       'dashboard.moveFailed': 'جابه‌جایی ممکن نشد — دوباره تلاش کن',
+      /* P&T pack (Session 2): the projects carousel's position indicator — the
+         visible stage range of the total five ("۱–۳ از ۵"; app.js converts the
+         digits). Mirrors 'dashboard.stageRange' in i18n-en.js. */
+      'dashboard.stageRange': '{a}–{b} از {n}',
       /* S182: the S106 see-more keys (seeMore/seeLess/moreCount) RETIRED with the
          frost pill — the fixed 3-row window + the list's own scroll own the reveal. */
       'dashboard.taskUpdateFailed': 'به‌روزرسانی کار ممکن نشد',

@@ -603,7 +603,7 @@ export function dashboardRoutes(cfg: Config) {
                   ${due.length ? html`<ul class="checkin-list">
                     ${due.map((p) => html`<li><a class="checkin-item" href="/project.html?id=${p.id}">
                       <strong class="checkin-name" dir="auto">${p.title}</strong>
-                      <span class="checkin-when muted small">${p.last_checked_at ? t('Checked {x} ago', 'بررسی {x} پیش', { x: timeAgo(p.last_checked_at, lang) }) : t('Not checked yet', 'هنوز بررسی نشده')}</span>
+                      <span class="checkin-when muted small">${p.last_checked_at ? t('Checked {x}', 'بررسی {x}', { x: timeAgo(p.last_checked_at, lang) }) : t('Not checked yet', 'هنوز بررسی نشده')}</span>
                     </a></li>`)}
                   </ul>` : html`<p class="checkin-empty muted small">${t('All caught up — nothing to check right now.', 'همه سرِ جاست — الان چیزی برای بررسی نیست.')}</p>`}
                 </div>

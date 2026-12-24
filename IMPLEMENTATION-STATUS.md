@@ -11,14 +11,14 @@ evidence, and what remains. Update at the end of every session (pack §02 rule 7
 
 | Session | Scope | Status |
 |---|---|---|
-| 00 | Discovery + baseline + this file + `CHANGELOG-IMPLEMENTATION.md` | **Done** (2026-12-25, web — checkpoint commit, see changelog) |
-| 01 | Parent Projects & Tasks section + data flow | Not started (web) |
-| 02 | Five-state carousel (indicator, bounds, keyboard) | Not started (web) |
-| 03 | Project check-in (migration, control, due list, reset-on-open) | Not started (web) |
-| 04 | Cross-project task aggregation (5 previews, 4/2/1 grid) | Not started (web) |
-| 05 | Task → Kanban deep-link locate + highlight + responsive polish | Not started (web) |
-| 06 | Regression + visual QA + release | Not started |
-| D1 | Desktop half: localapi Go twins + store/sync for check-in + island re-pin + release | Not started (the twin-law rung after the web half — see §4) |
+| 00 | Discovery + baseline + this file + `CHANGELOG-IMPLEMENTATION.md` | **Done** (2026-12-25, web `62cb7b54`) |
+| 01 | Parent Projects & Tasks section + data flow | **Done** (web, with 02 — `feeceb46`) |
+| 02 | Five-state carousel (indicator, bounds, keyboard) | **Done** (web, with 01 — `feeceb46`) |
+| 03 | Project check-in (migration 0079, control, due list, reset-on-open) | **Done** (web — `20f9ce59`) |
+| 04 | Cross-project task aggregation (5 previews, 4/2/1 grid) | **Done** (web — `69d9fb1f`) |
+| 05 | Task → Kanban deep-link locate + highlight + responsive polish | **Done** (web — `f4371de6`) |
+| 06 | Regression + visual QA (web half) | **Done** (web — final checkpoint below; screenshots in the session handoff, not the repo) |
+| D1 | Desktop half: localapi Go twins + store/sync for check-in + island re-pin + release | **Not started** — the next session's rung (see §4) |
 
 Per-session evidence lands in `CHANGELOG-IMPLEMENTATION.md` as each session closes.
 
@@ -154,15 +154,60 @@ round (Go twins + island re-pin + sync-contract extension for `last_checked_at`)
 
 ## 4. Remaining work & order
 
-1. **S01–S05 (web)** per the pack session files, one checkpoint commit each, verify green.
-2. **S06 (web)**: full verify + i18n parity + cache-bust + dist wiring + the screenshot
-   matrix (needs a browser-capable environment; fall back to recording the gap).
-3. **D1 (desktop)**: Go fragment twins for the new dashboard (parent structure, range
-   indicator, check-in control + due list, 5-preview overview, deep links), store +
-   outbox + sync contract for `last_checked_at`, difftest arm updates, island re-pin to
-   the web HEAD (`PIN_REF`/`PIN_PACKAGE_VERSION` + `desktop.yml` twins + `web-ref.json`),
-   PARITY/RECON rows, gates, release ritual.
-4. Close-out: final report per pack §02 rule 9; rotate the chat-pasted tokens.
+**The WEB half is DONE (Sessions 00–06).** The desktop half (D1) is the one remaining
+rung — per the twin law it lands in the same feature round:
+
+1. Mirror the new dashboard fragment HTML in Go (`internal/localapi/dashboard_render.go`
+   + `dashboard_fragment.go`): the parent Projects & Tasks head, the check-in control
+   + due list (same S3 policy: NULL → created_at fallback, 14 days, oldest first),
+   the range indicator element, the 5-preview overview, the deep-link hrefs.
+2. Check-in persistence on desktop: store DDL bump (projects.last_checked_at), the
+   local write path (project page entry offline), the outbox + sync-contract extension
+   (`internal/sync/convert.go` + sheet + `internal/store/outbox_v2.go`), the web sync
+   side (`src/services/sync/delta-collections.ts` projects field list — add
+   last_checked_at to the web sheet too, same round).
+3. The project-detail deep-link handling is island JS (project-page.js) — rides the
+   re-pin for free; record a transport seam for the new `fetch('/api/projects/:id/check-in')`
+   call site in `scripts/sync-island.mjs` (offline: the localapi write twin).
+4. Island re-pin: `PIN_REF`/`PIN_PACKAGE_VERSION` + `desktop.yml` `WEB_REF`/
+   `WEB_VERSION`/`SYNC_REF` twins to the web HEAD of this feature round, re-run
+   `sync-island.mjs`, regen `web-ref.json`, update PARITY.md + RECON.md rows.
+5. Difftests: extend `difftest_dashboard_*` arms for the new fragment + payload fields
+   (checkinRows-driven markup); add a check-in write-parity arm.
+6. Gates: `go vet` (both targets), `go test ./...`, island `--check`, then the release
+   ritual (autorelease rides the merge law). Verify against the same localnode harness
+   (`HIBANA_S13_SRC=<this checkout>`).
+7. Close-out: final report per pack §02 rule 9; rotate the chat-pasted tokens.
+
+## 4a. Web-half acceptance evidence (Sessions 00–06)
+
+- **Battery:** `npm run verify` GREEN after every checkpoint; final run 149 files /
+  1583 tests (includes the new `src/tests/projects-tasks-dashboard.test.ts`: due-rule
+  boundaries, NULL policy, reset-only-on-entry, no-reset-on-task-edit, due-list
+  rendering + scope, 5-preview cap with full counts, per-row attribution, responsive
+  grid pins, deep-link hrefs + locate-handler source pins).
+- **Live (local Node server, real seeded data, headless Chromium):**
+  - Carousel: 3 stage cards per page at 1440px, **2 at 980px, 1 at 390px**; indicator
+    reads "1–3 of 5" (EN) and "۱–۳ از ۵" (FA — after the lazy-dict re-run fix,
+    `hibana:i18n` → `initStatCarousel`); arrows genuinely `disabled` at the ends.
+  - Check-in: control beside the Projects heading with the honest count
+    ("3 projects to check"), popover opens/closes, **Escape restores focus to the
+    toggle** (asserted via `document.activeElement`), "Not checked yet" for
+    never-opened rows, "Checked 1mo ago" (the double-`ago` copy bug was caught in
+    live QA and fixed). DB inspected after page opens: ONLY the opened project's
+    `last_checked_at` moved — task edits and unopened projects untouched.
+  - Tasks grid: 4 columns at 1440px, **2 at 980px, 1 at 390px**, `overflow-x: visible`
+    (the old scroller retired); 5 preview rows per category with the FULL count in
+    the pill; per-row project name + identity-hue dot under each title.
+  - Deep link: `/project.html?id=…&task=…` flashes the exact task card
+    (`.pd-task-flash`, in-viewport: true) without touching any data; the missing-task
+    toast arm is unit-pinned.
+  - Zero console/page errors across the tested flows (EN + FA).
+- **Screenshots (8, delivered with the session handoff — not committed to the repo):**
+  desktop EN light/dark, check-in popover, desktop FA/RTL light, tablet 980 FA,
+  tablet 980 FA (breakpoint), mobile 390 FA, task deep-link flash. VLM-reviewed:
+  hierarchy, placement, and attribution all confirmed; defects found (the double-`ago`
+  copy) were fixed in the same session.
 
 ## 5. Environment notes (for the next session in THIS sandbox)
 

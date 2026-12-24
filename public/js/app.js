@@ -2363,6 +2363,12 @@ window.hibana = (() => {
     document.addEventListener(name, initStatCarousel)
   }
   if (document.readyState !== 'loading') initStatCarousel()
+  // P&T pack (Session 2): the range indicator + dots re-localize when the FA
+  // dictionary lands — the lazy dict load resolves AFTER the first paint, so the
+  // first computation speaks the EN fallback ("1–3 of 5" instead of "۱–۳ از ۵").
+  // i18n.js dispatches hibana:i18n on every apply; one re-run repaints the
+  // indicator in the resolved language (idempotent for EN).
+  document.addEventListener('hibana:i18n', initStatCarousel)
 
   // ---- Collapsible dashboard sections (Phase 3) ----
   // Each section header has a [data-dash-collapse] button. Clicking toggles

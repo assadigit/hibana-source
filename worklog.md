@@ -325,3 +325,13 @@ honestly recorded; the CSRF origin gate satisfied first — the 403 of a bare
 curl is app.ts's T6 law, not a login verdict).
 
 credentials used, not stored
+
+## P&T round (2026-12-25) — the Projects & Tasks dashboard redesign, web half
+
+- Implemented the full implementation-pack plan (S0–S6, web) with per-session
+  checkpoints: parent section + carousel indicator (feeceb46), check-in (20f9ce59),
+  5-preview responsive grid (69d9fb1f), task deep-link locate + flash (f4371de6),
+  live visual QA + two in-session defect fixes (this commit).
+- Tracking: IMPLEMENTATION-STATUS.md (architecture map, evidence, the D1 desktop rung)
+  + CHANGELOG-IMPLEMENTATION.md (per-session detail).
+- Battery green at every checkpoint (final 149 files / 1583 tests).

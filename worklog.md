@@ -13,149 +13,6 @@
 > `worklog-archive.md` (and verbatim in git history) — this file is the ACTIVE
 > tail only. Rotate with `node scripts/rotate/rotate.mjs --worklog`.
 
-## Session M40/S1b — the audit-drift hotfix: the parse5 override (2026-12-22)
-
-A one-file supply-chain round, fired by the DESKTOP M40/S2 session's security
-lane (run 50937892174): the same npm audit (--omit=dev --audit-level=high)
-that answered GREEN on THIS repo's CI at the v0.4.1.83 head (1290937b, runs
-50890533281 attempt 1 + attempt 2, 2026-12-21T20:21Z) answered RED four hours
-later on the desktop lane at the SAME package.json bytes — the advisory DB
-flipped overnight with ZERO repo bytes between (GHSA-wp8c-jm64-5g84, parse5
-7.0.0-8.1.0 denial-of-service through incorrect low-surrogate pairing, HIGH;
-the chain: fabric@7.4.0 [the latest — nothing to bump] -> jsdom ^26 -> 26.1.0
--> parse5 ^7.2.1 -> 7.3.0). The local reproduction confirmed the finding
-deterministic (a fresh npm install --package-lock-only + audit answers 3
-high); the M40 round added ZERO vulnerable bytes — the world moved, the tree
-did not.
-
-THE FIX — the house OWN overrides pattern (the tar / cross-spawn / ws
-precedents — the fourth entry in an existing block, established for exactly
-this class): package.json overrides gains parse5 ^8.1.1 (the fixed line;
-jsdom@31 own parse5 pin is ^8.1.1 — the same generation jsdom itself ships).
-THE RISK, ASSESSED AND RECORDED: the vulnerable path never executes anywhere
-in the shipped artifacts — vitest runs environment node (zero jsdom), the
-worker never loads jsdom, and the browser canvas pages ride the VENDORED
-public/vendor/fabric.min.js (the shim bundle — whose bytes this change does
-not touch: the override moves one lock resolution, zero src/ and zero
-public/ bytes). THE LADDER: bun install (the lock carries parse5@8.1.1, 2
-packages moved) + the audit re-run at the patched package.json — found 0
-vulnerabilities, EXIT=0 + bun run verify GREEN x2 CONSECUTIVE (tsc · eslint
-· vitest 148 files / 1564 tests · the prod build · portability · fn-shape ·
-import-boundaries — EXIT=0 both passes). The version rides the house
-pattern: 0.4.1.83 -> 0.4.1.84.
-
-THE RELEASE: v0.4.1.84 (the release lane + the CD lane ride the push; both
-workers re-probed at the close). THE DESKTOP SEAM: the M40/S2 round security
-lane audits THIS repo package.json at WEB_REF — the desktop re-pin moves to
-this head (the island byte-delta vs 1290937b is package.json-only: zero
-island files move except web-ref.json + the pin own interpolations).
-
-credentials used, not stored
-
-## Session M41/S1 — the UI / i18n consistency round, the web half: the 22 seeds + the precache find (2026-12-22)
-
-The owner's 22-seed order under the DT-1 twin mandate + the SEVEN gate
-answers. The full story: the 22 seeds (F01-F22; F18 CLOSED
-not-reproduced at DPR-2 per D-201's law — the dedicated probe spec
-stands as the geometry pin; F03 probe-verified CLEAN on the web), the
-carrier ladder (23 movers + i18n.js's lazy injector + the regenerated
-bundles + sw hibana-v481→v482), verify ×2 (148 files / 1565 tests),
-the M41 acceptance spec 14/14, the full e2e family (108 specs / 550
-tests), THE PRECACHE FIND (the 2404 KB budget tripped at 2409 → the
-re-pin 9ed6a71c [2404→2410, the written reason]), THE RELEASE
-v0.4.1.85 (CI ×2 + the release lane + the CD ×2), both workers live
-on the v482 generation. THE RECORD: Changelogs row 298 + the desktop
-repo's RECON §75.
-
-Credentials used, not stored.
-
-## Session M42/S1 — the eight-seed UI honesty round, the web half: the eight fixes + the plaintext root cause (2026-12-23)
-
-The owner's eight-fix order under the honesty mandate. The full story:
-G01 the reserved strip (the cluster moves to the headbar in every view
-+ the dash card's acts strip) · G02 the fa seat (THE ROOT CAUSE:
-polish-batch's plaintext family on .db-title made the h2 follow the
-project name's language — a Latin name seated the switcher ~490px off
-the edge; .db-title left the family, #db-title + #sp-title keep it;
-measured: 12px @ the /kanban entry, 167px @ the project page, EN
-unchanged) · G03 the web row re-probed alive ×2 (zero bytes — the
-bridge is S2) · G04 the twin (the settings-section input rule's 100%
-width was the culprit; measured twins 107×42 + 93×67) · G05 the
-reading direction (noteDir: the note's own first-strong + the locale
-fallback; the rendered dir=auto retires) · G06 the collapsed activity
-(the data-dash-collapse family + the session-only expansion) · G07
-the containing layer (the house card grammar on the row; the four
-cards ringless inside) · G08 the minimal kanban (the tints + the
-rings retire; the 6px dot + the ink carry the coding). THE LADDER:
-verify ×2 (148/1565) + the acceptance spec 9/9 ×2 + the full e2e
-family in the 5 chunks (109 specs / 561 tests; the three moved pins:
-a11y 49→50, s184-2's layer measure, the dashboard visual re-pin) +
-every gate green (precache +1 KB headroom — no re-pin owed). THE
-STANDING WITNESS: the logo live probe ran with the owner-supplied
-credential and answered 401 on BOTH workers — the rotation class
-persists, honestly recorded. THE RELEASE v0.4.1.86 + the CD ×2. THE
-RECORD: Changelogs row 299 + the desktop repo's RECON §76 (the S2
-half).
-
-Credentials used, not stored.
-## Session M43/S1 — the v0.1.109 regression round, the web half: the kanban revert + the rail calendar's transposed term (2026-12-24)
-
-The owner's v0.1.109 acceptance feedback opened M43 (the standing NEXT-SESSION-PROMPT's
-own law: the release's regressions are the next round's seeds). This session is the
-spec's web half (docs/specs/v109-regressions-m43.md + the audit
-docs/audits/2026-12-24-v109-regressions-m43-audit.md, both in the desktop repo;
-the ceremony commit 2ad6863 on full-port; D-212…D-218).
-
-1. **H04 THE KANBAN REVERT (D-215)** — the owner's verdict on M42/G08's minimal
-   board ("currently it's borderless and ugly… revert to the old kanban look
-   (previous version)"): the M41/v0.4.1.85 boxed generation restored VERBATIM —
-   project-header.css reverted whole (the per-status colored ring + the 3px
-   inline-start lead edge + the pastel head strip + the rounded corners + the
-   0.55rem dot + the drag-over edge + the q-arrived accent border), devboard.css's
-   three G08 hunks reverted (the /kanban lanes' var(--card) fill + 1px ring + 14px
-   radius + the head's corner rounding + the 0.65rem dot) while the G02 fa-seat
-   comment stays (the owner's fixed switcher seat is untouched), the .db-frame
-   wrapper background stands (never removed — the "wrapp background that contain
-   all of them"), the bundles regenerated (board v9 + projects v9). The M42
-   acceptance spec's G07/G08 arms re-recorded with the round's intent.
-2. **H02 the per-box rings (D-213)** — the «کارهای همهٔ پروژه‌ها» boxes keep their
-   OWN boxed rings inside the M42 container layer (G07's ring-retirement retired;
-   BOTH of the owner's orders live together: the bg layer behind them + a border
-   box on each box).
-3. **H03 the meta register (D-214)** — the project-name line drops to the
-   72%-muted mix (the "less opacity and brighter" register; the identity-hue dot
-   keeps its full strength — it's a background).
-4. **H05 the row-direction law (D-216)** — `dir="auto"` moves to the ROW (the
-   ov-item anchor + the quadrant-head wrapper): the title + the project-name meta
-   follow ONE direction, the heading's own language. The old per-span split
-   (measured live with the house VLM: a Latin project name rendered LTR under its
-   RTL Persian task title — the owner's "the subheading keeps ltr" report).
-5. **H06 THE RAIL CALENDAR'S «22 دی» (D-217)** — nav.js's inlined jalaali jcD2G
-   carried a TRANSPOSED gd term (`jcMod(jcDiv(i,153),5)` instead of
-   `jcDiv(jcMod(i,153),5)` — every other inlined copy and the vendor carry the
-   correct order): toG(1405,10,1) answered Dec 2 instead of Dec 22, the fa grid
-   walked 20 days early, and today (Dec 23) landed on cell #22 — the owner's exact
-   report, reproduced in isolation before the fix and green after (the clock-pinned
-   probe: «۲» under «دی ۱۴۰۵»).
-
-The ladder: bun run verify ×2 CONSECUTIVE + the M43 acceptance spec 5/5 ×2 + the
-M42 spec 9/9 ×2 (re-recorded) + the FULL e2e family (the two shards) + every gate
-green (cache-bust · i18n parity 1931/1931 · escape-lint 243 · bundle-size ·
-precache 2410 holds · css-bundles fresh). THE ONE FAMILY RED honestly diagnosed:
-the s120 recording-tile arm failed twice in the first shard run — the baseline
-check at the clean HEAD answered the SAME red, and the root was THIS SESSION's
-environment (the manual server's HIBANA_SHOTS_DIR ≠ the specs' E2E_SHOTS — the
-fixture path contract, the S199 note's own law); re-aligned, the arm is green.
-
-The standing witness: the logo live probe NOT RUN (no fresh test-account
-credential supplied this session — the M40 rotation class stands as recorded).
-
-Carriers: misc.css v25→v26 (21) + dashboard.css v44→v45 (20) + project-header.css
-v52→v53 (20) + devboard.css v51→v52 (20) + nav.js v46→v47 (18) + board-bundle.css
-v8→v9 + projects-bundle.css v8→v9 + sw.js hibana-v483→v484 + package 0.4.1.87.
-ZERO migration/schema/wire/dictionary bytes. The desktop consumption half (the
-re-pin + H01's Go twin + H05's Go twins + the m11 difftest GREEN ×2 +
-v0.1.110-desktop through the merge law) rides the desktop repo's S2.
 ## Session M44/S1 — the five-seed acceptance round, the web half: the note item menu + the token delete register + the calendar board layer + the total language register + the account column (2026-12-24)
 
 The owner's five-seed order (the v0.4.1.88 acceptance: the notes sidebar's
@@ -367,5 +224,104 @@ node --check (sw.js + app.js) + check-cache-bust PASS + check-i18n-parity PASS
 18/18 incl. the S180-5 roving + the re-recorded S179/S105 arm) + the M45 acceptance
 spec 4/4 ×2 + s115-sticky-headbar GREEN. The full family rides the CI lane again on
 this push (the same gate that caught it).
+
+credentials used, not stored
+
+## Session M46/S1 — the calendar system round, the web half: the rail switcher + the sync law + the Gregorian holiday register (2026-12-25)
+
+The M46 ritual (the audit docs/audits/2026-12-25-calendar-system-m46-audit.md +
+the spec docs/specs/calendar-system-m46.md, both in the desktop repo, ceremony
+02b2e5d; the owner's three calendar-system seeds on the accepted v0.4.1.89
+generation — the opener «IT looks much better now» closes M45 with no rework
+seeds — under the DT-1 twin law, D-232…D-237; the desktop consumption half =
+the next desktop rung [the atomic re-pin to THIS head + THE ISLAND COUNT
+128→129 (the new gregorian-holidays.js) + the v0.1.113-desktop release]):
+
+- **J1 THE RAIL SWITCHER (D-232)** — the owner's report «the calender on
+  sidebar doesnt have gregorian/jalali switcher. the sidebar calender needs a
+  switcher»: nav.js's renderRailCalendar derived its system from the UI
+  LANGUAGE alone (`const fa = lang === 'fa'`) and never read the
+  hibana.calSys pin the main grid owns. The rail now renders its own compact
+  two-chip switcher (the .cal-sys quiet register at rail sizing, aria-pressed
+  honest) between the month head and the grid, and the whole rail — the title,
+  the digits, the grid direction, the weekday header, the month stepping, the
+  Coming-up list's localized dates — follows the SHARED pinned state.
+- **J2 THE SYNC LAW (D-233)** — the owner's report «when you switch to jalali
+  on main calender, the sidebar keeps showing gregorian, they must sync with
+  each other, with switchers for independent control»: ONE state
+  (hibana.calSys), THREE writers — the main grid's switcher, the rail's own
+  switcher, and the Settings Calendar row (the disabled «Follows your
+  language» stub replaced by a REAL tri-state select: Follow language /
+  Jalali / Gregorian). Every writer writes the key + dispatches the
+  document-level `hibana:calsys` event; every listener only READS and
+  repaints (no re-dispatch — no loops by construction). calendar-page.js's
+  applySys + the ctx.on listeners; nav.js's module-scope listener re-renders
+  the open rail panel from the cached payload. The persistence survives
+  reloads; 'auto' REMOVES the key (follow language).
+- **J3 THE GREGORIAN HOLIDAY REGISTER (D-234)** — the owner's order «in
+  gregorian calender, dont show jalali events and holidays, show the global
+  events, and holidays (the general ones so it's not country specific) with
+  a setting in option to make it catered toward a nation's calender, for
+  example if user switched to gregorian they be able to see holidays and
+  events of Australia. (it's a personal matter for me)»: the NEW
+  public/js/gregorian-holidays.js (the jalali-holidays.js twin:
+  getHolidays(gy, gm, country) → Map<day, {name, nameEn, type}>) carries the
+  GLOBAL register (New Year's Day + Christmas Day as holidays; Valentine's,
+  International Women's Day, April Fools', Earth Day, Halloween, Christmas
+  Eve, New Year's Eve as type:'event' observances) and SIX national registers
+  as RULES not tables — Australia (the owner's own pick; the RBA's nationwide
+  set incl. Easter Saturday/Sunday + the King's Birthday 2nd-Mon-June «(most
+  states)» + Boxing Day's substitute Monday), Canada (Victoria Day = the
+  Monday preceding May 25), France, Germany, United Kingdom (the substitute
+  Mondays + the bank-holiday nth-weekday laws), United States (the federal
+  observed Fri/Mon law) — all through the Anonymous Gregorian Easter
+  (verified against the US Census table: 2026-04-05, 2027-03-28, 2028-04-16,
+  2029-04-01) + nth-weekday + weekend-substitute math verified in node before
+  a single page ran. flagsMap is system-aware now: Jalali mode keeps the
+  jalali module byte-unchanged; Gregorian mode NEVER consults it. The
+  type:'event' card renders as a MUTED badge (no stripes, no «تعطیل رسمی», no
+  off-day grammar — an observance, never a day off) + the legend's Event
+  item. The country setting = the Settings «Holidays (Gregorian view)» row
+  (Global default + the six nations; hibana.calHolCountry localStorage, the
+  hibana.calSys display-preference precedent — ZERO API/schema bytes; the
+  `hibana:calhol` sibling event re-flags the open month in the same beat).
+
+THE LADDER (D-235): gregorian-holidays.js v1 (NEW — calendar.html + settings.html)
++ calendar-page.js v9→v10 + nav.js v47→v48 + settings-page.js v24→v25 + i18n-en.js
+v124→v125 + i18n.js v178→v179 (the lazy i18n-fa.js?v=119 injector) + i18n-fa.js
+v118→v119 + layout.css v69→v70 (the .rail-cal-sys register) + polish-batch.css
+v33→v34 (the event badge + the event swatch — the badge grammar's home; calendar.css
+v13 rides UNCHANGED) + the two regenerated bundles v11→v12 (board + projects, 4
+pages) + sw.js hibana-v488→v489 (the SHELL re-fetch + the v489 header entry) +
+package.json 0.4.1.90 + the 12 ladder-pin suites moved (the 10 sw suites +
+board-fold-m29's injector pin + the M40 carrier suite's settings-page pin).
+
+THE BATTERY: bun run verify ×2 CONSECUTIVE (tsc + eslint 0/0 + vitest 148 files /
+1566 tests EXIT=0 both passes + the prod build + portability + fn-shape +
+import-boundaries) + node --check on every touched JS + the checks (cache-bust
+PASS — 27 pages × the movers + the injector literals · i18n parity 1971/1971
+[+11 new keys, -2 retired: the calGregorian/calShamsi stub pair] · css-bundles
+fresh after the regen · bundle-size +3.2% PASS · precache PASS at +8 KB headroom
+[the 2440 budget holds — the new module's ~9 KB rides the M45 re-pin's headroom]
+· escape-lint PASS 240 sinks) + THE M46 ACCEPTANCE SPEC 6/6 GREEN ×2 (J01 the
+rail switcher fa+en with the own-grid flips · J02 the rail↔grid sync both
+directions on the calendar page + the reload persistence · J02b the Settings
+tri-state row [the auto-null key law] · J03 the Gregorian register [NO jalali
+card on 2026-12-22 — the owner's own screenshot's badge — + Christmas vs the
+muted Christmas-Eve/New-Year's-Eve events + the FA names + the legend] · J03b
+the Settings country row [AU: Boxing Day + the Dec 28 substitute + Australia
+Day Jan 26 2027] · J03c the EN register [Public Holiday label vs the events]) +
+the impacted families GREEN at the head (rail-panel + m43-v109 [H06's
+clock-pinned rail arm] + m45-three-seed [C01/C01b re-verified] + m41-s1 +
+fa-locale-guard + m44-five-seed [I03's board layer] + m42-eight-seed + viewport:
+76 passed) — the FULL e2e family rides the CI lane on this push (the 2-shard
+matrix, the release chain's own gate); the visual family docs/assets/m46/ (7
+shots, the pinned 2026-12-23 clock).
+
+THE STANDING WITNESS: the logo live probe ran at this session's open with the
+owner-supplied fresh test-account credential and answered 401
+invalid_credentials on hibana.ir (the M40 rotation class's TENTH session,
+honestly recorded; the CSRF origin gate satisfied first — the 403 of a bare
+curl is app.ts's T6 law, not a login verdict).
 
 credentials used, not stored

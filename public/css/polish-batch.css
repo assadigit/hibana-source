@@ -364,6 +364,17 @@
 }
 .cal-cell.cal-holiday .cal-hol-badge { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; }
 .cal-cell:not(.cal-holiday) .cal-hol-badge { display: none; }
+/* M46/J3 (D-234): the EVENT badge — the gregorian register's observance card
+   (Valentine's, Halloween, Earth Day…): the muted twin of the holiday badge.
+   No danger tint, no stripes, no «تعطیل رسمی» — an observance, never a day
+   off. The :not(.cal-holiday) hide above would eat it, so the .cal-event
+   cell re-opens the display line for its own badge variant. */
+.cal-hol-badge.cal-hol-event {
+  color: var(--muted);
+  background: color-mix(in srgb, var(--muted) 10%, transparent);
+  font-weight: 500;
+}
+.cal-cell.cal-event .cal-hol-badge.cal-hol-event { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; }
 /* M45/C (D-228, brief §6): the weekday official-holiday label — «تعطیل رسمی» /
    "Public Holiday" — a small, faded secondary mark UNDER the name badge. Subdued
    ink at badge scale (never competing with the date number or the name), fully
@@ -404,7 +415,7 @@
   white-space: nowrap;
 }
 .cal-legend-item .cal-dot { inline-size: 12px; block-size: 12px; } /* M45/C (brief §5): the legend rides the flat 12px cell grammar — one visual language, no 3D pins */
-.cal-weekend-swatch, .cal-holiday-swatch {
+.cal-weekend-swatch, .cal-holiday-swatch, .cal-event-swatch {
   display: inline-block;
   inline-size: 14px;
   block-size: 14px;
@@ -418,6 +429,9 @@
     color-mix(in srgb, var(--danger) 4%, var(--card));
 }
 .cal-holiday-swatch { background: color-mix(in srgb, var(--danger) 8%, var(--card)); border-color: color-mix(in srgb, var(--danger) 30%, var(--line)); }
+/* M46/J3 (D-234): the event swatch — the muted observance twin of the holiday
+   swatch (no danger tint), so the legend decodes both card types. */
+.cal-event-swatch { background: color-mix(in srgb, var(--muted) 10%, var(--card)); }
 
 /* --- Day detail holiday row + add-task link -------------------------------- */
 .cal-day-holiday { list-style: none; margin: 0 0 0.5rem; padding: 0; }

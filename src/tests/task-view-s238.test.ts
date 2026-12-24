@@ -65,12 +65,12 @@ describe('S238 wiring — the DOM half (the island-style tripwires)', () => {
     // by scripts/check-css-bundles.mjs + the committed bundle bytes).
     // S286: the bundle content moved with components.css v11 (the auth-floater ink) —
     // the pin rides the same S256 head-swap contract (check-css-bundles guards the bytes).
-    expect(html.includes('href="/css/board-bundle.css?v=11"')).toBe(true)
+    expect(html.includes('href="/css/board-bundle.css?v=12"')).toBe(true)
     expect(html.includes('/css/devboard.css?v=')).toBe(false)
     expect(html.includes('/css/polish-batch.css?v=')).toBe(false)
     expect(html.includes('/css/quicknotes.css?v=')).toBe(false)
-    expect(html.includes('/js/i18n-en.js?v=124')).toBe(true)
-    expect(html.includes('/js/i18n.js?v=178')).toBe(true)
+    expect(html.includes('/js/i18n-en.js?v=125')).toBe(true)
+    expect(html.includes('/js/i18n.js?v=179')).toBe(true)
     // S244: the shared date control joins (after the jalaali vendor, before devboard.js)
     expect(html.indexOf('/vendor/jalaali.min.js')).toBeGreaterThan(-1)
     expect(html.indexOf('/vendor/jalaali.min.js')).toBeLessThan(html.indexOf('/js/due-control.js?v=3'))
@@ -181,12 +181,12 @@ describe('S238 wiring — the DOM half (the island-style tripwires)', () => {
     // the lazy FA injector literal moved to v113 (the round's own post-bump edits —
     // the badge/label FA keys + the dialog re-localizer — re-bumped the carriers;
     // S276/MCP v2 Phase 4 first set v111, S266/MCP Phase 4 v110 — the write-surface round)
-    expect(readPublic('js/i18n.js').includes('/js/i18n-fa.js?v=118')).toBe(true)
+    expect(readPublic('js/i18n.js').includes('/js/i18n-fa.js?v=119')).toBe(true)
   })
 
-  it('sw.js is at hibana-v482 and the round notes the carrier bumps (M40/S1 — the identity caching + page-width round’s web half: hib-init.js v14 + settings-page.js v22; the pin intent is preserved, the ladder moved with the carriers; M36/S1 had moved it before) (M36/S1 — the owner\u2019s all-candidates order\u2019s web half: app.js v225 + quicknotes.css v53 + i18n-en v121 + i18n.js v174; the S238 pin intent is preserved, the ladder moved with the carriers; M34/S1 had moved it before) (M36/S1 — the owner’s all-candidates order’s web half moved the ladder — app.js v225 + quicknotes.css v53 + i18n-en v121 + i18n.js v174 [the lazy i18n-fa.js?v=115 injector] + whiteboard.html’s notes pane; the pin intent is preserved, the ladder moved with the carriers)', () => {
+  it('sw.js is at hibana-v482 and the round notes the carrier bumps (M40/S1 — the identity caching + page-width round’s web half: hib-init.js v14 + settings-page.js v22; the pin intent is preserved, the ladder moved with the carriers; M36/S1 had moved it before) (M36/S1 — the owner\u2019s all-candidates order\u2019s web half: app.js v225 + quicknotes.css v53 + i18n-en v121 + i18n.js v174; the S238 pin intent is preserved, the ladder moved with the carriers; M34/S1 had moved it before) (M36/S1 — the owner’s all-candidates order’s web half moved the ladder — app.js v225 + quicknotes.css v53 + i18n-en v121 + i18n.js v174 [the lazy i18n-fa.js?v=115 injector] + whiteboard.html’s notes pane; the pin intent is preserved, the ladder moved with the carriers)',  () => {
     const sw = readPublic('sw.js')
-    expect(sw.includes('const VERSION = "hibana-v488"')).toBe(true)
+    expect(sw.includes('const VERSION = "hibana-v489"')).toBe(true)
     expect(sw).toContain('PREVIOUS: v481 (M40/S1')
     expect(sw.includes('// v468 (S267/M1 — the invites polish round)')).toBe(true)
     // the S238 note stays in the history block (the discipline: every prior entry

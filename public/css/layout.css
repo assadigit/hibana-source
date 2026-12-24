@@ -800,6 +800,36 @@ html[lang="en"] .rail-group-count .rgc-n { transform: translateY(-0.047em); }
 .rail-cal-nav:hover { background: var(--bg-soft); color: var(--text); }
 .rail-cal-nav:focus-visible { outline: 2px solid var(--brand); outline-offset: 1px; }
 .rail-cal-nav .icon { inline-size: 0.95rem; block-size: 0.95rem; }
+/* M46/J1 (D-232): the rail calendar's own Jalali/Gregorian switcher — the
+   compact twin of the main grid's .cal-sys (polish-batch.css): the same quiet
+   segmented register (hairline ring, the restrained accent-soft selected
+   fill + the AA --link ink, the muted unselected chip), sized for the rail
+   panel and seated between the month head and the grid. */
+.rail-cal-sys {
+  display: flex;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  background: color-mix(in srgb, var(--bg-soft) 55%, transparent);
+  padding: 2px;
+  gap: 2px;
+  margin-block-end: 0.45rem;
+}
+.rail-cal-sys-btn {
+  flex: 1;
+  border: 0;
+  background: transparent;
+  padding: 0.22rem 0.4rem;
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  color: var(--muted);
+  cursor: pointer;
+  border-radius: calc(var(--radius-sm) - 2px);
+  transition: background 0.12s ease, color 0.12s ease;
+}
+.rail-cal-sys-btn:hover { color: var(--text); background: color-mix(in srgb, var(--bg-soft) 80%, transparent); }
+.rail-cal-sys-btn.on { background: var(--accent-soft); color: var(--link); }
+.rail-cal-sys-btn:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; }
 .rail-cal-grid {
   display: grid;
   grid-template-columns: repeat(7, 1fr);

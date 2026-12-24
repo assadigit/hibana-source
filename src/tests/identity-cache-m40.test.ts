@@ -126,7 +126,7 @@ describe('M40/S1: the width arm + the carrier ladder (A3)', () => {
     }
   })
 
-  it('the carriers ride the M40 ladder: hib-init v14 on every page + settings-page v22 + misc v25 + sw v481', () => {
+  it('the carriers ride the M40 ladder: hib-init v14 on every page + settings-page v22 (moved: v25, M46) + misc v25 + sw v481', () => {
     const pages = readdirSync(PUBLIC).filter((f) => f.endsWith('.html'))
     let initCount = 0
     let miscCount = 0
@@ -137,9 +137,9 @@ describe('M40/S1: the width arm + the carrier ladder (A3)', () => {
     }
     expect(initCount).toBe(25) // hib-init.js v13→v14 (25 pages)
     expect(miscCount).toBe(21) // misc.css v25→v26 (21 carrier pages — M43/H03's register ride)
-    expect(readFileSync(join(PUBLIC, 'settings.html'), 'utf8')).toContain('settings-page.js?v=24')
+    expect(readFileSync(join(PUBLIC, 'settings.html'), 'utf8')).toContain('settings-page.js?v=25')
     const sw = readFileSync(join(PUBLIC, 'sw.js'), 'utf8')
-    expect(sw).toContain('const VERSION = "hibana-v488"')
+    expect(sw).toContain('const VERSION = "hibana-v489"')
     expect(sw).toContain('PREVIOUS: v481 (M40/S1')
     expect(sw).not.toContain('const VERSION = "hibana-v482"')
   })

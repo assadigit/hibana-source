@@ -1007,42 +1007,31 @@ main.shell-dash > h1 { margin-block: 0; }
 /* the carousel's own beat inside the (now chromeless) section */
 .dash-projects-section .stat-carousel { margin-block-end: 0; } /* S184: the carousel's own padding-block (0.75rem 1rem) is the panel's foot */
 
-/* The overview row: a HORIZONTAL row of the four cards (Ideas · Problems ·
-   Plans · In Progress — one fixed order). Overflow scrolls sideways (snap + thin
-   scrollbar). S179: the border-block-start DIVIDER is retired — the section's
-   spacing groups the row, never a rule line; the row's own margin carries the
-   separation the divider used to paint. Logical properties only — RTL is the
-   same geometry mirrored. */
+/* The overview row (P&T pack Session 4): the four category cards (Ideas · Problems
+   · Plans · In Progress — one fixed order) ride a responsive GRID — four columns
+   on desktop, two at tablet, stacked on mobile. The old horizontal auto-flow
+   scroller (S126) is retired per the pack: no sideways swipe, no snap rail, no
+   hidden cards — every category is visible at every width. The M42/G07
+   containing-layer paint above is unchanged. Logical properties only — RTL is
+   the same geometry mirrored. */
 .dash-proj-lower {
   display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(15.5rem, 19.5rem);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 0.75rem;
   align-items: stretch;
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-  scroll-snap-type: x proximity;
   padding: 0.15rem 0.15rem 0.35rem;
   margin-block-start: 0.35rem;
-  scrollbar-width: thin;
-  scrollbar-color: var(--line-strong) transparent;
 }
-.dash-proj-lower::-webkit-scrollbar { block-size: 6px; }
-.dash-proj-lower::-webkit-scrollbar-thumb { background: var(--line-strong); border-radius: 999px; }
-.dash-proj-lower > .card { scroll-snap-align: start; margin-block-end: 0; }
+.dash-proj-lower > .card { margin-block-end: 0; }
 .dash-proj-lower .ov-box { min-block-size: 100%; }
-/* S126 (owner: the grid leaves unused space after the last column): at ≥900px the
-   four cards STOP being fixed-width scroller columns and instead share the row
-   evenly — minmax(0, 1fr) tracks consume the container's full width (the old
-   minmax(15.5rem, 19.5rem) capped the row at ~78rem and let the rest sit empty).
-   Below 900px the horizontal swipe stays, and the snap/scrollbar rules stay
-   harmless when nothing overflows. */
-@media (min-width: 900px) {
-  .dash-proj-lower { grid-auto-columns: minmax(0, 1fr); }
+/* tablet (the carousel's own 980px breakpoint — one width law for the section):
+   two category cards per row */
+@media (max-width: 980px) {
+  .dash-proj-lower { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
-/* phone: a comfortable swipe-step — wide enough to read, still snapping */
+/* phone: the categories stack one per row (the pack's mobile layout) */
 @media (max-width: 640px) {
-  .dash-proj-lower { grid-auto-columns: minmax(13.5rem, 85%); }
+  .dash-proj-lower { grid-template-columns: minmax(0, 1fr); }
 }
 /* S179 (advisor block 5): the dashboard's ov block is a CHROMELESS section — the
    shared .dash-ov class keeps the collapse store + the Settings hide working, but

@@ -187,7 +187,10 @@ export function dashboardRoutes(cfg: Config) {
       // the projects home wears — the open-tasks donut + recent boxes ride the new
       // unified container's lower panel. One shared loader (projects/helpers), one
       // vocabulary: the dashboard and the projects home can never drift apart.
-      loadOverviewData(cfg, user.id),
+      // P&T pack (Session 4): the dashboard asks for FIVE previews per category
+      // (the pack's ceiling; the adaptive layout balances card heights — the grid
+      // stretches siblings, nothing hides).
+      loadOverviewData(cfg, user.id, 5),
     ])
 
     // Project titles for the notebook's attach chips (0038 done buttons key off these too).

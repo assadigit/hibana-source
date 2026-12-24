@@ -206,8 +206,9 @@ describe('overview status cards — S126 contract (cap 3, last-updated, View all
       const from = html.indexOf('data-ov-box="planned"')
       const to = html.indexOf('data-ov-box="bug"', from)
       const seg = html.slice(from, to)
-      // cap: exactly 3 rows despite 5 planned tasks
-      expect(seg.match(/class="ov-item"/g)?.length).toBe(3)
+      // cap: the dashboard's box now ships FIVE rows (the P&T pack Session 4 moved the
+      // dashboard's Tasks-subsection ceiling 3 → 5; the projects home keeps its own 3)
+      expect(seg.match(/class="ov-item"/g)?.length).toBe(5)
       // last-updated order: the edited p1 first, then the newest-born untouched p5
       expect(seg.indexOf('p1 edited')).toBeGreaterThan(-1)
       expect(seg.indexOf('p1 edited')).toBeLessThan(seg.indexOf('p5'))

@@ -412,6 +412,12 @@ export const ovLabel = (st: OvStatus, lang: Locale): string =>
 export async function loadOverviewData(
   cfg: Config,
   userId: string,
+  // P&T pack (Session 4): the preview cap is a PER-SURFACE argument — the dashboard's
+  // Tasks subsection asks for 5 (the pack's ceiling); the projects home + the
+  // ov-tasks page keep S126's own 3 (the no-internal-scroller design). One loader,
+  // one ordering, one scope — only the cap differs, so the surfaces can never
+  // drift apart (the S124 "one vocabulary" doctrine).
+  cap: number = 3,
 ): Promise<{ counts: OvCounts; recent: Record<OvStatus, OvTask[]> }> {
   const scope = "p.user_id = ? AND p.deleted_at IS NULL AND (p.archived_state IS NULL OR p.archived_state != 'offline')"
   const statusPh = OV_STATUSES.map(() => '?').join(',')
@@ -424,10 +430,11 @@ export async function loadOverviewData(
        WHERE ${scope} AND t.status IN (${statusPh}) GROUP BY t.status`,
       [userId, ...OV_STATUSES],
     ),
-    // S126 (owner): the four recent feeds — the 3 most recently UPDATED items each
+    // S126 (owner): the four recent feeds — the most recently UPDATED items each
     // ("recent" = last-updated, NOT last-born: an old item edited today outranks a
-    // newer untouched one), capped at 3 so the box never needs an internal scroller
-    // (the header's View all link carries the rest → /tasks.html?status=…).
+    // newer untouched one), capped per surface (the dashboard asks for 5 — P&T S4;
+    // the home keeps 3) so the box never needs an internal scroller (the header's
+    // View all link carries the rest → /tasks.html?status=…).
     // S57 deploy-ahead-of-D1 belt: a D1 that hasn't applied 0061 yet has no
     // dev_tasks.updated_at — the catch falls back to the pre-S126 born-order query
     // (same shape minus project_status/updated_at ordering) until the column lands.
@@ -437,16 +444,16 @@ export async function loadOverviewData(
           `SELECT t.id, t.title, t.project_id, p.title AS project_title, p.status AS project_status, t.updated_at
          FROM dev_tasks t JOIN projects p ON p.id = t.project_id
          WHERE ${scope} AND t.status = ?
-         ORDER BY COALESCE(t.updated_at, t.created_at) DESC LIMIT 3`,
-          [userId, st],
+         ORDER BY COALESCE(t.updated_at, t.created_at) DESC LIMIT ?`,
+          [userId, st, cap],
         )
         .catch(() =>
           cfg.db.query<OvTask>(
             `SELECT t.id, t.title, t.project_id, p.title AS project_title, p.status AS project_status, NULL AS updated_at
          FROM dev_tasks t JOIN projects p ON p.id = t.project_id
          WHERE ${scope} AND t.status = ?
-         ORDER BY t.created_at DESC LIMIT 3`,
-            [userId, st],
+         ORDER BY t.created_at DESC LIMIT ?`,
+            [userId, st, cap],
           ),
         ),
     ),

@@ -137,6 +137,87 @@ describe('P&T S3 — POST /api/projects/:id/check-in', () => {
   })
 })
 
+describe('P&T S4 — the Tasks subsection: five previews, full counts, per-row attribution', () => {
+  it('previews up to FIVE rows per category on the dashboard while the count shows the FULL scope, and each row carries its OWN project name + hue', async () => {
+    const { db, close } = makeTestDb()
+    try {
+      const user = await makeUser(db)
+      const { app, auth } = await makeClient(db, user)
+      const pidA = await createProject(app, auth, 'Project Alpha', 'developing')
+      const pidB = await createProject(app, auth, 'Project Beta', 'planning')
+      // 7 ideas across TWO projects in ONE category — the count must read 7 while
+      // the preview caps at 5, and the rows must mix the two project attributions.
+      const mk = (pid: string, title: string) => app.fetch(new Request(`http://local/api/projects/${pid}/devtasks`, {
+        method: 'POST', headers: auth, body: JSON.stringify({ title, status: 'idea', priority: 'medium' }),
+      }))
+      for (let i = 1; i <= 4; i++) await mk(pidA, `Alpha idea ${i}`)
+      for (let i = 1; i <= 3; i++) await mk(pidB, `Beta idea ${i}`)
+      expect((await mk(pidA, 'extra')).status).toBe(201)
+
+      const html = await dashHtml(app, auth)
+      const ideaBox = html.slice(html.indexOf('data-ov-box="idea"'), html.indexOf('data-ov-box="bug"'))
+      // The cap: exactly 5 preview rows ship (the anchor + its title/proj children share
+      // the ov-item prefix, so the anchor tag is the honest row count).
+      expect((ideaBox.match(/<a class="ov-item"/g) ?? []).length).toBe(5)
+      // The count is the FULL matching scope (8 ideas at render time), not the cap.
+      expect(ideaBox).toContain('>8</b>')
+      // Per-row attribution: BOTH projects appear inside the SAME category card, each
+      // row under its own title, with its own project's identity hue (no shared footer).
+      expect(ideaBox).toContain('Project Alpha')
+      expect(ideaBox).toContain('Project Beta')
+      expect((ideaBox.match(/ov-proj-dot/g) ?? []).length).toBe(5)
+      expect(ideaBox).toContain('--proj-hue:')
+      // The View-all hop stays (the cap's reachable path for everything past the 5).
+      expect(ideaBox).toContain('/tasks.html?status=idea')
+    } finally {
+      close()
+    }
+  })
+
+  it('the per-surface cap split: the projects home keeps S126\u2019s own 3; the tasks page lists EVERYTHING', async () => {
+    const { db, close } = makeTestDb()
+    try {
+      const user = await makeUser(db)
+      const { app, auth } = await makeClient(db, user)
+      const pid = await createProject(app, auth, 'Cap Project', 'developing')
+      for (let i = 1; i <= 5; i++) {
+        await app.fetch(new Request(`http://local/api/projects/${pid}/devtasks`, {
+          method: 'POST', headers: auth, body: JSON.stringify({ title: `plan ${i}`, status: 'planned', priority: 'medium' }),
+        }))
+      }
+      // The PROJECTS HOME fragment keeps its own 3 (loadOverviewData's default — the
+      // dashboard's 5 is the dashboard's own ask, the pack's per-surface cap). The
+      // home's box order is the wireframe's (bug → in_progress → idea → planned), so
+      // the planned box's slice runs to its own list close.
+      const homeRes = await app.fetch(new Request('http://local/api/projects', { headers: { ...auth, 'HX-Request': 'true' } }))
+      expect(homeRes.status).toBe(200)
+      const homeHtml = await homeRes.text()
+      const plannedAt = homeHtml.indexOf('data-ov-box="planned"')
+      const homePlanned = homeHtml.slice(plannedAt, homeHtml.indexOf('</ul>', plannedAt))
+      expect((homePlanned.match(/<a class="ov-item"/g) ?? []).length).toBe(3)
+      // The tasks page (the View-all destination) lists EVERY open item — no cap.
+      const res = await app.fetch(new Request('http://local/api/ov-tasks?status=planned', { headers: { ...auth, 'HX-Request': 'true' } }))
+      expect(res.status).toBe(200)
+      const pageHtml = await res.text()
+      expect((pageHtml.match(/<a class="ov-item ovt-row"/g) ?? []).length).toBe(5)
+    } finally {
+      close()
+    }
+  })
+
+  it('the responsive grid: four columns desktop, two tablet, stacked mobile (source pins)', () => {
+    const css = readPublic('css/dashboard.css')
+    const gridBlockStart = css.indexOf('.dash-proj-lower {', css.indexOf('P&T pack Session 4'))
+    const block = css.slice(gridBlockStart, css.indexOf('.dash-ov {', gridBlockStart))
+    expect(block).toContain('grid-template-columns: repeat(4, minmax(0, 1fr))')
+    expect(block).toContain('grid-template-columns: repeat(2, minmax(0, 1fr))')
+    expect(block).toContain('grid-template-columns: minmax(0, 1fr)')
+    // The old horizontal scroller is retired — no sideways swipe on any width.
+    expect(block).not.toContain('overflow-x: auto')
+    expect(block).not.toContain('scroll-snap-type')
+  })
+})
+
 describe('P&T S3 — the dashboard control + due list', () => {
   it('renders beside the Projects heading with the honest count; NULL rows read "Not checked yet"; oldest leads', async () => {
     const { db, close } = makeTestDb()

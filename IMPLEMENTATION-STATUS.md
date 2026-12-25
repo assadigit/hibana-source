@@ -18,7 +18,7 @@ evidence, and what remains. Update at the end of every session (pack §02 rule 7
 | 04 | Cross-project task aggregation (5 previews, 4/2/1 grid) | **Done** (web — `69d9fb1f`) |
 | 05 | Task → Kanban deep-link locate + highlight + responsive polish | **Done** (web — `f4371de6`) |
 | 06 | Regression + visual QA (web half) | **Done + LIVE** (web `0ec439fe`→`b25eb11d`: CI green on `24acc561`, deployed by CD; migration 0079 applied to BOTH D1s with the bookmark ritual — prod `00003971…`, dev `00001c1e…`; live health: schema 79 on hibana.ir + dev) |
-| D1 | Desktop half: localapi Go twins + store/sync for check-in + island re-pin + release | **Done in code, pushed to full-port — CI + the release ride the merge law** (`3efc9fe` + `3ad0beb` + `15d60e9` @ full-port; the release `v0.1.114-desktop` cuts at the merge — see §4b below) |
+| D1 | Desktop half: localapi Go twins + store/sync for check-in + island re-pin + release | **Done + RELEASED — `v0.1.114-desktop` PUBLISHED 2026-12-25T13:48:21Z** (the D1 head `3efc9fe`+`3ad0beb`+`15d60e9`+`52b62ec` + the CI-red pair fix `ed73a7b`: the m9 probe's FAB outbox count re-armed to four [the check-in stamp op] + the records' healthchecks slug redacted the secrets scan demanded; CI ×2 consecutive full attempts green at the pushed head after the recorded S21 load-flake was honestly told between; the `--no-ff` merge `0fa74d7` carrying both versions; the tag lane ALL SIX GREEN; every asset digest MATCH ×4; both workers {ok, schema 79} ×2 — the desktop repo's RECON §82 is the full record) |
 
 Per-session evidence lands in `CHANGELOG-IMPLEMENTATION.md` as each session closes.
 
@@ -154,19 +154,30 @@ round (Go twins + island re-pin + sync-contract extension for `last_checked_at`)
 
 ## 4. Remaining work & order
 
-**THE WHOLE FEATURE ROUND IS BUILT.** The desktop half (D1) landed on
-`full-port` (`3efc9fe` Go layer + `3ad0beb` island re-pin + `15d60e9` the
-ladder re-pin; the merge law cuts the release — see §4b). What remains is
-ritual, not engineering:
+**THE WHOLE FEATURE ROUND IS BUILT, MERGED AND RELEASED.** The desktop half
+(D1) shipped through the merge law on 2026-12-25 (the full record: the
+desktop repo's RECON §82): the CI-red pair fix (`ed73a7b` — the m9 probe's
+FAB outbox count re-armed to four for the new check-in stamp op + the
+records' healthchecks ping slug redacted to the masked form the secrets
+scan demanded) → CI ×2 consecutive full attempts green at the pushed head
+`ed73a7b` (run 51789501451: attempt 1 the recorded S21 airplane outbox
+load-flake, FIRST-EVER hit on that arm — read live from the logs, the same
+check green at the identical tree; the failed-job re-run + the full re-run
+both all-green) → the `--no-ff` merge `0fa74d7` carrying both versions →
+the autorelease's lockstep bump `b41d75f` + the annotated tag
+`v0.1.114-desktop` → THE TAG LANE ALL SIX GREEN → the release PUBLISHED
+2026-12-25T13:48:21Z [Hibana 0.1.114 (island @ 69a6fcd0), 3 assets] with
+every asset digest re-checked and MATCHING (installer `7607272e…48ef` ·
+zip `7b306d5b…24d3` · checksums.txt `9edef72f…48c1` · the inner
+`hibana.exe` `5963cc06…ba1f`) → `/releases/latest` answers v0.1.114-desktop
+→ both workers re-probed ×2 {ok, db:up, schema 79}. What remains is the
+owner's, not engineering:
 
-1. The merge: CI ×2 green at the pushed full-port head → the `--no-ff` merge
-   to main carrying both versions → the autorelease + the tag lane → the
-   release digest verification (the M46 ladder verbatim).
-2. The owner's acceptance on the real machine (the auto-updater delivers the
-   release ~2h after it cuts) — the pack's §04 acceptance checklist against
-   the real desktop app.
-3. Rotate the chat-pasted tokens when the owner closes the round
-   (AGENTS.md secrets rule).
+1. The owner's acceptance on the real machine (the auto-updater delivers
+   v0.1.114 within ~2h of publish) — the pack's §04 acceptance checklist
+   against the real desktop app. Any regression = the next round's seeds.
+2. Rotate the chat-pasted tokens (the round is closed; the classic ghp_
+   token already answered 401 at the last session's open — dead).
 
 ## 4a. Web-half acceptance evidence (Sessions 00–06)
 

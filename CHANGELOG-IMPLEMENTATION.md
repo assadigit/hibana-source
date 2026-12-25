@@ -6,6 +6,49 @@ first. Product decisions come from the implementation pack
 
 ---
 
+## Session D1b — the v0.1.114-desktop release close (2026-12-25; desktop full-port `ed73a7b` + the records tail `516c544`; web docs-only)
+
+**Outcome: the round CLOSED — the release is out.**
+
+- **The CI-red pair (`ed73a7b`, the one fix commit):** the pushed D1 records
+  tail's first CI exposure failed exactly two lanes — the secrets scan (the
+  records had written the owner-supplied healthchecks ping slug WHOLE into
+  the desktop NEXT-SESSION-PROMPT — redacted to the masked form; the
+  scanner's own pattern is one of the thirteen scanned shapes) + the m9
+  chrome probe (the D1 island's project-add landing on /project.html now
+  fires the page's own check-in POST — the REAL outbox counts FOUR ops
+  where the probe pinned three; the count re-armed 3→4 + the honest
+  comment; the previous session's half-applied edit had left a dangling
+  `check(` opener — a syntax error caught by `node --check` before
+  anything ran). The re-arm proven through the real harness ×2 consecutive
+  (30 checks both runs; the SyncNow round answers uploaded:4; the outbox
+  reaches zero after the drain).
+- **CI at the pushed head (run 51789501451):** attempt 1 red ONCE on the S21
+  airplane probe's outbox read (waiting:1 vs 2 mid-enqueue — the recorded
+  probe load-flake class, first-ever hit on that arm; the same check green
+  at the identical tree `52b62ec`; read live from the logs before any
+  re-run) → the failed-job re-run GREEN → the full re-run ALL GREEN — the
+  ×2 consecutive full attempts with the flake honestly told between.
+- **The merge + the release:** the `--no-ff` merge `0fa74d7` carrying both
+  versions (desktop 0.1.114 + island @ 69a6fcd0 / web v0.4.1.91; the
+  message byte-verified by sha256 against the prepared file) → the
+  autorelease cut the lockstep bump `b41d75f` + the annotated tag
+  `v0.1.114-desktop` → the tag lane ALL SIX GREEN → the release PUBLISHED
+  2026-12-25T13:48:21Z [Hibana 0.1.114 (island @ 69a6fcd0), 3 assets] —
+  every asset downloaded, every digest re-checked against both the release
+  API's own values AND checksums.txt's lines: MATCH ×4 (installer
+  12,275,313 B `7607272e…` · zip 10,681,711 B `7b306d5b…` · checksums.txt
+  `9edef72f…` · the zip's inner hibana.exe `5963cc06…`) →
+  `/releases/latest` = v0.1.114-desktop → both workers re-probed ×2
+  {ok, db:up, schema 79} (hibana.ir + dev).
+- **What stands:** the owner's on-machine acceptance (the auto-updater
+  delivers it within ~2h — the pack's §04 checklist) + the token rotation
+  (the round is closed; the classic ghp_ token is already dead — 401).
+  The desktop repo's RECON §82 + PROGRESS P&T D1 row + the release-close
+  worklog entry + the rewritten NEXT-SESSION-PROMPT are the full record.
+
+---
+
 ## Session D1 — The desktop half: the Go twins + the sync contract + the re-pin (2026-12-25, desktop full-port `3efc9fe`→`15d60e9`; web `69a6fcd0`)
 
 **Outcome: Done in code, pushed — the release cuts at the merge (§4 of the status file).**

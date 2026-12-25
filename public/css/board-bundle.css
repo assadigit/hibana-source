@@ -3496,7 +3496,7 @@ body.has-mobile-nav:has(.gal-selbar) {
   display: grid;
   gap: 0.35rem;
   min-inline-size: 0;
-  margin-block-start: 0.45rem;
+  margin-block: 0.45rem 0.2rem;
 }
 .checkin-toggle {
   display: flex;
@@ -3535,14 +3535,17 @@ body.has-mobile-nav:has(.gal-selbar) {
 .checkin-toggle[aria-expanded='true'] .checkin-chev { transform: rotate(180deg); }
 @media (prefers-reduced-motion: reduce) { .checkin-chev { transition: none; } }
 /* The inline due rows — the concept's visible "which projects / when" facts:
-   bold name + the checked/never-checked date, ≥40px rows (tap law), oldest first. */
+   a compact VERTICAL list (the concept's example anatomy — three quiet lines
+   under the panel head, oldest first), bold name + the checked/never-checked
+   date, ≥40px rows (tap law). */
 .checkin-inline {
   list-style: none;
   margin: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
-  gap: 0.15rem 0.75rem;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.1rem;
+  max-inline-size: 34rem;
 }
 .checkin-item {
   display: grid;
@@ -3690,7 +3693,7 @@ body.has-mobile-nav:has(.gal-selbar) {
 .dash-activity-panel > .dash-sec-head { padding-inline: 1rem; }
 .dash-pt-panel > .dash-pt-projects,
 .dash-pt-panel > .dash-ov { padding-inline: 1rem; }
-.dash-pt-panel > .dash-pt-projects > .stat-carousel { padding-block: 0.6rem 0.9rem; }
+.dash-pt-panel > .dash-pt-projects > .stat-carousel { padding-block: 0.85rem 0.95rem; }
 /* P&T CORRECTIVE ROUND (spec §2): the PARENT HEAD STRIP — the h2 + its subtext,
    the S183 head-strip grammar (a hairline under it) opening the ONE workspace
    card. The subsection heads below step down one rung (16px titles). */
@@ -5008,7 +5011,7 @@ main.shell-dash > h1 { margin-block: 0; }
 .dash-pt-panel .ov-box {
   border: none;
   box-shadow: none;
-  background: color-mix(in srgb, var(--line) 20%, var(--card));
+  background: color-mix(in srgb, var(--line) 46%, var(--card));
 }
 .dash-pt-panel .ov-item-title {
   color: var(--text);

@@ -6,6 +6,93 @@ first. Product decisions come from the implementation pack
 
 ---
 
+## P&T corrective round — the composition + presentation correction (2026-12-25/26; web `20fa18fd`→`1a8ee39a` = v0.4.1.93; desktop `06e7422`→`07753b9`, island @ `1a8ee39a`)
+
+**Outcome: the correction is BUILT on both halves and PUSHED — the web half rides CD live; the desktop bytes ride the next release merge (the owner's call).**
+
+- **The order** (the owner's corrective spec, filed verbatim at
+  `docs/PnT-CORRECTIVE-SPEC.md`): not a redesign — correct the composition,
+  the check-in presentation, the carousel cards and the task typography to the
+  approved concept. The pre-implementation audit (`docs/PnT-CORRECTIVE-AUDIT.md`)
+  mapped every item to code, answered the "31" (the due query's missing status
+  filter counted sparks + the NULL fleet read `created_at`), verified the task
+  aggregation (18/2/14/0 = 34 — preserved), and set the plan.
+- **§2+§6 composition (`20fa18fd`)** — ONE `.dash-pt-panel` parent workspace
+  card (head strip + Projects body + hairline `.dash-pt-divider` + Tasks body);
+  the nested outlined layers retire (the Tasks containing ring, the stage
+  boxes' card chrome, the per-project bordered mini-cards → plain
+  accent-bar rows); the `ov-tasks` collapse-store id + the Settings hide
+  keys + the section-order entry + the pre-swap skeletons all survive the
+  merge; the ≤640px empty-stage hide retires (empty stages stay reachable).
+- **§3 check-in (`20fa18fd`)** — the S72 "Untouched for 2+ weeks" amber
+  banner is GONE (render + query + CSS; `projects.html?stale=1` keeps its own
+  path); the pill toggle becomes the concept's compact REMINDER PANEL (icon +
+  "Project check-in" + the reason line + the "{n} to check" pill + chevron +
+  the top-3 inline due list with last-checked dates, oldest first, "Not
+  checked yet" for NULL); the popover keeps the full list + "Review
+  projects"; the zero state stays quiet; **the due query + its Go twin
+  scope to `status IN (the five lifecycle stages)`** — sparks out, the panel
+  counts exactly the population the Projects subsection displays; the
+  business rules are UNTOUCHED (14d, once-guard reset, NULL→created_at,
+  sync monotonic law).
+- **§4 carousel + §5 tasks (`20fa18fd`)** — stage-tinted borderless cards
+  (the one canonical `--st-*` token per stage at 8% over the panel); equal
+  heights; professional per-stage empty states; project rows = accent bar +
+  bold name + the check-in-vocabulary date; task titles → neutral primary ink
+  `var(--text)`, 600, 0.9rem (the inherited teal link color was the root
+  defect); the project line → full-opacity 0.75rem with the hue dot; subtle
+  row separators; per-category quiet empty states ("No tasks in progress.");
+  5 previews + live counts + View all + deep-links + the fixed category
+  order all preserved.
+- **The VLM refinement pass (`2c4bdd5e`)** — over the live capture family
+  (`docs/assets/pt-corrective/` — desktop EN light/dark, the popover, the
+  five-stage pagination, tablet + mobile EN/FA): the inline due list becomes
+  the concept's compact VERTICAL list (34rem single column), the four Tasks
+  surfaces step one strength up (visible soft-gray tints), the panel→carousel
+  beat gains breathing room; the acceptance record: the P&T card passes the
+  concept-anatomy audit on all seven checks at desktop light + dark, FA RTL,
+  tablet, mobile.
+- **The neutral-ink catch (`1a8ee39a`, this session's own re-verification
+  before the push)** — the independent VLM pass over the acceptance family
+  caught what the round's typography sweep missed: `.checkin-item` is an
+  `<a>` and `base.css`'s `a{color:var(--link)}` leaked through — the due-list
+  project names rendered TEAL in light / CLAY-ORANGE in dark (six orange names
+  = the warning register §3 forbids). The fix rides the same neutral-ink
+  treatment as `.spr-title`/`.ov-item-title` (`color: var(--text)`), the
+  "Review projects" action keeps its link color; carriers: dashboard.css
+  v51→v52 (20 pages re-pointed), the bundles regenerated, the dashboard
+  visual baseline re-pinned, package 0.4.1.93.
+- **The re-pinned battery at the final head (`1a8ee39a`):** `npm run verify`
+  GREEN ×2 (149 files / 1585 tests); cache-bust — only the pre-existing
+  `jalali.js` v1/v2 latent trip (CI-invisible, documented at the status file
+  §5); dist-wiring canonical; i18n parity 1973/1973; the visual baseline
+  4/4; the impacted e2e families 64/64 (m42/m43/s247 + a11y/analytics/
+  viewport/s121/s140/s184/s258/fa-locale-guard); the FULL suite rides CI's
+  2-shard matrix on the push.
+- **The desktop half (`06e7422` + `07753b9`)** — the byte-exact Go twins
+  (`dashboard_render.go`'s merged panel + plain rows + per-stage empties,
+  `checkin_render.go`'s reminder panel + the scoped due query,
+  `dashboard_fragment.go`'s 21-column read, `ov_render.go`'s quiet empty
+  copy) + the island re-pin @ `1a8ee39a`/v0.4.1.93 (129 files, `--check` OK
+  idempotent, the D-170 atomic triple moved together); the battery at the
+  final pin: the FULL differential family GREEN against the real localnode
+  (×2 pins), the m11 browser probe ×2 (the new P&T CORRECTIVE arm — 60
+  checks), the m22b probe, `go vet` linux+windows, `go test ./...` 16
+  packages, race ×2 with ZERO SKIP, gofmt honest record, the D-165 yaml
+  parse-check. The desktop repo's worklog + PROGRESS carry the full record.
+- **Honest limits:** (1) the live QA pass stays blocked — the owner's
+  re-supplied test credential answered `invalid_credentials` again (3
+  requests, no lockout); the visual acceptance basis is the local e2e + VLM
+  record until a working credential arrives. (2) The remaining VLM notes are
+  the honest viewport crops (some acceptance shots are viewport-cropped — the
+  full-page variants are committed beside them) + the pre-existing
+  resume-chip rail (scope-protected, not this round's). (3) The full e2e
+  suite's local single-worker run stretches ~30 min on a contended sandbox —
+  the impacted families + the baseline were the local gate, CI runs the full
+  matrix on the push.
+
+---
+
 ## Session D1b — the v0.1.114-desktop release close (2026-12-25; desktop full-port `ed73a7b` + the records tail `516c544`; web docs-only)
 
 **Outcome: the round CLOSED — the release is out.**

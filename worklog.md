@@ -354,3 +354,46 @@ credentials used, not stored
   PnT-CORRECTIVE-SESSION-PROMPT.md + the chat).
 
 credentials used, not stored
+
+## P&T corrective round — the implementation + push-close (2026-12-25/26)
+
+- Implemented the owner's corrective order in the spec's priority order
+  (docs/PnT-CORRECTIVE-SPEC.md + the audit's map): the composition merge
+  (ONE parent panel + hairline divider, the nested outlined layers retired),
+  the check-in REMINDER PANEL (the S72 amber banner gone; the pill toggle →
+  icon + reason line + "{n} to check" + the top-3 inline due list + the
+  full popover + Review projects; the due query scoped to the five
+  lifecycle stages — the audit's "31" answer resolved), the stage-tinted
+  borderless carousel cards (accent-bar rows + check-in-vocabulary dates +
+  professional empty states + empty stages reachable at every width), the
+  task typography (neutral 600/0.9rem titles + full-opacity project lines +
+  per-category quiet empties). Web commits 20fa18fd + 2c4bdd5e (the VLM
+  refinements + the acceptance family docs/assets/pt-corrective/ +
+  package 0.4.1.92).
+- THE SESSION'S OWN CATCH before the push: the independent VLM re-verification
+  of the acceptance family found the due-list project names rendering TEAL
+  (light) / CLAY-ORANGE (dark) — .checkin-item is an <a> and base.css's
+  a{color:var(--link)} leaked through (the same inheritance class the round
+  fixed for .ov-item-title). Fixed at 1a8ee39a: color: var(--text) +
+  dashboard.css v52 + the 20 pages re-pointed + the bundles regenerated +
+  the dashboard visual baseline re-pinned + package 0.4.1.93. The desktop
+  island re-pinned @ 1a8ee39a in the same round (the twin law).
+- The re-verified battery at the pushed head: npm run verify ×2 GREEN
+  (149 files / 1585 tests); cache-bust (only the pre-existing jalali v1/v2
+  latent trip — CI-invisible, the status file §5 records it as the
+  maintenance seed); dist-wiring canonical; i18n parity 1973/1973; the
+  visual baseline 4/4; the impacted e2e families 64/64; the desktop battery
+  at the new pin: the differential family GREEN against the real localnode
+  (×2 pins), the m11 probe ×2, m22b, vet linux+windows, go test 16
+  packages, race ×2 zero SKIP, the island gate --check OK, the D-165 yaml
+  parse. Pushed: web main (3 commits — CD deploys live) + desktop full-port
+  (2 commits — the bytes ride the next release merge, the owner's call).
+- Honest records: the live QA pass stays blocked (the re-supplied test
+  credential answered invalid_credentials again — 3 requests, no lockout);
+  the full local e2e run stretches ~30 min on this contended sandbox (the
+  impacted families + the baseline were the local gate; CI's 2-shard matrix
+  runs the full suite on the push); the sandbox recycle wiped Go + the
+  Playwright chromium (both re-provisioned; the re-download is recorded in
+  the status file §5 for the next session).
+
+credentials used, not stored

@@ -20,6 +20,7 @@ evidence, and what remains. Update at the end of every session (pack §02 rule 7
 | 06 | Regression + visual QA (web half) | **Done + LIVE** (web `0ec439fe`→`b25eb11d`: CI green on `24acc561`, deployed by CD; migration 0079 applied to BOTH D1s with the bookmark ritual — prod `00003971…`, dev `00001c1e…`; live health: schema 79 on hibana.ir + dev) |
 | D1 | Desktop half: localapi Go twins + store/sync for check-in + island re-pin + release | **Done + RELEASED — `v0.1.114-desktop` PUBLISHED 2026-12-25T13:48:21Z** (the D1 head `3efc9fe`+`3ad0beb`+`15d60e9`+`52b62ec` + the CI-red pair fix `ed73a7b`: the m9 probe's FAB outbox count re-armed to four [the check-in stamp op] + the records' healthchecks slug redacted the secrets scan demanded; CI ×2 consecutive full attempts green at the pushed head after the recorded S21 load-flake was honestly told between; the `--no-ff` merge `0fa74d7` carrying both versions; the tag lane ALL SIX GREEN; every asset digest MATCH ×4; both workers {ok, schema 79} ×2 — the desktop repo's RECON §82 is the full record) |
 | C-audit | Corrective round pre-implementation audit (owner's corrective spec + concept filed; zero product bytes) | **Done** (2026-12-25 — `docs/PnT-CORRECTIVE-SPEC.md` + `docs/PnT-CORRECTIVE-AUDIT.md`; the implementing session follows `docs/PnT-CORRECTIVE-SESSION-PROMPT.md`) |
+| C-fix | The corrective round (web half): composition merge + check-in reminder panel + carousel cards + task typography + the due-query scope | **Done** (2026-12-25/26 — `20fa18fd` [spec §2–§6: the ONE `.dash-pt-panel` parent workspace card with the hairline divider, the nested outlined layers retired, the S72 amber banner GONE, the compact REMINDER PANEL + inline due list, stage-tinted borderless cards with accent-bar rows + check-in-vocabulary dates + per-stage empty states, neutral 600/0.9rem task titles + full-opacity project lines, the due query scoped to the five lifecycle stages — sparks out, the audit's "31" answer resolved] + `2c4bdd5e` [the VLM refinements + the acceptance family `docs/assets/pt-corrective/` + package 0.4.1.92] + `1a8ee39a` [the neutral-ink due-row fix — the anchor's `a{color:var(--link)}` leak rendered the check-in names TEAL light / CLAY-ORANGE dark, caught by the session's own VLM re-verification before the push; dashboard.css v52, package 0.4.1.93]. The re-pinned battery: `npm run verify` ×2 GREEN [149 files / 1585 tests], cache-bust [the pre-existing jalali v1/v2 latent trip only — CI-invisible, see §5], dist-wiring canonical, i18n parity 1973/1973; the visual baseline re-pinned + the impacted e2e families GREEN [screenshots 4 + m42/m43/s247 20 + a11y/analytics/viewport/s121/s140/s184/s258/fa-locale-guard 44]; the desktop half twins at `06e7422` + `07753b9` — the Go twins byte-exact, the island re-pinned @ `1a8ee39a` = v0.4.1.93) |
 
 Per-session evidence lands in `CHANGELOG-IMPLEMENTATION.md` as each session closes.
 
@@ -155,30 +156,35 @@ round (Go twins + island re-pin + sync-contract extension for `last_checked_at`)
 
 ## 4. Remaining work & order
 
-**THE WHOLE FEATURE ROUND IS BUILT, MERGED AND RELEASED.** The desktop half
-(D1) shipped through the merge law on 2026-12-25 (the full record: the
-desktop repo's RECON §82): the CI-red pair fix (`ed73a7b` — the m9 probe's
-FAB outbox count re-armed to four for the new check-in stamp op + the
-records' healthchecks ping slug redacted to the masked form the secrets
-scan demanded) → CI ×2 consecutive full attempts green at the pushed head
-`ed73a7b` (run 51789501451: attempt 1 the recorded S21 airplane outbox
-load-flake, FIRST-EVER hit on that arm — read live from the logs, the same
-check green at the identical tree; the failed-job re-run + the full re-run
-both all-green) → the `--no-ff` merge `0fa74d7` carrying both versions →
-the autorelease's lockstep bump `b41d75f` + the annotated tag
-`v0.1.114-desktop` → THE TAG LANE ALL SIX GREEN → the release PUBLISHED
-2026-12-25T13:48:21Z [Hibana 0.1.114 (island @ 69a6fcd0), 3 assets] with
-every asset digest re-checked and MATCHING (installer `7607272e…48ef` ·
-zip `7b306d5b…24d3` · checksums.txt `9edef72f…48c1` · the inner
-`hibana.exe` `5963cc06…ba1f`) → `/releases/latest` answers v0.1.114-desktop
-→ both workers re-probed ×2 {ok, db:up, schema 79}. What remains is the
-owner's, not engineering:
+**THE FEATURE ROUND IS BUILT, MERGED, RELEASED — AND THE OWNER-ORDERED
+CORRECTIVE ROUND IS NOW BUILT TOO** (web `20fa18fd`→`1a8ee39a`, desktop
+`06e7422`→`07753b9`, island pinned @ `1a8ee39a` = v0.4.1.93; the corrective
+record: `CHANGELOG-IMPLEMENTATION.md`'s "P&T corrective round" entry + the
+desktop repo's own records). The web half deploys live through CD on push; the
+desktop half's bytes ride the NEXT release merge (the M38/D-188 precedent —
+`v0.1.115-desktop` through the merge law when the owner calls it). What
+remains is the owner's, not engineering:
 
-1. The owner's acceptance on the real machine (the auto-updater delivers
-   v0.1.114 within ~2h of publish) — the pack's §04 acceptance checklist
-   against the real desktop app. Any regression = the next round's seeds.
-2. Rotate the chat-pasted tokens (the round is closed; the classic ghp_
-   token already answered 401 at the last session's open — dead).
+1. **The owner's live acceptance** — review the corrected P&T card on
+   hibana.ir after the push lands (CD auto-deploys), against the approved
+   concept and `docs/PnT-CORRECTIVE-SPEC.md`'s acceptance criteria.
+2. **The live QA credential** — the owner-supplied test account
+   (`aliassadi@live.com`) answered `invalid_credentials` again at this
+   session's open (3 requests, correct `login` field, no lockout) — supply
+   the current password or a fresh test account for the recorded live QA
+   pass; until then the visual acceptance basis is the local e2e + VLM record
+   (`docs/assets/pt-corrective/`).
+3. **The desktop release decision** — the corrective island + Go twins reach
+   desktop users only through the next release merge (CI ×2 → `--no-ff`
+   merge → tag → the autorelease lane); say the word and the next session
+   runs the ritual.
+4. **The maintenance-round seed (recorded, non-urgent)** — the pre-existing
+   `jalali.js` `?v=1`/`?v=2` latent inconsistency (see §5); harmonize
+   `reports.html` to v2 + island re-pin whenever a round touches those
+   surfaces.
+5. Rotate the chat-pasted tokens (the round is closed; the classic ghp_
+   token answered 401 at the audit session's open — the fine-grained PAT
+   carried this round's pushes).
 
 ## 4a. Web-half acceptance evidence (Sessions 00–06)
 
@@ -254,12 +260,30 @@ owner's, not engineering:
 ## 5. Environment notes (for the next session in THIS sandbox)
 
 - Repos: `/home/z/my-project/hibana-source` and `/home/z/my-project/hibana-desktop`
-  (clones from GitHub main; web HEAD after this round: `69a6fcd0` = v0.4.1.91,
-  LIVE on hibana.ir; desktop work on `full-port`).
-- The web half is DEPLOYED LIVE (CI green `24acc561` → CD shipped it; both D1s at
-  schema 79 via the bookmark ritual — see Changelogs.md §9).
-- Go 1.27.5 installed at `/home/z/.local/go` (`export PATH=$PATH:/home/z/.local/go`,
-  `GOTOOLCHAIN=local`).
-- Web deps installed (bun.lock). `npm run verify` ≈ 3–4 min.
+  (web HEAD after the corrective round: `1a8ee39a` = v0.4.1.93, pushed → CD
+  deploys; desktop `full-port` at `07753b9`, island pinned @ `1a8ee39a`; both D1s
+  at schema 79 — the corrective round moved NO migrations, the due-scope filter
+  is a query change).
+- **The ~1.6k mode-only working-tree changes are the clone umask artifact** —
+  ignore them; never `git add -A`; stage explicit paths, and after staging check
+  `git diff --cached --summary` for unwanted `mode change` lines (the web repo's
+  canonical mode is 644, the desktop repo's is 755 for its scripts/yaml/json —
+  strip or restore the exec bit in the INDEX with `git update-index --chmod=±x`
+  BEFORE committing).
+- **The jalali.js latent cache-bust trip:** `reports.html` says `?v=1`,
+  `sadhana.html` says `?v=2` (both since Session 29 — jalali.js itself last
+  changed there). Same file bytes under both URLs → no user-facing staleness,
+  but the sandbox `check-cache-bust` (which only examines working-tree-modified
+  files — the mode artifact makes every file "modified") trips on the pair;
+  CI's clean clone sees zero modified files → the check passes there. Recorded
+  as §4 item 4's maintenance seed, NOT this round's regression.
+- Go 1.27.5 installed at `/home/z/.local/go` (`export PATH="/home/z/.local/go/bin:$PATH"`,
+  `GOTOOLCHAIN=local`) — the sandbox recycle wipes it; re-download
+  `go1.27.5.linux-amd64.tar.gz` → `tar -C /home/z/.local`. Playwright's chromium
+  cache also wipes; `npx playwright install chromium` restores it.
+- Web deps installed (bun.lock). `npm run verify` ≈ 3–4 min. The FULL e2e
+  suite (113 specs) ≈ 5 min warm on CI; on a contended sandbox single-worker
+  run it stretches ~30 min — the impacted families + the visual baseline are the
+  local gate, the full suite rides CI's 2-shard matrix on push.
 - Credentials: use the ones in the session prompt ONLY; never commit them. Rotate the
   chat-pasted GitHub token when the feature round closes (AGENTS.md secrets rule).

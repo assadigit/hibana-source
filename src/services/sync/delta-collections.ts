@@ -74,7 +74,8 @@ export const DELTA_COLLECTIONS: DeltaCollection[] = [
      p.progress_percent AS progress_percent, p.archived_state AS archived_state, p.client_name AS client_name,
      p.due_date AS due_date, p.reminders_enabled AS reminders_enabled, p.folder_id AS folder_id,
      p.logo_path AS logo_path, p.cover_shot_id AS cover_shot_id, p.pinned_at AS pinned_at,
-     p.created_at AS created_at, p.updated_at AS updated_at, p.deleted_at AS deleted_at`,
+     p.created_at AS created_at, p.updated_at AS updated_at, p.deleted_at AS deleted_at,
+     p.last_checked_at AS last_checked_at`,
     'projects p', 'p.user_id = ?', 'p.id', 'p.updated_at',
   ),
   col(
@@ -245,6 +246,25 @@ export const DELTA_COLLECTIONS: DeltaCollection[] = [
 // --- the whole-table families (RECON §7.2 — served in full, first page only) --
 
 export const WHOLE_COLLECTIONS: DeltaCollection[] = [
+  // P&T pack (D1, the desktop half): the project check-in's own convergence
+  // channel. The check-in write stamps ONLY last_checked_at — never updated_at
+  // (a check-in is not a content change; it must not reorder activity or ride
+  // the content delta) — so the projects delta's strict `updated_at > since`
+  // walk would never carry a check-in-only move, and a desktop that checked in
+  // on the web would keep showing the project as due until some unrelated edit
+  // moved the row. The quadrant-marker precedent's answer, scaled to a set:
+  // one tiny whole set (a row per live project, two keys) rides the projects
+  // scope's first page on EVERY pull — correctness over cleverness (RECON
+  // §7.2's own vocabulary), tens of rows per user, idempotent to re-apply.
+  // The desktop's applier takes the NEWEST stamp (monotonic — a queued local
+  // check-in's newer truth stands until its own op drains; the server's stamp
+  // lands after). Pre-D1 desktops simply ignore the unknown key (the additive
+  // JSON-key class) — they keep today's behavior, no break.
+  col(
+    'project_checkins', 'projects', 'whole',
+    'p.id AS id, p.last_checked_at AS last_checked_at',
+    'projects p', 'p.user_id = ? AND p.deleted_at IS NULL', 'p.id',
+  ),
   col(
     'tags', 'kanban', 'whole',
     `t.id AS id, t.user_id AS user_id, t.name AS name, t.color AS color, t.usage_count AS usage_count, t.created_at AS created_at`,

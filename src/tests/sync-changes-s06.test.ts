@@ -462,7 +462,7 @@ describe('sync changes endpoint S06 (spec §8.2.4–§8.2.5, both adapters)', ()
         await seedTombstone(h.db, h.userId, 'project', crypto.randomUUID(), NOW())
         const body = (await (await pull(h, '')).json()) as ChangesBody
         const expected: Record<string, string[]> = {
-          projects: ['id', 'user_id', 'title', 'description', 'type', 'status', 'sort_order', 'latest_note', 'progress_percent', 'archived_state', 'client_name', 'due_date', 'reminders_enabled', 'folder_id', 'logo_path', 'cover_shot_id', 'pinned_at', 'created_at', 'updated_at', 'deleted_at'],
+          projects: ['id', 'user_id', 'title', 'description', 'type', 'status', 'sort_order', 'latest_note', 'progress_percent', 'archived_state', 'client_name', 'due_date', 'reminders_enabled', 'folder_id', 'logo_path', 'cover_shot_id', 'pinned_at', 'created_at', 'updated_at', 'deleted_at', 'last_checked_at'], // P&T D1: the check-in stamp joins the delta field list (carried whenever the row's updated_at moves)
           dev_tasks: ['id', 'project_id', 'title', 'status', 'priority', 'category_id', 'sprint_id', 'sort_order', 'created_at', 'done_at', 'start_at', 'end_at', 'search_tags', 'updated_at', 'due_at', 'due_origin_at'],
           sprints: ['id', 'project_id', 'name', 'started_at', 'ended_at', 'created_at', 'is_draft', 'version', 'description', 'status', 'emoji', 'due_at', 'due_origin_at', 'updated_at', 'strategy_id'],
           strategies: ['id', 'project_id', 'name', 'description', 'priority', 'status', 'emoji', 'sort_order', 'created_at', 'updated_at'],
@@ -484,6 +484,13 @@ describe('sync changes endpoint S06 (spec §8.2.4–§8.2.5, both adapters)', ()
           sadhana_recur_history: ['id', 'task_id', 'completed_on', 'created_at'],
           sadhana_quadrant_names: ['user_id', 'quadrant', 'name', 'subtitle', 'icon_id', 'accent_color'],
           sync_state_markers: ['marker', 'updated_at', 'quadrant_order'],
+        }
+        // P&T D1: the check-in's own whole set — one row per live project, two
+        // keys, riding the projects scope's first page (the convergence channel
+        // for check-in-only moves that never touch updated_at).
+        expect(body.upserts.project_checkins).toBeDefined()
+        for (const row of body.upserts.project_checkins!) {
+          expect(Object.keys(row).sort()).toEqual(['id', 'last_checked_at'])
         }
         for (const [table, keys] of Object.entries(expected)) {
           expect(body.upserts[table], table).toBeDefined()
@@ -527,6 +534,39 @@ describe('sync changes endpoint S06 (spec §8.2.4–§8.2.5, both adapters)', ()
         expect(reor.status).toBe(200)
         const third = (await (await pull(h, '?scope=todo')).json()) as ChangesBody
         expect((third.upserts.sync_state_markers![0]! as { quadrant_order: string }).quadrant_order).toBe('4,3,2,1')
+      })
+    })
+
+    it(`${kind}: the check-in convergence law — a last_checked_at-only move rides the whole set, never the delta (P&T D1)`, async () => {
+      await withHarness(kind, async (h) => {
+        const pid = await seedProject(h.db, h.userId)
+        const first = (await (await pull(h, '?scope=projects')).json()) as ChangesBody
+        const since = first.server_time
+        expect(first.upserts.project_checkins).toBeDefined()
+        // the seeded project rides the whole set with a NULL stamp (never opened)
+        const seeded = first.upserts.project_checkins!.find((r) => r.id === pid)
+        expect(seeded).toBeDefined()
+        expect(seeded!.last_checked_at ?? null).toBeNull()
+        // a check-in stamps ONLY last_checked_at — updated_at must NOT move
+        // (a check-in is not a content change; the 14-day reminder would reset
+        // on every sync otherwise). Stamp it directly: the serve side is the
+        // contract under test (the POST route's own behavior is pinned in
+        // projects-tasks-dashboard.test.ts).
+        const stamp = '2026-12-25T10:00:00.000Z'
+        await h.db.execute('UPDATE projects SET last_checked_at = ? WHERE id = ?', [stamp, pid])
+        const second = (await (await pull(h, `?scope=projects&since=${encodeURIComponent(since)}`)).json()) as ChangesBody
+        // the delta walk stays STRICT on updated_at: the row does NOT ride
+        // the projects delta (no content change happened)
+        expect((second.upserts.projects ?? []).map((r) => r.id)).not.toContain(pid)
+        // the whole set carries the new stamp anyway — the convergence channel
+        expect(second.upserts.project_checkins!.find((r) => r.id === pid)?.last_checked_at).toBe(stamp)
+        // the delta field list carries the stamp too when a REAL content edit
+        // moves updated_at (the field-list addition arm)
+        const later = new Date(Date.now() + 60_000).toISOString()
+        await h.db.execute('UPDATE projects SET title = ?, updated_at = ? WHERE id = ?', ['S06 delta (checked)', later, pid])
+        const third = (await (await pull(h, `?scope=projects&since=${encodeURIComponent(since)}`)).json()) as ChangesBody
+        const row = third.upserts.projects!.find((r) => r.id === pid)
+        expect(row?.last_checked_at).toBe(stamp)
       })
     })
 

@@ -19,6 +19,7 @@ evidence, and what remains. Update at the end of every session (pack §02 rule 7
 | 05 | Task → Kanban deep-link locate + highlight + responsive polish | **Done** (web — `f4371de6`) |
 | 06 | Regression + visual QA (web half) | **Done + LIVE** (web `0ec439fe`→`b25eb11d`: CI green on `24acc561`, deployed by CD; migration 0079 applied to BOTH D1s with the bookmark ritual — prod `00003971…`, dev `00001c1e…`; live health: schema 79 on hibana.ir + dev) |
 | D1 | Desktop half: localapi Go twins + store/sync for check-in + island re-pin + release | **Done + RELEASED — `v0.1.114-desktop` PUBLISHED 2026-12-25T13:48:21Z** (the D1 head `3efc9fe`+`3ad0beb`+`15d60e9`+`52b62ec` + the CI-red pair fix `ed73a7b`: the m9 probe's FAB outbox count re-armed to four [the check-in stamp op] + the records' healthchecks slug redacted the secrets scan demanded; CI ×2 consecutive full attempts green at the pushed head after the recorded S21 load-flake was honestly told between; the `--no-ff` merge `0fa74d7` carrying both versions; the tag lane ALL SIX GREEN; every asset digest MATCH ×4; both workers {ok, schema 79} ×2 — the desktop repo's RECON §82 is the full record) |
+| C-audit | Corrective round pre-implementation audit (owner's corrective spec + concept filed; zero product bytes) | **Done** (2026-12-25 — `docs/PnT-CORRECTIVE-SPEC.md` + `docs/PnT-CORRECTIVE-AUDIT.md`; the implementing session follows `docs/PnT-CORRECTIVE-SESSION-PROMPT.md`) |
 
 Per-session evidence lands in `CHANGELOG-IMPLEMENTATION.md` as each session closes.
 

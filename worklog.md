@@ -335,3 +335,22 @@ credentials used, not stored
 - Tracking: IMPLEMENTATION-STATUS.md (architecture map, evidence, the D1 desktop rung)
   + CHANGELOG-IMPLEMENTATION.md (per-session detail).
 - Battery green at every checkpoint (final 149 files / 1583 tests).
+
+## P&T corrective round — AUDIT session (2026-12-25, zero product bytes)
+
+- The owner ordered the corrective UI/UX round (composition, check-in panel,
+  carousel cards, task typography) and supplied the approved visual concept
+  (two VLM passes filed in the audit).
+- The corrective spec filed VERBATIM as `docs/PnT-CORRECTIVE-SPEC.md`; the
+  completed pre-implementation audit as `docs/PnT-CORRECTIVE-AUDIT.md` (the
+  component/file map, the "31" answer — the due query's missing status filter
+  counts sparks + the NULL-fleet reads created_at — the concept-vs-code gap
+  table, the plan skeleton, the test re-pin inventory).
+- Honest limit: the owner-supplied test account answered invalid_credentials
+  on hibana.ir (4 attempts, no lockout) — the live "31" breakdown is
+  established from code, not measured; the implementing session needs a
+  working credential for live QA.
+- The next-session initiation prompt rides the audit (download/
+  PnT-CORRECTIVE-SESSION-PROMPT.md + the chat).
+
+credentials used, not stored

@@ -111,54 +111,70 @@ test('H01 (fa+en): the activity section ships COLLAPSED with its toggle button',
 })
 
 // ── H02 — the «کارهای همهٔ پروژه‌ها» per-box rings (D-213) ───────────────────
-test('H02 (fa): every status box carries its OWN boxed ring inside the layer', async ({ page }) => {
+test('H02 (fa, P&T corrective re-pin): the Tasks subsection paints NO containing layer — the four boxes are borderless tinted surfaces', async ({ page }) => {
   await login(page, USERS.fa)
   await seedDirectionData(page)
   await page.goto('/app')
   await page.waitForSelector('.dash-proj-lower .ov-box', { timeout: 10_000 })
   await page.waitForTimeout(400)
   const layer = await page.evaluate(() => {
-    const row = document.querySelector('.dash-ov-panel .dash-proj-lower') as HTMLElement
+    // The corrective round SUPERSEDED M42/G07 + M43/H02's boxed layers on the
+    // dashboard surface: the merged parent panel (.dash-pt-panel) is THE layer —
+    // the old containing ring (.dash-ov-panel > .dash-proj-lower) is GONE, and
+    // each of the four category boxes reads as a BORDERLESS TINTED SURFACE
+    // (the scoped .dash-pt-panel .ov-box rule) with no ring of its own.
+    const row = document.querySelector('.dash-pt-panel .dash-proj-lower') as HTMLElement
     const boxes = [...row.querySelectorAll(':scope > .ov-box')] as HTMLElement[]
     const read = (el: HTMLElement) => {
       const cs = getComputedStyle(el)
-      return { border: cs.borderBottomColor, bg: cs.backgroundColor, radius: cs.borderBottomLeftRadius }
+      // border-STYLE/WIDTH is the honest "no ring" measure — border-COLOR computes
+      // currentColor even under border-style: none
+      return { style: cs.borderBottomStyle, width: cs.borderBottomWidth, bg: cs.backgroundColor, radius: cs.borderBottomLeftRadius, shadow: cs.boxShadow }
     }
     return { container: read(row), boxes: boxes.map(read), count: boxes.length }
   })
   expect(layer.count).toBe(4)
-  expect(layer.container.border).not.toBe('rgba(0, 0, 0, 0)') // G07's containing layer STAYS
-  expect(layer.container.bg).not.toBe('rgba(0, 0, 0, 0)')
+  // the containing ring is RETIRED — no ring, no fill, no shadow on the grid itself
+  expect(layer.container.width).toBe('0px')
+  expect(layer.container.bg).toBe('rgba(0, 0, 0, 0)')
   for (const box of layer.boxes) {
-    // D-213: the M42 ring-retirement retired — each box keeps its own ring
-    expect(box.border, 'each box carries its own ring').not.toBe('rgba(0, 0, 0, 0)')
+    // spec §6: each box keeps its OWN surface — a visible TINT, never its own ring
+    expect(box.width, 'the boxed ring is retired').toBe('0px')
+    expect(box.style, 'the boxed ring is retired (style)').toBe('none')
+    expect(box.bg, 'the tinted surface stays').not.toBe('rgba(0, 0, 0, 0)')
     expect(box.radius).not.toBe('0px') // the house radius
+    expect(box.shadow).toBe('none') // no floating cards on the panel
   }
   await page.screenshot({ path: `${SHOT_DIR}/h02-boxed-ov-fa-light.png`, fullPage: false })
   await page.evaluate(() => { document.documentElement.dataset.theme = 'claude-dark' })
   await page.waitForTimeout(300)
   const darkBoxes = await page.evaluate(() => {
     const boxes = [...document.querySelectorAll('.dash-proj-lower .ov-box')] as HTMLElement[]
-    return boxes.map((b) => getComputedStyle(b).borderBottomColor)
+    return boxes.map((b) => ({ width: getComputedStyle(b).borderBottomWidth, bg: getComputedStyle(b).backgroundColor }))
   })
-  for (const b of darkBoxes) expect(b).not.toBe('rgba(0, 0, 0, 0)')
+  for (const b of darkBoxes) {
+    expect(b.width).toBe('0px')
+    expect(b.bg).not.toBe('rgba(0, 0, 0, 0)') // the dark theme keeps the tinted surfaces
+  }
   await page.evaluate(() => { delete document.documentElement.dataset.theme })
 })
 
-// ── H03 — the meta register: the project-name line visibly lighter (D-214) ────
-test('H03 (fa, light+dark): the project-name meta line reads lighter than the title', async ({ page }) => {
+// ── H03 (P&T corrective re-pin, spec §5): the typography hierarchy ────────────
+test('H03 (fa, light+dark): neutral title ink at 600 + a readable full-opacity project line', async ({ page }) => {
   await login(page, USERS.fa)
   await seedDirectionData(page)
   await page.goto('/app')
   await page.waitForSelector('.dash-proj-lower .ov-item', { timeout: 10_000 })
   await page.waitForTimeout(400)
-  // light theme: the meta's color is the 72%-muted mix — alpha < 1 and the blended
-  // luminance sits ABOVE the title's (the owner's "less opacity and brighter")
+  // The corrective contract (spec §5): the title speaks NEUTRAL PRIMARY INK (the
+  // inherited teal link color was the root defect) at weight 600 and 0.9rem —
+  // immediately scannable; the project line stays per-task with its hue dot,
+  // FULL-opacity muted ink at 0.75rem (the M43/H03 72%-opacity mix retired —
+  // readability over lightness), still a visibly lighter register than the title.
   const light = await page.evaluate(() => {
     const title = document.querySelector('.dash-proj-lower .ov-item-title') as HTMLElement
     const meta = document.querySelector('.dash-proj-lower .ov-item-proj') as HTMLElement
-    // Chromium serializes the mix as color(srgb r g b / a) and plain colors as
-    // rgb()/rgba() — the parser answers both
+    const link = getComputedStyle(document.querySelector('.dash-proj-lower .ov-item') as HTMLElement).color
     const parse = (c: string) => {
       const m = c.match(/rgba?\(([^)]+)\)/)
       if (m) {
@@ -169,23 +185,33 @@ test('H03 (fa, light+dark): the project-name meta line reads lighter than the ti
       if (cm) return { r: parseFloat(cm[1]) * 255, g: parseFloat(cm[2]) * 255, b: parseFloat(cm[3]) * 255, a: cm[4] ? parseFloat(cm[4]) : 1 }
       return null
     }
-    return { t: parse(getComputedStyle(title).color), m: parse(getComputedStyle(meta).color), tRaw: getComputedStyle(title).color, mRaw: getComputedStyle(meta).color }
+    return {
+      t: parse(getComputedStyle(title).color), m: parse(getComputedStyle(meta).color),
+      tRaw: getComputedStyle(title).color, mRaw: getComputedStyle(meta).color,
+      tWeight: getComputedStyle(title).fontWeight, tSize: getComputedStyle(title).fontSize,
+      mSize: getComputedStyle(meta).fontSize, linkInk: link,
+    }
   })
   expect(light.t).not.toBeNull()
   expect(light.m).not.toBeNull()
-  expect(light.m!.a).toBeLessThan(1) // the mix: less opacity, literally
   expect(light.t!.a).toBe(1)
+  expect(light.tWeight).toBe('600') // scannable at a glance
+  expect(light.tSize).toBe('14.4px') // 0.9rem — the corrective register
+  expect(light.mSize).toBe('12px') // 0.75rem — the readable project line
+  expect(light.m!.a).toBe(1) // full opacity — the 72% mix retired
   const lum = (c: { r: number; g: number; b: number; a: number }) => (0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b) * c.a + 255 * (1 - c.a) // blended on white
-  expect(lum(light.m!)).toBeGreaterThan(lum(light.t!)) // lighter than the title in light
-  // dark theme: the mix holds (the alpha register; the two lines stay distinct)
+  expect(lum(light.m!)).toBeGreaterThan(lum(light.t!)) // still the lighter line
+  expect(light.tRaw).not.toBe(light.linkInk) // NEVER the teal link ink again
+  // dark theme: the hierarchy survives the dark sheet
   await page.evaluate(() => { document.documentElement.dataset.theme = 'claude-dark' })
   await page.waitForTimeout(300)
   const dark = await page.evaluate(() => {
     const title = document.querySelector('.dash-proj-lower .ov-item-title') as HTMLElement
     const meta = document.querySelector('.dash-proj-lower .ov-item-proj') as HTMLElement
-    return { tRaw: getComputedStyle(title).color, mRaw: getComputedStyle(meta).color }
+    return { tRaw: getComputedStyle(title).color, mRaw: getComputedStyle(meta).color, tWeight: getComputedStyle(title).fontWeight }
   })
-  expect(dark.mRaw).not.toBe(dark.tRaw) // the hierarchy survives the dark sheet
+  expect(dark.mRaw).not.toBe(dark.tRaw) // the two lines stay distinct
+  expect(dark.tWeight).toBe('600')
   await page.evaluate(() => { delete document.documentElement.dataset.theme })
 })
 

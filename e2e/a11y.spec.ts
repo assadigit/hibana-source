@@ -43,7 +43,11 @@ const BASELINE = {
   //  joins the KNOWN ringed compact family (the same .dash-collapse-btn class as
   //  the ov-tasks/todo heads; the owner's collapsed-by-default order added the
   //  one member; the ringed-family exemption doctrine, not a regression).
-  dashboard: { overflow: 6, touch: 50, clipped: 0, contrast: 0 },
+  // P&T corrective round: overflow 6 -> 0 — the audit's scroll-rail false-positive
+  //  class died (elements inside intentional horizontal rails are clipped by the
+  //  rail, not the viewport — the same checker-fix doctrine as S200's contrast
+  //  classes), and the merged panel + the sr-only row anchor close the real leaks.
+  dashboard: { overflow: 0, touch: 50, clipped: 0, contrast: 0 },
 } as const
 
 type AuditOut = {

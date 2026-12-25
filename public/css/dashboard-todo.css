@@ -42,8 +42,8 @@
 section[id^="dashboard-"].is-collapsed { gap: 0; }
 .dash-todo-section.is-collapsed > .dash-quad-dots,
 .dash-todo-section.is-collapsed .dash-quad-wrap { display: none; }
-.dash-projects-section.is-collapsed .dash-projects-panel > *:not(.dash-sec-head),
-.dash-projects-section.is-collapsed .dash-ov { display: none; }
+.dash-projects-section.is-collapsed .dash-pt-panel > *:not(.dash-pt-head),
+.dash-projects-section.is-collapsed .dash-pt-panel .dash-ov > *:not(.dash-projects-head) { display: none; } /* P&T corrective round: the merged parent panel — the head strip stays, both subsection bodies hide */
 section[id^="dashboard-"].is-collapsed .dash-quad-wrap { display: none; }
 /* M42/G06 (D-209): the activity section joins the collapse family, COLLAPSED BY
    DEFAULT (the owner's order) — the section ships .is-collapsed from the server,

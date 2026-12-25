@@ -86,7 +86,7 @@ test('the server "Resume work" card never renders — even with a fresh doing pr
   await expect(page.locator('.dash-resume')).toHaveCount(0)
   await expect(page.locator('main.shell-dash')).toBeVisible()
   // The doing project still surfaces through the stage carousel (nothing else regressed).
-  await expect(page.locator('.skc-title', { hasText: 'Continue developing project' })).toBeVisible()
+  await expect(page.locator('.spr-title', { hasText: 'Continue developing project' })).toBeVisible()
 })
 
 test('seeded history renders the merged component: hero + chips + definition hint', async ({ page }) => {

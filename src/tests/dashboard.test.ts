@@ -109,16 +109,19 @@ describe('dashboard stat boxes', () => {
       }
       expect(strip).not.toContain('badge-')
 
-      // Cards are compact skc-rows (S105 clean-up, one step further in S115): title +
-      // bug bubble ONLY. The open-arrow button, the sig-chip pills, the visible status
-      // word AND the meta line (timeAgo · backlog · counts) are RETIRED — the whole
-      // card navigates via data-nav-url, drag still changes status, freshness rides
-      // the hover title ("Drag … · Updated <timeAgo>").
-      expect(strip).toContain('class="row skc-row"')
+      // P&T corrective round (spec §4): the project entries are PLAIN ROWS — the
+      // bordered mini-card chrome retired. Row anatomy: the project's identity-hue
+      // accent bar (.spr-bar, --proj-hue inline) + the bold name (.spr-title) + the
+      // check-in-vocabulary date line (.spr-when — "Checked {x}" / "Updated {x}").
+      // The whole row still navigates via data-nav-url, drag still changes status,
+      // freshness rides the hover title ("Drag … · Updated <timeAgo>").
+      expect(strip).toContain('class="spr-main"')
+      expect(strip).toContain('class="spr-bar"')
       expect(strip).not.toContain('class="skc-open"')
       expect(strip).not.toContain('skc-signals')
       expect(strip).not.toContain('sig-chip')
       expect(strip).not.toContain('skc-updated')
+      expect(strip).not.toContain('stat-kanban-card') // the bordered mini-card is gone
       expect(strip).toContain('· Updated ')
       expect(strip).toContain('data-nav-url="/project.html?id=')
       expect(strip).toContain(`/project.html?id=${planning}`)
@@ -128,7 +131,7 @@ describe('dashboard stat boxes', () => {
       // Sparks never render here — they live on the projects page's shelf.
       expect(strip).not.toContain('Idea A')
       expect(strip).not.toContain(`/project.html?id=${ideaA}`)
-      expect((strip.match(/class="card kanban-card stat-kanban-card"/g) ?? []).length).toBe(4)
+      expect((strip.match(/class="stat-proj-row"/g) ?? []).length).toBe(4)
 
       // Each merged box keeps only its “view all” link — the per-status quick-add buttons
       // were removed in favour of the single creation FAB (user request 2026-08-25), so no
@@ -200,7 +203,7 @@ describe('dashboard stat boxes', () => {
       // One stage column per carousel stage, in order; each lists ALL its projects.
       const cols = strip.split('<div class="stat-kanban">').slice(1)
       expect(cols.length).toBe(5)
-      const cards = (s: string) => (s.match(/class="card kanban-card stat-kanban-card"/g) ?? []).length
+      const cards = (s: string) => (s.match(/class="stat-proj-row"/g) ?? []).length
       expect(cards(cols[0])).toBe(6) // Planning lists all six
       expect(cards(cols[1])).toBe(0) // Queued is empty
       expect(cards(cols[2])).toBe(5) // Developing lists them all
@@ -208,8 +211,11 @@ describe('dashboard stat boxes', () => {
       expect(cards(cols[4])).toBe(0)
       expect(strip).toContain('Research 5') // the 6th item — no cap
       expect(strip).toContain('Build 4')
-      // empty stages show the muted empty state, not a drop target
-      expect(cols[1]).toContain('kanban-empty')
+      // empty stages carry the professional per-stage empty state (the corrective
+      // spec §4: the stage's own quiet fact + the shared helper line), not a drop zone
+      expect(cols[1]).toContain('stat-stage-empty')
+      expect(cols[1]).toContain('No projects up next.')
+      expect(cols[1]).toContain('Projects you move to this stage will appear here.')
     } finally {
       close()
     }
@@ -244,7 +250,7 @@ describe('dashboard stat boxes', () => {
       expect(strip).toContain('/projects.html?status=operational&view=cards')
 
       // Every project appears exactly once — no more stat-box + kanban duplication.
-      expect((strip.match(/class="card kanban-card stat-kanban-card"/g) ?? []).length).toBe(3)
+      expect((strip.match(/class="stat-proj-row"/g) ?? []).length).toBe(3)
       expect(html).not.toContain('mini-kanban')
       expect(html).not.toContain('kanban-col')
 
@@ -325,8 +331,13 @@ describe('dashboard to-do preview', () => {
       expect(html).toContain('<div class="dash-todo-panel card">')
       expect(html).toMatch(/<div class="dash-todo-panel card">\s*<header class="dash-todo-head dash-sec-head">/)
       expect(html).toContain('<div class="dash-todo-listwrap">')
-      expect(html).toContain('<div class="dash-projects-panel card">')
-      expect(html).toContain('<div class="dash-ov-panel card">')
+      // P&T corrective round (spec §2): the projects + tasks sibling panels are ONE
+      // merged parent card (.dash-pt-panel) — head strip → Projects body → hairline
+      // divider → the Tasks subsection (#ov-tasks, .dash-ov) inside it.
+      expect(html).toContain('<div class="dash-pt-panel card">')
+      expect(html).toContain('<section class="dash-ov ov" id="ov-tasks" aria-labelledby="ov-tasks-h">')
+      expect(html).not.toContain('dash-projects-panel')
+      expect(html).not.toContain('dash-ov-panel')
       expect(html).toContain('<div class="dash-activity-panel card">')
       // S184 (the layout audit, item 4): the overview head gains its card-level link
       // (/tasks.html — the S126 destination page built for exactly this surface), the

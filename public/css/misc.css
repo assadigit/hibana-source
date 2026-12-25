@@ -1093,7 +1093,7 @@ body:has(.dash-skeleton) .fab-stack .fab:hover { background: color-mix(in srgb, 
 .ov-tasks .dash-collapse-btn::after,
 .dash-ov .dash-collapse-btn::after { content: ""; position: absolute; inset: -0.65rem; }
 .ov-tasks.is-collapsed > *:not(.ov-head),
-.dash-ov.is-collapsed .dash-ov-panel > *:not(.ov-head) { display: none; } /* S183: the head rides inside the .dash-ov-panel card — the panel stays, its body hides */
+.dash-ov.is-collapsed > *:not(.dash-projects-head) { display: none; } /* P&T corrective round: the Tasks SUBSECTION inside the merged parent panel — the head row (with the toggle) stays, the body grid hides; the projects.html sibling rule above is unchanged */
 .ov-tasks.is-collapsed .dash-collapse-btn .icon,
 .dash-ov.is-collapsed .dash-collapse-btn .icon { transform: rotate(-90deg); }
 /* S140: the Settings → Views HIDE — boot.js paints html[data-ov-tasks-mode='hidden']
@@ -1257,7 +1257,10 @@ html[data-theme='claude-dark'] .ov-ring { stroke: var(--line-strong, #4a463f); }
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
-.ov-empty { margin: 0; }
+.ov-empty { margin: 0; display: grid; gap: 0.15rem; padding: 0.55rem 0.4rem; align-content: center; min-block-size: 3rem; }
+/* P&T corrective round (spec §5): the per-category empty state — the category's own quiet fact + the shared helper line (structure shared by all three surfaces: the dashboard, the projects home, the tasks page). */
+.ov-empty-title { font-size: var(--fs-sm); color: var(--muted); font-weight: 500; }
+.ov-empty-sub { font-size: var(--fs-xs); }
 .ov-box-n { font-variant-numeric: tabular-nums; }
 
 /* ═══ S126: the ov-tasks page (tasks.html) — the overview cards' "View all"

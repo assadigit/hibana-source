@@ -11,7 +11,7 @@ import { QUADRANT_ACCENTS } from './sadhana-helpers'
 import { PROJECT_STAGES } from '../types'
 import type { Config, ProjectRow, ProjectStatus, UserRow } from '../types'
 import { checkInDueCutoffIso } from '../lib/checkin'
-import { dashboardOverviewRowHtml, loadOverviewData, STALE_IN_MOTION_STATUSES, staleCutoffIso } from './projects/helpers'
+import { dashboardOverviewRowHtml, loadOverviewData, projectHueVar } from './projects/helpers'
 import { attachedTitles, notebookHtml, type QuickNote } from './quicknotes'
 
 // Phase 0: this route is the proof-of-concept for the typed htmlx builder. Every user value
@@ -66,7 +66,7 @@ export function dashboardRoutes(cfg: Config) {
     // at the 03:17 tick; resetDueRecurring is idempotent (only resets tasks past their
     // due date), so daily is frequent enough.
 
-    const [byStatus, recent, activeProjects, solvedThisWeek, vaultNoteRows, notes, noteTotal, todoTasks, todoNameRows, todoNoteRows, urgentTasks, urgentCount, staleProjects, checkinRows, ovData] = await Promise.all([
+    const [byStatus, recent, activeProjects, solvedThisWeek, vaultNoteRows, notes, noteTotal, todoTasks, todoNameRows, todoNoteRows, urgentTasks, urgentCount, checkinRows, ovData] = await Promise.all([
       cfg.db.query<{ status: string; n: number }>(
         "SELECT status, COUNT(*) AS n FROM projects WHERE user_id = ? AND deleted_at IS NULL AND (archived_state IS NULL OR archived_state != 'offline') GROUP BY status",
         [user.id],
@@ -153,35 +153,31 @@ export function dashboardRoutes(cfg: Config) {
          WHERE p.user_id = ? AND p.deleted_at IS NULL AND t.status != 'done' AND t.priority IN ('urgent', 'high')`,
         [user.id],
       ),
-      // S72: "needs attention" nudge — in-motion projects (NOT awaiting_dev = deliberately
-      // paused, NOT operational = done, NOT spark = raw capture) untouched for 14+ days.
-      // Serves job #2 ("never lose your place" includes "remember what you left hanging").
-      // Renders only when something is actually stale, like the urgent strip; oldest 3.
-      cfg.db.query<ProjectRow>(
-        `SELECT id, title, status, updated_at FROM projects
-         WHERE user_id = ? AND deleted_at IS NULL AND (archived_state IS NULL OR archived_state != 'offline')
-           AND status IN ${STALE_IN_MOTION_STATUSES}
-           AND updated_at < ?
-         ORDER BY updated_at ASC LIMIT 3`,
-        [user.id, staleCutoffIso()],
-      ),
-      // P&T pack (Session 3): the check-in due list — every ACTIVE project (all five
-      // lifecycle stages; archived-offline + deleted stay out, the projects section's
-      // own scope) whose check-in is older than the 14-day interval. NULL = never
-      // opened since the feature shipped → the due check falls back to created_at
-      // (migration 0079's documented policy; one cutoff from lib/checkin.ts so the
-      // SQL twin and isCheckInDue can never drift apart). Oldest first — the most
-      // overdue project leads the popover list.
+      // P&T CORRECTIVE ROUND (spec §3): the S72 "Untouched for 2+ weeks" banner is
+      // RETIRED from the dashboard — the check-in panel is the ONE attention surface
+      // in the Projects subsection. The stale row's render + this query leave the
+      // fragment together (the projects.html?stale=1 filter page keeps its own code
+      // path; the STALE_IN_MOTION_STATUSES helpers stay exported for it).
+      // P&T pack (Session 3): the check-in due list — SCOPED (the corrective round's
+      // recorded decision) to the FIVE LIFECYCLE STAGES only: sparks (raw idea
+      // captures, a sixth status) stay OUT — the panel counts exactly the population
+      // the Projects subsection displays (spec §1/§3: "include projects from all
+      // five project states"; the concept's "N projects to check" reads on the same
+      // scope). NULL = never opened since the feature shipped → the due check falls
+      // back to created_at (migration 0079's documented policy; one cutoff from
+      // lib/checkin.ts so the SQL twin and isCheckInDue can never drift apart).
+      // Oldest first — the most overdue project leads the reminder list.
       // S57 belt (the loadOverviewData doctrine): a D1 that hasn't applied 0079 yet
-      // has no last_checked_at — the catch answers an empty list (the control reads
+      // has no last_checked_at — the catch answers an empty list (the panel reads
       // quiet until the migration lands; the deploy-ahead-of-D1 race never 500s the
       // whole dashboard).
       cfg.db.query<{ id: string; title: string; status: ProjectStatus; last_checked_at: string | null; created_at: string }>(
         `SELECT id, title, status, last_checked_at, created_at FROM projects
          WHERE user_id = ? AND deleted_at IS NULL AND (archived_state IS NULL OR archived_state != 'offline')
+           AND status IN (${PROJECT_STAGES.map(() => '?').join(',')})
            AND ((last_checked_at IS NULL AND created_at <= ?) OR last_checked_at <= ?)
          ORDER BY COALESCE(last_checked_at, created_at) ASC, title ASC`,
-        [user.id, checkInDueCutoffIso(), checkInDueCutoffIso()],
+        [user.id, ...PROJECT_STAGES, checkInDueCutoffIso(), checkInDueCutoffIso()],
       ).catch(() => [] as { id: string; title: string; status: ProjectStatus; last_checked_at: string | null; created_at: string }[]),
       // S124 (owner wireframe): the dashboard's projects section gets the SAME overview
       // the projects home wears — the open-tasks donut + recent boxes ride the new
@@ -273,28 +269,40 @@ export function dashboardRoutes(cfg: Config) {
       const activity: SafeHtml = activityItems.length ? html`${activityItems}` : html`<li class="muted">${t('Nothing here yet — tap the floating ＋ button to capture your first idea.', 'هنوز چیزی نیست — برای ثبت اولین ایده‌ات، دکمهٔ شناور ＋ را بزن.')}</li>`
 
       // One box per stage: icon + count + stage label, "view all" (cards view), then every
-      // project as a draggable kanban card. Phase 5: the card is a compact skc-row (title +
-      // bug bubble) — S115 (owner, "still noisy — clean, professional"): the card face is
-      // now the TITLE alone. The timeAgo · backlog · signals meta line is RETIRED from the
-      // face (a column of projects reading "4m ago · 2 plans · 1 hurdle" on every row was
-      // the remaining noise); the freshness rides the hover title beside the drag hint.
-      // The S105 quiet-plain-text register, one step further: zero secondary lines.
-      // Session 14 (user request): empty boxes carry .is-empty — app.css hides them on
-      // phones (≤640px, where each box is a full-width carousel slide = a wasted swipe).
-      // Only marked when some stage has projects, so a fresh account keeps its boxes.
+      // project as a PLAIN ROW. P&T CORRECTIVE ROUND (spec §4): the bordered mini-card
+      // chrome is RETIRED — a row = the project's identity-hue accent bar + a bold name +
+      // a last-checked/updated date in the CHECK-IN VOCABULARY (the same freshness
+      // language the reminder panel speaks; NULL stamps read "Updated {x}" — never a
+      // fabricated check-in). Drag-to-change-status (the data attrs), whole-row navigation
+      // (data-nav-url) and the bug bubble are all preserved; equal row heights + padding
+      // per the spec. Empty boxes carry .is-empty (the ≤640px hide is RETIRED by the same
+      // spec — empty stages stay reachable at every width; dots recompute honestly).
+      const STAGE_EMPTY: Record<string, { en: string; fa: string }> = {
+        planning: { en: 'No projects in planning.', fa: 'پروژه‌ای در برنامه‌ریزی نیست.' },
+        queued: { en: 'No projects up next.', fa: 'پروژه‌ای در نوبت نیست.' },
+        developing: { en: 'Nothing in development.', fa: 'چیزی در حال توسعه نیست.' },
+        awaiting_dev: { en: 'No projects on hold.', fa: 'پروژه‌ای در توقف نیست.' },
+        operational: { en: 'No operational projects.', fa: 'پروژهٔ عملیاتی‌ای نیست.' },
+      }
       const anyStageHasProjects = (Object.keys(counts) as (keyof typeof counts)[]).some((k) => counts[k] > 0)
       const statBox = (s: ProjectStatus): SafeHtml => {
         const list = recentBox(s)
         const label = statusLabel(s, lang)
-        const cards = list.map((p) => {
-          return html`<div class="card kanban-card stat-kanban-card" draggable="true" data-project-id="${p.id}" data-status="${p.status}" data-nav-url="/project.html?id=${p.id}" title="${t('Drag to another box to change its status', 'برای تغییر وضعیت به جعبهٔ دیگر بکش')} · ${t('Updated', 'به‌روزرسانی')} ${timeAgo(p.updated_at, lang)}">
+        const rows = list.map((p) => {
+          const when = p.last_checked_at
+            ? t('Checked {x}', 'بررسی {x}', { x: timeAgo(p.last_checked_at, lang) })
+            : t('Updated {x}', 'به‌روزرسانی {x}', { x: timeAgo(p.updated_at, lang) })
+          return html`<div class="stat-proj-row" draggable="true" data-project-id="${p.id}" data-status="${p.status}" data-nav-url="/project.html?id=${p.id}" title="${t('Drag to another box to change its status', 'برای تغییر وضعیت به جعبهٔ دیگر بکش')} · ${when}">
             <span class="sr-only">${statusLabel(p.status, lang)}</span>
-            <div class="row skc-row">
-              <strong class="skc-title" dir="auto">${p.title}</strong>
-              ${bugBubbleD(p.id)}
-            </div>
+            <span class="spr-bar" style="--proj-hue: ${projectHueVar(p.id)}" aria-hidden="true"></span>
+            <span class="spr-main">
+              <strong class="spr-title" dir="auto">${p.title}</strong>
+              <span class="spr-when muted small">${when}</span>
+            </span>
+            ${bugBubbleD(p.id)}
           </div>`
         })
+        const emptyLine = STAGE_EMPTY[s] ?? { en: 'No projects here yet.', fa: 'هنوز پروژه‌ای این‌جا نیست.' }
         return html`<div class="stat stat-box${anyStageHasProjects && counts[s] === 0 ? ' is-empty' : ''}" data-status="${s}">
           <!-- S85 (owner redesign instruction #2): ONE shared board-column header pattern
                (icon-chip glyph + label + pill count badge) — the same convention the
@@ -313,7 +321,7 @@ export function dashboardRoutes(cfg: Config) {
             <a class="muted small stat-viewall" href="/projects.html?status=${s}&view=cards">${t('View all', 'مشاهده همه')}</a>
           </div>
           <div class="stat-kanban">
-            ${cards.length ? cards : html`<div class="kanban-empty muted">${t('Nothing here yet', 'هنوز چیزی نیست')}</div>`}
+            ${rows.length ? rows : html`<div class="stat-stage-empty"><span class="stat-stage-empty-title">${t(emptyLine.en, emptyLine.fa)}</span><span class="stat-stage-empty-sub muted small">${t('Projects you move to this stage will appear here.', 'پروژه‌هایی که به این مرحله ببری این‌جا ظاهر می‌شوند.')}</span></div>`}
           </div>
         </div>`
       }
@@ -585,29 +593,42 @@ export function dashboardRoutes(cfg: Config) {
       // Dashboard section order + visibility (user request 2026-08-26). dash_order is a
       // CSV of section ids; only the ones with dash_show_* = 1 render. Unknown/missing ids
       // are dropped; any shown section not listed is appended so a bad order can't lose it.
-      // P&T pack (Sessions 1–3): the three Projects & Tasks builders, extracted so the
-      // section renderer stays under the fn-shape ceiling (each is a pure template
-      // move — byte-identical output, one responsibility each).
-      // S3: the compact check-in control BESIDE the Projects heading (pack 01 §4.3).
-      // Activating it opens the due-project list — server-rendered in the popover (no
-      // fetch), the FAB-menu recipe for the toggling (app.js: aria-expanded + Escape +
-      // outside click). Zero due = the quiet register: no count pill, no warning (pack
-      // 03 §4); the empty list still opens with its own clear line. The NEVER-checked
+      // P&T CORRECTIVE ROUND (spec §3): the compact integrated REMINDER PANEL replaces
+      // the old pill toggle. Anatomy (the approved concept): a neutral full-width strip
+      // under the Projects head — clock icon + "Project check-in" + the REASON line +
+      // the "{n} projects to check" pill + a chevron; the top due projects (oldest
+      // first, the concept's three) render INLINE beneath it with their last-checked
+      // dates; the popover (the SAME FAB-menu machinery: aria-expanded + Escape +
+      // outside click + focus restore) carries the FULL scrollable list + the "Review
+      // projects" action. Zero due = the quiet register: no pill, no reason line, no
+      // chevron — one muted "All caught up" line (never a warning). The NEVER-checked
       // row shows no fabricated date — "Not checked yet" (migration 0079's policy).
-      const checkInControlHtml = (due: typeof checkinRows): SafeHtml => html`<span class="checkin-wrap">
+      // The 40px tap law holds on every control (the a11y baseline).
+      const checkinWhenHtml = (p: (typeof checkinRows)[number]): string =>
+        p.last_checked_at ? t('Checked {x}', 'بررسی {x}', { x: timeAgo(p.last_checked_at, lang) }) : t('Not checked yet', 'هنوز بررسی نشده')
+      const CHECKIN_INLINE = 3
+      const checkInControlHtml = (due: typeof checkinRows): SafeHtml => html`<div class="checkin-wrap">
                 <button type="button" class="checkin-toggle${due.length ? '' : ' is-quiet'}" data-checkin-toggle aria-expanded="false" aria-haspopup="true" title="${t('Project check-in', 'بررسی پروژه‌ها')}" aria-label="${due.length ? t('{n} projects to check', '{n} پروژه برای بررسی', { n: num(due.length) }) : t('Project check-in', 'بررسی پروژه‌ها')}">
-                  ${raw(icon('clock', 'icon'))}<span class="checkin-label">${t('Project check-in', 'بررسی پروژه‌ها')}</span>${due.length ? html`<b class="checkin-count board-count">${num(due.length)}</b>` : html``}
+                  ${raw(icon('clock', 'icon'))}<span class="checkin-txt"><span class="checkin-label">${t('Project check-in', 'بررسی پروژه‌ها')}</span><span class="checkin-reason muted small">${due.length ? t("You haven't checked on some projects recently.", 'مدتی است بعضی پروژه‌ها را بررسی نکرده‌ای.') : t('All caught up — nothing to check right now.', 'همه سرِ جاست — الان چیزی برای بررسی نیست.')}</span></span>${due.length ? html`<b class="checkin-count board-count">${t('{n} to check', '{n} تا بررسی', { n: num(due.length) })}</b><svg class="icon checkin-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>` : html``}
                 </button>
+                ${due.length ? html`<ul class="checkin-inline">
+                  ${due.slice(0, CHECKIN_INLINE).map((p) => html`<li><a class="checkin-item" href="/project.html?id=${p.id}">
+                    <strong class="checkin-name" dir="auto">${p.title}</strong>
+                    <span class="checkin-when muted small">${checkinWhenHtml(p)}</span>
+                  </a></li>`)}
+                  ${due.length > CHECKIN_INLINE ? html`<li class="checkin-inline-more-row"><button type="button" class="checkin-more muted small" data-checkin-toggle aria-expanded="false" aria-haspopup="true">${t('+{n} more', '+{n} مورد دیگر', { n: num(due.length - CHECKIN_INLINE) })}</button></li>` : html``}
+                </ul>` : html``}
                 <div class="checkin-pop" data-checkin-pop hidden>
                   <p class="checkin-pop-title">${t("You haven't checked on these projects recently.", 'مدتی است این پروژه‌ها را بررسی نکرده‌ای.')}</p>
                   ${due.length ? html`<ul class="checkin-list">
                     ${due.map((p) => html`<li><a class="checkin-item" href="/project.html?id=${p.id}">
                       <strong class="checkin-name" dir="auto">${p.title}</strong>
-                      <span class="checkin-when muted small">${p.last_checked_at ? t('Checked {x}', 'بررسی {x}', { x: timeAgo(p.last_checked_at, lang) }) : t('Not checked yet', 'هنوز بررسی نشده')}</span>
+                      <span class="checkin-when muted small">${checkinWhenHtml(p)}</span>
                     </a></li>`)}
                   </ul>` : html`<p class="checkin-empty muted small">${t('All caught up — nothing to check right now.', 'همه سرِ جاست — الان چیزی برای بررسی نیست.')}</p>`}
+                  <a class="checkin-review small" href="/projects.html">${t('Review projects', 'مرور پروژه‌ها')} ${raw(icon('arrow-right', 'icon arrow'))}</a>
                 </div>
-              </span>`
+              </div>`
       // S184 (the layout audit, item 5): the handles ride the NAV ROW beside the dots —
       // static siblings BELOW the stage, never an overlay on the columns (the S42
       // overlay covered the last visible column's rows + badges; the "arrow overlaps
@@ -633,15 +654,18 @@ export function dashboardRoutes(cfg: Config) {
               <button type="button" class="stat-arrow" data-stat-next aria-label="${t('Next stages', 'مراحل بعدی')}">${raw(icon('chevron-right'))}</button>
             </div>
           </div>`
-      // S179 (advisor blocks 5+12) → S183 (depth audit): the overview is its OWN
-      // sibling panel card (head strip + hairline inside it, the four fixed cards as
-      // its body) — same section-card grammar as every other dashboard section. The
-      // .dash-ov class + ov-tasks id STAY (the shared collapse store + the Settings
-      // hide key off them). P&T pack (Session 1): the panel is the Tasks SUBSECTION of
-      // the parent Projects & Tasks section — h3, one ladder rung down.
+      // P&T CORRECTIVE ROUND (spec §2+§6, the highest priority): ONE coherent parent
+      // panel — the two sibling panels MERGE into one card (head strip → Projects
+      // body → hairline divider → Tasks body). The nested outlined layers retire with
+      // the merge: the Tasks inner containing ring (.dash-ov-panel > .dash-proj-lower)
+      // and the stage boxes' own card chrome go borderless/tinted (dashboard.css),
+      // hierarchy reads through surface, spacing and typography instead. PRESERVED
+      // THROUGH THE MERGE: the .dash-ov class + 'ov-tasks' id (the shared collapse
+      // store + the Settings hide key), the .dash-proj-lower grid + its 4/2/1
+      // responsive family (pinned by the e2e), the 'ov-tasks-h' labelledby head, the
+      // section-order settings (the block stays ONE entry in the dash_order list).
       const tasksPanelHtml = (): SafeHtml => html`<section class="dash-ov ov" id="ov-tasks" aria-labelledby="ov-tasks-h">
-            <div class="dash-ov-panel card">
-            <div class="ov-head dash-sec-head">
+            <div class="row spread dash-projects-head dash-sec-head">
               <h3 id="ov-tasks-h" class="dash-sec-title dash-sub-title">${t('Tasks', 'کارها')} <span class="ov-open-total">${t('{n} open', '{n} باز', { n: num(ovData.counts.idea + ovData.counts.planned + ovData.counts.in_progress + ovData.counts.bug) })}</span></h3>
               <span class="dash-sec-actions">
                 <!-- S184 (the layout audit, item 4): the card-level link — /tasks.html is
@@ -656,57 +680,39 @@ export function dashboardRoutes(cfg: Config) {
             <div class="dash-proj-lower" role="group" aria-label="${t('Tasks across all projects', 'کارهای همهٔ پروژه‌ها')}">
               ${raw(dashboardOverviewRowHtml(ovData.counts, ovData.recent, lang))}
             </div>
-            </div>
           </section>`
 
       const sections: Record<string, () => SafeHtml> = {
         todo: todoSection,
 
         projects: (): SafeHtml => html`<section class="dash-projects-section">
-          <!-- P&T pack (Session 1): ONE parent section — Projects & Tasks — with
-               Projects and Tasks as two distinct, vertically stacked subsections
-               (pack 01 §1: separate classification systems, never merged). The
-               parent head rides the section grid above both sibling panels; the
-               panels keep the S183 head-inside-card grammar, their ids/classes and
-               the shared 'ov-tasks' collapse-store id (one store entry still folds
-               this panel + the projects page's own overview). -->
+          <!-- P&T pack (Session 1) → CORRECTIVE ROUND (spec §2): ONE parent section —
+               Projects & Tasks — with Projects and Tasks as two distinct, vertically
+               stacked subsections of ONE workspace panel (pack 01 §1: separate
+               classification systems, never merged — but two related parts of one
+               workspace, not two unrelated widgets). The parent head strip carries the
+               h2 + its subtext; the Projects body (head row + the check-in reminder
+               panel + the five-stage carousel) meets the Tasks body over ONE hairline
+               divider. The subsections keep the shared 'ov-tasks' collapse-store id +
+               the Settings hide key + the section-order entry. -->
+          <div class="dash-pt-panel card">
           <div class="dash-pt-head dash-sec-head">
-            <h2 class="dash-sec-title">${t('Projects & Tasks', 'پروژه‌ها و کارها')}</h2>
-          </div>
-          <!-- S183 (depth audit — L2/L3): the section head moves INSIDE its panel card
-               (header strip + hairline — the owner's 4-layer model), and the stage-box
-               carousel + the stale nudge ride in the SAME panel as the section body —
-               the S179 "grouped by spacing, not by a border card" call reverses with it
-               (each .stat-box keeps its own box chrome inside the panel, the quadrant
-               grammar). The overview below becomes its own sibling panel. -->
-          <div class="dash-projects-panel card">
-          <div class="row spread dash-projects-head dash-sec-head">
-            <span class="row dash-pt-heading">
-              <h3 class="dash-sec-title dash-sub-title">${t('Projects', 'پروژه‌ها')}</h3>
-              ${checkInControlHtml(checkinRows)}
+            <span class="dash-pt-head-txt">
+              <h2 class="dash-sec-title">${t('Projects & Tasks', 'پروژه‌ها و کارها')}</h2>
+              <span class="dash-pt-sub muted small">${t('A clear overview of your projects and the work across them.', 'نمای کلی از پروژه‌ها و کارهای میان آن‌ها.')}</span>
             </span>
+          </div>
+          <div class="dash-pt-projects">
+          <div class="row spread dash-projects-head dash-sec-head">
+            <h3 class="dash-sec-title dash-sub-title">${t('Projects', 'پروژه‌ها')}</h3>
             <a class="dash-sec-link" href="/projects.html">${t('Go to projects', 'رفتن به بخش پروژه‌ها')} ${raw(icon('arrow-right', 'icon arrow'))}</a>
           </div>
-          <!-- S72: stale-projects nudge ("needs attention"). In-motion projects untouched
-               for 14+ days, oldest first, max 3 — a quiet amber row, hidden when nothing
-               is stale (like the urgent strip). Serves job #2: what you left hanging.
-               S183: rides INSIDE the panel, under the head strip (it belongs to the
-               Projects surface; the reading order is unchanged). -->
-          ${staleProjects.length ? html`<div class="dash-stale-row" role="status">
-            <span class="dash-stale-flag">${raw(icon('clock', 'icon'))} ${t('Untouched for 2+ weeks', 'دو هفته بدون تغییر')}</span>
-            <span class="dash-stale-chips">
-              ${staleProjects.map((p) => html`<a class="dash-stale-chip" href="/project.html?id=${p.id}" title="${t('Open project', 'باز کردن پروژه')} — ${p.title}">
-                <strong class="dash-stale-name" dir="auto">${p.title}</strong>
-                <span class="dash-stale-age">${timeAgo(p.updated_at, lang)}</span>
-              </a>`)}
-            </span>
-            <!-- S75: the nudge caps at 3 chips — more than three stale projects had no
-                 path to the rest. View all lands on the FULL stale view (S75). -->
-            <a class="dash-stale-more small" href="/projects.html?stale=1">${t('View all', 'مشاهده همه')} ${raw(icon('arrow-right', 'icon arrow'))}</a>
-          </div>` : html``}
+          ${checkInControlHtml(checkinRows)}
           ${stageCarouselHtml()}
           </div>
+          <div class="dash-pt-divider" role="presentation"></div>
           ${tasksPanelHtml()}
+          </div>
         </section>`,
         notebook: (): SafeHtml => raw(notebookHtml(notes, lang, 'note', noteTitles, true, noteTotal[0]?.n)),
         activity: (): SafeHtml => html`<section class="activity-section is-collapsed" id="dashboard-activity">

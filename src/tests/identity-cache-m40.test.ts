@@ -133,10 +133,10 @@ describe('M40/S1: the width arm + the carrier ladder (A3)', () => {
     for (const pg of pages) {
       const t = readFileSync(join(PUBLIC, pg), 'utf8')
       if (t.includes('hib-init.js?v=15')) initCount++
-      if (t.includes('misc.css?v=26')) miscCount++
+      if (t.includes('misc.css?v=27')) miscCount++
     }
     expect(initCount).toBe(25) // hib-init.js v13→v14 (25 pages)
-    expect(miscCount).toBe(21) // misc.css v25→v26 (21 carrier pages — M43/H03's register ride)
+    expect(miscCount).toBe(21) // misc.css v26→v27 (21 carrier pages — the P// misc.css v25→v26 (21 carrier pages — M43/H03's register ride)T corrective round's shared empty-state register)
     expect(readFileSync(join(PUBLIC, 'settings.html'), 'utf8')).toContain('settings-page.js?v=25')
     const sw = readFileSync(join(PUBLIC, 'sw.js'), 'utf8')
     expect(sw).toContain('const VERSION = "hibana-v489"')

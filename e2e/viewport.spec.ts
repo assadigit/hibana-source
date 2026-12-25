@@ -248,7 +248,7 @@ test('dashboard @390: stage-carousel strip is full-width; handles ride the nav r
     const next = document.querySelector('[data-stat-next]') as HTMLElement
     const r = (el: Element) => el.getBoundingClientRect()
     const cs = getComputedStyle(container)
-    const cards = [...document.querySelectorAll('.stat-carousel .stat-kanban-card')] as HTMLElement[]
+    const cards = [...document.querySelectorAll('.stat-carousel .stat-proj-row')] as HTMLElement[]
     const overlap = (a: HTMLElement) => cards.filter((c) => {
       const cb = r(c); const ab = r(a)
       return ab.left < cb.right - 1 && ab.right > cb.left + 1 && ab.top < cb.bottom - 1 && ab.bottom > cb.top + 1

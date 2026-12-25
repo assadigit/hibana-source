@@ -320,8 +320,11 @@ test('G06 (fa): the activity section ships collapsed; the explicit toggle expand
   expect(reloaded).toBe(true)
 })
 
-// ── G07 — the «کارهای همهٔ پروژه‌ها» container layer (D-210; M43/H02 re-record) ─
-test('G07 (fa): the overview row sits in its containing layer — the ring + the boxed contents', async ({ page }) => {
+// ── G07 (P&T corrective re-pin, spec §6; supersedes D-210/D-213) ─────────────
+// The M42/G07 containing layer + the M43/H02 per-box rings are RETIRED on the
+// dashboard surface by the corrective round: the merged parent panel is THE
+// layer, and the four category boxes read as borderless tinted surfaces.
+test('G07 (fa): the overview row sits directly on the merged panel — borderless tinted boxes, no containing layer', async ({ page }) => {
   await login(page, USERS.fa)
   await page.evaluate(async () => {
     await fetch('/api/projects', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title: 'پروژهٔ لایه', status: 'developing' }) })
@@ -331,21 +334,21 @@ test('G07 (fa): the overview row sits in its containing layer — the ring + the
   await page.waitForSelector('.dash-proj-lower', { timeout: 10_000 })
   await page.waitForTimeout(400)
   const layer = await page.evaluate(() => {
-    const row = document.querySelector('.dash-ov-panel .dash-proj-lower') as HTMLElement
+    const row = document.querySelector('.dash-pt-panel .dash-proj-lower') as HTMLElement
     const cs = getComputedStyle(row)
     const card = row.querySelector('.card') as HTMLElement
     const ccs = getComputedStyle(card)
     return {
-      bg: cs.backgroundColor, borderColor: cs.borderBottomColor, radius: cs.borderBottomLeftRadius, pad: cs.padding,
-      cardBg: ccs.backgroundColor, cardBorder: ccs.borderBottomColor,
+      bg: cs.backgroundColor, borderWidth: cs.borderBottomWidth, pad: cs.padding,
+      cardBg: ccs.backgroundColor, cardBorderWidth: ccs.borderBottomWidth,
     }
   })
-  expect(layer.bg).not.toBe('rgba(0, 0, 0, 0)') // the layer's fill
-  expect(layer.borderColor).not.toBe('rgba(0, 0, 0, 0)') // the hairline ring
-  // M43/H02 (D-213, the owner's v0.1.109 order: "add some border box for each
-  // box"): the M42 ring-retirement retires — every status box keeps its OWN boxed
-  // ring inside the layer (both of the owner's orders live together).
-  expect(layer.cardBorder).not.toBe('rgba(0, 0, 0, 0)') // each box's own ring is present
+  // the containing layer is RETIRED: no fill, no ring on the grid itself
+  expect(layer.bg).toBe('rgba(0, 0, 0, 0)')
+  expect(layer.borderWidth).toBe('0px')
+  // the four boxes: borderless TINTED surfaces on the panel
+  expect(layer.cardBorderWidth).toBe('0px')
+  expect(layer.cardBg).not.toBe('rgba(0, 0, 0, 0)')
   // the screenshot family: fa light + dark
   await page.screenshot({ path: `${SHOT_DIR}/g07-overview-layer-fa-light.png`, fullPage: false })
   await page.evaluate(() => { document.documentElement.dataset.theme = 'claude-dark' })

@@ -152,7 +152,11 @@ test('S184-2: ONE inset + ONE head geometry — 3rem min-height head strips, 1re
   await page.waitForTimeout(200)
 
   const panels = await page.evaluate(() => {
-    const sels = ['.resume-strip.card', '.dash-todo-panel', '.dash-projects-panel', '.dash-ov-panel', '.card.notebook-dashboard', '.dash-activity-panel']
+    // P&T corrective round (spec §2): the projects + tasks sibling panels are ONE
+    // merged parent card (.dash-pt-panel) — its head strip is the h2 "Projects &
+    // Tasks" (18px rung); the Projects/Tasks SUBSECTION titles are h3.dash-sub-title
+    // (16px, one rung down — measured separately below).
+    const sels = ['.resume-strip.card', '.dash-todo-panel', '.dash-pt-panel', '.card.notebook-dashboard', '.dash-activity-panel']
     return sels.map((sel) => {
       const card = document.querySelector(sel) as HTMLElement | null
       if (!card) return { sel, missing: true }
@@ -165,13 +169,6 @@ test('S184-2: ONE inset + ONE head geometry — 3rem min-height head strips, 1re
       const br = body.getBoundingClientRect()
       const bcs = getComputedStyle(body)
       const hcs = getComputedStyle(head)
-      // M42/G07 (D-210): the ov panel's first body block is THE CONTAINING LAYER —
-      // its RING rides the same 16px line as the title (the layer's own 0.75rem
-      // inner padding + the row's old 1rem child-inset move the ring, not the
-      // contents' inset, onto the ONE line; the quiet cards inside sit deeper BY
-      // DESIGN — one container, quiet contents). Every OTHER panel keeps the
-      // original content-inset measure.
-      const isLayer = sel === '.dash-ov-panel'
       return {
         sel,
         missing: false,
@@ -183,8 +180,9 @@ test('S184-2: ONE inset + ONE head geometry — 3rem min-height head strips, 1re
         titleInset: tr.left - cr.left,
         // the first body block's CONTENT inset — its own inline padding joins the
         // same 16px line as the title (the wrappers span the card's full width);
-        // the G07 layer's RING line (its margin-inline edge) is the panel's body line
-        bodyInset: isLayer ? br.left - cr.left : br.left + parseFloat(bcs.paddingLeft) - cr.left,
+        // the merged panel's first body block (.dash-pt-projects) pads its children
+        // 1rem — the measure reads the first VISIBLE child's content edge.
+        bodyInset: br.left + parseFloat(bcs.paddingLeft) - cr.left,
         titleSize: getComputedStyle(title).fontSize,
         titleWeight: getComputedStyle(title).fontWeight,
         centered: hcs.alignItems,
@@ -199,14 +197,28 @@ test('S184-2: ONE inset + ONE head geometry — 3rem min-height head strips, 1re
     expect(Math.abs(p.titleInset - 16)).toBeLessThanOrEqual(1)
     expect(Math.abs(p.bodyInset - 16)).toBeLessThanOrEqual(1)
     // One title size + one weight (the S157 ladder's 500 — S183 kept, S184 pins).
-    // P&T pack (Session 1): the projects + ov panels are now SUBSECTIONS of the one
-    // parent Projects & Tasks section — their titles wear .dash-sub-title (16px, one
-    // rung below the parent h2's 18px — the pack's §1 hierarchy through size alone);
+    // P&T corrective round: the merged .dash-pt-panel carries the PARENT h2 at the
+    // 18px section rung (the Projects/Tasks h3 subsections pin at 16px below);
     // every other panel head keeps the 18px section rung.
-    const expectSub = p.sel === '.dash-projects-panel' || p.sel === '.dash-ov-panel'
-    expect(p.titleSize).toBe(expectSub ? '16px' : '18px')
+    expect(p.titleSize).toBe('18px')
     expect(p.titleWeight).toBe('500')
     expect(p.centered).toBe('center')
+  }
+  // The two SUBSECTION titles (Projects + Tasks) stay one rung down (16px / 500) —
+  // the pack §1 hierarchy through size alone, kept through the merge.
+  const subs = await page.evaluate(() =>
+    [...document.querySelectorAll('.dash-pt-panel .dash-sub-title')].map((el) => ({
+      size: getComputedStyle(el).fontSize,
+      weight: getComputedStyle(el).fontWeight,
+      text: (el.textContent || '').trim().slice(0, 24),
+    })),
+  )
+  expect(subs.length).toBe(2)
+  expect(subs[0].text).toBe('Projects')
+  expect(subs[1].text.startsWith('Tasks')).toBe(true)
+  for (const s of subs) {
+    expect(s.size).toBe('16px')
+    expect(s.weight).toBe('500')
   }
 })
 

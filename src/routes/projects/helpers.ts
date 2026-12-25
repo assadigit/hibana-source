@@ -522,6 +522,17 @@ export function projectHueVar(id: string): string {
   return `var(--${PROJECT_HUE_TOKENS[h % PROJECT_HUE_TOKENS.length]})`
 }
 
+// P&T CORRECTIVE ROUND (spec §5): the generic "Nothing here" empty line retires —
+// each category speaks its OWN quiet fact + one shared helper register (a restrained
+// empty state, never broken-looking). Shared by all three surfaces (the dashboard's
+// Tasks subsection + the projects home + the tasks page) — one vocabulary.
+const OV_EMPTY: Record<OvStatus, { en: string; fa: string }> = {
+  idea: { en: 'No ideas yet.', fa: 'هنوز ایده‌ای نیست.' },
+  bug: { en: 'No problems.', fa: 'مشکلی نیست.' },
+  planned: { en: 'No plans yet.', fa: 'هنوز برنامه‌ای نیست.' },
+  in_progress: { en: 'No tasks in progress.', fa: 'کاری در حال انجام نیست.' },
+}
+
 const ovBoxHtml = (st: OvStatus, counts: OvCounts, recent: Record<OvStatus, OvTask[]>, lang: Locale): string => {
   const dig = (n: number) => (lang === 'fa' ? faDigits(String(n)) : String(n))
   // S126: each item's full text rides BOTH the native title (mouse hover — the
@@ -556,7 +567,7 @@ const ovBoxHtml = (st: OvStatus, counts: OvCounts, recent: Record<OvStatus, OvTa
         <span class="row ov-box-title"><span class="ov-dot" data-st="${st}" aria-hidden="true"></span><span class="ov-box-label">${ovLabel(st, lang)}</span><b class="board-count ov-box-n">${dig(counts[st])}</b></span>
         <a class="ov-viewall small muted" href="/tasks.html?status=${st}">${trL(lang, 'View all', 'مشاهده همه')}</a>
       </div>
-      ${items ? `<ul class="ov-items">${items}</ul>` : `<p class="muted small ov-empty">${trL(lang, 'Nothing here', 'چیزی نیست')}</p>`}
+      ${items ? `<ul class="ov-items">${items}</ul>` : `<p class="ov-empty muted"><span class="ov-empty-title">${trL(lang, OV_EMPTY[st].en, OV_EMPTY[st].fa)}</span><span class="ov-empty-sub small">${trL(lang, 'Capture and organize work from your projects — it will gather here.', 'کارهایی که در پروژه‌هایت ثبت می‌کنی این‌جا جمع می‌شوند.')}</span></p>`}
     </div>`
 }
 

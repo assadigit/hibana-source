@@ -7,6 +7,17 @@
   out.pageHScroll = de.scrollWidth > vw + 1
   out.scrollW = de.scrollWidth
   // 2) elements extending beyond viewport (visible ones)
+  // P&T corrective round: the S199 lesson applied to the false-positive class the
+  // merged carousel exposed — elements INSIDE an intentional horizontal scroll
+  // rail (the stage carousel's later slides) are visually clipped by the rail and
+  // are NOT viewport overflows; only elements an ancestor fails to contain count.
+  const insideScrollRail = (el) => {
+    for (let a = el.parentElement; a && a !== document.body; a = a.parentElement) {
+      const ax = getComputedStyle(a).overflowX
+      if (ax === 'auto' || ax === 'scroll' || ax === 'hidden' || ax === 'clip') return true
+    }
+    return false
+  }
   const over = []
   const all = document.querySelectorAll('body *')
   for (const el of all) {
@@ -14,7 +25,7 @@
     if (r.width === 0 || r.height === 0) continue
     const cs = getComputedStyle(el)
     if (cs.position === 'fixed' || cs.display === 'none' || cs.visibility === 'hidden') continue
-    if (r.right > vw + 2 && r.left < vw + 2 && cs.overflowX !== 'auto' && cs.overflowX !== 'scroll') {
+    if (r.right > vw + 2 && r.left < vw + 2 && cs.overflowX !== 'auto' && cs.overflowX !== 'scroll' && !insideScrollRail(el)) {
       over.push(`${el.tagName.toLowerCase()}.${(el.className && typeof el.className === 'string' ? el.className.split(' ')[0] : '').slice(0, 40)} r=${Math.round(r.right)}`)
     }
   }

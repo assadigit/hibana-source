@@ -263,24 +263,24 @@ test('S126: cards cap at 3 (no scroller), full-width row, View all reaches the r
   expect(scrollHeights.sh).toBeLessThanOrEqual(scrollHeights.ch + 1)
 
   // 2) the ≥900px row distributes evenly and consumes the container's full width
-  //    (no dead gap after the last card). S183: the row rides inside the
-  //    .dash-ov-panel's padded body — the last card ends at the panel's inline
-  //    padding edge (0.85rem ≈ 13.6px), not the panel's border.
+  //    (no dead gap after the last card). P&T corrective round: the row rides in
+  //    the merged parent panel's padded body — the last card ends at the panel's
+  //    1rem inline inset (≈ 16px), not at a containing layer's ring.
   const cards = lower.locator('> .card')
   const geo = await cards.evaluateAll((els) => {
     const rects = els.map((e) => e.getBoundingClientRect())
-    const lower2 = (els[0].parentElement as HTMLElement).getBoundingClientRect()
+    const panel = (els[0].closest('.dash-pt-panel') as HTMLElement).getBoundingClientRect()
     const widths = rects.map((r) => r.width)
     const spread = Math.max(...widths) - Math.min(...widths)
-    return { rightGap: lower2.right - rects[rects.length - 1].right, spread }
+    return { rightGap: panel.right - rects[rects.length - 1].right, spread }
   })
   expect(geo.spread).toBeLessThan(3) // four equal tracks
-  expect(geo.rightGap).toBeGreaterThan(10) // the panel body's inline padding (0.85rem)
-  expect(geo.rightGap).toBeLessThan(18) // …and ONLY that padding — no dead gap beyond it
+  expect(geo.rightGap).toBeGreaterThan(14) // the merged panel's 1rem inline inset
+  expect(geo.rightGap).toBeLessThan(20) // …and ONLY that inset — no dead gap beyond it
 
   // 3) badge collision resolved: the row badge (bug chip) is a rounded-square with a
   //    glyph, the header count a bare circular pill
-  const bubble = page.locator('.stat-kanban-card .bug-bubble').first()
+  const bubble = page.locator('.stat-proj-row .bug-bubble').first()
   await expect(bubble).toBeVisible()
   await expect(bubble.locator('svg')).toBeVisible()
   const bubbleRadius = await bubble.evaluate((el) => getComputedStyle(el).borderRadius)

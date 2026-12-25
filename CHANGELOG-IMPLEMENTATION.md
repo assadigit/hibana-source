@@ -6,6 +6,38 @@ first. Product decisions come from the implementation pack
 
 ---
 
+## Session D1 — The desktop half: the Go twins + the sync contract + the re-pin (2026-12-25, desktop full-port `3efc9fe`→`15d60e9`; web `69a6fcd0`)
+
+**Outcome: Done in code, pushed — the release cuts at the merge (§4 of the status file).**
+
+- **Web prerequisite (`69a6fcd0` = v0.4.1.91, LIVE):** `last_checked_at` joins the
+  projects delta field list + the NEW `project_checkins` whole set (projects
+  scope, one two-key row per live project on every pull's first page — the
+  convergence channel for check-in-only moves that never touch `updated_at`).
+  Two new S06 battery arms pin the convergence law; verify GREEN (1585 tests);
+  CI #741 + CD #608 + release #155 green; live health schema 79.
+- **Desktop store:** schema v16 (0079 ALTER verbatim) + the monotonic stamp
+  laws (UpsertProject's guarded second statement — historical SQL shapes
+  untouched) + `ProjectCheckIn` write core (only `last_checked_at` moves; the
+  `project.checkin` outbox op drains to the server's route).
+- **Desktop fragment twins (byte-exact, the FULL differential battery GREEN
+  against the real localnode at the new pin):** the parent Projects & Tasks
+  head, the check-in control + due popover (quiet zero state, count pill,
+  NULL policy, oldest first), the position indicator span, the 5-preview cap
+  (dashboard 5; home/ov-tasks 3), the `?task=` deep-links on all three
+  surfaces, and the additive `last_checked_at` JSON key on every
+  projects-row surface (list, detail, clients, search, dashboard JSON).
+- **Desktop write arm:** `POST /api/projects/:id/check-in` at Lane B (the
+  note-POST class) — the m11 difftest's write-parity arm proves the whole
+  path: shape parity, the mirror stamp, the queued op, the drain, the
+  converged re-pull.
+- **The island re-pin:** `71fd8a56/v0.4.1.90` → `69a6fcd0/v0.4.1.91`, 74 anchor
+  literals re-recorded, the count stays 129, the DT-1 twins moved together;
+  the browser probe family green ×2 (the P&T arm added — 59 checks).
+- Evidence detail: the status file §4b.
+
+---
+
 ## Sessions 01–02 — Parent section + carousel indicator (2026-12-25, web `feeceb46`)
 
 **Outcome: Done (web).**

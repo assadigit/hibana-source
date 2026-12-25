@@ -18,7 +18,7 @@ evidence, and what remains. Update at the end of every session (pack §02 rule 7
 | 04 | Cross-project task aggregation (5 previews, 4/2/1 grid) | **Done** (web — `69d9fb1f`) |
 | 05 | Task → Kanban deep-link locate + highlight + responsive polish | **Done** (web — `f4371de6`) |
 | 06 | Regression + visual QA (web half) | **Done + LIVE** (web `0ec439fe`→`b25eb11d`: CI green on `24acc561`, deployed by CD; migration 0079 applied to BOTH D1s with the bookmark ritual — prod `00003971…`, dev `00001c1e…`; live health: schema 79 on hibana.ir + dev) |
-| D1 | Desktop half: localapi Go twins + store/sync for check-in + island re-pin + release | **Not started** — the next session's rung (see §4) |
+| D1 | Desktop half: localapi Go twins + store/sync for check-in + island re-pin + release | **Done in code, pushed to full-port — CI + the release ride the merge law** (`3efc9fe` + `3ad0beb` + `15d60e9` @ full-port; the release `v0.1.114-desktop` cuts at the merge — see §4b below) |
 
 Per-session evidence lands in `CHANGELOG-IMPLEMENTATION.md` as each session closes.
 
@@ -154,30 +154,19 @@ round (Go twins + island re-pin + sync-contract extension for `last_checked_at`)
 
 ## 4. Remaining work & order
 
-**The WEB half is DONE (Sessions 00–06).** The desktop half (D1) is the one remaining
-rung — per the twin law it lands in the same feature round:
+**THE WHOLE FEATURE ROUND IS BUILT.** The desktop half (D1) landed on
+`full-port` (`3efc9fe` Go layer + `3ad0beb` island re-pin + `15d60e9` the
+ladder re-pin; the merge law cuts the release — see §4b). What remains is
+ritual, not engineering:
 
-1. Mirror the new dashboard fragment HTML in Go (`internal/localapi/dashboard_render.go`
-   + `dashboard_fragment.go`): the parent Projects & Tasks head, the check-in control
-   + due list (same S3 policy: NULL → created_at fallback, 14 days, oldest first),
-   the range indicator element, the 5-preview overview, the deep-link hrefs.
-2. Check-in persistence on desktop: store DDL bump (projects.last_checked_at), the
-   local write path (project page entry offline), the outbox + sync-contract extension
-   (`internal/sync/convert.go` + sheet + `internal/store/outbox_v2.go`), the web sync
-   side (`src/services/sync/delta-collections.ts` projects field list — add
-   last_checked_at to the web sheet too, same round).
-3. The project-detail deep-link handling is island JS (project-page.js) — rides the
-   re-pin for free; record a transport seam for the new `fetch('/api/projects/:id/check-in')`
-   call site in `scripts/sync-island.mjs` (offline: the localapi write twin).
-4. Island re-pin: `PIN_REF`/`PIN_PACKAGE_VERSION` + `desktop.yml` `WEB_REF`/
-   `WEB_VERSION`/`SYNC_REF` twins to the web HEAD of this feature round, re-run
-   `sync-island.mjs`, regen `web-ref.json`, update PARITY.md + RECON.md rows.
-5. Difftests: extend `difftest_dashboard_*` arms for the new fragment + payload fields
-   (checkinRows-driven markup); add a check-in write-parity arm.
-6. Gates: `go vet` (both targets), `go test ./...`, island `--check`, then the release
-   ritual (autorelease rides the merge law). Verify against the same localnode harness
-   (`HIBANA_S13_SRC=<this checkout>`).
-7. Close-out: final report per pack §02 rule 9; rotate the chat-pasted tokens.
+1. The merge: CI ×2 green at the pushed full-port head → the `--no-ff` merge
+   to main carrying both versions → the autorelease + the tag lane → the
+   release digest verification (the M46 ladder verbatim).
+2. The owner's acceptance on the real machine (the auto-updater delivers the
+   release ~2h after it cuts) — the pack's §04 acceptance checklist against
+   the real desktop app.
+3. Rotate the chat-pasted tokens when the owner closes the round
+   (AGENTS.md secrets rule).
 
 ## 4a. Web-half acceptance evidence (Sessions 00–06)
 
@@ -209,10 +198,52 @@ rung — per the twin law it lands in the same feature round:
   hierarchy, placement, and attribution all confirmed; defects found (the double-`ago`
   copy) were fixed in the same session.
 
+## 4b. Desktop-half acceptance evidence (D1)
+
+- **The web head this round pinned to:** `69a6fcd0` = v0.4.1.91 (the sync-contract
+  commit: `last_checked_at` joins the projects delta field list — the additive
+  JSON-key class — + the NEW `project_checkins` whole set, one two-key row per
+  live project riding every projects-scope pull's first page; the convergence
+  channel for check-in-only moves, which never touch `updated_at` by design).
+  Web CI #741 + CD #608 + release #155 + uptime #433 ALL GREEN; live health:
+  `{ok, db:up, schema_version:79}` on hibana.ir.
+- **Store:** schema v16 (the server's 0079 ALTER verbatim) + the S06/S14 ladder
+  batteries re-pinned to 16; the v4/v5 snapshot-upgrade arms stay green (the
+  stamp's write is deliberately a SEPARATE guarded statement so historical-era
+  SQL keeps its shape).
+- **Byte-parity:** the FULL differential battery GREEN against the real localnode
+  at the new pin — the m11 dashboard fragment (quiet + DUE states, EN + FA),
+  M6/M7/M14/M16/M22/M22b/M25b/M25c/M26/S15…S25 — every family, one run, zero
+  failures. The due-state arm seeds two aged projects at the DB level (a checked
+  30d-ago row + a never-opened 24d-ago row) and compares the count pill, both
+  rows, the oldest-first order and the NULL policy byte-exact in both languages.
+- **Write parity:** the m11 difftest's own check-in arm — the live POST vs the
+  local POST answer the same JSON shape; the mirror stamps ONLY last_checked_at
+  (updated_at untouched), queues exactly one `project.checkin` op; the drain
+  ships it; the pull converges the server's re-stamp; the op clears.
+- **The real chain:** the m11 browser probe GREEN ×2 (59 checks — the P&T arm:
+  the parent head, the two subsections, the quiet control, the popover's
+  zero state, the `1–3 of 5` indicator filled client-side, the four-box grid
+  order, the `?task=` deep-links) + the m22b project-detail probe (the page
+  boots with the check-in POST firing through the router) + the m25c + s22
+  probes. Screenshots: `docs/assets/pt-d1/` (desktop repo).
+- **Gates:** `go vet` (linux + windows) EXIT=0; `go test ./...` GREEN;
+  `go test -race ./...` ×2 consecutive GREEN, SKIP-grep empty; the island regen
+  BYTE-IDENTICAL idempotent + `--check` OK (129 files); the D-165 yaml
+  parse-check (6 jobs). The honest gofmt record: the legacy unformatted set
+  moves 34→32 (api/types.go + store/dao_delta.go were touched and formatted).
+- **Honest limits (this sandbox):** the Windows exe build + the installer ride
+  the CI's tag lane (the canonical build host — windows-latest), and the
+  owner's on-machine acceptance is the standing next step; this Linux sandbox
+  proved everything provable (the byte-parity, the browser chain through the
+  real localnode + the real island, the sync drain/pull convergence) but
+  cannot launch the Windows app itself.
+
 ## 5. Environment notes (for the next session in THIS sandbox)
 
 - Repos: `/home/z/my-project/hibana-source` and `/home/z/my-project/hibana-desktop`
-  (clones from GitHub main; web HEAD after this round: `b25eb11d`).
+  (clones from GitHub main; web HEAD after this round: `69a6fcd0` = v0.4.1.91,
+  LIVE on hibana.ir; desktop work on `full-port`).
 - The web half is DEPLOYED LIVE (CI green `24acc561` → CD shipped it; both D1s at
   schema 79 via the bookmark ritual — see Changelogs.md §9).
 - Go 1.27.5 installed at `/home/z/.local/go` (`export PATH=$PATH:/home/z/.local/go`,

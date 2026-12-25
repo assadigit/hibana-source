@@ -6,9 +6,9 @@ first. Product decisions come from the implementation pack
 
 ---
 
-## P&T corrective round — the composition + presentation correction (2026-12-25/26; web `20fa18fd`→`1a8ee39a` = v0.4.1.93; desktop `06e7422`→`07753b9`, island @ `1a8ee39a`)
+## P&T corrective round — the composition + presentation correction (2026-12-25/26; web `20fa18fd`→`1a8ee39a` = v0.4.1.93; desktop `06e7422`→`ba846fc`, island @ `1a8ee39a`)
 
-**Outcome: the correction is BUILT on both halves and PUSHED — the web half rides CD live; the desktop bytes ride the next release merge (the owner's call).**
+**Outcome: the correction is CLOSED END TO END — the web half CD-live at v0.4.1.93 (re-verified: the carriers serve byte-count-identical on hibana.ir); the desktop half RELEASED as v0.1.115-desktop (published 2026-12-25T23:00:06Z [Hibana 0.1.115 (island @ 1a8ee39a)], every digest re-checked MATCH ×4, the tag lane all six green, `/releases/latest` answers — the release-close record: the desktop repo's RECON §84).**
 
 - **The order** (the owner's corrective spec, filed verbatim at
   `docs/PnT-CORRECTIVE-SPEC.md`): not a redesign — correct the composition,

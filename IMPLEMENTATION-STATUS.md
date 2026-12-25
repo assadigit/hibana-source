@@ -157,12 +157,15 @@ round (Go twins + island re-pin + sync-contract extension for `last_checked_at`)
 ## 4. Remaining work & order
 
 **THE FEATURE ROUND IS BUILT, MERGED, RELEASED — AND THE OWNER-ORDERED
-CORRECTIVE ROUND IS NOW BUILT TOO** (web `20fa18fd`→`1a8ee39a`, desktop
-`06e7422`→`07753b9`, island pinned @ `1a8ee39a` = v0.4.1.93; the corrective
+CORRECTIVE ROUND IS NOW CLOSED END TO END** (web `20fa18fd`→`1a8ee39a`, desktop
+`06e7422`→`ba846fc`, island pinned @ `1a8ee39a` = v0.4.1.93; the corrective
 record: `CHANGELOG-IMPLEMENTATION.md`'s "P&T corrective round" entry + the
-desktop repo's own records). The web half deploys live through CD on push; the
-desktop half's bytes ride the NEXT release merge (the M38/D-188 precedent —
-`v0.1.115-desktop` through the merge law when the owner calls it). What
+desktop repo's own records). The web half is CD-live at v0.4.1.93 (re-verified
+after the release: hibana.ir serves the corrective carriers byte-count-identical
+— dashboard.css?v=52 + app.js?v=233); the desktop half shipped through the
+merge law — **v0.1.115-desktop PUBLISHED 2026-12-25T23:00:06Z** [Hibana 0.1.115
+(island @ 1a8ee39a), 3 assets, every digest re-checked MATCH ×4, the tag lane
+all six green, both workers {ok, db:up, schema 79} ×2]. What
 remains is the owner's, not engineering:
 
 1. **The owner's live acceptance** — review the corrected P&T card on
@@ -174,10 +177,15 @@ remains is the owner's, not engineering:
    the current password or a fresh test account for the recorded live QA
    pass; until then the visual acceptance basis is the local e2e + VLM record
    (`docs/assets/pt-corrective/`).
-3. **The desktop release decision** — the corrective island + Go twins reach
-   desktop users only through the next release merge (CI ×2 → `--no-ff`
-   merge → tag → the autorelease lane); say the word and the next session
-   runs the ritual.
+3. **The desktop release — DONE**: v0.1.115-desktop published 2026-12-25T23:00:06Z
+   (the owner called it 2026-12-26; the ladder: CI ×2 at the pushed head `ba846fc`
+   → the `--no-ff` merge `110c3cb` carrying both versions [desktop 0.1.115 +
+   island @ `1a8ee39a` / web v0.4.1.93] → the autorelease's lockstep bump `2ce7237`
+   + the annotated tag → the tag lane all six green → every asset downloaded, every
+   digest re-checked against the release API's own values AND checksums.txt's own
+   lines: MATCH ×4 → `/releases/latest` = v0.1.115-desktop → both workers re-probed
+   ×2 {ok, db:up, schema 79}). The desktop release-close record: the desktop repo's
+   RECON §84.
 4. **The maintenance-round seed (recorded, non-urgent)** — the pre-existing
    `jalali.js` `?v=1`/`?v=2` latent inconsistency (see §5); harmonize
    `reports.html` to v2 + island re-pin whenever a round touches those

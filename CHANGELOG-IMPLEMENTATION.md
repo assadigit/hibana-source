@@ -6,6 +6,81 @@ first. Product decisions come from the implementation pack
 
 ---
 
+## P&T SESSION 07 — the owner-requested refinement round (2026-12-26; web `795ef8a5`→`0d9a98d2` = v0.4.1.94; desktop `8af95c4`, island @ `0d9a98d2`)
+
+**Outcome: the refinement is IMPLEMENTED, VERIFIED + PUSHED — the owner's VISUAL ACCEPTANCE still PENDING (deployment + green tests are not acceptance; the owner inspects the deployed screenshot and decides). The desktop release ladder (v0.1.116-desktop) is the owner's call.**
+
+- **The order** (the SESSION 07 prompt): refine — do NOT rebuild — the deployed
+  corrective round. The four weaknesses the owner named: the always-expanded
+  check-in list pushing the carousel down; the large yellow/blue/pink stage
+  surfaces; the heavy grey task cards; the truncated task titles. The
+  pre-implementation audit: `docs/PnT-SESSION07-AUDIT.md` (what was correct
+  and preserved vs the deficiencies, the web/desktop sharing verdict, the
+  plan).
+- **§2 check-in (`795ef8a5`)** — COLLAPSED BY DEFAULT: the top-3 inline list +
+  the non-interactive "+N more" row + the popover RETIRE; ONE compact strip
+  (clock + "Project check-in" + the reason + the "{n} to check" pill + the
+  Review disclosure control) + the inline `.checkin-panel` disclosure carrying
+  the COMPLETE due list (every due project, name + last-checked line, each row
+  → the project's page) in a two-column desktop grid / one-column phone
+  accordion, capped (17.5rem/42vh) + scrollable. NEVER-CHECKED rows lead the
+  list, then the oldest check-in. Zero due = the quiet caught-up line, no
+  toggle at all. app.js's popover machinery becomes the disclosure
+  (`data-checkin-panel`; Escape closes + restores focus — the pack §4.3 law
+  kept). All check-in data rules untouched (14-day threshold, reset only on
+  project-page entry, NULL = "Not checked yet", five-stage scope).
+- **§3 carousel** — predominantly NEUTRAL surfaces (the 8% `--st-*` washes
+  retire for ONE quiet neutral recipe; the neutral icon chip + the per-stage
+  `--badge-fg` pill + the identity-hue rows keep the stage color); the
+  per-row date line RETIRES (the "Checked/Updated" vocabulary mix never shares
+  the stage surface again; the check-in panel owns all freshness language).
+- **§4 tasks** — the category cards step down from the 46% grey blocks to a
+  ~10% tint + a 1px hairline ring; the titles gain a TWO-LINE window
+  (`-webkit-line-clamp: 2`, the title attr + the data-full focus tooltip keep
+  the full text reachable); the dashboard's empty register reads the
+  category's own quiet fact alone ("No tasks in progress" — the shared helper
+  sentence stays on the projects home + the tasks page). Counts, attribution,
+  View all, deep links: untouched.
+- **§5 composition** — the compact strip returns the carousel to a natural
+  distance under the Projects head; the phone strip reflows into two tidy
+  grid rows.
+- **The web ladder** — dashboard.css v52→v53 + app.js v233→v234 (20 + 25
+  pages) + the regenerated bundles + package 0.4.1.94. **The battery** —
+  `npm run verify` ×2 GREEN (149 files / 1587 tests) · cache-bust PASS ·
+  i18n 1973/1973 · bundles fresh · bundle-size +3.6% PASS · precache +2 KB
+  PASS · escape-lint 240 sinks PASS · the dashboard visual baseline re-pinned
+  (4/4) · the impacted e2e families GREEN (screenshots 4 + the
+  s121/s140/s184/s258/a11y/s247-a11y/viewport/fa-locale-guard/analytics set +
+  m42/m43 re-recorded to the Session-07 surface law [subtle tint + 1px ring]
+  + s247-acceptance 4) + the NEW `e2e/s270-pt-session07.spec.ts` 4/4
+  (collapsed <90px strip + the complete 7-row two-column list + Escape
+  focus-restore + the five neutral surfaces).
+- **The visual family** `docs/assets/pt-session07/` — 14 shots (EN/FA ×
+  light/dark × 1456×977/980/390; the expanded disclosure + both carousel
+  pages; captured by `qa/s07-capture.mjs` on the owner-shaped fleet: 7 due
+  check-in projects, 18/2/14/0 tasks, long titles). The VLM passes confirmed
+  the §11 checklist (compact-by-default, all-seven-on-expansion, natural
+  carousel distance, restrained stage color, readable titles + attribution,
+  cohesive hierarchy, no clipping/overflow — the mobile overflow probes: 0px
+  both languages; the FA range indicator verified «۱–۳ از ۵»).
+- **The desktop half (`8af95c4`)** — the Go twins byte-exact at the pin
+  (`checkin_render.go` + `dashboard_render.go` + `ov_render.go`; the m11
+  differential battery's own catch: the web's quiet line hand-drew its clock
+  SVG — fixed at `0d9a98d2`); the island re-pinned @ `0d9a98d2` = v0.4.1.94
+  (129 files, `--check` OK, the DT-1 twins `WEB_REF`/`WEB_VERSION`/`SYNC_REF`
+  atomic in desktop.yml, the D-165 parse-check green); vet linux+windows,
+  `go test` 16 packages, race ×2 zero-SKIP, gofmt clean, the FULL differential
+  battery + the m11 browser probe ×2 + m22b GREEN.
+- **Honest limits** — live authenticated QA NOT PERFORMED (§9: the owner's
+  personal login is never used for automation; the credential's
+  invalid_credentials record stands). Pre-existing non-P&T observations
+  recorded, untouched per the scope protection: the To-Do section's mid-word
+  title wrapping at 980px; the mobile nav's overlap at the tablet breakpoint.
+
+**OWNER ACCEPTANCE: PENDING.**
+
+---
+
 ## P&T corrective round — the composition + presentation correction (2026-12-25/26; web `20fa18fd`→`1a8ee39a` = v0.4.1.93; desktop `06e7422`→`ba846fc`, island @ `1a8ee39a`)
 
 **Outcome: the correction is CLOSED END TO END — the web half CD-live at v0.4.1.93 (re-verified: the carriers serve byte-count-identical on hibana.ir); the desktop half RELEASED as v0.1.115-desktop (published 2026-12-25T23:00:06Z [Hibana 0.1.115 (island @ 1a8ee39a)], every digest re-checked MATCH ×4, the tag lane all six green, `/releases/latest` answers — the release-close record: the desktop repo's RECON §84).**

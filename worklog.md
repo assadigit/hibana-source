@@ -397,3 +397,55 @@ credentials used, not stored
   the status file §5 for the next session).
 
 credentials used, not stored
+
+## P&T SESSION 07 — the owner-requested refinement round (2026-12-26)
+
+- The owner reviewed the deployed corrective round (v0.4.1.93) and did NOT
+  accept the visual result; this round REFINED the existing implementation
+  (nothing rebuilt): the pre-implementation audit
+  `docs/PnT-SESSION07-AUDIT.md` mapped what was correct (preserved) vs the
+  four weaknesses (closed).
+- The changes (web `795ef8a5` + `0d9a98d2`): the check-in COLLAPSED BY
+  DEFAULT (the always-expanded top-3 inline list + the non-interactive
+  "+N more" row + the popover retired; ONE compact strip — clock + label +
+  reason + the "{n} to check" pill + the Review disclosure control; the
+  panel reveals the COMPLETE due list, two-column desktop / one-column
+  phone accordion, capped 17.5rem/42vh; never-checked rows lead, then the
+  oldest check-in; zero due = the quiet caught-up line with no toggle); the
+  stage cards' NEUTRAL surfaces (the 8% --st-* tints retired — the neutral
+  icon chip + the per-stage pill + the identity-hue bars keep the color);
+  the per-row stage date line RETIRED (the check-in panel owns all
+  freshness language); the task category cards' lighter surfaces (~10% tint
+  + a 1px ring, replacing the 46% grey blocks); the two-line task-title
+  window; the dashboard's quiet empty register; the phone strip's two-row
+  grid reflow. Ladder: dashboard.css v53 + app.js v234 + package 0.4.1.94.
+- THE SESSION'S OWN CATCH before the pin: the m11 desktop difftest — run
+  before the island re-pin — flagged the quiet line's hand-drawn clock SVG
+  (r=9) drifting from the shared icon('clock') glyph (r=8.5); the WEB side
+  was the drifter (`0d9a98d2`, the one-icon-vocabulary fix).
+- The battery: npm run verify ×2 GREEN (149 files / 1587 tests) + the side
+  checks (cache-bust PASS · i18n 1973/1973 · bundles fresh · bundle-size
+  +3.6% · precache +2 KB · escape-lint 240 sinks) + the visual baseline
+  re-pinned + the impacted e2e families GREEN (screenshots 4 + the
+  s121/s140/s184/s258/a11y/s247-a11y/viewport/fa-locale-guard/analytics set
+  + m42/m43 re-recorded to the Session-07 surface law + s247-acceptance) +
+  the NEW e2e/s270-pt-session07.spec.ts 4/4 + the visual family
+  docs/assets/pt-session07/ (14 shots — EN/FA, light/dark, 1456×977/980/390,
+  the expanded disclosure + both carousel pages; the mobile overflow probes
+  0px both languages; the FA range indicator verified «۱–۳ از ۵»).
+- The desktop half (full-port `8af95c4`): the Go twins byte-exact at the pin
+  (checkin_render + dashboard_render + ov_render), the island re-pinned @
+  0d9a98d2 = v0.4.1.94 (129 files, --check OK, the DT-1 twins atomic), the
+  m11 due-arm + probe-dashboard P&T arms re-pinned to the Session-07
+  contract; vet linux+windows, go test 16 packages, race ×2 zero-SKIP,
+  gofmt clean, D-165 parse green, the FULL differential battery + the m11
+  browser probe ×2 GREEN.
+- Honest records: live authenticated QA NOT PERFORMED (§9 — the owner's
+  personal login is never used for automation; the credential's
+  invalid_credentials record stands). Pre-existing non-P&T observations
+  recorded, untouched per the scope protection: the To-Do section's
+  mid-word title wrapping at 980px; the mobile nav's overlap at the tablet
+  breakpoint. OWNER ACCEPTANCE: PENDING — the owner inspects the deployed
+  screenshot and decides.
+
+credentials used, not stored

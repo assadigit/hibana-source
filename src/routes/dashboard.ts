@@ -166,8 +166,10 @@ export function dashboardRoutes(cfg: Config) {
       // scope). NULL = never opened since the feature shipped → the due check falls
       // back to created_at (migration 0079's documented policy; one cutoff from
       // lib/checkin.ts so the SQL twin and isCheckInDue can never drift apart).
-      // Oldest first — the most overdue project leads the reminder list.
-      // S57 belt (the loadOverviewData doctrine): a D1 that hasn't applied 0079 yet
+      // SESSION 07 (§2, the sort order): NEVER-CHECKED projects first (the
+      // unknown is the most urgent fact), then the oldest check-in — a NULL
+      // stamp can never hide behind a stale created_at read. S57 belt (the
+      // loadOverviewData doctrine): a D1 that hasn't applied 0079 yet
       // has no last_checked_at — the catch answers an empty list (the panel reads
       // quiet until the migration lands; the deploy-ahead-of-D1 race never 500s the
       // whole dashboard).
@@ -176,7 +178,7 @@ export function dashboardRoutes(cfg: Config) {
          WHERE user_id = ? AND deleted_at IS NULL AND (archived_state IS NULL OR archived_state != 'offline')
            AND status IN (${PROJECT_STAGES.map(() => '?').join(',')})
            AND ((last_checked_at IS NULL AND created_at <= ?) OR last_checked_at <= ?)
-         ORDER BY COALESCE(last_checked_at, created_at) ASC, title ASC`,
+         ORDER BY (last_checked_at IS NULL) DESC, last_checked_at ASC, created_at ASC, title ASC`,
         [user.id, ...PROJECT_STAGES, checkInDueCutoffIso(), checkInDueCutoffIso()],
       ).catch(() => [] as { id: string; title: string; status: ProjectStatus; last_checked_at: string | null; created_at: string }[]),
       // S124 (owner wireframe): the dashboard's projects section gets the SAME overview
@@ -269,13 +271,14 @@ export function dashboardRoutes(cfg: Config) {
       const activity: SafeHtml = activityItems.length ? html`${activityItems}` : html`<li class="muted">${t('Nothing here yet — tap the floating ＋ button to capture your first idea.', 'هنوز چیزی نیست — برای ثبت اولین ایده‌ات، دکمهٔ شناور ＋ را بزن.')}</li>`
 
       // One box per stage: icon + count + stage label, "view all" (cards view), then every
-      // project as a PLAIN ROW. P&T CORRECTIVE ROUND (spec §4): the bordered mini-card
-      // chrome is RETIRED — a row = the project's identity-hue accent bar + a bold name +
-      // a last-checked/updated date in the CHECK-IN VOCABULARY (the same freshness
-      // language the reminder panel speaks; NULL stamps read "Updated {x}" — never a
-      // fabricated check-in). Drag-to-change-status (the data attrs), whole-row navigation
-      // (data-nav-url) and the bug bubble are all preserved; equal row heights + padding
-      // per the spec. Empty boxes carry .is-empty (the ≤640px hide is RETIRED by the same
+      // project as a PLAIN ROW. P&T SESSION 07 (§3): the row = the project's identity-hue
+      // accent bar + the bold name (+ the bug bubble) — the per-row DATE line RETIRES
+      // (the corrective round's "Checked {x}"/"Updated {x}" mix spoke two vocabularies
+      // on one surface and added clutter; the check-in panel owns ALL freshness
+      // language now, and eligibility never reads from updated_at). Drag-to-change-status
+      // (the data attrs), whole-row navigation (data-nav-url) and the bug bubble are all
+      // preserved; equal row heights + padding per the spec. Empty boxes carry .is-empty
+      // (the ≤640px hide is RETIRED by the same
       // spec — empty stages stay reachable at every width; dots recompute honestly).
       const STAGE_EMPTY: Record<string, { en: string; fa: string }> = {
         planning: { en: 'No projects in planning.', fa: 'پروژه‌ای در برنامه‌ریزی نیست.' },
@@ -288,20 +291,15 @@ export function dashboardRoutes(cfg: Config) {
       const statBox = (s: ProjectStatus): SafeHtml => {
         const list = recentBox(s)
         const label = statusLabel(s, lang)
-        const rows = list.map((p) => {
-          const when = p.last_checked_at
-            ? t('Checked {x}', 'بررسی {x}', { x: timeAgo(p.last_checked_at, lang) })
-            : t('Updated {x}', 'به‌روزرسانی {x}', { x: timeAgo(p.updated_at, lang) })
-          return html`<div class="stat-proj-row" draggable="true" data-project-id="${p.id}" data-status="${p.status}" data-nav-url="/project.html?id=${p.id}" title="${t('Drag to another box to change its status', 'برای تغییر وضعیت به جعبهٔ دیگر بکش')} · ${when}">
+        const rows = list.map((p) => html`<div class="stat-proj-row" draggable="true" data-project-id="${p.id}" data-status="${p.status}" data-nav-url="/project.html?id=${p.id}" title="${t('Drag to another box to change its status', 'برای تغییر وضعیت به جعبهٔ دیگر بکش')}">
             <span class="sr-only">${statusLabel(p.status, lang)}</span>
             <span class="spr-bar" style="--proj-hue: ${projectHueVar(p.id)}" aria-hidden="true"></span>
             <span class="spr-main">
               <strong class="spr-title" dir="auto">${p.title}</strong>
-              <span class="spr-when muted small">${when}</span>
             </span>
             ${bugBubbleD(p.id)}
           </div>`
-        })
+        )
         const emptyLine = STAGE_EMPTY[s] ?? { en: 'No projects here yet.', fa: 'هنوز پروژه‌ای این‌جا نیست.' }
         return html`<div class="stat stat-box${anyStageHasProjects && counts[s] === 0 ? ' is-empty' : ''}" data-status="${s}">
           <!-- S85 (owner redesign instruction #2): ONE shared board-column header pattern
@@ -593,41 +591,37 @@ export function dashboardRoutes(cfg: Config) {
       // Dashboard section order + visibility (user request 2026-08-26). dash_order is a
       // CSV of section ids; only the ones with dash_show_* = 1 render. Unknown/missing ids
       // are dropped; any shown section not listed is appended so a bad order can't lose it.
-      // P&T CORRECTIVE ROUND (spec §3): the compact integrated REMINDER PANEL replaces
-      // the old pill toggle. Anatomy (the approved concept): a neutral full-width strip
-      // under the Projects head — clock icon + "Project check-in" + the REASON line +
-      // the "{n} projects to check" pill + a chevron; the top due projects (oldest
-      // first, the concept's three) render INLINE beneath it with their last-checked
-      // dates; the popover (the SAME FAB-menu machinery: aria-expanded + Escape +
-      // outside click + focus restore) carries the FULL scrollable list + the "Review
-      // projects" action. Zero due = the quiet register: no pill, no reason line, no
-      // chevron — one muted "All caught up" line (never a warning). The NEVER-checked
-      // row shows no fabricated date — "Not checked yet" (migration 0079's policy).
-      // The 40px tap law holds on every control (the a11y baseline).
+      // P&T SESSION 07 (§2): the COLLAPSED-BY-DEFAULT compact reminder — the
+      // always-visible top-3 inline list + the ambiguous non-interactive
+      // "+N more" row RETIRE (they consumed ~250px of the Projects area and
+      // pushed the carousel down; the owner's order: a compact SECONDARY
+      // component that does not dominate). Anatomy (one horizontal strip):
+      // [clock icon] "Project check-in" + the reason line + the "{n} to check"
+      // pill + a clearly identifiable Review disclosure control (chevron).
+      // Expansion (the same .checkin-wrap machinery — aria-expanded + Escape +
+      // focus restore) reveals the COMPLETE due list inline: every row = name
+      // + last-checked/"Not checked yet" + a link to the project's own page;
+      // a two-column grid on desktop (one column on phones), capped + internally
+      // scrollable so a large fleet can never push the carousel off-screen.
+      // NEVER-checked rows lead, then the oldest check-in (the query's own
+      // order). Zero due = the QUIET register: one muted caught-up line — no
+      // pill, no chevron, no panel (never a warning).
       const checkinWhenHtml = (p: (typeof checkinRows)[number]): string =>
         p.last_checked_at ? t('Checked {x}', 'بررسی {x}', { x: timeAgo(p.last_checked_at, lang) }) : t('Not checked yet', 'هنوز بررسی نشده')
-      const CHECKIN_INLINE = 3
-      const checkInControlHtml = (due: typeof checkinRows): SafeHtml => html`<div class="checkin-wrap">
-                <button type="button" class="checkin-toggle${due.length ? '' : ' is-quiet'}" data-checkin-toggle aria-expanded="false" aria-haspopup="true" title="${t('Project check-in', 'بررسی پروژه‌ها')}" aria-label="${due.length ? t('{n} projects to check', '{n} پروژه برای بررسی', { n: num(due.length) }) : t('Project check-in', 'بررسی پروژه‌ها')}">
-                  ${raw(icon('clock', 'icon'))}<span class="checkin-txt"><span class="checkin-label">${t('Project check-in', 'بررسی پروژه‌ها')}</span><span class="checkin-reason muted small">${due.length ? t("You haven't checked on some projects recently.", 'مدتی است بعضی پروژه‌ها را بررسی نکرده‌ای.') : t('All caught up — nothing to check right now.', 'همه سرِ جاست — الان چیزی برای بررسی نیست.')}</span></span>${due.length ? html`<b class="checkin-count board-count">${t('{n} to check', '{n} تا بررسی', { n: num(due.length) })}</b><svg class="icon checkin-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>` : html``}
+      const checkInControlHtml = (due: typeof checkinRows): SafeHtml => due.length ? html`<div class="checkin-wrap">
+                <button type="button" class="checkin-toggle" data-checkin-toggle aria-expanded="false" aria-controls="checkin-panel" title="${t('Project check-in', 'بررسی پروژه‌ها')}" aria-label="${t('{n} projects to check', '{n} پروژه برای بررسی', { n: num(due.length) })}">
+                  ${raw(icon('clock', 'icon'))}<span class="checkin-txt"><span class="checkin-label">${t('Project check-in', 'بررسی پروژه‌ها')}</span><span class="checkin-reason muted small">${t("You haven't checked on some projects recently.", 'مدتی است بعضی پروژه‌ها را بررسی نکرده‌ای.')}</span></span><b class="checkin-count board-count">${t('{n} to check', '{n} تا بررسی', { n: num(due.length) })}</b><span class="checkin-review small">${t('Review', 'بررسی')} <svg class="icon checkin-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span>
                 </button>
-                ${due.length ? html`<ul class="checkin-inline">
-                  ${due.slice(0, CHECKIN_INLINE).map((p) => html`<li><a class="checkin-item" href="/project.html?id=${p.id}">
-                    <strong class="checkin-name" dir="auto">${p.title}</strong>
-                    <span class="checkin-when muted small">${checkinWhenHtml(p)}</span>
-                  </a></li>`)}
-                  ${due.length > CHECKIN_INLINE ? html`<li class="checkin-inline-more-row"><button type="button" class="checkin-more muted small" data-checkin-toggle aria-expanded="false" aria-haspopup="true">${t('+{n} more', '+{n} مورد دیگر', { n: num(due.length - CHECKIN_INLINE) })}</button></li>` : html``}
-                </ul>` : html``}
-                <div class="checkin-pop" data-checkin-pop hidden>
-                  <p class="checkin-pop-title">${t("You haven't checked on these projects recently.", 'مدتی است این پروژه‌ها را بررسی نکرده‌ای.')}</p>
-                  ${due.length ? html`<ul class="checkin-list">
+                <div class="checkin-panel" id="checkin-panel" data-checkin-panel hidden>
+                  <ul class="checkin-list">
                     ${due.map((p) => html`<li><a class="checkin-item" href="/project.html?id=${p.id}">
                       <strong class="checkin-name" dir="auto">${p.title}</strong>
                       <span class="checkin-when muted small">${checkinWhenHtml(p)}</span>
                     </a></li>`)}
-                  </ul>` : html`<p class="checkin-empty muted small">${t('All caught up — nothing to check right now.', 'همه سرِ جاست — الان چیزی برای بررسی نیست.')}</p>`}
-                  <a class="checkin-review small" href="/projects.html">${t('Review projects', 'مرور پروژه‌ها')} ${raw(icon('arrow-right', 'icon arrow'))}</a>
+                  </ul>
                 </div>
+              </div>` : html`<div class="checkin-wrap is-quiet">
+                <p class="checkin-caughtup"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg><span class="checkin-label">${t('Project check-in', 'بررسی پروژه‌ها')}</span><span class="checkin-reason muted small">${t('All caught up — nothing to check right now.', 'همه سرِ جاست — الان چیزی برای بررسی نیست.')}</span></p>
               </div>`
       // S184 (the layout audit, item 5): the handles ride the NAV ROW beside the dots —
       // static siblings BELOW the stage, never an overlay on the columns (the S42

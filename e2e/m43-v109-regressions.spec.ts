@@ -111,24 +111,23 @@ test('H01 (fa+en): the activity section ships COLLAPSED with its toggle button',
 })
 
 // ── H02 — the «کارهای همهٔ پروژه‌ها» per-box rings (D-213) ───────────────────
-test('H02 (fa, P&T corrective re-pin): the Tasks subsection paints NO containing layer — the four boxes are borderless tinted surfaces', async ({ page }) => {
+test('H02 (fa, P&T Session-07 re-pin): the Tasks subsection paints NO containing layer — the four boxes are subtle tinted surfaces with a hairline ring', async ({ page }) => {
   await login(page, USERS.fa)
   await seedDirectionData(page)
   await page.goto('/app')
   await page.waitForSelector('.dash-proj-lower .ov-box', { timeout: 10_000 })
   await page.waitForTimeout(400)
   const layer = await page.evaluate(() => {
-    // The corrective round SUPERSEDED M42/G07 + M43/H02's boxed layers on the
-    // dashboard surface: the merged parent panel (.dash-pt-panel) is THE layer —
-    // the old containing ring (.dash-ov-panel > .dash-proj-lower) is GONE, and
-    // each of the four category boxes reads as a BORDERLESS TINTED SURFACE
-    // (the scoped .dash-pt-panel .ov-box rule) with no ring of its own.
+    // SESSION 07 (§4) supersedes the corrective round's flat grey blocks: the
+    // merged parent panel (.dash-pt-panel) stays THE layer (the old containing
+    // ring .dash-ov-panel > .dash-proj-lower is still GONE), and each of the
+    // four category boxes reads as a SUBTLE NEUTRAL SURFACE with its OWN 1px
+    // HAIRLINE RING — the owner's order against the corrective round's
+    // prominent grey backgrounds (46% grey → a ~10% tint + a thoughtful border).
     const row = document.querySelector('.dash-pt-panel .dash-proj-lower') as HTMLElement
     const boxes = [...row.querySelectorAll(':scope > .ov-box')] as HTMLElement[]
     const read = (el: HTMLElement) => {
       const cs = getComputedStyle(el)
-      // border-STYLE/WIDTH is the honest "no ring" measure — border-COLOR computes
-      // currentColor even under border-style: none
       return { style: cs.borderBottomStyle, width: cs.borderBottomWidth, bg: cs.backgroundColor, radius: cs.borderBottomLeftRadius, shadow: cs.boxShadow }
     }
     return { container: read(row), boxes: boxes.map(read), count: boxes.length }
@@ -138,10 +137,10 @@ test('H02 (fa, P&T corrective re-pin): the Tasks subsection paints NO containing
   expect(layer.container.width).toBe('0px')
   expect(layer.container.bg).toBe('rgba(0, 0, 0, 0)')
   for (const box of layer.boxes) {
-    // spec §6: each box keeps its OWN surface — a visible TINT, never its own ring
-    expect(box.width, 'the boxed ring is retired').toBe('0px')
-    expect(box.style, 'the boxed ring is retired (style)').toBe('none')
-    expect(box.bg, 'the tinted surface stays').not.toBe('rgba(0, 0, 0, 0)')
+    // SESSION 07 (§4): subtle tint + the hairline ring — never a flat grey slab
+    expect(box.style, 'the hairline ring stays').toBe('solid')
+    expect(box.width, 'a 1px ring, not a boxed card layer').toBe('1px')
+    expect(box.bg, 'the subtle tinted surface stays').not.toBe('rgba(0, 0, 0, 0)')
     expect(box.radius).not.toBe('0px') // the house radius
     expect(box.shadow).toBe('none') // no floating cards on the panel
   }
@@ -153,7 +152,7 @@ test('H02 (fa, P&T corrective re-pin): the Tasks subsection paints NO containing
     return boxes.map((b) => ({ width: getComputedStyle(b).borderBottomWidth, bg: getComputedStyle(b).backgroundColor }))
   })
   for (const b of darkBoxes) {
-    expect(b.width).toBe('0px')
+    expect(b.width).toBe('1px') // the hairline ring survives the dark sheet
     expect(b.bg).not.toBe('rgba(0, 0, 0, 0)') // the dark theme keeps the tinted surfaces
   }
   await page.evaluate(() => { delete document.documentElement.dataset.theme })

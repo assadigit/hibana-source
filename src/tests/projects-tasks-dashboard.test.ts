@@ -270,40 +270,64 @@ describe('P&T S5 — the task deep-link: parent board + stable-ID locate + flash
   })
 })
 
-describe('P&T S3 — the dashboard control + due list', () => {
-  it('renders beside the Projects heading with the honest count; NULL rows read "Not checked yet"; oldest leads', async () => {
+describe('P&T S3 — the dashboard control + due list (SESSION 07 shape)', () => {
+  it('renders COLLAPSED by default with the honest count; the panel carries EVERY due row; NULL rows read "Not checked yet"; never-checked leads', async () => {
     const { db, close } = makeTestDb()
     try {
       const user = await makeUser(db)
       const { app, auth } = await makeClient(db, user)
       const old = await createProject(app, auth, 'Oldest One', 'planning')
       const newer = await createProject(app, auth, 'Newer One', 'developing')
+      const stamped = await createProject(app, auth, 'Stamped One', 'operational')
       await createProject(app, auth, 'Fresh Spark', 'spark') // spark is NOT a dashboard stage — never in the list
       const iso = (days: number) => new Date(Date.now() - days * DAY).toISOString()
-      // Both projects never opened (NULL stamp) but created long ago → both due; "Oldest" older.
+      // Both never-opened (NULL stamp) projects are due; "Oldest" created earlier.
       await db.execute('UPDATE projects SET created_at = ? WHERE id = ?', [iso(40), old])
       await db.execute('UPDATE projects SET created_at = ? WHERE id = ?', [iso(20), newer])
+      // A stamped project checked 16d ago is ALSO due — but the never-checked pair leads.
+      await db.execute('UPDATE projects SET last_checked_at = ? WHERE id = ?', [iso(16), stamped])
 
       const html = await dashHtml(app, auth)
-      // The control rides beside the Projects h3, with the count pill.
+      // SESSION 07 §2: the compact strip — one toggle, COLLAPSED by default (the
+      // top-3 inline list + the "+N more" row are gone; the panel ships hidden).
       expect(html).toContain('data-checkin-toggle')
-      expect(html).toContain('checkin-toggle')
+      expect(html).toContain('aria-expanded="false"')
       expect(html).toContain('Project check-in')
-      expect(html).toContain('aria-label="2 projects to check"')
-      // The popover: server-rendered list, oldest first, "Not checked yet" for NULL stamps.
-      const pop = html.slice(html.indexOf('data-checkin-pop'), html.indexOf('</ul>', html.indexOf('data-checkin-pop')))
-      expect(pop.indexOf('Oldest One')).toBeLessThan(pop.indexOf('Newer One'))
-      expect(pop).toContain('Not checked yet')
-      expect(pop).not.toContain('Fresh Spark')
+      expect(html).toContain('aria-label="3 projects to check"')
+      expect(html).toContain('>3 to check</b>')
+      expect(html).not.toContain('checkin-inline')
+      expect(html).not.toContain('data-checkin-pop')
+      expect(html).not.toContain('Review projects')
+      // The disclosure panel: server-rendered, hidden until the toggle opens it.
+      const panelIdx = html.indexOf('data-checkin-panel')
+      expect(panelIdx).toBeGreaterThan(0)
+      expect(html.slice(panelIdx, panelIdx + 80)).toContain('hidden') // ships collapsed
+      const panel = html.slice(panelIdx, html.indexOf('</ul>', panelIdx))
+      // EVERY due project is present in the one list — all three, no "+N more".
+      expect((panel.match(/class="checkin-item"/g) ?? []).length).toBe(3)
+      expect(panel).toContain('Not checked yet')
+      expect(panel).toContain('Checked ')
+      expect(panel).not.toContain('Fresh Spark')
+      // SESSION 07 §2 sorting: never-checked projects first (oldest creation
+      // leading them), then the oldest check-in.
+      const posOld = panel.indexOf('Oldest One')
+      const posNewer = panel.indexOf('Newer One')
+      const posStamped = panel.indexOf('Stamped One')
+      expect(posOld).toBeGreaterThan(0)
+      expect(posOld).toBeLessThan(posNewer) // never-checked: older creation first
+      expect(posNewer).toBeLessThan(posStamped) // never-checked pair beats the stamped row
       // Every due row opens the dedicated project page.
-      expect(pop).toContain(`/project.html?id=${old}`)
-      expect(pop).toContain(`/project.html?id=${newer}`)
+      expect(panel).toContain(`/project.html?id=${old}`)
+      expect(panel).toContain(`/project.html?id=${newer}`)
+      expect(panel).toContain(`/project.html?id=${stamped}`)
+      // The Review disclosure control is present.
+      expect(html).toContain('checkin-review')
     } finally {
       close()
     }
   })
 
-  it('all five lifecycle states are eligible; a checked-in project leaves the list; zero due reads quiet with the empty line', async () => {
+  it('all five lifecycle states are eligible; a checked-in project leaves the list; zero due reads the quiet caught-up line with NO toggle', async () => {
     const { db, close } = makeTestDb()
     try {
       const user = await makeUser(db)
@@ -321,16 +345,18 @@ describe('P&T S3 — the dashboard control + due list', () => {
       expect(withDue).toContain('aria-label="5 projects to check"')
       for (const st of Object.keys(ids)) expect(withDue).toContain(`/project.html?id=${ids[st]}`)
 
-      // The page entry resets: after ALL five check in, the control goes quiet and the
-      // popover carries the caught-up line (no count pill, no warning).
+      // The page entry resets: after ALL five check in, the wrap reads QUIET —
+      // no toggle, no pill, no panel; the caught-up line alone (never a warning).
       for (const st of Object.keys(ids)) {
         await app.fetch(new Request(`http://local/api/projects/${ids[st]}/check-in`, { method: 'POST', headers: auth }))
       }
       const quiet = await dashHtml(app, auth)
-      expect(quiet).toContain('checkin-toggle is-quiet')
-      expect(quiet).not.toContain('aria-label="5 projects to check"')
+      expect(quiet).toContain('checkin-wrap is-quiet')
       expect(quiet).toContain('All caught up')
+      expect(quiet).not.toContain('data-checkin-toggle')
       expect(quiet).not.toContain('checkin-count') // no count pill at zero
+      expect(quiet).not.toContain('aria-label="5 projects to check"')
+      expect(quiet).not.toContain('data-checkin-panel') // no panel to expand
     } finally {
       close()
     }
@@ -354,5 +380,30 @@ describe('P&T S3 — the dashboard control + due list', () => {
     } finally {
       close()
     }
+  })
+
+  it('SESSION 07 §2 — app.js wires the DISCLOSURE (hidden panel + aria sync + Escape focus restore), never a popover (source pins)', () => {
+    const js = readPublic('js/app.js')
+    expect(js.includes('[data-checkin-panel]')).toBe(true)
+    expect(js.includes('[data-checkin-toggle][aria-expanded="true"]')).toBe(true)
+    // Escape closes + restores focus to the toggle (the pack §4.3 law, kept).
+    expect(js.includes('setCheckInOpen(open, false)')).toBe(true)
+    expect(js.includes('open.focus()')).toBe(true)
+    // The popover register is gone.
+    expect(js.includes('[data-checkin-pop]')).toBe(false)
+  })
+
+  it('SESSION 07 §3/§4 — the CSS pins: neutral stage surfaces, lighter task cards + the two-line title window, the disclosure grid (source pins)', () => {
+    const css = readPublic('css/dashboard.css')
+    // §3: ONE neutral recipe for all five stage boxes — no per-status tinted surface.
+    expect(css).toContain('.stat-carousel .stat-box {')
+    expect(css).not.toContain(".stat-carousel .stat-box[data-status='queued'] { background:")
+    expect(css).not.toContain('--st-planning) 8%')
+    // §4: the task cards step DOWN from the corrective 46% grey to a subtle tint + ring.
+    expect(css).not.toContain('var(--line) 46%')
+    // §4: the two-line title window.
+    expect(css).toContain('-webkit-line-clamp: 2')
+    // §2: the disclosure list's two-column desktop grid.
+    expect(css).toContain('grid-template-columns: repeat(2, minmax(0, 1fr))')
   })
 })

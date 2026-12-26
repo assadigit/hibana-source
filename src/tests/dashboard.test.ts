@@ -109,20 +109,23 @@ describe('dashboard stat boxes', () => {
       }
       expect(strip).not.toContain('badge-')
 
-      // P&T corrective round (spec §4): the project entries are PLAIN ROWS — the
-      // bordered mini-card chrome retired. Row anatomy: the project's identity-hue
-      // accent bar (.spr-bar, --proj-hue inline) + the bold name (.spr-title) + the
-      // check-in-vocabulary date line (.spr-when — "Checked {x}" / "Updated {x}").
-      // The whole row still navigates via data-nav-url, drag still changes status,
-      // freshness rides the hover title ("Drag … · Updated <timeAgo>").
+      // P&T SESSION 07 (§3): the project entries are PLAIN ROWS — the bordered
+      // mini-card chrome retired (corrective round) and the per-row DATE line
+      // (.spr-when — "Checked {x}" / "Updated {x}") RETIRES with it: the two
+      // vocabularies never share a surface again, the check-in panel owns all
+      // freshness language, and the row reads bar + bold name + bug bubble.
+      // The whole row still navigates via data-nav-url and drag still changes
+      // status (the drag tooltip carries the instruction alone).
       expect(strip).toContain('class="spr-main"')
       expect(strip).toContain('class="spr-bar"')
+      expect(strip).not.toContain('spr-when')
       expect(strip).not.toContain('class="skc-open"')
       expect(strip).not.toContain('skc-signals')
       expect(strip).not.toContain('sig-chip')
       expect(strip).not.toContain('skc-updated')
       expect(strip).not.toContain('stat-kanban-card') // the bordered mini-card is gone
-      expect(strip).toContain('· Updated ')
+      expect(strip).not.toContain('· Updated ')
+      expect(strip).not.toContain('· Checked ')
       expect(strip).toContain('data-nav-url="/project.html?id=')
       expect(strip).toContain(`/project.html?id=${planning}`)
       expect(strip).toContain(`/project.html?id=${developing}`)

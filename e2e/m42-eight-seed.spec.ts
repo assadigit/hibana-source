@@ -324,7 +324,7 @@ test('G06 (fa): the activity section ships collapsed; the explicit toggle expand
 // The M42/G07 containing layer + the M43/H02 per-box rings are RETIRED on the
 // dashboard surface by the corrective round: the merged parent panel is THE
 // layer, and the four category boxes read as borderless tinted surfaces.
-test('G07 (fa): the overview row sits directly on the merged panel — borderless tinted boxes, no containing layer', async ({ page }) => {
+test('G07 (fa): the overview row sits directly on the merged panel — light subtle tint + a hairline ring per box, no containing layer', async ({ page }) => {
   await login(page, USERS.fa)
   await page.evaluate(async () => {
     await fetch('/api/projects', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title: 'پروژهٔ لایه', status: 'developing' }) })
@@ -346,8 +346,10 @@ test('G07 (fa): the overview row sits directly on the merged panel — borderles
   // the containing layer is RETIRED: no fill, no ring on the grid itself
   expect(layer.bg).toBe('rgba(0, 0, 0, 0)')
   expect(layer.borderWidth).toBe('0px')
-  // the four boxes: borderless TINTED surfaces on the panel
-  expect(layer.cardBorderWidth).toBe('0px')
+  // SESSION 07 (§4) supersedes the corrective round's borderless grey blocks: the
+  // four boxes read as SUBTLE neutral surfaces with their OWN hairline ring —
+  // lighter than the corrective 46% grey, bordered, never a flat grey slab.
+  expect(layer.cardBorderWidth).toBe('1px')
   expect(layer.cardBg).not.toBe('rgba(0, 0, 0, 0)')
   // the screenshot family: fa light + dark
   await page.screenshot({ path: `${SHOT_DIR}/g07-overview-layer-fa-light.png`, fullPage: false })

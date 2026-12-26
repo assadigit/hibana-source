@@ -135,7 +135,7 @@ describe('M36 — the dormant full-card family revived on the Notebook page (D-1
     expect(html).toContain('<canvas id="nb-board"></canvas>')
     expect(html).toContain('data-sticky-palette')
     // the carriers re-bumped on this page
-    expect(html).toContain('/js/app.js?v=233') // P&T corrective round re-bumped (app v233)
+    expect(html).toContain('/js/app.js?v=234') // P&T Session 07 re-bumped (app v234)
     expect(html).toContain('/css/quicknotes.css?v=56')
   })
 

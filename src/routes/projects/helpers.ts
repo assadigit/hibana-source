@@ -526,6 +526,10 @@ export function projectHueVar(id: string): string {
 // each category speaks its OWN quiet fact + one shared helper register (a restrained
 // empty state, never broken-looking). Shared by all three surfaces (the dashboard's
 // Tasks subsection + the projects home + the tasks page) — one vocabulary.
+// P&T SESSION 07 (§4): the DASHBOARD passes quiet=true — the helper sentence
+// ("Capture and organize work…") is longer than the dashboard card needs; the
+// empty category reads its own quiet fact alone there, consistent with the
+// other cards, never error-like. The full surfaces keep title + helper.
 const OV_EMPTY: Record<OvStatus, { en: string; fa: string }> = {
   idea: { en: 'No ideas yet.', fa: 'هنوز ایده‌ای نیست.' },
   bug: { en: 'No problems.', fa: 'مشکلی نیست.' },
@@ -533,7 +537,7 @@ const OV_EMPTY: Record<OvStatus, { en: string; fa: string }> = {
   in_progress: { en: 'No tasks in progress.', fa: 'کاری در حال انجام نیست.' },
 }
 
-const ovBoxHtml = (st: OvStatus, counts: OvCounts, recent: Record<OvStatus, OvTask[]>, lang: Locale): string => {
+const ovBoxHtml = (st: OvStatus, counts: OvCounts, recent: Record<OvStatus, OvTask[]>, lang: Locale, quiet = false): string => {
   const dig = (n: number) => (lang === 'fa' ? faDigits(String(n)) : String(n))
   // S126: each item's full text rides BOTH the native title (mouse hover — the
   // truncation stays) and data-full, which the CSS :focus-visible tooltip reads
@@ -567,7 +571,7 @@ const ovBoxHtml = (st: OvStatus, counts: OvCounts, recent: Record<OvStatus, OvTa
         <span class="row ov-box-title"><span class="ov-dot" data-st="${st}" aria-hidden="true"></span><span class="ov-box-label">${ovLabel(st, lang)}</span><b class="board-count ov-box-n">${dig(counts[st])}</b></span>
         <a class="ov-viewall small muted" href="/tasks.html?status=${st}">${trL(lang, 'View all', 'مشاهده همه')}</a>
       </div>
-      ${items ? `<ul class="ov-items">${items}</ul>` : `<p class="ov-empty muted"><span class="ov-empty-title">${trL(lang, OV_EMPTY[st].en, OV_EMPTY[st].fa)}</span><span class="ov-empty-sub small">${trL(lang, 'Capture and organize work from your projects — it will gather here.', 'کارهایی که در پروژه‌هایت ثبت می‌کنی این‌جا جمع می‌شوند.')}</span></p>`}
+      ${items ? `<ul class="ov-items">${items}</ul>` : `<p class="ov-empty muted"><span class="ov-empty-title">${trL(lang, OV_EMPTY[st].en, OV_EMPTY[st].fa)}</span>${quiet ? '' : `<span class="ov-empty-sub small">${trL(lang, 'Capture and organize work from your projects — it will gather here.', 'کارهایی که در پروژه‌هایت ثبت می‌کنی این‌جا جمع می‌شوند.')}</span>`}</p>`}
     </div>`
 }
 
@@ -595,7 +599,9 @@ export function overallTasksHtml(counts: OvCounts, recent: Record<OvStatus, OvTa
 // cards ride ONE fixed order — the progress board's own column order
 // (Ideas → Problems → Plans → In Progress) — on every render.
 export function dashboardOverviewRowHtml(counts: OvCounts, recent: Record<OvStatus, OvTask[]>, lang: Locale): string {
-  return `${ovBoxHtml('idea', counts, recent, lang)}${ovBoxHtml('bug', counts, recent, lang)}${ovBoxHtml('planned', counts, recent, lang)}${ovBoxHtml('in_progress', counts, recent, lang)}`
+  // SESSION 07 (§4): quiet empties — the dashboard's empty categories read their
+  // own quiet fact alone (no helper sentence).
+  return `${ovBoxHtml('idea', counts, recent, lang, true)}${ovBoxHtml('bug', counts, recent, lang, true)}${ovBoxHtml('planned', counts, recent, lang, true)}${ovBoxHtml('in_progress', counts, recent, lang, true)}`
 }
 
 export function sparkEmptyHtml(lang: Locale): string {

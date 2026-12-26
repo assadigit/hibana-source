@@ -1029,6 +1029,13 @@ body.rail-icons-only .rail-collapse .icon { transform: rotate(180deg); }
 .view-sort-actions { gap: 0.3rem; }
 .view-sort-actions .icon-btn { min-inline-size: 2rem; min-block-size: 2rem; inline-size: 2rem; block-size: 2rem; }
 .view-sort-toggle { display: inline-flex; }
+/* S08/F5: the check-in strip's visibility row — the views family's FIRST sub-feature
+   toggle (not an orderable section): the copy column carries the name + the one-line
+   honest hint; the handle glyph is the strip's own clock, read-only (no drag). */
+.view-sort-copy { flex: 1; min-inline-size: 0; display: grid; gap: 0.1rem; }
+.view-sort-copy .view-sort-name { flex: none; }
+.view-feature-hint { overflow-wrap: anywhere; }
+.view-sort-row--feature .view-sort-handle { cursor: default; }
 
 .card {
   background: var(--card);
@@ -1072,6 +1079,7 @@ body.rail-icons-only .rail-collapse .icon { transform: rotate(180deg); }
 .badge-developing         { --badge-bg: var(--badge-developing-bg, #FBE9DA);         --badge-fg: var(--badge-developing-fg, #96511A); }
 .badge-awaiting_dev        { --badge-bg: var(--badge-awaiting_dev-bg, #E9E5F2);        --badge-fg: var(--badge-awaiting_dev-fg, #4C4370); }
 .badge-operational   { --badge-bg: var(--badge-operational-bg, #E2F1E6);   --badge-fg: var(--badge-operational-fg, #277334); }
+.badge-archived      { --badge-bg: var(--badge-archived-bg, #E9E9E9);      --badge-fg: var(--badge-archived-fg, #4A4A4A); } /* S08/F4: the 6th stage's quiet gray pair */
 
 /* --- S93 (owner round, item 1): the to-do panel's TICKABLE rows -------------------
    A quadrant item is a <label> wrapping a real checkbox + the title — the owner can

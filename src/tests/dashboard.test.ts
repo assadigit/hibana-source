@@ -5,17 +5,18 @@ import { createApp } from '../app'
 import type { Db } from '../db/types'
 
 // Dashboard (Phase 5, 2026-09-08): the stat boxes ride a horizontal stage carousel
-// (stat-carousel + chevrons + dots) over the 6 ACTIVE stages — PROJECT_STAGES minus
-// spark; sparks live on the projects page's Ideas shelf, not here. Each stage box shows
-// stage icon + live count + statusLabel, a “View all” link to the stage's cards view, and
-// ALL of its projects as compact skc-row cards (open arrow + title + timeAgo — the tag
-// chip and latest-note preview are gone). Counts for all 7 statuses stay in the JSON.
-// Creation entrypoints live in the single FAB (2026-08-25). The Operational/Halted boxes
-// live on Reports. The to-do quadrants carry prog-dots, note chips, the ⋯ task menu, and
-// the quick-add FAB (2026-09-06 (k)).
+// (stat-carousel + chevrons + dots) over the ACTIVE stages — PROJECT_STAGES minus
+// spark; sparks live on the projects page's Ideas shelf, not here. S08 (the owner's
+// order F4): the carousel is SIX boxes now — the five active stages + ARCHIVED last
+// (the true 6th stage value, its own fetch + quiet empty state; the archived_state
+// cold storage stays a separate tier). Each stage box shows stage icon + live count
+// + statusLabel, a “View all” link to the stage's cards view, and ALL of its projects
+// as compact rows. Counts for all 7 statuses stay in the JSON. Creation entrypoints
+// live in the single FAB (2026-08-25).
 
-// The carousel's stage order (0060 rename): work stages first, then the paused/terminal pair.
-const CAROUSEL = ['planning', 'queued', 'developing', 'awaiting_dev', 'operational'] as const
+// The carousel's stage order (0060 rename + S08/F4): work stages first, then the
+// paused/terminal pair, then the archived drawer — the clue category, LAST.
+const CAROUSEL = ['planning', 'queued', 'developing', 'awaiting_dev', 'operational', 'archived'] as const
 
 async function makeClient(db: Db, userId: string) {
   const app = createApp({ db, isProd: false, github: { owner: 'x', repo: 'y', token: '' }, emailKey: undefined, assets: undefined })
@@ -52,6 +53,9 @@ describe('dashboard stat boxes', () => {
       const developing = await createProject(app, auth, 'Developing D', 'developing')
       await createProject(app, auth, 'AwaitingDev A', 'awaiting_dev')
       const operational = await createProject(app, auth, 'Operational O', 'operational')
+      // S08/F4: the 6th stage seeds ONE archived project — the box must list it like
+      // every sibling (same row grammar, its own count).
+      const archived = await createProject(app, auth, 'Kept Clue K', 'archived')
 
       const res = await app.fetch(new Request('http://local/api/dashboard', { headers: { ...auth, 'HX-Request': 'true' } }))
       expect(res.status).toBe(200)
@@ -89,11 +93,19 @@ describe('dashboard stat boxes', () => {
 
       // One box per ACTIVE stage, in carousel order; the boxes carry no status badges
       // (icon-chip + stat-count + stat-label replaced them). Session 14: empty stages
-      // (queued here) carry .is-empty — app.css hides them on phones.
+      // (queued here) carry .is-empty — app.css hides them on phones. S08/F4: the
+      // sixth box (archived, seeded with ONE project here) is a first-class sibling.
       // Splitting on the tag PREFIX so both plain and is-empty boxes are captured.
       const boxes = strip.split('<div class="stat stat-box').slice(1)
       expect(boxes.map((b) => (b.match(/data-status="(\w+)"/) ?? [])[1])).toEqual([...CAROUSEL])
       expect((strip.match(/class="stat stat-box is-empty"/g) ?? []).length).toBe(1)
+      // S08/F4 pins: the archived box's label + row + view-all link; the archived
+      // project rides it like every sibling row.
+      expect(strip).toContain('data-status="archived"')
+      expect(strip).toContain('>Archived<')
+      expect(strip).toContain('href="/projects.html?status=archived&view=cards"')
+      expect(strip).toContain('Kept Clue K')
+      expect(strip).toContain(`/project.html?id=${archived}`)
       expect(strip).toContain('class="stat stat-box is-empty" data-status="queued"')
       expect(strip).not.toContain('data-status="spark"')
       expect(strip).toContain('class="icon-chip board-col-ico"')
@@ -113,11 +125,14 @@ describe('dashboard stat boxes', () => {
       // mini-card chrome retired (corrective round) and the per-row DATE line
       // (.spr-when — "Checked {x}" / "Updated {x}") RETIRES with it: the two
       // vocabularies never share a surface again, the check-in panel owns all
-      // freshness language, and the row reads bar + bold name + bug bubble.
-      // The whole row still navigates via data-nav-url and drag still changes
-      // status (the drag tooltip carries the instruction alone).
+      // freshness language, and the row reads the bold name + the bug bubble.
+      // S08 (§F2, the owner's order): the identity-hue accent bar (.spr-bar) is
+      // REMOVED from the carousel rows — the minimalist view; the absence pin is the
+      // unit teeth (dashboard.css retired the block with it). The whole row still
+      // navigates via data-nav-url and drag still changes status (the drag tooltip
+      // carries the instruction alone).
       expect(strip).toContain('class="spr-main"')
-      expect(strip).toContain('class="spr-bar"')
+      expect(strip).not.toContain('spr-bar')
       expect(strip).not.toContain('spr-when')
       expect(strip).not.toContain('class="skc-open"')
       expect(strip).not.toContain('skc-signals')
@@ -131,10 +146,11 @@ describe('dashboard stat boxes', () => {
       expect(strip).toContain(`/project.html?id=${developing}`)
       expect(strip).toContain(`/project.html?id=${operational}`)
 
-      // Sparks never render here — they live on the projects page's shelf.
+      // Sparks never render here — they live on the projects page's shelf. S08/F4:
+      // the archived row DOES render here (the 6th box is the clue's home).
       expect(strip).not.toContain('Idea A')
       expect(strip).not.toContain(`/project.html?id=${ideaA}`)
-      expect((strip.match(/class="stat-proj-row"/g) ?? []).length).toBe(4)
+      expect((strip.match(/class="stat-proj-row"/g) ?? []).length).toBe(5)
 
       // Each merged box keeps only its “view all” link — the per-status quick-add buttons
       // were removed in favour of the single creation FAB (user request 2026-08-25), so no
@@ -144,7 +160,8 @@ describe('dashboard stat boxes', () => {
       expect(strip).not.toContain('data-quickadd-open')
       expect((strip.match(/data-projectquickadd/g) ?? []).length).toBe(0)
       // S115: the demoted cards-view hop — muted text, the arrow icon is gone.
-      expect((strip.match(/class="muted small stat-viewall"/g) ?? []).length).toBe(5)
+      // S08/F4: SIX view-all links now (the archived box carries its own).
+      expect((strip.match(/class="muted small stat-viewall"/g) ?? []).length).toBe(6)
       // S184: the no-arrow pin re-scopes to the STAGE (the boxes' region) — the slice
       // beyond it now legitimately carries arrows: the overview head's new card-level
       // "Go to tasks" link + this carousel's nav-row handles' chevrons.
@@ -179,12 +196,14 @@ describe('dashboard stat boxes', () => {
       expect(html).toContain('<a class="dash-sec-link" href="/projects.html">')
       expect(html).toContain('Go to projects')
 
-      // JSON branch: counts cover ALL 6 statuses (spark included), `recents` is the
-      // active-stages query (sparks excluded), solvedThisWeek rides along for API compat.
+      // JSON branch: counts cover ALL 7 statuses (spark included + S08/F4's archived),
+      // `recents` is the ACTIVE-stages query (sparks AND archived excluded — the five
+      // active stages only), solvedThisWeek rides along for API compat.
       const json = await app.fetch(new Request('http://local/api/dashboard', { headers: auth }))
       const data = (await json.json()) as { counts: Record<string, number>; recents: { status: string }[]; solvedThisWeek: number }
-      expect(data.counts).toEqual({ spark: 2, planning: 1, queued: 0, developing: 1, awaiting_dev: 1, operational: 1 })
+      expect(data.counts).toEqual({ spark: 2, planning: 1, queued: 0, developing: 1, awaiting_dev: 1, operational: 1, archived: 1 })
       expect(data.recents.every((p) => p.status !== 'spark')).toBe(true)
+      expect(data.recents.every((p) => p.status !== 'archived')).toBe(true)
       expect(data.recents).toHaveLength(4)
       expect(data.solvedThisWeek).toBe(0)
     } finally {
@@ -204,14 +223,16 @@ describe('dashboard stat boxes', () => {
       const html = await res.text()
       const strip = html.slice(html.indexOf('stat-strip stat-boxes'), html.indexOf('class="card notebook'))
       // One stage column per carousel stage, in order; each lists ALL its projects.
+      // S08/F4: SIX columns now — the archived drawer last.
       const cols = strip.split('<div class="stat-kanban">').slice(1)
-      expect(cols.length).toBe(5)
+      expect(cols.length).toBe(6)
       const cards = (s: string) => (s.match(/class="stat-proj-row"/g) ?? []).length
       expect(cards(cols[0])).toBe(6) // Planning lists all six
       expect(cards(cols[1])).toBe(0) // Queued is empty
       expect(cards(cols[2])).toBe(5) // Developing lists them all
       expect(cards(cols[3])).toBe(0)
       expect(cards(cols[4])).toBe(0)
+      expect(cards(cols[5])).toBe(0) // S08/F4: the archived box (empty here)
       expect(strip).toContain('Research 5') // the 6th item — no cap
       expect(strip).toContain('Build 4')
       // empty stages carry the professional per-stage empty state (the corrective
@@ -219,6 +240,9 @@ describe('dashboard stat boxes', () => {
       expect(cols[1]).toContain('stat-stage-empty')
       expect(cols[1]).toContain('No projects up next.')
       expect(cols[1]).toContain('Projects you move to this stage will appear here.')
+      // S08/F4: the archived box's OWN quiet empty state — the clue register.
+      expect(cols[5]).toContain('stat-stage-empty')
+      expect(cols[5]).toContain('No archived projects yet.')
     } finally {
       close()
     }
@@ -243,14 +267,16 @@ describe('dashboard stat boxes', () => {
       // container's floating New-project FAB is retired — the slice spans it with ZERO
       // data-projectquickadd inside (the boxes stay create-free; the global capture
       // FAB's menu is the creation path).
-      expect((strip.match(/class="stat stat-box[^"]*" data-status="/g) ?? []).length).toBe(5)
-      expect((strip.match(/class="stat stat-box is-empty" data-status="/g) ?? []).length).toBe(2)
+      expect((strip.match(/class="stat stat-box[^"]*" data-status="/g) ?? []).length).toBe(6)
+      expect((strip.match(/class="stat stat-box is-empty" data-status="/g) ?? []).length).toBe(3)
       expect(strip).not.toContain('data-quickadd-open')
       expect((strip.match(/data-projectquickadd/g) ?? []).length).toBe(0)
       expect(strip).toContain('>View all</a>')
       expect(strip).toContain('/projects.html?status=planning&view=cards')
       expect(strip).toContain('/projects.html?status=developing&view=cards')
       expect(strip).toContain('/projects.html?status=operational&view=cards')
+      // S08/F4: the archived box carries the same hop.
+      expect(strip).toContain('/projects.html?status=archived&view=cards')
 
       // Every project appears exactly once — no more stat-box + kanban duplication.
       expect((strip.match(/class="stat-proj-row"/g) ?? []).length).toBe(3)

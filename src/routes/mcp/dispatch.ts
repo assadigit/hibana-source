@@ -271,7 +271,7 @@ function projectFieldTools(): WriteTool[] {
         const p = rows[0]
         const action = str(a.action)
         const status = str(a.status)
-        const STAGES = ['planning', 'queued', 'developing', 'awaiting_dev', 'operational'] as const
+        const STAGES = ['planning', 'queued', 'developing', 'awaiting_dev', 'operational', 'archived'] as const
         const REVIVE = ['planning', 'queued', 'developing', 'operational'] as const
         const stages: readonly string[] = STAGES
         const reviveStages: readonly string[] = REVIVE
@@ -281,10 +281,10 @@ function projectFieldTools(): WriteTool[] {
         if ((action === 'set' && !stages.includes(status ?? '')) || (action === 'revive' && !reviveStages.includes(status ?? ''))) {
           throw new McpToolError('VALIDATION', `status must be one of ${(action === 'revive' ? reviveStages : stages).join(', ')}.`)
         }
-        const stage = status as 'planning' | 'queued' | 'developing' | 'operational'
+        const stage = status as 'planning' | 'queued' | 'developing' | 'operational' | 'archived'
         const parsed: StatusAction =
-          action === 'set' ? { kind: 'set', status: stage as 'planning' | 'queued' | 'developing' | 'awaiting_dev' | 'operational' }
-          : action === 'revive' ? { kind: 'revive', status: stage }
+          action === 'set' ? { kind: 'set', status: stage as 'planning' | 'queued' | 'developing' | 'awaiting_dev' | 'operational' | 'archived' }
+          : action === 'revive' ? { kind: 'revive', status: stage as 'planning' | 'queued' | 'developing' | 'operational' }
           : { kind: action }
         const toStatus = parsed.kind === 'set' || parsed.kind === 'revive' ? parsed.status : null
         if (bool(a.dry_run)) return { result: { dry_run: true, would: `${action} the project` }, summary: `Dry-run: the project would be ${toStatus ? `set to ${toStatus}` : action + 'd'}.`, audit: { result: 'ok', summary: `dry-run ${action}`, targetType: 'project', targetId: p.id, projectId: p.id } }

@@ -293,6 +293,35 @@ describe('sync changes endpoint S06 (spec §8.2.4–§8.2.5, both adapters)', ()
       })
     })
 
+    // S08/F4 (the stage-value arm): 'archived' is a TRUE stage value now — status is
+    // an existing synced column (no allow-list change), and the new value must ride
+    // the whole-set pull byte-identically. The desktop mirror's warm store carries
+    // the value the moment the twin lands (the sync is the value's transport, not
+    // its validator — the CHECK is the DB's own).
+    it(`${kind}: the archived stage value rides the sync (an existing column's new value; no allow-list change)`, async () => {
+      await withHarness(kind, async (h) => {
+        const pidA = await seedProject(h.db, h.userId)
+        const pidB = await seedProject(h.db, h.userId, 'archived')
+        void pidA
+        const first = (await (await pull(h, '?scope=projects')).json()) as ChangesBody
+        const archivedRow = first.upserts.projects.find((p) => p.id === pidB) as { status: string } | undefined
+        expect(archivedRow).toBeDefined()
+        expect(archivedRow!.status).toBe('archived')
+        // The delta arm: a LATER stage move to archived rides the since-filtered pull
+        // (stamped one second past the watermark — the strict-since rule serves only
+        // rows that moved strictly after `since`).
+        const moved = await seedProject(h.db, h.userId)
+        const afterFirst = (await (await pull(h, '?scope=projects')).json()) as ChangesBody
+        const t = afterFirst.server_time
+        const later = new Date(Date.parse(t) + 1000).toISOString()
+        await h.db.execute('UPDATE projects SET status = ?, updated_at = ? WHERE id = ?', ['archived', later, moved])
+        const delta = (await (await pull(h, `?scope=projects&since=${encodeURIComponent(t)}`)).json()) as ChangesBody
+        const movedRow = delta.upserts.projects.find((p) => p.id === moved) as { status: string } | undefined
+        expect(movedRow).toBeDefined()
+        expect(movedRow!.status).toBe('archived')
+      })
+    })
+
     it(`${kind}: scope csv filters the collections`, async () => {
       await withHarness(kind, async (h) => {
         await seedFull(h)

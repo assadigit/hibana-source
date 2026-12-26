@@ -17,7 +17,7 @@ import {
 import { trL, type Locale } from '../../lib/i18n'
 import { faDigits } from '../../lib/jalali'
 import { personalProgress, clientProgress } from '../../services/progress'
-import { PROJECT_STAGES } from '../../types'
+import { PROJECT_STAGES, PROJECT_STAGES_ALL } from '../../types'
 import { CAT_PAIRS, type CatPair } from '../../lib/categories'
 import type {
   Config,
@@ -354,10 +354,16 @@ export function listFragment(projects: ProjectRow[], tagsMap: Map<string, TagRow
 // Session 14 (user request): empty boxes (count 0) carry .is-empty — app.css hides them
 // on phones (≤560px) where they are dead weight. The class is only applied when at least
 // one stage has projects, so a fresh account never renders a hollow glance group.
+// S08 (the owner's order F4): the rail gains the SIXTH box — Archived, after Operational,
+// the projects-page twin of the dashboard's 6th carousel box (both surfaces, the owner's
+// answer). It follows the existing group pattern exactly: same tap target, same count
+// pill, same .is-empty empty-stage behavior (no new grammar), and its click lands on
+// the generic ?status=archived&view=cards flow the page already serves.
 export function glanceStrip(counts: Map<string, number>, activeStatus: ProjectStatus | undefined, lang: Locale, asMain = false): string {
   const dig = (n: number) => (lang === 'fa' ? faDigits(String(n)) : String(n))
-  const anyNonEmpty = PROJECT_STAGES.some((s) => (counts.get(s) ?? 0) > 0)
-  const boxes = PROJECT_STAGES.map((s) => {
+  const STAGES = PROJECT_STAGES_ALL
+  const anyNonEmpty = STAGES.some((s) => (counts.get(s) ?? 0) > 0)
+  const boxes = STAGES.map((s) => {
     const isActive = activeStatus === s
     const isEmpty = anyNonEmpty && (counts.get(s) ?? 0) === 0
     // data-nav-local (S44): the page's own click handler filters the list IN PLACE

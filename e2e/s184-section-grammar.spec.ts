@@ -270,7 +270,7 @@ test('S184-3: ONE header link grammar — every head link .dash-sec-link, "Go to
     footText: (document.querySelector('.dash-note-foot .note-view-all')?.textContent || '').trim(),
     headBtnGone: !document.querySelector('.dash-notebook-head .note-view-all'),
   }))
-  expect(colLevel.statViewalls).toBeGreaterThanOrEqual(5)
+  expect(colLevel.statViewalls).toBe(6) // S08/F4: six view-all hops now — the archived box carries its own
   expect(colLevel.footBtn).toBeTruthy()
   expect(colLevel.footText).toBe('View all (6)')
   expect(colLevel.headBtnGone).toBe(true)

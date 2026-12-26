@@ -476,7 +476,27 @@ section#dashboard-activity.is-collapsed .dash-activity-panel > *:not(.dash-sec-h
 /* S179: 24×24-minimum hit island (WCAG 2.5.5 / 2.2 floor) — ±9.6px around the
    20px visual box, ~39px total: comfortably over the floor, still inside the row. */
 .dash-todo-check input::before { content: ''; position: absolute; inset: -0.6rem; }
-.dash-todo-check span { padding-block: 0.05rem; overflow-wrap: anywhere; line-height: 1.25; color: var(--text); font-size: var(--fs-sm); } /* S183: line-height 1.3 → 1.25 ("slightly, if still needed") — size + contrast untouched */
+/* S08 (the owner's order F3): the to-do item title carries the P&T task-title token
+   set — the SAME surface grammar .dash-pt-panel .ov-item-title wears (44.png): full
+   text ink (not a step down), the 600 weight, 0.9rem, line-height 1.4, and the S07
+   two-line window (wrap long titles; the clamp keeps the 3-row window's rhythm
+   honest past two lines — the full text stays reachable on hover/focus). This is
+   typography ONLY — the row's layout, the checkbox island and the S183 line-height
+   economy retires in favor of the shared token set (line-height 1.25 → 1.4 rides the
+   same order). */
+.dash-todo-check span {
+  padding-block: 0.05rem;
+  overflow-wrap: anywhere;
+  color: var(--text);
+  font-weight: 600;
+  font-size: 0.9rem;
+  line-height: 1.4;
+  white-space: normal;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
 /* S179: the touch floor stays a FIRST-CLASS contract on coarse pointers — the
    rows and the checkbox hit island both step back up to the 44px register. */
 @media (pointer: coarse) {

@@ -212,6 +212,7 @@
   --st-developing: #E08A54;      /* Developing — orange */
   --st-awaiting_dev: #75689E;    /* On Hold — muted violet-slate (S141: the gray read too close to Up Next) */
   --st-operational: #279E49;     /* Operational — green (S141 chroma raise) */
+  --st-archived: #8A8A8A;        /* Archived (S08/F4) — quiet neutral gray: the kept clue, out of the production line — deliberately the ONLY achromatic stage hue */
   --st-bug: #E54D4D;             /* Problems — red (the ov donut's bug red) */
 
   /* S138 (owner correction on the S137 redesign): the tinted kanban CARD is back —
@@ -313,6 +314,7 @@
   --badge-developing-bg: #FBE9DA;         --badge-developing-fg: #96511A;
   --badge-awaiting_dev-bg: #E9E5F2;        --badge-awaiting_dev-fg: #4C4370;  /* S141: violet family, AA 7.2 */
   --badge-operational-bg: #DFF2E4;  --badge-operational-fg: #277334; /* S141: AA 5.0 */
+  --badge-archived-bg: #E9E9E9;   --badge-archived-fg: #4A4A4A;   /* S08/F4: neutral gray, AA 7.3 — the quiet clue register */
   /* S191: the missing amber pair, defined at last — --badge-pending-bg/-fg was
      REFERENCED (notifications.css R2.1 chips/icons/accents + --status-warning-soft
      → task-controls status dots) but never defined, so every "Soon"/warning surface

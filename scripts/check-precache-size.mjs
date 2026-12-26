@@ -115,7 +115,16 @@ if (existsSync(BUNDLES_PATH)) {
 // carrier comments. Measured 2422 KB, +12 over the old ceiling. Deliberate
 // feature growth (the owner's own order), recorded here per the gate's
 // instruction — the ratchet law stays: DOWN when the diet shrinks things.
-const BUDGET_BYTES = 2_440 * 1024
+// S08 (the owner's five orders, 2026-12-26): +2 KB over 2440 → 2444. The
+// round's own bytes: 4 new i18n key pairs EN+FA (status.archived,
+// cmdk.statusArchived, settings.checkin, settings.checkinHint — both
+// dictionaries ship in the precache), the F4 stage rules (the .stat-box border
+// pair + --st-archived/--badge-archived in variables/themes/claude-dark +
+// the bundle twins), the F3 to-do title token sets (dashboard-todo +
+// sadhana-board), the F5 settings row markup, the F2/F4 comment rewrites.
+// Deliberate feature growth (the owner's five orders verbatim), recorded per
+// the gate's instruction — the ratchet law stays: DOWN when the diet shrinks.
+const BUDGET_BYTES = 2_444 * 1024
 
 if (!existsSync(SW_PATH)) {
   console.error('FAIL: public/sw.js not found.')

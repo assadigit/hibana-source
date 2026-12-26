@@ -443,13 +443,16 @@
    same visual language as the projects page, scaled for a 3-column strip. */
 /* P&T CORRECTIVE ROUND (spec §4): the project entries become PLAIN ROWS — the
    bordered mini-card chrome is gone. Row anatomy (the approved concept): the
-   project's IDENTITY-HUE vertical accent bar (the S179 --ident-* family, the
-   same stable hash the task rows' dots speak) + the bold name + the check-in
-   vocabulary date line ("Checked {x}"; never-checked rows read "Updated {x}"
-   — never a fabricated stamp). Equal row heights + padding + alignment; the
+   bold name (+ the bug bubble). Equal row heights + padding + alignment; the
    drag-to-change-status gesture, the whole-row navigation (data-nav-url) and
    the bug bubble are unchanged. ≥40px rows (the tap law); reduced motion
-   keeps the row hover honest. */
+   keeps the row hover honest.
+   S08 (the owner's order F2 — the minimalist view): the project's IDENTITY-HUE
+   vertical accent bar (.spr-bar) is RETIRED from the carousel rows — it
+   carried no meaning and read as clutter ("the colored line next to project
+   names"). The row is the name alone (+ the bug bubble); the identity hue
+   lives on only where it still speaks — the task rows' dots and the
+   overview's project dots (ov-proj-dot), which are out of this round's scope. */
 .stat-kanban {
   margin-block-start: 0.65rem;
   display: grid;
@@ -472,13 +475,8 @@
 }
 .stat-proj-row:hover { background: color-mix(in srgb, var(--line) 26%, transparent); }
 .stat-proj-row.dragging { opacity: 0.55; }
-.spr-bar {
-  flex: none;
-  inline-size: 3px;
-  block-size: 1.45rem;
-  border-radius: 999px;
-  background: var(--proj-hue, var(--line-strong));
-}
+/* S08/F2: the .spr-bar identity-hue accent is RETIRED from the carousel rows —
+   no replacement block (the row is the name alone; .spr-main keeps the layout). */
 .spr-main { display: grid; gap: 0.05rem; min-inline-size: 0; flex: 1 1 auto; }
 .spr-title {
   font-size: var(--fs-md);
@@ -593,6 +591,7 @@
 .pglance-box[data-pglance='developing']    { --pg-c: 224 138 84; }
 .pglance-box[data-pglance='awaiting_dev']  { --pg-c: 133 144 152; }
 .pglance-box[data-pglance='operational']   { --pg-c: 61 154 85; }
+.pglance-box[data-pglance='archived']      { --pg-c: 138 138 138; } /* S08/F4: the Archived group's box — the --st-archived gray (#8A8A8A) triplet */
 
 /* S45: the home (pglance-grid) rides the SAME compact rail — its old big-card era
    (3×2 stacked boxes with 3.8rem icons, the density complaint) is retired. One rule
@@ -963,6 +962,7 @@ main.shell-dash > h1 { margin-block: 0; }
 .stat-box[data-status='developing'] .board-count { --badge-fg: var(--badge-developing-fg); }
 .stat-box[data-status='awaiting_dev'] .board-count { --badge-fg: var(--badge-awaiting_dev-fg); }
 .stat-box[data-status='operational'] .board-count { --badge-fg: var(--badge-operational-fg); }
+.stat-box[data-status='archived'] .board-count { --badge-fg: var(--badge-archived-fg); } /* S08/F4: the 6th box's count pill — the quiet gray ink */
 /* The stat header's label + pill sit in one flex row; keep the label from being
    squeezed by long translated words (FA) while the pill stays whole. */
 .board-col-title .stat-label { overflow-wrap: anywhere; }
@@ -1081,12 +1081,16 @@ main.shell-dash > h1 { margin-block: 0; }
    The corrective round painted each card an 8% wash of its --st-<status>
    token — large yellow/blue/pink/orange/green surfaces that dominated the
    dashboard's color budget (the owner's Session-07 order: "the color should
-   help identify a stage, not dominate the dashboard"). All five cards now
-   share ONE quiet neutral lift over the panel card; the STAGE IDENTITY
-   survives through the small, muted accents the row already owns: the neutral
+   help identify a stage, not dominate the dashboard"). All cards share ONE
+   quiet neutral lift over the panel card; the STAGE IDENTITY survives
+   through the small, muted accents the row already owns: the neutral
    icon-chip glyph (S105), the per-stage count pill (--badge-fg wash) and the
-   per-project identity-hue rows. The borderless shape, equal heights (the
-   track's stretch) and the 1px-no-ring law stay. */
+   bold project names. Equal heights stay (the track's stretch).
+   S08 (the owner's order F1 — border parity): the stage cards carry EXACTLY
+   the .ov-box surface now — `border: 1px solid var(--line)` + no ring, the
+   same 1px hairline the task category boxes (Ideas / Problems / Plans /
+   In Progress) wear. The S07 "1px-no-ring law" retires with this order: one
+   surface grammar for every box on the panel. */
 /* S184: the section grid keeps the ONE 1.5rem beat — the merged parent panel is
    its single item now (the s184 rhythm pin reads the same 24px). */
 .dash-projects-section { display: grid; gap: 1.5rem; }
@@ -1094,7 +1098,11 @@ main.shell-dash > h1 { margin-block: 0; }
 .dash-projects-section .dash-projects-head { margin-block-end: 0; }
 .stat-carousel .stat-box {
   background: color-mix(in srgb, var(--line) 10%, var(--card));
-  border: none;
+  /* S08/F1: the exact .ov-box border pair — the stage boxes and the task
+     category boxes read as ONE surface family (the fill + radius already
+     matched; the border was the only delta). */
+  border: 1px solid var(--line);
+  box-shadow: none;
   border-radius: var(--radius);
   padding: 0.8rem 0.85rem 0.9rem;
   display: flex;

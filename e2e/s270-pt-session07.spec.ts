@@ -169,19 +169,32 @@ test('S07-3: Escape closes the panel and restores focus to the toggle', async ({
   expect(state.focus).toContain('checkin-toggle') // the §4.3 focus-restore law
 })
 
-test('S07-4: the stage cards are NEUTRAL surfaces — the tinted-era surfaces stay retired', async ({ page }) => {
+test('S07-4 (S08 re-pin): the stage cards are NEUTRAL surfaces with the .ov-box 1px hairline — six boxes now, the archived drawer last', async ({ page }) => {
   await login(page)
   const boxes = await page.evaluate(() => {
     const boxes = [...document.querySelectorAll('.stat-carousel .stat-box')] as HTMLElement[]
-    return boxes.map((b) => ({ status: b.getAttribute('data-status'), bg: getComputedStyle(b).backgroundColor, border: getComputedStyle(b).borderBottomWidth }))
+    return boxes.map((b) => ({ status: b.getAttribute('data-status'), bg: getComputedStyle(b).backgroundColor, border: getComputedStyle(b).borderBottomWidth, shadow: getComputedStyle(b).boxShadow }))
   })
-  expect(boxes.length).toBe(5)
+  // S08/F4: SIX boxes — the five active stages + the archived drawer (the true 6th
+  // stage value; the fixture seeds no archived project, so the box rides the quiet
+  // empty state — the S07-1 pill stays 7: the archived stage never nags).
+  expect(boxes.length).toBe(6)
+  expect(boxes.map((b) => b.status)).toEqual(['planning', 'queued', 'developing', 'awaiting_dev', 'operational', 'archived'])
   const first = boxes[0].bg
   for (const b of boxes) {
-    expect(b.border).toBe('0px') // borderless — one ring only on the category cards
+    // S08/F1 (the owner's order — border parity): the exact .ov-box surface — the
+    // 1px var(--line) hairline the task category boxes wear, no ring, one neutral
+    // recipe for every stage surface (the per-status tints stay retired).
+    expect(b.border).toBe('1px')
+    expect(b.shadow).toBe('none')
     expect(b.bg).not.toBe('rgba(0, 0, 0, 0)')
-    // ONE neutral recipe for all five stages — the per-status tints are gone:
-    // every box shares the SAME background color.
     expect(b.bg).toBe(first)
   }
+  // S08/F2: the identity-hue bar is gone from the carousel rows — the row is the
+  // bold name alone (+ the bug bubble) on every box.
+  expect(await page.evaluate(() => document.querySelectorAll('.stat-carousel .spr-bar').length)).toBe(0)
+  // The indicator reads the six-box total ("1–3 of 6" at this 3-up viewport).
+  await page.waitForTimeout(400)
+  const range = await page.evaluate(() => document.querySelector('[data-stat-range]')?.textContent ?? '')
+  expect(range).toContain('of 6')
 })

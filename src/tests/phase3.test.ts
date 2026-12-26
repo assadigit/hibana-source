@@ -106,8 +106,9 @@ describe('Phase 3 — export, duplicate-check, revive, reports', () => {
       const summary = await app.fetch(new Request('http://local/api/reports/summary', { headers: auth }))
       const s = (await summary.json()) as { status: Record<string, number>; totalProjects: number; recents: Record<string, { id: string; title: string }[]> }
       expect(s.status.spark).toBe(1)
-      // the status counters cover the whole 6-stage taxonomy (keys initialized to 0)
-      expect(Object.keys(s.status).sort()).toEqual(['awaiting_dev', 'developing', 'operational', 'planning', 'queued', 'spark'])
+      // the status counters cover the whole taxonomy (keys initialized to 0) —
+      // S08/F4: the archived stage joins the counters (the 7-value vocabulary).
+      expect(Object.keys(s.status).sort()).toEqual(['archived', 'awaiting_dev', 'developing', 'operational', 'planning', 'queued', 'spark'])
       expect(s.totalProjects).toBe(1)
       // The Operational/Halted boxes moved to Reports (user request 2026-08-21): the summary
       // carries up to 4 recents per status so the page can render the links.

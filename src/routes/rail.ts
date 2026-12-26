@@ -75,9 +75,12 @@ export function railRoutes(cfg: Config): Hono<{ Variables: { user: UserRow } }> 
     const today = todayIn(user.timezone)
     const in14 = addIsoDays(today, 14)
     const [projects, sparks, sparkFolders, folders, notes, todos, todoNames, tasks, projectTasks] = await Promise.all([
+      // S08 (the owner's order F4): the rail is planned ACTIVE work — the archived
+      // STAGE joins spark in the exclusion (an out-of-production clue lives on the
+      // dashboard's 6th box + the projects page's Archived group, not the rail).
       cfg.db.query<RailProject>(
         `SELECT id, title, status, due_date FROM projects
-         WHERE user_id = ? AND deleted_at IS NULL AND status != 'spark'
+         WHERE user_id = ? AND deleted_at IS NULL AND status NOT IN ('spark', 'archived')
            AND (archived_state IS NULL OR archived_state != 'offline')
          ORDER BY updated_at DESC LIMIT 400`,
         [user.id],
@@ -146,7 +149,7 @@ export function railRoutes(cfg: Config): Hono<{ Variables: { user: UserRow } }> 
         `SELECT t.id, t.title, t.status, t.project_id FROM dev_tasks t
          JOIN projects p ON p.id = t.project_id
          WHERE p.user_id = ? AND p.deleted_at IS NULL
-           AND p.status != 'spark' AND (p.archived_state IS NULL OR p.archived_state != 'offline')
+           AND p.status NOT IN ('spark', 'archived') AND (p.archived_state IS NULL OR p.archived_state != 'offline')
            AND t.status IN ('idea','bug','planned','in_progress','done')
          ORDER BY CASE t.priority WHEN 'urgent' THEN 0 WHEN 'high' THEN 1 WHEN 'medium' THEN 2 ELSE 3 END,
                   t.sort_order, t.created_at DESC`,

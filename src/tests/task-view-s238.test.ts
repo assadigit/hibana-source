@@ -57,7 +57,7 @@ describe('S238 focus-core — the FULL Esc peel (view → sheet → focus)', () 
 describe('S238 wiring — the DOM half (the island-style tripwires)', () => {
   it('board.html carries the bumped carriers: board-page v39, focus-core v2 (BEFORE devboard), the board-bundle (which CONTAINS devboard v49 + polish-batch v30 + quicknotes v51 — the S256 FE-5 head swap; the freshness is guarded by check-css-bundles), i18n-en v120, i18n.js v173, due-control v3 (M29/S1 moved the ladder — the lane-fold + head-+ round; the pin intent is preserved, the versions moved with the carriers; S258 had moved it before — the UI/UX-polish round)', () => {
     const html = readPublic('board.html')
-    expect(html.includes('/js/board-page.js?v=41')).toBe(true)
+    expect(html.includes('/js/board-page.js?v=42')).toBe(true)
     expect(html.includes('/js/focus-core.js?v=2"')).toBe(true)
     expect(html.indexOf('/js/focus-core.js?v=')).toBeLessThan(html.indexOf('/js/devboard.js?v='))
     // S256 (FE-5): the 19 individual sheet links collapsed into the ONE bundle link
@@ -69,8 +69,8 @@ describe('S238 wiring — the DOM half (the island-style tripwires)', () => {
     expect(html.includes('/css/devboard.css?v=')).toBe(false)
     expect(html.includes('/css/polish-batch.css?v=')).toBe(false)
     expect(html.includes('/css/quicknotes.css?v=')).toBe(false)
-    expect(html.includes('/js/i18n-en.js?v=127')).toBe(true) // P&T S5 moved the ladder (i18n-en v127)
-    expect(html.includes('/js/i18n.js?v=181')).toBe(true) // P&T S5 moved the ladder (i18n.js v181)
+    expect(html.includes('/js/i18n-en.js?v=128')).toBe(true) // S08 moved the ladder (i18n-en v127)
+    expect(html.includes('/js/i18n.js?v=182')).toBe(true) // S08 moved the ladder (i18n.js v181)
     // S244: the shared date control joins (after the jalaali vendor, before devboard.js)
     expect(html.indexOf('/vendor/jalaali.min.js')).toBeGreaterThan(-1)
     expect(html.indexOf('/vendor/jalaali.min.js')).toBeLessThan(html.indexOf('/js/due-control.js?v=3'))
@@ -181,8 +181,9 @@ describe('S238 wiring — the DOM half (the island-style tripwires)', () => {
     // the lazy FA injector literal moved to v113 (the round's own post-bump edits —
     // the badge/label FA keys + the dialog re-localizer — re-bumped the carriers;
     // S276/MCP v2 Phase 4 first set v111, S266/MCP Phase 4 v110 — the write-surface round)
-    // P&T packs S2+S5 moved it (stageRange v120 → taskGone v121).
-    expect(readPublic('js/i18n.js').includes('/js/i18n-fa.js?v=121')).toBe(true)
+    // the lazy FA injector literal moved to v122 (S08 — the five-orders round re-bumped
+    // the carriers; P&T packs S2+S5 had moved it to v121 before).
+    expect(readPublic('js/i18n.js').includes('/js/i18n-fa.js?v=122')).toBe(true)
   })
 
   it('sw.js is at hibana-v482 and the round notes the carrier bumps (M40/S1 — the identity caching + page-width round’s web half: hib-init.js v14 + settings-page.js v22; the pin intent is preserved, the ladder moved with the carriers; M36/S1 had moved it before) (M36/S1 — the owner\u2019s all-candidates order\u2019s web half: app.js v225 + quicknotes.css v53 + i18n-en v121 + i18n.js v174; the S238 pin intent is preserved, the ladder moved with the carriers; M34/S1 had moved it before) (M36/S1 — the owner’s all-candidates order’s web half moved the ladder — app.js v225 + quicknotes.css v53 + i18n-en v121 + i18n.js v174 [the lazy i18n-fa.js?v=115 injector] + whiteboard.html’s notes pane; the pin intent is preserved, the ladder moved with the carriers)',  () => {

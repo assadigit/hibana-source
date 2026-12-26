@@ -20,11 +20,15 @@ describe('AP-56: client status fallbacks match the server taxonomy', () => {
       expect(m, `nav.js entry for ${key}`).toBeTruthy()
       expect(m![1]).toBe(STATUS_LABEL[key])
     }
+    // S08/F4: the rail deliberately carries NO archived group (rail.ts excludes the
+    // stage — planned ACTIVE work only) — the pin guards against vocabulary drift.
+    expect(src).not.toMatch(/key: 'archived'/)
   })
 
   it('command-palette.js STATUS_LABELS fallbacks match STATUS_LABEL', () => {
     const src = read('public/js/command-palette.js')
-    for (const key of ['spark', 'planning', 'queued', 'developing', 'awaiting_dev', 'operational'] as const) {
+    // S08/F4: archived joins the pinned loop — the palette speaks the 6th stage.
+    for (const key of ['spark', 'planning', 'queued', 'developing', 'awaiting_dev', 'operational', 'archived'] as const) {
       const m = src.match(new RegExp(`${key}: \\['cmdk[^']+', '([^']+)'\\]`))
       expect(m, `command-palette.js entry for ${key}`).toBeTruthy()
       expect(m![1]).toBe(STATUS_LABEL[key])
@@ -33,7 +37,8 @@ describe('AP-56: client status fallbacks match the server taxonomy', () => {
 
   it('board-page.js status switch fallbacks match STATUS_LABEL', () => {
     const src = read('public/js/board-page.js')
-    for (const key of ['spark', 'planning', 'queued', 'developing', 'awaiting_dev', 'operational'] as const) {
+    // S08/F4: archived joins the pinned loop.
+    for (const key of ['spark', 'planning', 'queued', 'developing', 'awaiting_dev', 'operational', 'archived'] as const) {
       const m = src.match(new RegExp(`${key}: \\['cmdk[^']+', '([^']+)'\\]`))
       expect(m, `board-page.js entry for ${key}`).toBeTruthy()
       expect(m![1]).toBe(STATUS_LABEL[key])
@@ -49,5 +54,16 @@ describe('AP-56: client status fallbacks match the server taxonomy', () => {
     const opEntry = resume.match(/operational: '(<path[^>]+>)/)
     expect(opEntry, 'resume.js operational entry').toBeTruthy()
     expect(opEntry![1]).toContain(rocket![1])
+  })
+
+  it("S08/F4: the project-page.js stage icon map carries the ONE vocabulary's archive glyph, verbatim", () => {
+    const projectPage = read('public/js/project-page.js')
+    const html = read('src/lib/html.ts')
+    // The canonical archive path (html.ts case 'archive') — byte-identical on both
+    // sides (the S07 law: never a hand-drawn SVG; the m11 byte-compare is the twin's
+    // teeth).
+    const archive = html.match(/case 'archive': return '([^']+)'/)
+    expect(archive, 'html.ts archive path').toBeTruthy()
+    expect(projectPage).toContain(`archived: '${archive![1]}'`)
   })
 })

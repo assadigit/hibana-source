@@ -104,7 +104,9 @@ export function reportsRoutes(cfg: Config) {
         [user.id],
       ),
     ])
-    const status = { spark: 0, planning: 0, queued: 0, developing: 0, awaiting_dev: 0, operational: 0 }
+    // S08/F4: the summary counts gain the archived stage so the reports page's
+    // status loop can render it (reports-page.js rides 'archived' last).
+    const status = { spark: 0, planning: 0, queued: 0, developing: 0, awaiting_dev: 0, operational: 0, archived: 0 }
     for (const r of byStatus) if (r.status in status) status[r.status as keyof typeof status] = r.n
     const type = { personal: 0, client: 0 }
     for (const r of byType) type[r.type as keyof typeof type] = r.n

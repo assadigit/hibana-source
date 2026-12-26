@@ -150,6 +150,7 @@ html[data-theme='claude-dark'] {
   --st-developing: #DE9260;
   --st-awaiting_dev: #9189B8; /* S141: violet-slate (was #8D979E gray) — the on-hold violet, dark register */
   --st-operational: #5ABB78;  /* S141: chroma raise (was #63B377) */
+  --st-archived: #8F8F8F;    /* S08/F4: the quiet neutral clue hue, dark register */
   --st-bug: #E06A6A;
   --badge-spark-bg: #22304A;         --badge-spark-fg: #8FB4E8;      /* blue */
   --badge-unreviewed-bg: #212831;    --badge-unreviewed-fg: #8FB4D9; /* Sky        */
@@ -158,6 +159,7 @@ html[data-theme='claude-dark'] {
   --badge-developing-bg: #3A2718;         --badge-developing-fg: #E09A6A;      /* orange */
   --badge-awaiting_dev-bg: #2D2B3D;        --badge-awaiting_dev-fg: #ABA5CC;     /* S141: violet family, AA 5.9 */
   --badge-operational-bg: #1F3222;   --badge-operational-fg: #94C9A2; /* green     */
+  --badge-archived-bg: #2A2A2A;   --badge-archived-fg: #A6A6A6;   /* S08/F4: neutral gray, AA 5.9 — the quiet clue register, dark */
   /* S191: the missing amber pair's DARK twin ("due soon"/pending) — mirrors the
      planning yellow's dark relationship but a hair warmer; fg #DCC078 on bg #332C17
      = 7.8:1, proven in qa/s191-attention-surface.mjs. */

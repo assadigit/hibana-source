@@ -359,12 +359,12 @@ function projectTools(cfg: Config, auth: McpAuth): ToolDef[] {
     t({
       name: 'list_projects',
       description: `List the projects this token can see (newest activity first). Filter by status or text. ${DATA_RULE}`,
-      inputSchema: z.object({ status: z.enum(['planning', 'queued', 'developing', 'awaiting_dev', 'operational']).optional(), text: z.string().max(200).optional(), limit: z.number().int().min(1).max(100).optional(), cursor: z.string().max(200).optional() }),
+      inputSchema: z.object({ status: z.enum(['planning', 'queued', 'developing', 'awaiting_dev', 'operational', 'archived']).optional(), text: z.string().max(200).optional(), limit: z.number().int().min(1).max(100).optional(), cursor: z.string().max(200).optional() }),
       annotations: { readOnlyHint: true },
       area: 'projects',
       kind: 'read',
       body: async (args) => {
-        const a = parseArgs(z.object({ status: z.enum(['planning', 'queued', 'developing', 'awaiting_dev', 'operational']).optional(), text: z.string().max(200).optional(), limit: z.number().int().min(1).max(100).optional(), cursor: z.string().max(200).optional() }), args)
+        const a = parseArgs(z.object({ status: z.enum(['planning', 'queued', 'developing', 'awaiting_dev', 'operational', 'archived']).optional(), text: z.string().max(200).optional(), limit: z.number().int().min(1).max(100).optional(), cursor: z.string().max(200).optional() }), args)
         const rows = await listProjects(db, g, u, a)
         return { result: { count: rows.length, next_cursor: rows.length === (a.limit ?? 25) ? encodeCursor(rows[rows.length - 1]) : null, projects: rows }, summary: `${rows.length} project(s).`, audit: { result: 'ok', summary: `listed ${rows.length} projects`, targetType: 'project' } }
       },
@@ -520,8 +520,8 @@ function projectWire(): Array<{
     },
     {
       name: 'set_project_status',
-      description: 'Change a project\'s stage (action "set"), revive an On Hold project (action "revive" — the target stage is required), or park/restore it (action "archive"/"unarchive"). Only available when the owner enabled status changes for this token.',
-      inputSchema: z.object({ project_id: z.string().uuid(), action: z.enum(['set', 'revive', 'archive', 'unarchive']), status: z.enum(['planning', 'queued', 'developing', 'awaiting_dev', 'operational']).optional(), dry_run: z.boolean().optional() }),
+      description: 'Change a project\'s stage (action "set"), revive an On Hold project (action "revive" — the target stage is required), or park/restore it (action "archive"/"unarchive"). Only available when the owner enabled status changes for this token. S08: the set action accepts the archived stage too — a normal stage move, distinct from the archive/unarchive cold-storage actions.',
+      inputSchema: z.object({ project_id: z.string().uuid(), action: z.enum(['set', 'revive', 'archive', 'unarchive']), status: z.enum(['planning', 'queued', 'developing', 'awaiting_dev', 'operational', 'archived']).optional(), dry_run: z.boolean().optional() }),
       annotations: { readOnlyHint: false },
       area: null,
       kind: 'status',

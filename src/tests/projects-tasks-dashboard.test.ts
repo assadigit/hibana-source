@@ -336,14 +336,27 @@ describe('P&T S3 — the dashboard control + due list (SESSION 07 shape)', () =>
       for (const st of ['planning', 'queued', 'developing', 'awaiting_dev', 'operational']) {
         ids[st] = await createProject(app, auth, `P-${st}`, st)
       }
+      // S08/F4: an ARCHIVED-stage project with a 30-day-stale stamp — it NEVER nags
+      // (out of the production line by definition; the due query's ACTIVE-five
+      // scope keeps it out with zero query change). It still shows on the
+      // dashboard's 6th box — the clue is visible, just silent.
+      const keptClue = await createProject(app, auth, 'Kept Clue', 'archived')
       const old = new Date(Date.now() - 30 * DAY).toISOString()
       for (const st of Object.keys(ids)) {
         await db.execute('UPDATE projects SET last_checked_at = ? WHERE id = ?', [old, ids[st]])
       }
+      await db.execute('UPDATE projects SET last_checked_at = ? WHERE id = ?', [old, keptClue])
 
       const withDue = await dashHtml(app, auth)
       expect(withDue).toContain('aria-label="5 projects to check"')
       for (const st of Object.keys(ids)) expect(withDue).toContain(`/project.html?id=${ids[st]}`)
+      // S08/F4: the archived project is in the 6th box but NEVER in the due list.
+      expect(withDue).toContain('Kept Clue')
+      expect(withDue).not.toContain('aria-label="6 projects to check"')
+      expect(withDue.indexOf('Kept Clue')).toBeGreaterThan(withDue.indexOf('data-status="archived"'))
+      expect(withDue.indexOf('data-checkin-panel')).toBeGreaterThan(0)
+      const duePanel = withDue.slice(withDue.indexOf('data-checkin-panel'), withDue.indexOf('</ul>', withDue.indexOf('data-checkin-panel')))
+      expect(duePanel).not.toContain(`/project.html?id=${keptClue}`)
 
       // The page entry resets: after ALL five check in, the wrap reads QUIET —
       // no toggle, no pill, no panel; the caught-up line alone (never a warning).
@@ -395,7 +408,7 @@ describe('P&T S3 — the dashboard control + due list (SESSION 07 shape)', () =>
 
   it('SESSION 07 §3/§4 — the CSS pins: neutral stage surfaces, lighter task cards + the two-line title window, the disclosure grid (source pins)', () => {
     const css = readPublic('css/dashboard.css')
-    // §3: ONE neutral recipe for all five stage boxes — no per-status tinted surface.
+    // §3: ONE neutral recipe for all stage boxes — no per-status tinted surface.
     expect(css).toContain('.stat-carousel .stat-box {')
     expect(css).not.toContain(".stat-carousel .stat-box[data-status='queued'] { background:")
     expect(css).not.toContain('--st-planning) 8%')
@@ -405,5 +418,68 @@ describe('P&T S3 — the dashboard control + due list (SESSION 07 shape)', () =>
     expect(css).toContain('-webkit-line-clamp: 2')
     // §2: the disclosure list's two-column desktop grid.
     expect(css).toContain('grid-template-columns: repeat(2, minmax(0, 1fr))')
+    // S08/F1 (the owner's order — border parity): the stage boxes carry the exact
+    // .ov-box surface — the 1px var(--line) hairline + NO ring.
+    expect(css).toContain('border: 1px solid var(--line)')
+    expect(css).not.toMatch(/\.stat-carousel \.stat-box \{[^}]*border: none/)
+    // S08/F2: the identity-hue bar is RETIRED from the carousel rows.
+    expect(css).not.toContain('.spr-bar {')
+  })
+
+  // S08 (the owner's order F5): the check-in strip's visibility toggle —
+  // dash_show_checkin joins the migration-0022 family. Default ON (the current
+  // behavior); off = the WHOLE feature is dark on the dashboard (no strip, not even
+  // the quiet caught-up line) and the due query never runs; the timer model is
+  // untouched (re-enabling shows the true accumulated list).
+  it('S08/F5 — the check-in toggle: default ON renders the strip; PATCH dash_show_checkin=0 hides the WHOLE strip (not even the quiet line); re-enabling restores the true accumulated due list', async () => {
+    const { db, close } = makeTestDb()
+    try {
+      const user = await makeUser(db)
+      const { app, auth } = await makeClient(db, user)
+      const due1 = await createProject(app, auth, 'Due One', 'planning')
+      const due2 = await createProject(app, auth, 'Due Two', 'operational')
+      const old = new Date(Date.now() - 30 * DAY).toISOString()
+      await db.execute('UPDATE projects SET last_checked_at = ? WHERE id = ?', [old, due1])
+      await db.execute('UPDATE projects SET last_checked_at = ? WHERE id = ?', [old, due2])
+
+      // Default ON (migration 0080's DEFAULT 1): the strip renders with the true count.
+      const on = await dashHtml(app, auth)
+      expect(on).toContain('checkin-wrap')
+      expect(on).toContain('aria-label="2 projects to check"')
+
+      // The prefs contract: GET /api/settings carries the new field (default 1).
+      const prefsBefore = (await (await app.fetch(new Request('http://local/api/settings', { headers: auth }))).json()) as { prefs: { dash_show_checkin: number } }
+      expect(prefsBefore.prefs.dash_show_checkin).toBe(1)
+
+      // PATCH the toggle off (the 0022 family's write arm — the generic SET builder).
+      const patch = await app.fetch(new Request('http://local/api/settings', { method: 'PATCH', headers: { ...auth, 'Content-Type': 'application/json' }, body: JSON.stringify({ dash_show_checkin: 0 }) }))
+      expect(patch.status).toBe(200)
+      const prefsAfter = (await (await app.fetch(new Request('http://local/api/settings', { headers: auth }))).json()) as { prefs: { dash_show_checkin: number } }
+      expect(prefsAfter.prefs.dash_show_checkin).toBe(0)
+
+      // OFF: the ENTIRE feature is dark — no toggle strip, no pill, no panel, and
+      // not even the is-quiet caught-up line (the owner's "never see it").
+      const off = await dashHtml(app, auth)
+      expect(off).not.toContain('checkin-wrap')
+      expect(off).not.toContain('checkin-toggle')
+      expect(off).not.toContain('data-checkin-panel')
+      expect(off).not.toContain('Project check-in')
+      expect(off).not.toContain('All caught up')
+      // The carousel + the rest of the dashboard render as always.
+      expect(off).toContain('stat-strip stat-boxes')
+
+      // The timers keep recording silently: a fresh check-in lands while the strip
+      // is off, and re-enabling shows the HONEST post-check-in state (1 due, not 2).
+      await app.fetch(new Request(`http://local/api/projects/${due1}/check-in`, { method: 'POST', headers: auth }))
+      const back = await app.fetch(new Request('http://local/api/settings', { method: 'PATCH', headers: { ...auth, 'Content-Type': 'application/json' }, body: JSON.stringify({ dash_show_checkin: 1 }) }))
+      expect(back.status).toBe(200)
+      const restored = await dashHtml(app, auth)
+      expect(restored).toContain('checkin-wrap')
+      expect(restored).toContain('aria-label="1 projects to check"')
+      expect(restored).toContain('Due Two')
+      expect(restored).not.toContain('aria-label="2 projects to check"')
+    } finally {
+      close()
+    }
   })
 })

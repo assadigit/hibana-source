@@ -20,7 +20,7 @@
 |-----|-------|--------|
 | `src/auth/middleware.ts:requireAuth` | 61 | [barely-over] the auth gate's guard chain — every branch returns a different Response class (login redirect ×2, 401, banned 403); one screen, one responsibility. |
 | `src/db/sqlite.ts:createSqliteDb` | 84 | [adapter/Phase-4] the Node adapter: mutex + AsyncLocalStorage transaction wiring; its 84 lines ARE the concurrency contract AP-15 pinned with 6 tests. |
-| `src/lib/html.ts:<anon>@L56` | 67 | [barely-over] single SVG icon table function (the 24-glyph switch). |
+| `src/lib/html.ts:<anon>@L61` | 80 | [barely-over] single SVG icon table function (the 24-glyph switch). S08 re-anchor: the three vocabulary-map additions above shifted the fn opener L56→L61 — the body is untouched. |
 | `src/lib/markdown.ts:renderMarkdown` | 65 | [barely-over] the block-level markdown pass — one state machine over line kinds. |
 | `src/lib/sadhana-task-controls.ts:sadhanaTaskControls` | 127 | [endpoint-flow] one HTML template block (the task card controls); Phase 4 frontend module work owns splitting it. |
 | `src/routes/ai.ts:<anon>@L71` | 77 | [endpoint-flow] /api/ai/text: validate → rate-limit → registry read → model call → error envelope. Pin key re-anchored L66→L71 + 74→77 lines by the S267 M2 evergreen round (the getRegistry threading + the models route's async). |

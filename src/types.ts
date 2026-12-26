@@ -152,6 +152,7 @@ export interface UserRow {
   dash_show_todo: 0 | 1
   dash_show_notebook: 0 | 1
   dash_show_activity: 0 | 1
+  dash_show_checkin: 0 | 1 // S08/F5: the check-in strip's visibility (migration 0080; default 1 = ON)
   dash_order: string
   sadhana_quadrant_order: string
   created_at: string
@@ -164,9 +165,17 @@ export interface UserRow {
 // pre-0060 value (plus the pre-0035 set) onto this order on input, so old clients and
 // legacy rows keep working.
 export const PROJECT_STAGES = ['planning', 'queued', 'developing', 'awaiting_dev', 'operational'] as const
-export const STATUS_ORDER = ['spark', ...PROJECT_STAGES] as const
+// S08 (the owner's order F4): 'archived' joins the stage vocabulary as a TRUE 6th stage
+// value — the visible category for projects that are working/operational but out of the
+// production line or obsolete ("a clue, kept"). It is NOT one of the ACTIVE stages: the
+// due query, the dashboard's active-project fetch and every "active work" consumer keep
+// reading PROJECT_STAGES (the five) — archived projects never nag and never ride the
+// active window. The cold-storage archived_state flow (the Archive page, MCP
+// archive/unarchive/revive) is a SEPARATE tier and stays untouched.
+export const PROJECT_STAGES_ALL = [...PROJECT_STAGES, 'archived'] as const
+export const STATUS_ORDER = ['spark', ...PROJECT_STAGES, 'archived'] as const
 
-export type ProjectStatus = 'spark' | 'planning' | 'queued' | 'developing' | 'awaiting_dev' | 'operational'
+export type ProjectStatus = 'spark' | 'planning' | 'queued' | 'developing' | 'awaiting_dev' | 'operational' | 'archived'
 
 export interface ProjectRow {
   id: string

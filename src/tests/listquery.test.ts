@@ -148,11 +148,17 @@ describe('legacy status vocabulary (0031 — old clients and bookmark URLs keep 
       const html = await res.text()
       expect(html).toContain('Legacy pending')
 
-      // the same mapping rides updateProjectSchema's statusInput
+      // the same mapping rides updateProjectSchema's statusInput — S08/F4 flips the
+      // 'archived' case: it is a LIVE stage value now, so the legacy name passes
+      // through to itself (the old fold into awaiting_dev is retired); 'halted'
+      // keeps its fold (pinned below).
       const patch = await app.fetch(new Request(`http://local/api/projects/${legacy}`, { method: 'PATCH', headers: auth, body: JSON.stringify({ status: 'archived' }) }))
       expect(patch.status).toBe(200)
       const after = await db.query<{ status: string }>('SELECT status FROM projects WHERE id = ?', [legacy])
-      expect(after[0].status).toBe('awaiting_dev')
+      expect(after[0].status).toBe('archived')
+      const halt = await createProject(app, auth, 'Legacy halted', 'halted')
+      const haltRow = await db.query<{ status: string }>('SELECT status FROM projects WHERE id = ?', [halt])
+      expect(haltRow[0].status).toBe('awaiting_dev')
     } finally {
       close()
     }

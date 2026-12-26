@@ -131,7 +131,7 @@ export async function createProjectCore(cfg: Config, userId: string, title: stri
 // --- status changes (the PATCH status + revive/archive semantics, S3) ------------------------
 
 export type StatusAction =
-  | { kind: 'set'; status: 'planning' | 'queued' | 'developing' | 'awaiting_dev' | 'operational' }
+  | { kind: 'set'; status: 'planning' | 'queued' | 'developing' | 'awaiting_dev' | 'operational' | 'archived' }
   | { kind: 'revive'; status: 'planning' | 'queued' | 'developing' | 'operational' }
   | { kind: 'archive' }
   | { kind: 'unarchive' }

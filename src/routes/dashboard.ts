@@ -8,10 +8,10 @@ import { QUADRANT_GLYPHS, STATUS_ICON, icon, quadrantGlyph, statusLabel, timeAgo
 import { legacyTaskNote, type SadhanaTaskNote } from '../lib/sadhana-task-controls'
 import { QUADRANTS, orderedQuadrants, todayIn, type SadhanaTask } from '../services/sadhana'
 import { QUADRANT_ACCENTS } from './sadhana-helpers'
-import { PROJECT_STAGES } from '../types'
+import { PROJECT_STAGES, PROJECT_STAGES_ALL } from '../types'
 import type { Config, ProjectRow, ProjectStatus, UserRow } from '../types'
 import { checkInDueCutoffIso } from '../lib/checkin'
-import { dashboardOverviewRowHtml, loadOverviewData, projectHueVar } from './projects/helpers'
+import { dashboardOverviewRowHtml, loadOverviewData } from './projects/helpers'
 import { attachedTitles, notebookHtml, type QuickNote } from './quicknotes'
 
 // Phase 0: this route is the proof-of-concept for the typed htmlx builder. Every user value
@@ -29,7 +29,14 @@ import { attachedTitles, notebookHtml, type QuickNote } from './quicknotes'
 // The carousel's stage order (0060 rename): work stages first (planning → queued →
 // developing), then the paused/terminal pair (awaiting_dev, operational). 'spark' stays a
 // projects-page concept only.
-const CAROUSEL: ProjectStatus[] = ['planning', 'queued', 'developing', 'awaiting_dev', 'operational']
+// S08 (the owner's order F4): ARCHIVED joins the vocabulary as a TRUE 6th stage value —
+// the visible category for projects that are working/operational but out of the
+// production line or obsolete ("a clue, kept"). It rides LAST in the carousel (the
+// terminal drawer after Operational), with its own fetch + count + quiet empty state.
+// The ACTIVE five (PROJECT_STAGES) stay the due-query/active-fetch scope: archived
+// projects never nag, and the cold-storage archived_state flow (Archive page, MCP
+// archive/unarchive/revive) is UNTOUCHED — the two-tier model, spec §2.
+const CAROUSEL: ProjectStatus[] = [...PROJECT_STAGES_ALL]
 
 // S187 (owner round — the to-do empty states): an empty quadrant is INFORMATION, not a
 // second button. The "Add a task" text link retires from the empty strip (Hick's law —
@@ -66,7 +73,7 @@ export function dashboardRoutes(cfg: Config) {
     // at the 03:17 tick; resetDueRecurring is idempotent (only resets tasks past their
     // due date), so daily is frequent enough.
 
-    const [byStatus, recent, activeProjects, solvedThisWeek, vaultNoteRows, notes, noteTotal, todoTasks, todoNameRows, todoNoteRows, urgentTasks, urgentCount, checkinRows, ovData] = await Promise.all([
+    const [byStatus, recent, activeProjects, solvedThisWeek, vaultNoteRows, notes, noteTotal, todoTasks, todoNameRows, todoNoteRows, urgentTasks, urgentCount, checkinRows, ovData, archivedProjects] = await Promise.all([
       cfg.db.query<{ status: string; n: number }>(
         "SELECT status, COUNT(*) AS n FROM projects WHERE user_id = ? AND deleted_at IS NULL AND (archived_state IS NULL OR archived_state != 'offline') GROUP BY status",
         [user.id],
@@ -163,7 +170,11 @@ export function dashboardRoutes(cfg: Config) {
       // captures, a sixth status) stay OUT — the panel counts exactly the population
       // the Projects subsection displays (spec §1/§3: "include projects from all
       // five project states"; the concept's "N projects to check" reads on the same
-      // scope). NULL = never opened since the feature shipped → the due check falls
+      // scope). S08 (the owner's order F4): the ACTIVE-five filter is now load-bearing
+      // for the 6th stage too — an ARCHIVED-stage project never nags (it is out of the
+      // production line BY DEFINITION; keeping the due scope on PROJECT_STAGES keeps
+      // it out with zero query change). NULL = never opened since the feature shipped →
+      // the due check falls
       // back to created_at (migration 0079's documented policy; one cutoff from
       // lib/checkin.ts so the SQL twin and isCheckInDue can never drift apart).
       // SESSION 07 (§2, the sort order): NEVER-CHECKED projects first (the
@@ -173,14 +184,23 @@ export function dashboardRoutes(cfg: Config) {
       // has no last_checked_at — the catch answers an empty list (the panel reads
       // quiet until the migration lands; the deploy-ahead-of-D1 race never 500s the
       // whole dashboard).
-      cfg.db.query<{ id: string; title: string; status: ProjectStatus; last_checked_at: string | null; created_at: string }>(
-        `SELECT id, title, status, last_checked_at, created_at FROM projects
-         WHERE user_id = ? AND deleted_at IS NULL AND (archived_state IS NULL OR archived_state != 'offline')
-           AND status IN (${PROJECT_STAGES.map(() => '?').join(',')})
-           AND ((last_checked_at IS NULL AND created_at <= ?) OR last_checked_at <= ?)
-         ORDER BY (last_checked_at IS NULL) DESC, last_checked_at ASC, created_at ASC, title ASC`,
-        [user.id, ...PROJECT_STAGES, checkInDueCutoffIso(), checkInDueCutoffIso()],
-      ).catch(() => [] as { id: string; title: string; status: ProjectStatus; last_checked_at: string | null; created_at: string }[]),
+      // S08 (the owner's order F5 — dash_show_checkin, default ON): when the pref is 0
+      // the whole feature is DARK on the dashboard — no strip (not even the quiet
+      // caught-up line) and NO due query. The TIMER model is untouched: project-page
+      // visits still stamp last_checked_at and the 14-day rule keeps running silently,
+      // so re-enabling shows the TRUE accumulated due list (nothing is lost, nothing
+      // is reset). A non-promise empty array rides the conditional (Promise.all
+      // flattens it — the fetch never even runs).
+      user.dash_show_checkin === 0
+        ? ([] as { id: string; title: string; status: ProjectStatus; last_checked_at: string | null; created_at: string }[])
+        : cfg.db.query<{ id: string; title: string; status: ProjectStatus; last_checked_at: string | null; created_at: string }>(
+            `SELECT id, title, status, last_checked_at, created_at FROM projects
+             WHERE user_id = ? AND deleted_at IS NULL AND (archived_state IS NULL OR archived_state != 'offline')
+               AND status IN (${PROJECT_STAGES.map(() => '?').join(',')})
+               AND ((last_checked_at IS NULL AND created_at <= ?) OR last_checked_at <= ?)
+             ORDER BY (last_checked_at IS NULL) DESC, last_checked_at ASC, created_at ASC, title ASC`,
+            [user.id, ...PROJECT_STAGES, checkInDueCutoffIso(), checkInDueCutoffIso()],
+          ).catch(() => [] as { id: string; title: string; status: ProjectStatus; last_checked_at: string | null; created_at: string }[]),
       // S124 (owner wireframe): the dashboard's projects section gets the SAME overview
       // the projects home wears — the open-tasks donut + recent boxes ride the new
       // unified container's lower panel. One shared loader (projects/helpers), one
@@ -189,6 +209,15 @@ export function dashboardRoutes(cfg: Config) {
       // (the pack's ceiling; the adaptive layout balances card heights — the grid
       // stretches siblings, nothing hides).
       loadOverviewData(cfg, user.id, 5),
+      // S08 (the owner's order F4): the Archived box's OWN fetch — status='archived' rows,
+      // latest first, capped at the stage-box window (8) exactly like the active stages'
+      // recentBox slice; the archived_state guard stays (cold-storage-offline rows never
+      // surface anywhere — the two-tier model). No row data changes at ship: the stage
+      // is born empty (migration 0080 rebuilds the CHECK only).
+      cfg.db.query<ProjectRow>(
+        "SELECT * FROM projects WHERE user_id = ? AND deleted_at IS NULL AND status = 'archived' AND (archived_state IS NULL OR archived_state != 'offline') ORDER BY updated_at DESC LIMIT 8",
+        [user.id],
+      ),
     ])
 
     // Project titles for the notebook's attach chips (0038 done buttons key off these too).
@@ -196,7 +225,10 @@ export function dashboardRoutes(cfg: Config) {
     // S30 batch 3: the urgent strip's totals (computed once, used by both the JSON
     // payload and the HTML branch).
     const urgentTotal = urgentCount[0]?.n ?? urgentTasks.length
-    const counts = { spark: 0, planning: 0, queued: 0, developing: 0, awaiting_dev: 0, operational: 0 }
+    // S08/F4: counts gains the archived stage — the JSON payload's per-status counts
+    // and the 6th box's count pill read the same map (byStatus is a GROUP BY over every
+    // non-offline row, archived included — no query change needed).
+    const counts = { spark: 0, planning: 0, queued: 0, developing: 0, awaiting_dev: 0, operational: 0, archived: 0 }
     for (const row of byStatus) if (row.status in counts) counts[row.status as keyof typeof counts] = row.n
 
     // P-signals: batch-load per-project signal counts for the dashboard kanban cards.
@@ -234,7 +266,7 @@ export function dashboardRoutes(cfg: Config) {
       list.push(p)
       byStatusList.set(p.status, list)
     }
-    const recentBox = (s: ProjectStatus): ProjectRow[] => (byStatusList.get(s) ?? []).slice(0, 8) // P5.1 (F-M1): cap to 8 per stage box
+    const recentBox = (s: ProjectStatus): ProjectRow[] => (s === 'archived' ? archivedProjects : byStatusList.get(s) ?? []).slice(0, 8) // P5.1 (F-M1): cap to 8 per stage box; S08/F4: the archived box reads its own fetch (already LIMIT 8 — the slice is the family shape, not a second cap that bites)
 
     // Keep the JSON field for API compatibility; the dashboard no longer renders the metric.
     const data = { counts, recent, recents: activeProjects, solvedThisWeek: solvedThisWeek[0]?.n ?? 0, notes, urgent: urgentTasks, urgentTotal }
@@ -271,11 +303,13 @@ export function dashboardRoutes(cfg: Config) {
       const activity: SafeHtml = activityItems.length ? html`${activityItems}` : html`<li class="muted">${t('Nothing here yet — tap the floating ＋ button to capture your first idea.', 'هنوز چیزی نیست — برای ثبت اولین ایده‌ات، دکمهٔ شناور ＋ را بزن.')}</li>`
 
       // One box per stage: icon + count + stage label, "view all" (cards view), then every
-      // project as a PLAIN ROW. P&T SESSION 07 (§3): the row = the project's identity-hue
-      // accent bar + the bold name (+ the bug bubble) — the per-row DATE line RETIRES
-      // (the corrective round's "Checked {x}"/"Updated {x}" mix spoke two vocabularies
-      // on one surface and added clutter; the check-in panel owns ALL freshness
-      // language now, and eligibility never reads from updated_at). Drag-to-change-status
+      // project as a PLAIN ROW. P&T SESSION 07 (§3): the row = the bold name (+ the bug
+      // bubble) — the per-row DATE line RETIRES (the corrective round's "Checked {x}"/
+      // "Updated {x}" mix spoke two vocabularies on one surface and added clutter; the
+      // check-in panel owns ALL freshness language now, and eligibility never reads from
+      // updated_at). S08 (§F2, the owner's order): the project's identity-hue accent bar
+      // (.spr-bar) RETIRES with it — the row is the name alone, the minimalist view the
+      // owner asked for. Drag-to-change-status
       // (the data attrs), whole-row navigation (data-nav-url) and the bug bubble are all
       // preserved; equal row heights + padding per the spec. Empty boxes carry .is-empty
       // (the ≤640px hide is RETIRED by the same
@@ -286,6 +320,9 @@ export function dashboardRoutes(cfg: Config) {
         developing: { en: 'Nothing in development.', fa: 'چیزی در حال توسعه نیست.' },
         awaiting_dev: { en: 'No projects on hold.', fa: 'پروژه‌ای در توقف نیست.' },
         operational: { en: 'No operational projects.', fa: 'پروژهٔ عملیاتی‌ای نیست.' },
+        // S08/F4: the Archived box's own quiet fact — the 6th stage's empty register
+        // (kept projects, not nagged ones; same shape as every sibling's line).
+        archived: { en: 'No archived projects yet.', fa: 'هنوز پروژه‌ای بایگانی نشده.' },
       }
       const anyStageHasProjects = (Object.keys(counts) as (keyof typeof counts)[]).some((k) => counts[k] > 0)
       const statBox = (s: ProjectStatus): SafeHtml => {
@@ -293,7 +330,6 @@ export function dashboardRoutes(cfg: Config) {
         const label = statusLabel(s, lang)
         const rows = list.map((p) => html`<div class="stat-proj-row" draggable="true" data-project-id="${p.id}" data-status="${p.status}" data-nav-url="/project.html?id=${p.id}" title="${t('Drag to another box to change its status', 'برای تغییر وضعیت به جعبهٔ دیگر بکش')}">
             <span class="sr-only">${statusLabel(p.status, lang)}</span>
-            <span class="spr-bar" style="--proj-hue: ${projectHueVar(p.id)}" aria-hidden="true"></span>
             <span class="spr-main">
               <strong class="spr-title" dir="auto">${p.title}</strong>
             </span>
@@ -631,9 +667,10 @@ export function dashboardRoutes(cfg: Config) {
       // page on column edges; the driver (app.js) + the at-start/at-end step-aside are
       // untouched — it queries the handle buttons wherever they sit inside the root.
       // P&T pack (Session 2): the nav row also carries the restrained position
-      // indicator — "1–3 of 5" (the visible stage range of the total five). The
-      // visible range is a viewport fact, so the server ships it empty and
-      // syncStatCarousel fills it on init + every scroll — the same
+      // indicator — "1–3 of 6" (the visible stage range of the total six — S08/F4
+      // added the Archived box; the fill reads boxes.length, so it is honest by
+      // construction). The visible range is a viewport fact, so the server ships it
+      // empty and syncStatCarousel fills it on init + every scroll — the same
       // progressive-enhancement shape as the JS-built dots row beside it.
       const stageCarouselHtml = (): SafeHtml => html`<div class="stat-carousel" data-stat-carousel>
             <div class="stat-stage">
@@ -701,7 +738,7 @@ export function dashboardRoutes(cfg: Config) {
             <h3 class="dash-sec-title dash-sub-title">${t('Projects', 'پروژه‌ها')}</h3>
             <a class="dash-sec-link" href="/projects.html">${t('Go to projects', 'رفتن به بخش پروژه‌ها')} ${raw(icon('arrow-right', 'icon arrow'))}</a>
           </div>
-          ${checkInControlHtml(checkinRows)}
+          ${user.dash_show_checkin === 0 ? html`` : checkInControlHtml(checkinRows)}
           ${stageCarouselHtml()}
           </div>
           <div class="dash-pt-divider" role="presentation"></div>

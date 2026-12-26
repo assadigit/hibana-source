@@ -174,11 +174,11 @@ describe('M30 — the carriers (the ?v= law + the SW chain)', () => {
     }
   })
 
-  it('board.html carries the bumped carriers (app v225, devboard v42, board-page v40, board-bundle v6 — M36/S1 moved app to v225) (M36/S1 — the owner’s all-candidates order’s web half moved the ladder — app.js v225 + quicknotes.css v53 + i18n-en v121 + i18n.js v174 [the lazy i18n-fa.js?v=115 injector] + whiteboard.html’s notes pane; the pin intent is preserved, the ladder moved with the carriers)', () => {
+  it('board.html carries the bumped carriers (app v235, board-page v42 — S08 moved the ladder)', () => {
     const html = readPublic('board.html')
-    expect(html).toContain('/js/app.js?v=234"') // P&T Session 07 re-bumped (app v234)
+    expect(html).toContain('/js/app.js?v=235"') // S08 re-bumped (app v235)
     expect(html).toContain('/js/devboard.js?v=43"')
-    expect(html).toContain('/js/board-page.js?v=41"')
+    expect(html).toContain('/js/board-page.js?v=42"') // S08 re-bumped (board-page v42)
     expect(html).toContain('/css/board-bundle.css?v=12"')
     expect(html).not.toContain('/css/base.css?v=')
   })

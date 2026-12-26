@@ -19,6 +19,7 @@ export const STATUS_LABEL: Record<ProjectStatus, string> = {
   developing: 'Developing',
   awaiting_dev: 'On Hold',
   operational: 'Operational',
+  archived: 'Archived',
 }
 
 export const STATUS_LABEL_FA: Record<ProjectStatus, string> = {
@@ -28,6 +29,7 @@ export const STATUS_LABEL_FA: Record<ProjectStatus, string> = {
   developing: 'در حال توسعه',
   awaiting_dev: 'متوقف',
   operational: 'عملیاتی',
+  archived: 'بایگانی',
 }
 
 export const statusLabel = (s: ProjectStatus, lang: Locale = 'en'): string =>
@@ -48,6 +50,9 @@ export const STATUS_ICON: Record<ProjectStatus, string> = {
   developing: 'play',
   awaiting_dev: 'pause',
   operational: 'rocket',
+  // S08/F4: the 6th stage rides the ONE icon vocabulary's existing 'archive' box —
+  // never a hand-drawn SVG (the S07 law; the m11 byte-compare is the twin's teeth).
+  archived: 'archive',
 }
 
 /** Inline SVG icon set (24×24, stroke = currentColor) — replaces every UI emoji.

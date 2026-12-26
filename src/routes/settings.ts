@@ -32,6 +32,9 @@ const prefsSchema = z
     dash_show_todo: z.union([z.literal(0), z.literal(1)]).optional(),
     dash_show_notebook: z.union([z.literal(0), z.literal(1)]).optional(),
     dash_show_activity: z.union([z.literal(0), z.literal(1)]).optional(),
+    // S08/F5: the check-in strip's toggle — the newest member of the 0022 family
+    // (same shape, same PATCH arm, the generic SET builder below does the write).
+    dash_show_checkin: z.union([z.literal(0), z.literal(1)]).optional(),
     dash_order: z
       .string()
       .regex(/^[a-z]+(,[a-z]+)*$/)
@@ -125,6 +128,7 @@ export function settingsRoutes(cfg: Config) {
         dash_show_todo: u.dash_show_todo,
         dash_show_notebook: u.dash_show_notebook,
         dash_show_activity: u.dash_show_activity,
+        dash_show_checkin: u.dash_show_checkin,
         dash_order: u.dash_order,
       },
     })
@@ -157,6 +161,7 @@ export function settingsRoutes(cfg: Config) {
         dash_show_todo: user.dash_show_todo,
         dash_show_notebook: user.dash_show_notebook,
         dash_show_activity: user.dash_show_activity,
+        dash_show_checkin: user.dash_show_checkin,
         dash_order: user.dash_order,
       },
       // Same shape as GET /api/auth/me.

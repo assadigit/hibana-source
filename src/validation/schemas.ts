@@ -9,6 +9,10 @@ const PROJECT_STATUS = STATUS_ORDER
 // Statuses pre-0060 rows may still carry — normalized to the new stage on input, so
 // old clients (and legacy bookmark URLs) keep working with no client release. The
 // pre-0035 set (pending/building/working/archived) chains through the same table.
+// S08 (the owner's order F4): 'archived' is now a LIVE stage value — the legacy entry
+// that folded it into 'awaiting_dev' is RETIRED so the 6th stage passes through as
+// itself (leaving it would silently convert every archived-stage write back to On
+// Hold). 'halted' keeps its fold; the other legacy folds are unchanged.
 const LEGACY_STATUS: Record<string, string> = {
   pending: 'planning',
   unreviewed: 'planning',
@@ -17,7 +21,6 @@ const LEGACY_STATUS: Record<string, string> = {
   building: 'developing',
   doing: 'developing',
   working: 'operational',
-  archived: 'awaiting_dev',
   halted: 'awaiting_dev',
 }
 const statusInput = z.preprocess(

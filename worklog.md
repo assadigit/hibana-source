@@ -518,4 +518,55 @@ credentials used, not stored
   the next work item; the old items 1-4 renumbered 2-5 + the token
   rotation to 6).
 
+
+
+## Session S08-A — the owner's five orders, the WEB half: the border parity + the bar removal + the bold to-do titles + the Archived 6th stage + the check-in toggle (2026-12-26)
+
+The S08 Session A (the implementing session for the round spec'd at
+`e5bee82a`): all five orders landed as ONE feature commit `e6ca8eed`
+(= v0.4.1.95, 101 files) + the records tail. The desktop twins are
+Session A′ (the brief: `docs/S08-SESSION-A2-PROMPT.md`); the mobile pass
+is Session B — separate sessions per the owner's order.
+
+1. **F1 border parity** — `.stat-carousel .stat-box` = the exact
+   `.ov-box` surface (`border: 1px solid var(--line)` +
+   `box-shadow: none`); the "1px-no-ring law" comment block rewritten
+   (one surface grammar for every box on the panel). CSS-only.
+2. **F2 the identity-hue bar REMOVED** — the `.spr-bar` span deleted
+   from the SSR row + the CSS block retired + the unit pin re-pinned to
+   absence. Dashboard carousel only; the helper stays (other surfaces
+   speak it).
+3. **F3 bold to-do titles** — the P&T token set on BOTH surfaces (the
+   dashboard's `[data-task-title]` + the /to-do-list page's `.task-txt`
+   — the route is the sadhana.html worker page route); typography only,
+   markup unchanged.
+4. **F4 the Archived stage** — migration 0080 (the CHECK gains
+   'archived' via the 0031/0060 rebuild recipe + users.dash_show_checkin)
+   applied to BOTH live D1s with the §9 bookmark ritual (prod
+   `00003a80…` + dev `00001c7c…`, schema 79→80; 0 archived rows at
+   ship); the six-box carousel (Archived last, own fetch + quiet empty
+   state + `1–3 of 6`); the due query keeps the active-five scope
+   (archived never nags BY CONSTRUCTION); the full vocabulary sweep
+   (types/html/mcp/schemas/LEGACY_STATUS passthrough/editor dropdown/
+   projects-page sixth box + filter/rail exclusion/calendar/reports/
+   board/palette/i18n Archived/بایگانی); --st-archived + the badge
+   pair; the ONE-icon-vocabulary archive glyph; the cold-storage
+   archived_state flow UNTOUCHED (the two-tier model).
+5. **F5 the check-in toggle** — `dash_show_checkin` default ON
+   (prefsSchema + GET blocks + the Settings row + i18n reusing the
+   strip's own FA label); SSR: 0 = the strip AND the due query both
+   dark; the timer model untouched (silent stamps keep accumulating).
+6. **The battery, run this session, all green:** `npm run verify` 150
+   files / 1597 tests · i18n parity 1977/1977 · cache-bust PASS (20
+   files) · escape-lint 240 · css-bundles · bundle-size +3.8% ·
+   precache 2442→2444 (budget raised with the written reason) · smoke ·
+   e2e s270 4/4 + the NEW s271 6/6 + screenshots/projects-home/s184
+   12/12 + m42 9/9 + m43 5/5 · the VLM family
+   `docs/assets/s08-session-a/` (12 shots @1456×977 EN/FA ×
+   light/dark).
+- Records: the status S08 row + §4 rewritten (Session A implemented;
+   A′ next), the CHANGELOG-IMPLEMENTATION SESSION 08-A entry, this
+   worklog entry; the A′ brief `docs/S08-SESSION-A2-PROMPT.md` filed
+   from the actual state.
+
 credentials used, not stored

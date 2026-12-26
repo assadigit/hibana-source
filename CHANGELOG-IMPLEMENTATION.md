@@ -6,6 +6,121 @@ first. Product decisions come from the implementation pack
 
 ---
 
+## P&T SESSION 08-A — the owner's five orders, the WEB HALF (2026-12-26; web `e6ca8eed` = v0.4.1.95; migration 0080 on BOTH D1s, schema 79→80)
+
+**Outcome: the five orders are IMPLEMENTED + VERIFIED + PUSHED as v0.4.1.95 (the web half of the S08 round, desktop-viewport scope; the desktop twins are Session A′, the mobile pass is Session B — both separate sessions per the owner's order). The round's spec: `docs/S08-SPEC.md`; the A′ brief: `docs/S08-SESSION-A2-PROMPT.md`. OWNER ACCEPTANCE: PENDING — implemented ≠ accepted; the owner inspects the deployed v0.4.1.95 on hibana.ir and decides.**
+
+- **F1 — border parity (CSS-only).** `.stat-carousel .stat-box` carries the EXACT `.ov-box`
+  surface: `border: 1px solid var(--line)` + `box-shadow: none` (the fill + radius already
+  matched — the spec's verified one-rule delta). The S07 "1px-no-ring law" comment block is
+  rewritten: one surface grammar for every box on the panel — the stage boxes and the task
+  category boxes read as ONE family. No markup change → no Go twin change (A′ rides the
+  island re-pin).
+- **F2 — the identity-hue bar removed (dashboard carousel only).** The `.spr-bar` span is
+  deleted from the SSR row (`src/routes/dashboard.ts`), the CSS block retired, the
+  `projectHueVar` import dropped from the dashboard builder (the helper itself stays — the
+  overview's project dots + other surfaces still speak it). The unit pin re-pinned to
+  ABSENCE (`expect(strip).not.toContain('spr-bar')`) + the e2e DOM pin
+  (`querySelectorAll('.spr-bar').length === 0`). Scope: dashboard carousel rows ONLY; the
+  projects home / rail / project page keep what they render (the owner's screenshots were
+  the dashboard).
+- **F3 — bold to-do titles, BOTH surfaces.** The P&T task-title token set
+  (`color: var(--text); font-weight: 600; font-size: 0.9rem; line-height: 1.4` + the S07
+  two-line window `-webkit-line-clamp: 2`) applied to the dashboard rows
+  (`[data-task-title]` in dashboard-todo.css) AND the /to-do-list page (`.task-txt` in
+  sadhana-board.css — the /to-do-list route IS the sadhana.html worker page route,
+  `src/app.ts:281`). Typography ONLY — the row layout, the checkbox island, the edit form,
+  the quadrant headings untouched (NOT a to-do redesign). Markup UNCHANGED → the m11 todo
+  arm stays green with zero twin edits.
+- **F4 — the Archived stage (the round's weight).** The TRUE 6th stage value
+  `status='archived'` with BOTH surfaces (the owner's locked answer):
+  - **Migration 0080** (the 0031/0060 rebuild recipe: stash → drop → recreate with the
+    CHECK gaining `'archived'` → copy back with ZERO row mapping [the stage is born EMPTY:
+    0 archived rows on BOTH live D1s at ship, verified] → indexes + FTS triggers + the FTS
+    rebuild; M10 foreign_keys guard) + `users.dash_show_checkin INTEGER NOT NULL DEFAULT 1`
+    (F5's column, the migration-0022 family pattern). Applied to BOTH live D1s with the
+    full §9 bookmark ritual (prod `00003a80…` + dev `00001c7c…`, schema 79→80 — the
+    Changelogs §9 log).
+  - **The SIX-box carousel** (dashboard.ts): Archived LAST, its own fetch
+    (`status='archived'`, updated_at DESC, LIMIT 8 — the stage-box window), its own quiet
+    empty state («No archived projects yet.» / «هنوز پروژه‌ای بایگانی نشده.»), and the
+    position indicator reads `1–3 of 6` (it counts boxes.length — honest by construction).
+  - **The due query keeps the corrective round's ACTIVE-five scope** — archived rides out
+    BY CONSTRUCTION (zero query change; the 6th-stage case now documented in the comment).
+    Archived NEVER nags; the archived-stage project with a stale stamp stays out of the
+    check-in list (e2e S08-2's own fleet). No live-count change at ship (0 archived rows);
+    a future move to Archived leaves the count BY DESIGN — recorded honestly.
+  - **The vocabulary sweep** (`grep awaiting_dev` was the map): `src/types.ts`
+    (`PROJECT_STAGES_ALL` + `ProjectStatus` gains 'archived' — `PROJECT_STAGES` stays the
+    ACTIVE five for the due query + the active fetch), `src/lib/html.ts`
+    (STATUS_LABEL/STATUS_LABEL_FA + `STATUS_ICON.archived = 'archive'` — the ONE icon
+    vocabulary, never a hand-drawn SVG; the S07 law, pinned byte-verbatim in
+    status-taxonomy.test.ts + project-page.js's stage icon map), mcp tools/dispatch/writes
+    (the z.enums + the `set` action's StatusAction union gain the stage; the
+    archive/unarchive/revive cold-storage actions UNTOUCHED),
+    `src/validation/schemas.ts` + `public/js/projects-page.js` **LEGACY_STATUS: 'archived'
+    now maps to itself** (the fold into awaiting_dev RETIRED — leaving it would silently
+    convert every archived-stage write back to On Hold; 'halted' keeps its fold), the
+    editor dropdown gains Archived (last), projects.html's filter bar gains the option, the
+    glanceStrip gains the SIXTH box (after Operational, the same .is-empty empty-stage
+    behavior — the projects-page Archived group), the RAIL excludes the stage
+    (`status NOT IN ('spark','archived')` — planned ACTIVE work only; no nav.js group
+    needed, pinned by the taxonomy test), calendar/reports/board/command-palette label
+    maps, i18n EN/FA: `status.archived` = Archived / بایگانی + `cmdk.statusArchived`
+    (echo-law, parity 1977/1977).
+  - **Stage visuals:** `--st-archived: #8A8A8A` + `--badge-archived-bg/-fg: #E9E9E9/#4A4A4A`
+    (the quiet neutral gray — deliberately the ONLY achromatic stage hue) in
+    variables.css + themes.css + claude-dark-theme.css + both bundles.
+  - **The two-tier model stands:** the cold-storage archive flow (archived_state, the
+    project-page Archive button, archive.html, MCP archive/unarchive/revive) is UNTOUCHED
+    — the Archived STAGE is the visible clue; archived_state is the hidden storage.
+- **F5 — the check-in toggle (`dash_show_checkin`, default ON).** `src/routes/settings.ts`
+  (prefsSchema + BOTH GET prefs blocks), the SSR skip (`dashboard.ts`: 0 = the strip NEVER
+  renders — not even the quiet caught-up line — AND the due query never runs, a
+  non-promise empty array riding the conditional so the fetch never fires), the Settings
+  UI row (settings.html + settings-page.js shownMap/toggleCheckin — the Dashboard section's
+  first sub-feature toggle, not an orderable section) + i18n `settings.checkin`/
+  `checkinHint` (the FA reuses the strip's own established label «بررسی پروژه‌ها» — never
+  a fresh translation). The TIMER model is untouched: project-page visits keep stamping
+  `last_checked_at` silently; re-enabling shows the TRUE accumulated due list.
+- **The battery (run THIS session, green):** `npm run verify` (150 files / 1597 tests —
+  +1 file +10 arms: the new `src/tests/s08-archived-stage.test.ts` [the 0079→0080 upgrade
+  path on the real runner + the API round-trip + the LEGACY passthrough + the rail
+  exclusion + the two-tier separation] + the dashboard.test.ts re-pins [the spr-bar
+  absence, the six-box counts, the view-all count, the archived row/empty state, the JSON
+  counts map] + the projects-tasks-dashboard.test.ts toggle arm [default ON → PATCH 0 →
+  the whole strip absent → re-enable → the true accumulated list] + the S06 sync battery's
+  stage-value arm [the archived value rides the whole-set + delta pulls — an existing
+  synced column, no allow-list change] + the status-taxonomy arms) · `check-i18n-parity`
+  1977/1977 · `check-cache-bust` PASS (20 moved files, every HTML ?v= anchor:
+  dashboard.css v53→54, dashboard-todo v27→28, layout v70→71, variables v27→28, themes
+  v9→10, claude-dark v34→35, sadhana-board + the regenerated bundles, app.js v234→235,
+  i18n-en/fa + i18n.js, command-palette v20→21, projects-page v8→9, settings-page
+  v25→26, project-page) · escape-lint 240 sinks · css-bundles fresh · bundle-size +3.8%
+  PASS · precache 2442 KB → budget 2444 with the written reason (the round's own bytes) ·
+  smoke ALL PASS · e2e: s270 4/4 (re-pinned: six boxes + the 1px hairline) + the NEW
+  `e2e/s271-s08-five-orders.spec.ts` 6/6 + screenshots/projects-home/s184 12/12 (the
+  visual baseline re-pinned) + m42 9/9 + m43 5/5 (the G07/G08/H02 families regenerated) ·
+  the VLM evidence family `docs/assets/s08-session-a/` (12 shots @1456×977, EN/FA ×
+  light/dark — the owner-shaped fleet: six boxes with 2 archived clues, the expanded due
+  list, the toggle-OFF dashboard, the bold to-do, the Archived group + cards view, the
+  Settings row; VLM-verified on the key shots).
+- **The live-count honesty:** the due query's scope is unchanged from the corrective round
+  (active five); the archived stage is excluded by construction and there are 0 archived
+  rows at ship — the live badge count does NOT change with this deploy. When the owner
+  moves projects to Archived, those leave the count BY DESIGN (out of the production line
+  = never nagged) — the necessary consequence of the 6th stage, recorded here.
+- **The A′ brief:** `docs/S08-SESSION-A2-PROMPT.md` — written from the ACTUAL state with
+  the real commit hash(es): the Go twins map for every SSR/markup change, the store
+  v16→v17 + the migration twin + the S14 ladder rung, the island re-pin D-170 @
+  `e6ca8eed`, the m11/m22b/m25c/s22 probe re-pins, the full desktop battery. Session B
+  (the mobile pass) is a SEPARATE session per the owner's order: the six boxes at 390px,
+  the check-in strip hidden/off on mobile, the bold to-do rows at small widths, the mobile
+  screenshot families. NO mobile-view work was done this session beyond what the
+  responsive CSS already carries.
+
+---
+
 ## P&T SESSION 07 — the owner-requested refinement round (2026-12-26; web `795ef8a5`→`0d9a98d2` = v0.4.1.94; desktop `8af95c4`, island @ `0d9a98d2`)
 
 **Outcome: the refinement is CLOSED END TO END — the web half CD-live at v0.4.1.94 (re-verified at the release close: the carriers serve byte-identical on hibana.ir — dashboard.css 81,572 B + app.js?v=234 250,410 B sha256-match); the desktop half RELEASED as v0.1.116-desktop (published 2026-12-26T10:38:16Z [Hibana 0.1.116 (island @ `0d9a98d2` / web v0.4.1.94)], every digest re-checked MATCH ×4, the tag lane all six green, `/releases/latest` answers — the release-close record: the desktop repo's RECON §86). The owner's VISUAL ACCEPTANCE still PENDING — the round is not closed until the owner decides (web live now; the machine rides the ~2h auto-updater).**

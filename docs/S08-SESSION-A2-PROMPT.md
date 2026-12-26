@@ -14,7 +14,7 @@ your own records.**
 
 ## THE STATE AT THE OPEN (verify, never assume)
 
-- **Web repo** `assadigit/hibana-source`, branch `main`, HEAD `3b79dace`, **v0.4.1.95
+- **Web repo** `assadigit/hibana-source`, branch `main`, **v0.4.1.95
   CD-LIVE and verified** (both workers {ok, db:up, schema 80}; all 11 round carriers
   byte-match on hibana.ir — Session A's closing probes). The session's four commits:
   - `e6ca8eed` — THE FEATURE COMMIT (= **v0.4.1.95**, 101 files: all five orders,
@@ -30,7 +30,9 @@ your own records.**
   - **The island re-pin D-170 target = `e6ca8eed`** (the feature commit that carries
     the round's web bytes; `a5ccc3aa`/`6566250f`/`3b79dace` are docs/test-only — none
     touches an island asset; the a11y re-pin touches only `e2e/a11y.spec.ts`). Confirm
-    with `git log --oneline -4` + a clean tree at your own pin.
+    with `git log --oneline -5` + a clean tree at your own pin — any commits on top of
+    the four listed are Session A's own records/docs commits (docs-only, never island
+    bytes); the last island-relevant commits are exactly `e6ca8eed` + `3b79dace`.
 - **Desktop repo** `assadigit/hibana-desktop`, branch `full-port`, v0.1.116-desktop
   released (published 2026-12-26T10:38:16Z; island @ `0d9a98d2` = web v0.4.1.94).
   Verify the actual full-port HEAD + a clean tree yourself at the open.

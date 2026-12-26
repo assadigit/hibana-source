@@ -159,27 +159,40 @@ round (Go twins + island re-pin + sync-contract extension for `last_checked_at`)
 
 **THE FEATURE ROUND IS BUILT, MERGED, RELEASED. THE OWNER-ORDERED
 CORRECTIVE ROUND IS CLOSED END TO END. THE OWNER-ORDERED SESSION-07
-REFINEMENT IS IMPLEMENTED, VERIFIED + PUSHED — THE OWNER'S VISUAL
-ACCEPTANCE IS WHAT STANDS** (web `795ef8a5`→`0d9a98d2` @ v0.4.1.94,
-desktop `8af95c4`, island pinned @ `0d9a98d2`; the refinement record:
+REFINEMENT IS IMPLEMENTED, VERIFIED, PUSHED + RELEASED END TO END —
+THE OWNER'S VISUAL ACCEPTANCE IS WHAT STANDS** (web `795ef8a5`→
+`0d9a98d2` @ v0.4.1.94 CD-live, desktop `8af95c4`, island pinned @
+`0d9a98d2`; **v0.1.116-desktop RELEASED 2026-12-26T10:38:16Z**
+[Hibana 0.1.116 (island @ `0d9a98d2`), 3 assets, every digest re-checked
+MATCH ×4, the tag lane all six green — the release-close record: the
+desktop repo's RECON §86]; the refinement record:
 `docs/PnT-SESSION07-AUDIT.md` + the S07 row above + the changelog's
 Session-07 entry). The distinction §12 orders (implemented ≠ accepted)
-holds: deployment + green tests are NOT owner acceptance.
+holds: deployment + green tests + the release itself are NOT owner
+acceptance.
 
-1. **The owner's Session-07 visual acceptance** — review the refined P&T card
-   on hibana.ir after the CD for `0d9a98d2` lands (against the Session-07
-   order + the visual family `docs/assets/pt-session07/`). The owner
-   decides; the round is NOT closed until then.
+1. **The owner's Session-07 visual acceptance** — review the refined P&T
+   card, now on BOTH surfaces: the web half live on hibana.ir at
+   v0.4.1.94 (the carriers re-verified byte-identical at the release
+   close: dashboard.css 81,572 B + app.js?v=234 250,410 B sha256-match)
+   and the desktop half on the real machine after v0.1.116-desktop's
+   ~2h auto-updater (against the Session-07 order + the visual family
+   `docs/assets/pt-session07/`). The owner decides; the round is NOT
+   closed until then.
 2. **The live QA credential** — the owner-supplied test account answered
    `invalid_credentials` in every recorded attempt (the corrective round's
    3-request record stands; this session did not retry — §9 forbids using
    the owner's personal login). The visual acceptance basis stays the
    local e2e + VLM + differential-twin record until a working credential
    appears.
-3. **The desktop release ladder (v0.1.116-desktop)** — the desktop half is
-   pushed on `full-port` @ `8af95c4` (CI running); the merge law + the
-   release are the owner's call ("push commit deploy release until now" —
-   the v0.1.115 precedent).
+3. **The desktop release ladder (v0.1.116-desktop)** — CLOSED: the owner
+   called it after seeing the old look in 0.1.115 (the web was already
+   CD-live at v0.4.1.94; only the desktop release had never run) and the
+   ladder ran clean end to end (CI ×2 at the pushed head `f872e12` → the
+   --no-ff merge `a383075` carrying both versions → the autorelease's
+   lockstep bump `ab0c41a` + the annotated tag → the tag lane 51934957442
+   all six green → RELEASED 2026-12-26T10:38:16Z, every digest re-checked
+   MATCH ×4; RECON §86 is the record).
 4. **The maintenance-round seed (recorded, non-urgent)** — the pre-existing
    `jalali.js` `?v=1`/`?v=2` latent inconsistency (see §5); harmonize
    `reports.html` to v2 + island re-pin whenever a round touches those

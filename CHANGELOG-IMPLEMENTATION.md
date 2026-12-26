@@ -8,7 +8,7 @@ first. Product decisions come from the implementation pack
 
 ## P&T SESSION 07 — the owner-requested refinement round (2026-12-26; web `795ef8a5`→`0d9a98d2` = v0.4.1.94; desktop `8af95c4`, island @ `0d9a98d2`)
 
-**Outcome: the refinement is IMPLEMENTED, VERIFIED + PUSHED — the owner's VISUAL ACCEPTANCE still PENDING (deployment + green tests are not acceptance; the owner inspects the deployed screenshot and decides). The desktop release ladder (v0.1.116-desktop) is the owner's call.**
+**Outcome: the refinement is CLOSED END TO END — the web half CD-live at v0.4.1.94 (re-verified at the release close: the carriers serve byte-identical on hibana.ir — dashboard.css 81,572 B + app.js?v=234 250,410 B sha256-match); the desktop half RELEASED as v0.1.116-desktop (published 2026-12-26T10:38:16Z [Hibana 0.1.116 (island @ `0d9a98d2` / web v0.4.1.94)], every digest re-checked MATCH ×4, the tag lane all six green, `/releases/latest` answers — the release-close record: the desktop repo's RECON §86). The owner's VISUAL ACCEPTANCE still PENDING — the round is not closed until the owner decides (web live now; the machine rides the ~2h auto-updater).**
 
 - **The order** (the SESSION 07 prompt): refine — do NOT rebuild — the deployed
   corrective round. The four weaknesses the owner named: the always-expanded

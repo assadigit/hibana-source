@@ -449,3 +449,24 @@ credentials used, not stored
   screenshot and decides.
 
 credentials used, not stored
+
+## The P&T SESSION-07 release close — v0.1.116-desktop is OUT (2026-12-26; web docs-only)
+
+- The owner called it after seeing the old look in 0.1.115 ("Please test
+  yourself. Maybe you didn't release the new version"). The diagnosis
+  held exactly: THIS repo's half was already CD-live at v0.4.1.94 — the
+  carriers re-verified byte-identical this session (dashboard.css 81,572
+  B sha256-match + app.js?v=234 250,410 B sha256-match on hibana.ir) —
+  but the desktop release ladder had never run: 0.1.115 embeds the
+  v0.4.1.93 island, so the owner's machine served the pre-refinement
+  card. The full ladder record lives in the desktop repo's RECON §86
+  (CI ×2 at the pushed head f872e12 → the --no-ff merge a383075 → the
+  autorelease's lockstep bump ab0c41a + the annotated tag → the tag lane
+  all six green → RELEASED 2026-12-26T10:38:16Z, digests MATCH ×4).
+- Fresh in this session, this repo: npm run verify EXIT=0 (149 files /
+  1587 tests) + the NEW e2e/s270-pt-session07.spec.ts 4/4 (40.4s) +
+  both workers {ok, db:up, schema 79} (prod + dev). The live QA
+  credential answered invalid_credentials again (the 14th honest
+  record). Zero product bytes moved — this entry is records-only.
+
+credentials used, not stored

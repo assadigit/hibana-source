@@ -43,11 +43,17 @@ const BASELINE = {
   //  joins the KNOWN ringed compact family (the same .dash-collapse-btn class as
   //  the ov-tasks/todo heads; the owner's collapsed-by-default order added the
   //  one member; the ringed-family exemption doctrine, not a regression).
+  // S08 (F4, the owner's order — the 6th stage): touch 50 -> 51 — the Archived
+  //  box's own "View all" hop joins the KNOWN muted-small-text-link family (the
+  //  same .muted.small.stat-viewall class the five sibling boxes carry verbatim;
+  //  the A/B probe diffed the whole list — the ONE new member is that link, the
+  //  sixth box replicating the five's exact anatomy — no new control class, no
+  //  regression; the owner's five-orders round, not a floor fix owed).
   // P&T corrective round: overflow 6 -> 0 — the audit's scroll-rail false-positive
   //  class died (elements inside intentional horizontal rails are clipped by the
   //  rail, not the viewport — the same checker-fix doctrine as S200's contrast
   //  classes), and the merged panel + the sr-only row anchor close the real leaks.
-  dashboard: { overflow: 0, touch: 50, clipped: 0, contrast: 0 },
+  dashboard: { overflow: 0, touch: 51, clipped: 0, contrast: 0 },
 } as const
 
 type AuditOut = {

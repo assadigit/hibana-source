@@ -564,6 +564,12 @@ is Session B — separate sessions per the owner's order.
    12/12 + m42 9/9 + m43 5/5 · the VLM family
    `docs/assets/s08-session-a/` (12 shots @1456×977 EN/FA ×
    light/dark).
+6. **The CI catch + the live close:** CI attempt 1 caught the a11y
+   baseline (+1 sub-40px: the Archived box's "View all" hop — the
+   M42/G06-precedent family re-pin `3b79dace`, the A/B full-list probe
+   as the proof); CI GREEN at `3b79dace` → CD deployed → v0.4.1.95
+   CD-live + verified (both workers {ok, schema 80}; all 11 carriers
+   byte-MATCH on hibana.ir + the dev worker; old ?v= URLs answer 200).
 - Records: the status S08 row + §4 rewritten (Session A implemented;
    A′ next), the CHANGELOG-IMPLEMENTATION SESSION 08-A entry, this
    worklog entry; the A′ brief `docs/S08-SESSION-A2-PROMPT.md` filed

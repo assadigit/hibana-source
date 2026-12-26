@@ -110,6 +110,29 @@ first. Product decisions come from the implementation pack
   rows at ship — the live badge count does NOT change with this deploy. When the owner
   moves projects to Archived, those leave the count BY DESIGN (out of the production line
   = never nagged) — the necessary consequence of the 6th stage, recorded here.
+- **The CI record (the S277 protocol — recorded, not silenced):** CI attempt 1 at
+  `a5ccc3aa` failed on `e2e/a11y.spec.ts` (the dashboard's sub-40px touch count 51 vs
+  the baseline 50, deterministic on both attempts). The triage: a full-list A/B probe
+  (the audit-fn run against the current tree vs the pre-round tree, the exact empty
+  dashboard the spec audits) — the ONE new member is the Archived box's own "View all"
+  hop (`a.muted 49x30`), the same `.muted.small.stat-viewall` family the five sibling
+  boxes carry verbatim; the sixth box replicates the five's exact anatomy (no new
+  control class, no regression). The M42/G06-precedent re-pin: touch 50 → 51 with the
+  written reason + the A/B proof (`3b79dace`); the spec re-runs 2/2 green locally and
+  **CI GREEN at `3b79dace`** (the ci job + both e2e shards).
+- **The live verification (this session, post-CD):** **v0.4.1.95 is CD-live and
+  verified on BOTH workers** — prod + dev health {ok:true, db:up, schema_version:80}
+  re-probed; all 11 round carriers byte-MATCH on hibana.ir (dashboard.css?v=54
+  82,641 B sha256-match, app.js?v=235 250,480 B, dashboard-todo.css?v=28,
+  variables.css?v=28, themes.css?v=10, i18n-en.js?v=128, i18n-fa.js?v=122,
+  settings-page.js?v=26, projects-page.js?v=9, project-page.js?v=90,
+  command-palette.js?v=21); the dev worker's dashboard.css byte-matches too; the old
+  ?v= URLs still answer 200 (the immutable law — a stale precache never breaks). The
+  release lane published v0.4.1.95 (2026-12-26T14:14:37Z, re-cut at the amendment
+  head). Not verified, recorded honestly: the live authed UI probe — the
+  owner-supplied QA credential has answered invalid_credentials through 14 honest
+  records (this session did not retry it); the deployed-bytes evidence + the local
+  e2e/VLM battery stand as the verification basis.
 - **The A′ brief:** `docs/S08-SESSION-A2-PROMPT.md` — written from the ACTUAL state with
   the real commit hash(es): the Go twins map for every SSR/markup change, the store
   v16→v17 + the migration twin + the S14 ladder rung, the island re-pin D-170 @

@@ -14,16 +14,23 @@ your own records.**
 
 ## THE STATE AT THE OPEN (verify, never assume)
 
-- **Web repo** `assadigit/hibana-source`, branch `main`, HEAD `a5ccc3aa`:
+- **Web repo** `assadigit/hibana-source`, branch `main`, HEAD `3b79dace`, **v0.4.1.95
+  CD-LIVE and verified** (both workers {ok, db:up, schema 80}; all 11 round carriers
+  byte-match on hibana.ir — Session A's closing probes). The session's four commits:
   - `e6ca8eed` — THE FEATURE COMMIT (= **v0.4.1.95**, 101 files: all five orders,
     migration 0080, the new unit arms `src/tests/s08-archived-stage.test.ts`, the NEW
     e2e `e2e/s271-s08-five-orders.spec.ts` 6/6, the re-pinned s270/screenshots/m42/m43,
     the cache-bust ladder, the VLM family `docs/assets/s08-session-a/`).
-  - `a5ccc3aa` — the records commit (docs-only: the status S08 row + §4 + the
+  - `a5ccc3aa` — the records commit (the status S08 row + §4 + the
     CHANGELOG-IMPLEMENTATION SESSION 08-A entry + the worklog entry).
+  - `6566250f` — the A′ brief itself (this file).
+  - `3b79dace` — the CI-catch amendment: the a11y baseline touch 50 → 51 (the sixth
+    box's "View all" hop joins the five siblings' own family — the M42/G06 precedent,
+    the A/B full-list proof; the a11y spec's baseline comment carries the record).
   - **The island re-pin D-170 target = `e6ca8eed`** (the feature commit that carries
-    the round's web bytes; `a5ccc3aa` is docs-only). Confirm with `git log --oneline -3`
-    + a clean tree at your own pin.
+    the round's web bytes; `a5ccc3aa`/`6566250f`/`3b79dace` are docs/test-only — none
+    touches an island asset; the a11y re-pin touches only `e2e/a11y.spec.ts`). Confirm
+    with `git log --oneline -4` + a clean tree at your own pin.
 - **Desktop repo** `assadigit/hibana-desktop`, branch `full-port`, v0.1.116-desktop
   released (published 2026-12-26T10:38:16Z; island @ `0d9a98d2` = web v0.4.1.94).
   Verify the actual full-port HEAD + a clean tree yourself at the open.

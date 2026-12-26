@@ -22,6 +22,7 @@ evidence, and what remains. Update at the end of every session (pack §02 rule 7
 | C-audit | Corrective round pre-implementation audit (owner's corrective spec + concept filed; zero product bytes) | **Done** (2026-12-25 — `docs/PnT-CORRECTIVE-SPEC.md` + `docs/PnT-CORRECTIVE-AUDIT.md`; the implementing session follows `docs/PnT-CORRECTIVE-SESSION-PROMPT.md`) |
 | C-fix | The corrective round (web half): composition merge + check-in reminder panel + carousel cards + task typography + the due-query scope | **Done** (2026-12-25/26 — `20fa18fd` [spec §2–§6: the ONE `.dash-pt-panel` parent workspace card with the hairline divider, the nested outlined layers retired, the S72 amber banner GONE, the compact REMINDER PANEL + inline due list, stage-tinted borderless cards with accent-bar rows + check-in-vocabulary dates + per-stage empty states, neutral 600/0.9rem task titles + full-opacity project lines, the due query scoped to the five lifecycle stages — sparks out, the audit's "31" answer resolved] + `2c4bdd5e` [the VLM refinements + the acceptance family `docs/assets/pt-corrective/` + package 0.4.1.92] + `1a8ee39a` [the neutral-ink due-row fix — the anchor's `a{color:var(--link)}` leak rendered the check-in names TEAL light / CLAY-ORANGE dark, caught by the session's own VLM re-verification before the push; dashboard.css v52, package 0.4.1.93]. The re-pinned battery: `npm run verify` ×2 GREEN [149 files / 1585 tests], cache-bust [the pre-existing jalali v1/v2 latent trip only — CI-invisible, see §5], dist-wiring canonical, i18n parity 1973/1973; the visual baseline re-pinned + the impacted e2e families GREEN [screenshots 4 + m42/m43/s247 20 + a11y/analytics/viewport/s121/s140/s184/s258/fa-locale-guard 44]; the desktop half twins at `06e7422` + `07753b9` — the Go twins byte-exact, the island re-pinned @ `1a8ee39a` = v0.4.1.93) |
 | S07 | The owner-requested REFINEMENT round (web half): the collapsed-by-default check-in + neutral stage surfaces + lighter task cards + two-line titles | **Implemented — OWNER ACCEPTANCE PENDING** (2026-12-26 — `795ef8a5` [the SESSION-07 order: the check-in COLLAPSED BY DEFAULT — the always-expanded top-3 inline list + the non-interactive "+N more" row + the popover RETIRE, replaced by ONE compact strip [clock + label + reason + the "{n} to check" pill + the Review disclosure control] + the inline disclosure panel carrying the COMPLETE due list [every due project, name + last-checked line, each row → the project's page] in a two-column desktop grid / one-column phone accordion capped at 17.5rem/42vh; the NEVER-CHECKED-first due sort; the stage cards' NEUTRAL surfaces [the 8% --st-* tints retire; the neutral icon chip + the per-stage --badge-fg pill + the identity-hue bars keep the color]; the per-row stage date line RETIRED; the task category cards' lighter surfaces [46% grey → ~10% tint + a 1px hairline ring]; the two-line task-title window; the dashboard's quiet empty register ["No tasks in progress" alone]; the phone strip's two-row grid reflow] + `0d9a98d2` [the quiet line joins the shared icon('clock') glyph — the m11 difftest's own catch]). Ladder: dashboard.css v53 + app.js v234 + package 0.4.1.94. The battery: `npm run verify` ×2 GREEN [149 files / 1587 tests] · cache-bust PASS · i18n 1973/1973 · bundles fresh · bundle-size +3.6% PASS · precache +2 KB PASS · escape-lint PASS · the visual baseline re-pinned [4/4] · the impacted families GREEN [screenshots 4 + s121/s140/s184/s258/a11y/s247-a11y 23 + viewport/fa-locale-guard/analytics 19 + m42/m43 14 — G07+H02 re-recorded to the Session-07 surface law + s247-acceptance 4] + the NEW `e2e/s270-pt-session07.spec.ts` 4/4 [collapsed <90px strip + the complete 7-row two-column list + Escape focus-restore + the five neutral surfaces] + the visual family `docs/assets/pt-session07/` [14 shots — EN/FA × light/dark × 1456×977/980/390, expanded + carousel pages; the mobile overflow probes 0px both languages; the FA range indicator verified «۱–۳ از ۵»]. The desktop half at `8af95c4` — the Go twins byte-exact at the pin, the island re-pinned @ `0d9a98d2` = v0.4.1.94. Owner visual acceptance STILL PENDING — the owner inspects the deployed result and decides) |
+| S08 | The owner's five orders (the clarification + spec session, ZERO product bytes): stage-box border parity + the identity-hue bar removal + bold to-do titles + the Archived 6th stage + the check-in Settings toggle | **Spec filed — IMPLEMENTATION PENDING (Session A = the web half is next)** (2026-12-26 — the owner's five orders from 44.png/69.png clarified through 7 answered questions + the full pre-implementation audit at `7dc4a485` [every surface mapped file:line: the `.stat-box`/`.ov-box` CSS delta — the fills ALREADY identical, only the border differs; the `.spr-bar` at dashboard.ts:296 + dashboard_render.go:209 + the dashboard.test.ts:120 pin; the `[data-task-title]` element on both to-do surfaces; the projects CHECK on BOTH sides — migration 0060:39 + the desktop store schema.go:32-34 — so the Archived stage rides migration 0080 + the store v16→v17 twin; the prefs family settings.ts:24-44 + settings-page.js:470-518 + the desktop settings.go seats]. The locked decisions: **Archived** as a TRUE 6th stage value `status='archived'` with BOTH surfaces [the 6th dashboard carousel box + the projects-page Archived group]; the due query gains the active-five filter [archived never nags; the recorded '31' spark inclusion closes as the necessary consequence — the live badge count may drop, recorded honestly]; the `.spr-bar` REMOVED [dashboard carousel only]; bold to-do titles on BOTH surfaces [the dashboard section + the /to-do-list page] with the P&T token set; the check-in toggle `dash_show_checkin` default ON [the migration-0022 prefs family]. Session split locked by the owner: A [web, desktop-viewport] → A′ [the PC twin half] → B [the mobile pass] — mobile and web NEVER in the same session. The scope protections: the cold-storage archive flow [archived_state / the MCP archive+revive actions / the Archive page] is UNTOUCHED — the two-tier model. The spec: `docs/S08-SPEC.md` + `docs/S08-SESSION-A-PROMPT.md` [byte-identical copies in the desktop repo's docs/] + the desktop NEXT-SESSION-PROMPT rewritten to the A′ pointer) |
 
 Per-session evidence lands in `CHANGELOG-IMPLEMENTATION.md` as each session closes.
 
@@ -159,8 +160,10 @@ round (Go twins + island re-pin + sync-contract extension for `last_checked_at`)
 
 **THE FEATURE ROUND IS BUILT, MERGED, RELEASED. THE OWNER-ORDERED
 CORRECTIVE ROUND IS CLOSED END TO END. THE OWNER-ORDERED SESSION-07
-REFINEMENT IS IMPLEMENTED, VERIFIED, PUSHED + RELEASED END TO END —
-THE OWNER'S VISUAL ACCEPTANCE IS WHAT STANDS** (web `795ef8a5`→
+REFINEMENT IS IMPLEMENTED, VERIFIED, PUSHED + RELEASED END TO END.
+THE S08 ROUND (the owner's five orders) IS SPEC'D — SESSION A (the web
+half) IS THE NEXT WORK ITEM — AND THE OWNER'S VISUAL ACCEPTANCES ARE
+WHAT STAND** (web `795ef8a5`→
 `0d9a98d2` @ v0.4.1.94 CD-live, desktop `8af95c4`, island pinned @
 `0d9a98d2`; **v0.1.116-desktop RELEASED 2026-12-26T10:38:16Z**
 [Hibana 0.1.116 (island @ `0d9a98d2`), 3 assets, every digest re-checked
@@ -171,7 +174,16 @@ Session-07 entry). The distinction §12 orders (implemented ≠ accepted)
 holds: deployment + green tests + the release itself are NOT owner
 acceptance.
 
-1. **The owner's Session-07 visual acceptance** — review the refined P&T
+1. **The S08 round — the owner's five orders (spec filed, implementation
+   pending)** — `docs/S08-SPEC.md` + the Session-A prompt
+   `docs/S08-SESSION-A-PROMPT.md`: Session A (the web half,
+   desktop-viewport) → A′ (the PC twin half: the Go twins + the store v17 +
+   the island re-pin) → B (the mobile pass — never in the same session as
+   the web work, the owner's order). The five orders: the stage-box border
+   parity + the identity-hue bar removal + the bold to-do titles (both
+   surfaces) + the Archived 6th stage (migration 0080 + the desktop store
+   v17 twin) + the check-in Settings toggle (`dash_show_checkin`).
+2. **The owner's Session-07 visual acceptance** — review the refined P&T
    card, now on BOTH surfaces: the web half live on hibana.ir at
    v0.4.1.94 (the carriers re-verified byte-identical at the release
    close: dashboard.css 81,572 B + app.js?v=234 250,410 B sha256-match)
@@ -179,13 +191,13 @@ acceptance.
    ~2h auto-updater (against the Session-07 order + the visual family
    `docs/assets/pt-session07/`). The owner decides; the round is NOT
    closed until then.
-2. **The live QA credential** — the owner-supplied test account answered
+3. **The live QA credential** — the owner-supplied test account answered
    `invalid_credentials` in every recorded attempt (the corrective round's
    3-request record stands; this session did not retry — §9 forbids using
    the owner's personal login). The visual acceptance basis stays the
    local e2e + VLM + differential-twin record until a working credential
    appears.
-3. **The desktop release ladder (v0.1.116-desktop)** — CLOSED: the owner
+4. **The desktop release ladder (v0.1.116-desktop)** — CLOSED: the owner
    called it after seeing the old look in 0.1.115 (the web was already
    CD-live at v0.4.1.94; only the desktop release had never run) and the
    ladder ran clean end to end (CI ×2 at the pushed head `f872e12` → the
@@ -193,11 +205,11 @@ acceptance.
    lockstep bump `ab0c41a` + the annotated tag → the tag lane 51934957442
    all six green → RELEASED 2026-12-26T10:38:16Z, every digest re-checked
    MATCH ×4; RECON §86 is the record).
-4. **The maintenance-round seed (recorded, non-urgent)** — the pre-existing
+5. **The maintenance-round seed (recorded, non-urgent)** — the pre-existing
    `jalali.js` `?v=1`/`?v=2` latent inconsistency (see §5); harmonize
    `reports.html` to v2 + island re-pin whenever a round touches those
    surfaces.
-5. Rotate the chat-pasted tokens (the classic ghp_ answered 401 again at
+6. Rotate the chat-pasted tokens (the classic ghp_ answered 401 again at
    this session's clone; the fine-grained PAT carried every push).
 
 ## 4a. Web-half acceptance evidence (Sessions 00–06)

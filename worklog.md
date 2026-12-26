@@ -470,3 +470,52 @@ credentials used, not stored
   record). Zero product bytes moved — this entry is records-only.
 
 credentials used, not stored
+
+## S08 — the owner's five orders: the clarification + spec session (2026-12-26; zero product bytes)
+
+- The owner filed five orders (from 44.png + 69.png): (F1) the stage
+  boxes get exactly the task boxes' border; (F2) the colored line next
+  to project names in the carousel — no meaning, not liked — remove for
+  the minimalist view; (F3) the to-do list items bold with the same
+  text style as the P&T task titles; (F4) a new project category for
+  projects out of the production line / obsolete, kept as a clue; (F5)
+  the check-in panel optional via a Settings toggle.
+- The clarifications ran through 7 questions with suggestions; the
+  owner locked: **Archived** as a TRUE 6th stage value
+  (`status='archived'`) — NOT the archived_state hybrid — with BOTH
+  surfaces (the 6th dashboard carousel box + the projects-page Archived
+  group); **remove** the `.spr-bar`; bold to-do titles on **both**
+  surfaces (the dashboard section + the /to-do-list page); the
+  `dash_show_checkin` toggle default **On**; and the session structure
+  **spec first** with mobile and web NEVER in the same session.
+- The pre-implementation audit (all at `7dc4a485`): the `.stat-box` /
+  `.ov-box` fills are ALREADY identical — F1 is the border alone
+  (dashboard.css:1095-1103 vs 1593-1597); the `.spr-bar` maps to
+  dashboard.ts:296 + the Go twin dashboard_render.go:209 + the
+  dashboard.test.ts:120 pin; the to-do title element is
+  `[data-task-title]` (dashboard.ts:386-387 + the twin
+  dashboard_render_todo.go:77) with the /to-do-list page a
+  worker-served route (src/app.ts:281); the projects CHECK exists on
+  BOTH sides (migration 0060:39 + the desktop store schema.go:32-34) —
+  so the Archived stage requires migration 0080 + the store v16→v17
+  twin; the prefs family (settings.ts:24-44, settings-page.js:470-518,
+  the desktop settings.go:123-127 + the seats switch) takes
+  `dash_show_checkin` as one more member; the due query
+  (dashboard.ts:176-183 + checkin_render.go:91-94) has no status
+  filter today — the six-stage world forces the active-five filter
+  (archived never nags; the recorded '31' spark inclusion closes as
+  the necessary consequence; the live badge count may drop — recorded
+  honestly).
+- Filed: `docs/S08-SPEC.md` (the round's spec: the five orders + the
+  locked decisions + the impact maps + the test re-pin inventory + the
+  scope protections incl. the untouched cold-storage archive flow —
+  the two-tier model) + `docs/S08-SESSION-A-PROMPT.md` (the
+  self-contained Session-A prompt). Byte-identical copies of both in
+  the desktop repo's docs/ (sha256-verified); the desktop repo's
+  NEXT-SESSION-PROMPT rewritten to the A′ pointer (gated: the web
+  Session A must land + push first).
+- The status file: the S08 row added + §4 rewritten (the S08 round is
+  the next work item; the old items 1-4 renumbered 2-5 + the token
+  rotation to 6).
+
+credentials used, not stored

@@ -174,7 +174,7 @@ describe('M29 — the i18n pair + the carriers', () => {
   it('board.html carries the bumped carriers (board-page v42, i18n-en v128, i18n.js v182) (S08 — the five-orders round moved the ladder — board-page v42 + i18n-en v128 + i18n.js v182 [the lazy i18n-fa.js?v=122 injector]; the pin intent is preserved, the ladder moved with the carriers)', () => {
     const html = readPublic('board.html')
     expect(html.includes('/js/board-page.js?v=42')).toBe(true)
-    expect(html.includes('href="/css/board-bundle.css?v=12"')).toBe(true)
+    expect(html.includes('href="/css/board-bundle.css?v=13"')).toBe(true)
     expect(html.includes('chip-render.js?v=15')).toBe(true)
     expect(html.includes('/js/i18n-en.js?v=128')).toBe(true) // S08 moved the ladder (i18n-en v128)
     expect(html.includes('/js/i18n.js?v=182')).toBe(true) // S08 moved the ladder (i18n.js v182)

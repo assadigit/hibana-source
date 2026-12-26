@@ -65,7 +65,7 @@ describe('S238 wiring — the DOM half (the island-style tripwires)', () => {
     // by scripts/check-css-bundles.mjs + the committed bundle bytes).
     // S286: the bundle content moved with components.css v11 (the auth-floater ink) —
     // the pin rides the same S256 head-swap contract (check-css-bundles guards the bytes).
-    expect(html.includes('href="/css/board-bundle.css?v=12"')).toBe(true)
+    expect(html.includes('href="/css/board-bundle.css?v=13"')).toBe(true)
     expect(html.includes('/css/devboard.css?v=')).toBe(false)
     expect(html.includes('/css/polish-batch.css?v=')).toBe(false)
     expect(html.includes('/css/quicknotes.css?v=')).toBe(false)

@@ -179,7 +179,7 @@ describe('M30 — the carriers (the ?v= law + the SW chain)', () => {
     expect(html).toContain('/js/app.js?v=235"') // S08 re-bumped (app v235)
     expect(html).toContain('/js/devboard.js?v=43"')
     expect(html).toContain('/js/board-page.js?v=42"') // S08 re-bumped (board-page v42)
-    expect(html).toContain('/css/board-bundle.css?v=12"')
+    expect(html).toContain('/css/board-bundle.css?v=13"')
     expect(html).not.toContain('/css/base.css?v=')
   })
 

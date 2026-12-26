@@ -621,7 +621,7 @@ export function dashboardRoutes(cfg: Config) {
                   </ul>
                 </div>
               </div>` : html`<div class="checkin-wrap is-quiet">
-                <p class="checkin-caughtup"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg><span class="checkin-label">${t('Project check-in', 'بررسی پروژه‌ها')}</span><span class="checkin-reason muted small">${t('All caught up — nothing to check right now.', 'همه سرِ جاست — الان چیزی برای بررسی نیست.')}</span></p>
+                <p class="checkin-caughtup">${raw(icon('clock', 'icon'))}<span class="checkin-label">${t('Project check-in', 'بررسی پروژه‌ها')}</span><span class="checkin-reason muted small">${t('All caught up — nothing to check right now.', 'همه سرِ جاست — الان چیزی برای بررسی نیست.')}</span></p>
               </div>`
       // S184 (the layout audit, item 5): the handles ride the NAV ROW beside the dots —
       // static siblings BELOW the stage, never an overlay on the columns (the S42

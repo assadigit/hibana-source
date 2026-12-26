@@ -6,6 +6,57 @@ first. Product decisions come from the implementation pack
 
 ---
 
+## S08-B — the owner's first test pass: the carousel rows get their own place (2026-12-27; web `8f31cb88` = v0.4.1.96)
+
+**Outcome: the row-chip + rhythm fix is IMPLEMENTED + VERIFIED on the web as v0.4.1.96; the
+badge-alignment half is diagnosed as the DESKTOP twin's own defect (the Go iconBody's
+missing 'bug' glyph) and is fixed + released from the desktop repo this same round. OWNER
+ACCEPTANCE: PENDING — the owner re-inspects the live carousel + the desktop release.**
+
+- **The trigger (the owner's three reports on v0.4.1.95/v0.1.117):** "The space between
+  project names is too much (see space between hibana and elixir), also they're looking
+  floating, and not have a proper place, they need a border (like tasks) to separate them
+  from each other... see the gitcurator and number '1' near it, the 1 is not in middle
+  aligned... for example for project items, you can set a border around them (very low
+  opacity)."
+- **The row chips (CSS-only, `public/css/dashboard.css`):** every `.stat-proj-row` carries
+  `border: 1px solid color-mix(in srgb, var(--line) 45%, transparent)` — the task family's
+  OWN separator recipe (the `.ov-item` separators' exact ink), so the boxed rows and the
+  task rows speak one hairline vocabulary — and the rhythm tightens to the tap-law floor
+  exactly: `min-block-size` 2.75rem → 2.5rem (44px → 40px, the "≥40px rows" law's own
+  floor), the `.stat-kanban` beat 0.15rem → 0.25rem (chip-to-chip separation). Measured
+  post-fix: row 40px · border 1px · pitch 4px — down from the owner-measured 44px rows
+  + 2.4px gap with 11px ink floating in them. ZERO markup/SSR bytes — the m11 twin stays
+  green with zero Go edits; the island re-pin carries the bytes to the desktop.
+- **The badge alignment (the DESKTOP half of the report):** pixel-forensics on the owner's
+  own screenshot (the pill spans x637-664/y142-163; the lone "1" ink at x655-658 — 6px
+  right of pill center, 1px low) proved the pill's LEFT half was EMPTY: the desktop's
+  Go `iconBody()` switch has **no `case "bug"`** — `dashBugBubble` emits an EMPTY
+  `<svg>` that still eats 0.9em of flex space, so the visible count hangs off-center
+  (the web renders the glyph + count centered — measured ink-center vs pill-center at
+  0.01px). The desktop fix (the missing icon cases + the default-branch mirror + the
+  v0.1.118-desktop release) rides the desktop repo this round. The WEB pins its own law
+  so the class can never regress here: the new arm asserts the bubble's SVG body renders
+  + the bubble rides the row's centerline (±1px).
+- **The battery (run THIS session, green):** `npm run verify` (150 files / 1597 tests,
+  EXIT=0) · check-i18n-parity 1977/1977 · check-cache-bust PASS (3 movers: dashboard.css,
+  the 2 regenerated bundles) · css-bundles fresh · the NEW `e2e/s272-s08b-row-chips.spec.ts`
+  2/2 (S08b-1: every row boxed — 1px on all four sides, non-transparent color, radius —
+  40px heights, the 4px pitch on the owner's own "Hibana"/"Elixir" pair; S08b-2: the
+  bubble's glyph renders + the centerline law) · s270 4/4 · s271 6/6 · s184 8/8 · a11y
+  touch 51/51 (unchanged — the rows sit AT the floor, never under) · screenshots 4/4
+  (the dashboard baseline byte-IDENTICAL — that spec's fleet has no project rows; the
+  round's visual evidence is the VLM family) · the VLM family `docs/assets/s08b-row-chips/`
+  (5 shots @1456×977, EN/FA × light/dark + the carousel crop; VLM-verified: boxed, even,
+  centered, RTL-mirrored, dark-visible).
+- **Ladder:** dashboard.css v54→v55 (25 pages) + board-bundle/projects-bundle v12→v13 (the
+  two regenerated bundles, 4 pages) + package.json 0.4.1.96 + the 3 ladder-pin suites
+  moved to v13 (task-view-s238 + board-fold-m29 + delete-sweep-m30). No sw.js change (the
+  S08 precedent — CSS-only rounds don't touch the SW logic; the precached HTML re-fetches
+  its ?v= anchors on the next SW activation).
+
+---
+
 ## P&T SESSION 08-A — the owner's five orders, the WEB HALF (2026-12-26; web `e6ca8eed` = v0.4.1.95; migration 0080 on BOTH D1s, schema 79→80)
 
 **Outcome: the five orders are IMPLEMENTED + VERIFIED + PUSHED as v0.4.1.95 (the web half of the S08 round, desktop-viewport scope; the desktop twins are Session A′, the mobile pass is Session B — both separate sessions per the owner's order). The round's spec: `docs/S08-SPEC.md`; the A′ brief: `docs/S08-SESSION-A2-PROMPT.md`. OWNER ACCEPTANCE: PENDING — implemented ≠ accepted; the owner inspects the deployed v0.4.1.95 on hibana.ir and decides.**

@@ -1545,10 +1545,10 @@ window.__hibanaDictFA = {
       // lives in i18n-en.js — check-i18n-parity gates the pair).
       'ld.delete': 'حذف',
       'ld.empty': 'هنوز چیزی اینجا نیست — پیوندی از بالا بچسبان.',
-      'ld.invalidUrl': 'فقط پیوندهای http(s) پذیرفته می‌شوند',
-      'ld.dupUrl': 'از قبل در جای پیوندهاست',
+      'ld.invalidUrl': 'یک نشانی وب معتبر وارد کن (https://…)',
+      'ld.dupUrl': 'از قبل در فهرست است',
       'ld.deleted': 'پیوند حذف شد',
       'ld.undo': 'بازگردانی',
-      'ld.cleared': 'جای پیوندها پاک شد',
+      'ld.cleared': 'برای بعد پاک شد',
       'ld.prefFailed': 'ذخیره نشد — دوباره تلاش کن',
 }

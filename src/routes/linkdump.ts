@@ -32,20 +32,19 @@ import type { Db } from '../db/types'
 //                           Undo re-POSTs every row with its own id + created_at
 //                           (order preserved, SPEC §6.6's collection law).
 //
-// IDEMPOTENCY (SPEC §6.3 "prevent accidental duplicate submissions" — D-W3-2, the
-// double key):
+// IDEMPOTENCY (WEB-5, the owner's order — "new add: db add, with delete: db delete,
+// new add: no problem… there must not be limitation"):
 //   1. the CLIENT-SUPPLIED id (offline-creatable class, rule 2): a replay answers
-//      200 with the EXISTING row (never a second row, never a PK 500) — the
-//      idempotencyVerdict shape inlined here because link_dumps carries user_id
-//      directly and the verdict's whole body is one SELECT;
-//   2. the SAME URL by the SAME user within the DUPE_WINDOW (5 minutes): a rapid
-//      double-Enter/double-click (two requests racing before the first answers)
-//      lands the same normalized-URL row — the second request answers the first's
-//      row, so the collection can never hold an accidental pair. Beyond the window
-//      the same URL may be re-captured deliberately (a re-dump of the same link is
-//      a legitimate user action; only the ACCIDENT is prevented).
+//      200 with the EXISTING row (never a second row, never a PK 500) — this is the
+//      ONLY idempotency key now, and it is what makes Undo + the offline queue
+//      safe (a re-POST of a live row's own id is a replay, not a duplicate).
+//   2. the OLD "same URL by the same user within 5 minutes" window is REMOVED
+//      (owner bug 7, 2026-12-27): a re-captured URL — deliberately re-pasted, or
+//      re-added after a delete — MUST land as a new row. The accidental
+//      double-Enter stays impossible client-side (the one-in-flight guard swallows
+//      Enters while a capture is pending); duplicate VISIBLE rows are the owner's
+//      expressed freedom ("even deleted and repeated urls").
 
-const DUPE_WINDOW_MS = 5 * 60 * 1000
 const LIST_CAP_DEFAULT = 50
 const LIST_CAP_MAX = 100
 
@@ -137,16 +136,11 @@ export function linkDumpRoutes(cfg: Config) {
         return { status: 200 as const, row: existing[0], deduped: true }
       }
     }
-    // Idempotency key 2 — the same URL by the same user within the window (the
-    // accidental double-Enter). The compare is on the VERBATIM url: two spellings
-    // of one destination are two captures (normalizing them would change what the
-    // user sees re-captured — SPEC §6.3's "never change the destination" shadow).
-    const since = new Date(Date.now() - DUPE_WINDOW_MS).toISOString()
-    const dupe = await cfg.db.query<LinkDumpRow>(
-      'SELECT * FROM link_dumps WHERE user_id = ? AND url = ? AND created_at > ? ORDER BY created_at DESC LIMIT 1',
-      [user.id, body.url, since],
-    )
-    if (dupe.length) return { status: 200 as const, row: dupe[0], deduped: true }
+    // WEB-5 (owner bug 7): NO same-URL window — a re-added URL (deliberate re-paste
+    // or re-capture after a delete) always lands a NEW row with its own uuid + its
+    // own created_at. The only duplicate guard left is the client's one-in-flight
+    // Enter swallow (a true accidental double-fire); the uuid key above still
+    // collapses genuine replays (Undo / the offline queue's drain).
     const now = new Date().toISOString()
     const row: LinkDumpRow = {
       id: body.id ?? uuid(),

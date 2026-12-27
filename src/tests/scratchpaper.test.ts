@@ -16,14 +16,14 @@ const en: ScratchStrings = {
   title: 'Scratch paper', settings: 'Scratch paper settings', settingsTitle: 'Scratch paper settings',
   colorLabel: 'Paper color', clear: 'Clear', clearDesc: 'Close', saveIdle: 'Not saved yet',
   saved: 'Saved', saving: 'Saving…', updatedAt: 'Not saved yet',
-  placeholder: 'A scratch space for passing thoughts — nothing here is a note yet. Just write.',
   undo: 'Undo', cleared: 'Scratch paper cleared',
 }
 
 describe('scratchpaper geometry tokens (the ONE system)', () => {
-  it('line-height divides the rule pitch exactly — every wrapped/scrolled line stays on the grid', () => {
-    expect(SP_TOKENS.rulePitch % SP_TOKENS.lineHeight).toBe(0)
-    expect(SP_TOKENS.lineHeight).toBe(2) // unitless line-height at the 1rem font size
+  it('line-height equals the rule pitch exactly — every wrapped/scrolled line stays on the grid', () => {
+    // WEB-5: 2/2 → 1.75/1.75 (the owner's tighter-rows ask); the identity survives.
+    expect(SP_TOKENS.rulePitch).toBe(SP_TOKENS.lineHeight)
+    expect(SP_TOKENS.lineHeight).toBe(1.75) // unitless line-height at the 1rem font size (28px)
   })
 
   it('the visible-lines budget is the fixed ≈6–7 rule window the pack demands', () => {
@@ -66,10 +66,11 @@ describe('scratchPaperHtml fragment', () => {
     expect(html.indexOf('scratch-swatch')).toBeGreaterThan(html.indexOf('data-sp-modal'))
   })
 
-  it('the paper is a real <textarea>, dir=auto, spellcheck off', () => {
+  it('the paper is a real <textarea>, dir=auto, spellcheck off — NO placeholder (WEB-5 owner bug 1)', () => {
     expect(html).toContain('<textarea class="scratch-paper"')
     expect(html).toContain('dir="auto"')
     expect(html).toContain('spellcheck="false"')
+    expect(html).not.toContain('placeholder=') // the paper opens blank; aria-label names it
   })
 
   it('FA strings flow through untouched (the trL call sites own the pairs)', () => {

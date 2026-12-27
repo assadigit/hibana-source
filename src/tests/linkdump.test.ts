@@ -175,33 +175,37 @@ describe.each([['Node/SQLite', 'node'], ['D1-style', 'd1']] as const)('%s adapte
     } finally { h.close() }
   })
 
-  it('idempotency key 2 — the same URL within the window answers the existing row (the accidental double-Enter)', async () => {
+  it('WEB-5 (owner bug 7): the same URL RE-CAPTURED lands a SECOND row — no same-URL window exists anymore', async () => {
     const h = await makeAuthedHarness(kind)
     try {
       const a = await post(h, { url: 'https://example.com/dupe' })
       expect(a.body.deduped).toBe(false)
-      const b = await post(h, { url: 'https://example.com/dupe' }) // different id, same URL, same moment
+      // The same URL, immediately, different client id: the owner's law — a re-paste
+      // (deliberate, or a re-add after a delete) is ALWAYS a new row. The old 5-minute
+      // window was removed (owner order 2026-12-27: "there must not be limitation").
+      const b = await post(h, { url: 'https://example.com/dupe' })
       expect(b.status).toBe(200)
-      expect(b.body.deduped).toBe(true)
-      expect(b.body.link.id).toBe(a.body.link.id)
+      expect(b.body.deduped).toBe(false)
+      expect(b.body.link.id).not.toBe(a.body.link.id) // its own uuid, its own moment
       const g = await get(h)
-      expect(g.body.total).toBe(1)
+      expect(g.body.total).toBe(2)
     } finally { h.close() }
   })
 
-  it('the same URL BEYOND the window is a deliberate re-capture (a second row)', async () => {
+  it('WEB-5 (owner bug 7): delete then re-add the same URL — a fresh row lands, no block', async () => {
     const h = await makeAuthedHarness(kind)
     try {
-      const old = '2026-01-01T00:00:00.000Z'
-      await post(h, { url: 'https://example.com/again', created_at: old })
+      const a = await post(h, { url: 'https://example.com/readd' })
+      expect(a.body.deduped).toBe(false)
+      const d = await del(h, a.body.link.id)
+      expect(d.status).toBe(200)
+      // The re-add the owner demonstrated failing live: same URL, new uuid → works.
+      const b = await post(h, { url: 'https://example.com/readd' })
+      expect(b.status).toBe(200)
+      expect(b.body.deduped).toBe(false)
       const g = await get(h)
-      expect(g.body.total).toBe(1)
-      // A capture 10 minutes later (server-stamped now) — outside the 5-minute window.
-      await new Promise((r) => setTimeout(r, 20))
-      const b = await post(h, { url: 'https://example.com/again' })
-      expect(b.body.deduped).toBe(false) // the window compare is created_at > since
-      const g2 = await get(h)
-      expect(g2.body.total).toBe(2)
+      expect(g.body.total).toBe(1) // the old row is gone; the new one stands
+      expect(g.body.links[0].id).toBe(b.body.link.id)
     } finally { h.close() }
   })
 

@@ -28,7 +28,6 @@
 // WEB-3 renders the URL/domain fallback preview ONLY — no remote fetches (WEB-4
 // owns rich metadata + SSRF).
 ;(() => {
-  const LS_LAST_URL = 'hibana-ld-last-url' // the just-captured URL (the client same-URL guard)
   const _t = (k, f) => (window.hibanaI18n && window.hibanaI18n.t(k)) || f
   const $ = (sel, root) => (root || document).querySelector(sel)
   const $$ = (sel, root) => Array.from((root || document).querySelectorAll(sel))
@@ -120,7 +119,7 @@
       if (!empty) {
         empty = document.createElement('li')
         empty.className = 'ld-empty small muted'
-        empty.textContent = _t('ld.empty', 'Nothing dumped yet — paste a link above.')
+        empty.textContent = _t('ld.empty', 'Nothing saved yet — paste a link above.')
         rowsEl.appendChild(empty)
       }
     } else if (empty) empty.remove()
@@ -150,21 +149,16 @@
     const raw = (input.value || '').trim()
     if (!raw) return
     if (!isHttpUrl(raw)) {
-      showErr(input, errEl, _t('ld.invalidUrl', 'Only http(s) links are accepted'))
+      showErr(input, errEl, _t('ld.invalidUrl', 'Enter a valid web address (https://…)'))
       input.focus()
       return
     }
     clearErr(input, errEl)
     if (inFlight) return // the duplicate-Enter guard: a pending request swallows Enters
-    // The client same-URL guard: the URL that JUST landed (this tab) answers the
-    // inline notice — the accidental re-paste of the same link never re-POSTs.
-    let lastUrl = null
-    try { lastUrl = localStorage.getItem(LS_LAST_URL) } catch { /* storage blocked */ }
-    if (lastUrl === raw) {
-      showErr(input, errEl, _t('ld.dupUrl', 'Already in your link dump'))
-      input.select()
-      return
-    }
+    // WEB-5 (owner bug 7): NO same-URL guard — re-adding a URL (deliberate re-paste,
+    // or re-capture after a delete) is the owner's expressed freedom; every capture
+    // mints a fresh uuid + stamp and lands a new row. The one-in-flight guard above
+    // is the only accidental-double protection left (it needs no storage).
     inFlight = true
     const id = crypto.randomUUID()
     const created_at = nextStamp()
@@ -175,7 +169,6 @@
       // identity is the client uuid, the drain POSTs the same body).
       insertRow(row)
       input.value = ''
-      try { localStorage.setItem(LS_LAST_URL, raw) } catch { /* storage blocked */ }
       enqueue('linkdump_add', { id, url: raw, created_at })
       return
     }
@@ -187,7 +180,7 @@
       })
       if (res.status === 400) {
         // The route's Zod wall (a scheme the client check missed — an exotic shape)
-        showErr(input, errEl, _t('ld.invalidUrl', 'Only http(s) links are accepted'))
+        showErr(input, errEl, _t('ld.invalidUrl', 'Enter a valid web address (https://…)'))
         input.select()
         return
       }
@@ -195,18 +188,11 @@
       const body = await res.json()
       const link = body && body.link ? body.link : row
       insertRow(link) // the server's row (its domain derivation is canonical)
-      if (body && body.deduped) {
-        // The server's window answered an existing row — honest inline notice, the
-        // input still clears (the capture DID land — as the row already there).
-        showErr(input, errEl, _t('ld.dupUrl', 'Already in your link dump'))
-      }
       input.value = ''
-      try { localStorage.setItem(LS_LAST_URL, raw) } catch { /* storage blocked */ }
     } catch {
       // Network failure — the outbox takes the op (never lost); the row stays.
       insertRow(row)
       input.value = ''
-      try { localStorage.setItem(LS_LAST_URL, raw) } catch { /* storage blocked */ }
       enqueue('linkdump_add', { id, url: raw, created_at })
     } finally {
       inFlight = false
@@ -299,7 +285,7 @@
       }
     }
     window.hibana?.toast(
-      _t('ld.cleared', 'Link dump cleared'),
+      _t('ld.cleared', 'Read later cleared'),
       'info',
       8000,
       [{

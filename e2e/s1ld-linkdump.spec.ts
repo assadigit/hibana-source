@@ -136,24 +136,42 @@ test.describe('WEB-3: Link Dump', () => {
     expect(errors).toEqual([])
   })
 
-  test('LD-3 duplicate submission prevented: a rapid second Enter of the same URL answers the inline notice, one row', async ({ page }) => {
+  test('LD-3 (WEB-5 owner bug 7): re-adding the same URL — even after a delete — ALWAYS lands a new row; the compose row never deforms', async ({ page }) => {
     const errors = trackErrors(page)
     await openDashboard(page)
     const input = page.locator('[data-ld-input]')
     await input.fill('https://example.com/dupe-guard')
     await input.press('Enter')
     await expect(page.locator('[data-ld-rows] .ld-row')).toHaveCount(1)
-    // The accidental re-submit: same URL, immediately (double-Enter / re-paste).
+    // The owner's exact scenario: DELETE the link (reviewed it), then re-add it —
+    // must work with NO limitation (the old same-URL guards are gone by order).
+    await page.locator('[data-ld-rows] .ld-row [data-ld-del]').first().click()
+    await expect(page.locator('[data-ld-rows] .ld-row')).toHaveCount(0)
     await input.fill('https://example.com/dupe-guard')
     await input.press('Enter')
-    await expect(page.locator('[data-ld-err]')).toBeVisible() // "already in your link dump"
-    await expect(page.locator('[data-ld-rows] .ld-row')).toHaveCount(1) // exactly one row
-    // the API agrees — no accidental pair ever landed
+    await expect(page.locator('[data-ld-rows] .ld-row')).toHaveCount(1)
+    // And a deliberate duplicate re-paste also lands (the owner's expressed freedom).
+    await input.fill('https://example.com/dupe-guard')
+    await input.press('Enter')
+    await expect(page.locator('[data-ld-rows] .ld-row')).toHaveCount(2)
+    expect(await page.locator('[data-ld-err]').isVisible()).toBe(false) // no "already there" block
+    // The compose row's geometry NEVER changed through any of it (owner bug 6: the
+    // input never shrinks; the + keeps its true circle).
+    const geometry = await page.evaluate(() => {
+      const inputEl = document.querySelector('[data-ld-input]') as HTMLInputElement
+      const btn = document.querySelector('.ld-save') as HTMLElement
+      const ir = inputEl.getBoundingClientRect()
+      const br = btn.getBoundingClientRect()
+      return { inputWidth: ir.width, btnRound: Math.abs(br.width - br.height), btnRatio: br.width / br.height }
+    })
+    expect(geometry.inputWidth).toBeGreaterThan(150) // the field keeps its width
+    expect(geometry.btnRatio).toBeCloseTo(1, 1) // a TRUE circle, never an ellipse
+    // the API agrees — both rows landed
     const api = await page.evaluate(async () => {
       const r = await fetch('/api/linkdump', { headers: { Accept: 'application/json' } })
       return r.json()
     })
-    expect(api.total).toBe(1)
+    expect(api.total).toBe(2)
     expect(errors).toEqual([])
   })
 

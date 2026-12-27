@@ -464,7 +464,6 @@ export function notebookHtml(notes: QuickNote[], lang: Locale, composerMode: 'no
       saved: t('Saved', 'ذخیره شد'),
       saving: t('Saving…', 'در حال ذخیره…'),
       updatedAt: t('Not saved yet', 'هنوز ذخیره نشده'),
-      placeholder: t('A scratch space for passing thoughts — nothing here is a note yet. Just write.', 'جای یادداشت‌های گذرا — این‌ها هنوز یادداشت نیستند. فقط بنویس.'),
       undo: t('Undo', 'بازگردانی'),
       cleared: t('Scratch paper cleared', 'برگه خرج پاک شد'),
     }
@@ -474,21 +473,23 @@ export function notebookHtml(notes: QuickNote[], lang: Locale, composerMode: 'no
     // The link rows ride the caller's fetch (dashboard.ts / quicknotes.ts pass the
     // user's newest links + the account's visibility pref); the fragment is inert
     // until linkdump.js binds it.
+    // WEB-5 (owner bug 5, the rename): "Link dump" → "Read later" — the owner asked
+    // for a cooler, more respectful name; the subtitle keeps the purpose clear.
     const ld: LinkDumpStrings = {
-      title: t('Link dump', 'جای پیوندها'),
+      title: t('Read later', 'برای بعد'),
       subtitle: t('Links to look at later', 'پیوندهایی برای بعد'),
       placeholder: t('Paste a link and press Enter…', 'پیوند را بچسبان و اینتر را بزن…'),
       save: t('Save link', 'ذخیرهٔ پیوند'),
-      urlLabel: t('Link dump', 'جای پیوندها'),
-      empty: t('Nothing dumped yet — paste a link above.', 'هنوز چیزی اینجا نیست — پیوندی از بالا بچسبان.'),
+      urlLabel: t('Read later', 'برای بعد'),
+      empty: t('Nothing saved yet — paste a link above.', 'هنوز چیزی اینجا نیست — پیوندی از بالا بچسبان.'),
       clearAll: t('Clear all', 'پاک کردن همه'),
-      hide: t('Hide link dump', 'پنهان کردن جای پیوندها'),
+      hide: t('Hide Read later', 'پنهان کردن برای بعد'),
       deleted: t('Link deleted', 'پیوند حذف شد'),
       undo: t('Undo', 'بازگردانی'),
-      cleared: t('Link dump cleared', 'جای پیوندها پاک شد'),
-      showLinkDump: t('Show link dump', 'نمایش جای پیوندها'),
-      invalidUrl: t('Only http(s) links are accepted', 'فقط پیوندهای http(s) پذیرفته می‌شوند'),
-      dupUrl: t('Already in your link dump', 'از قبل در جای پیوندهاست'),
+      cleared: t('Read later cleared', 'برای بعد پاک شد'),
+      showLinkDump: t('Show Read later', 'نمایش برای بعد'),
+      invalidUrl: t('Enter a valid web address (https://…)', 'یک نشانی وب معتبر وارد کن (https://…)'),
+      dupUrl: t('Already in your list', 'از قبل در فهرست است'),
     }
     const dump = linkDumpHtml(linkDump?.links ?? [], lang, ld, linkDump?.visible ?? 1)
     return `<section class="notebook-dash-wrap" id="notebook" aria-labelledby="notebook-dash-h">
@@ -504,6 +505,7 @@ export function notebookHtml(notes: QuickNote[], lang: Locale, composerMode: 'no
         <span class="dash-sec-actions"><a class="dash-sec-link" href="/whiteboard.html">${t('Go to notebook', 'رفتن به برگه یادداشت')} ${icon('arrow-right', 'icon arrow')}</a></span>
       </div>
         ${scratch}
+        <h3 class="sticky-notes-title" id="sticky-notes-h">${t('Sticky notes', 'یادداشت‌های چسبان')}</h3>
         <form class="row note-compose" hx-post="/api/notes?dashboard=1" hx-target="#notebook" hx-swap="morph" data-note-compose>
           <label class="note-compose-label" for="note-compose-box">${t('Quick note', 'یادداشت جدید')}</label>
           <div class="seg" role="group" aria-label="${t('Note mode', 'حالت یادداشت')}">

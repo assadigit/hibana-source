@@ -34,11 +34,17 @@
   margin-inline-start: auto;
 }
 
-/* The capture row: one URL field + the Save companion (Enter submits too). */
+/* The capture row (WEB-5 owner bugs 5+6 — the layout rewrite): a GRID, not a flex
+   row. The old flex row kept the error <p> (flex-basis:100%) in the SAME non-
+   wrapping line, so any error squeezed the input and deformed the round + button
+   into an ellipse. The grid gives the input + button their own fixed row and the
+   error its OWN full-width row — the compose row's geometry can never change again
+   (the owner's "input becomes much shorter" bug, root-caused and structural). */
 .ld-compose {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  gap: 0.5rem;
+  column-gap: 0.5rem;
   margin-bottom: 0.5rem;
 }
 
@@ -52,7 +58,7 @@
 }
 
 .ld-input {
-  flex: 1 1 auto;
+  grid-column: 1;
   min-width: 0;
   padding: 0.4rem 0.6rem;
   border: 1px solid var(--line, #d1d5db);
@@ -63,6 +69,10 @@
   font-family: inherit;
 }
 
+/* The + companion: an explicit square track so it stays a TRUE CIRCLE at every
+   width (the old flex squeeze deformed it — owner bug 6's "(+) got rescaled"). */
+.ld-save { grid-column: 2; }
+
 .ld-input:focus-visible {
   outline: 2px solid var(--accent, #2563eb);
   outline-offset: 1px;
@@ -72,19 +82,24 @@
   border-color: #dc2626;
 }
 
+/* The error: its OWN grid row, full width — never a column of the input row. */
 .ld-err {
+  grid-column: 1 / -1;
   color: #dc2626;
   margin: 0;
-  flex-basis: 100%;
+  font-size: var(--fs-sm, 0.8rem);
 }
 
-/* The rows list — bounded (SPEC §3): at most ~6 rows visible, internal scroll. */
+/* The rows list — bounded (SPEC §3): at most ~6 rows visible, internal scroll.
+   WEB-5 (owner bug 5): overflow-x is CLIPPED — a long URL row can never grow a
+   horizontal scrollbar (the ellipsis clamps inside each row's own box). */
 .ld-rows {
   list-style: none;
   margin: 0;
   padding: 0;
   max-height: 13.5rem; /* ~6 compact rows */
   overflow-y: auto;
+  overflow-x: hidden;
 }
 
 /* The ov-item separator recipe: hairline between rows (never around), tight rows. */
@@ -97,6 +112,7 @@
   align-items: center;
   gap: 0.5rem;
   padding: 0.35rem 0.25rem;
+  min-width: 0;
 }
 
 .ld-link {
@@ -125,9 +141,24 @@
   text-overflow: ellipsis;
 }
 
-.ld-del { flex: 0 0 auto; }
+/* WEB-5 (owner bug 5): the per-row delete is COMPACT — the shared .icon-btn's
+   2.75rem floor is a primary-action target; this is a quiet per-row ✕, so it
+   drops to 2rem with a smaller glyph (still a comfortable tap, a true circle). */
+.ld-del {
+  flex: 0 0 auto;
+  min-inline-size: 2rem;
+  min-block-size: 2rem;
+  inline-size: 2rem;
+  block-size: 2rem;
+}
+.ld-del .icon { inline-size: 0.85rem; block-size: 0.85rem; }
 
-.ld-empty { padding: 0.35rem 0.25rem; }
+/* WEB-5 (owner bug 6): the empty state whispers — one size down from the small
+   class, muted; it is a hint, not content. */
+.ld-empty {
+  padding: 0.35rem 0.25rem;
+  font-size: var(--fs-sm, 0.8rem);
+}
 
 /* The hidden-state restore chip (inside the notebook card's foot): quiet, always
    reachable while the section is gone (SPEC §6.2's law). */

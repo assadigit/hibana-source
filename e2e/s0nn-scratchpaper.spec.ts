@@ -257,7 +257,7 @@ test.describe('WEB-1: Scratch Paper', () => {
     await paper.fill('a single line')
     await page.waitForTimeout(60)
     let m = await measureBaselines(page)
-    expect(m.pitch).toBeGreaterThan(30) // 32px pitch @16px root font
+    expect(m.pitch).toBeGreaterThan(26) // 28px pitch @16px root font (WEB-5: 1.75rem, was 32px)
     expect(m.deviations.length).toBe(1)
     for (const d of m.deviations) expect(d).toBeLessThan(2.5)
 
@@ -321,7 +321,7 @@ test.describe('WEB-1: Scratch Paper', () => {
     await paper.fill('mobile dark grid\nsecond line\nthird\n' + 'x'.repeat(300))
     await page.waitForTimeout(80)
     const m = await measureBaselines(page)
-    expect(m.pitch).toBeGreaterThan(30)
+    expect(m.pitch).toBeGreaterThan(26) // WEB-5: the 28px pitch
     // KNOWN 390px FINDING (recorded in the WEB-1 session record): every row deviates
     // a UNIFORM 4.2px at this width (background-position-y computes 0px vs -3px at
     // desktop — the calc's fractional-rem rounding) — the grid stays locked (all

@@ -37,13 +37,12 @@ import { esc } from '../lib/http'
  *    deviation 0.2px — no scattered magic numbers).
  */
 export const SP_TOKENS = {
-  rulePitch: 2, // rem — distance between two rules
-  lineHeight: 2, // unitless — textarea line-height (=== rulePitch / 1rem)
-  firstBaseline: 0.5625, // rem — top padding = first baseline offset into rule 1
+  rulePitch: 1.75, // rem — distance between two rules (WEB-5: 2 → 1.75, the owner's tighter-rows ask)
+  lineHeight: 1.75, // unitless — textarea line-height (=== rulePitch / 1rem; 28px at 1rem)
+  firstBaseline: 0.5, // rem — top padding = first baseline offset into rule 1
   visibleLines: 6, // fixed height: this many rules are visible
-  cal: 1.25, // rem — ONE centralized calibration offset: derived LIVE (the e2e mirror
-  // measurement — first baseline 27.8px vs rule0 at 11px → the +18.8px shift puts
-  // every rule ~2px UNDER its baseline; measured deviation 0.2px per line)
+  cal: 1.05, // rem — ONE centralized calibration offset: derived LIVE for the 1.75rem
+  // pitch (e2e/derive-cal.spec.ts, 2026-12-27; SP-1a deviation ≤0.5px per line)
 } as const
 
 export type ScratchStrings = {
@@ -57,7 +56,6 @@ export type ScratchStrings = {
   saved: string
   saving: string
   updatedAt: string
-  placeholder: string
   undo: string
   cleared: string
 }
@@ -88,7 +86,7 @@ export function scratchPaperHtml(s: ScratchStrings, palette: Record<string, stri
       <button type="button" class="ghost small scratch-clear" data-sp-clear disabled>${esc(s.clear)}</button>
     </span>
   </div>
-  <textarea class="scratch-paper" data-sp-paper dir="auto" rows="6" spellcheck="false" placeholder="${esc(s.placeholder)}" aria-label="${esc(s.title)}"></textarea>
+  <textarea class="scratch-paper" data-sp-paper dir="auto" rows="6" spellcheck="false" aria-label="${esc(s.title)}"></textarea>
   <div class="scratch-modal" data-sp-modal hidden role="dialog" aria-modal="true" aria-labelledby="scratch-modal-h">
     <div class="scratch-modal-card card">
       <div class="scratch-modal-head">

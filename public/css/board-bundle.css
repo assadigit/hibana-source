@@ -9240,6 +9240,21 @@ body.pd-detail-lock { overflow: hidden; }
    the brown family — #6B5B10 measures 6.01:1 on the yellow, ≥4.5:1 on every
    paper of the palette (green 5.54 / pink 4.86 / blue 4.72). */
 .notebook-dashboard .note-card-dash[data-kind='note'] .note-render { font-size: var(--fs-md); line-height: 1.5; }
+/* WEB-5 (owner bug 4): the sticky-notes module gets its own VISIBLE h3 — the exact
+   .scratch-title grammar (0.95rem/600) so the notebook reads as three named
+   modules (Scratch paper → Sticky notes → Read later), not one titled island over
+   anonymous sections. margin mirrors .scratch-head's block rhythm. */
+.sticky-notes-title {
+  margin: 0 0 0.4rem;
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+/* WEB-5 (owner bug 8): the sticky's CONTENT is bold — the card body reads as the
+   primary signal (the meta line below stays small + brown). Scoped to the compact
+   dashboard card so the whiteboard's full-card reader keeps its editor-honest
+   weight (the modal reads the same text at regular weight). */
+.notebook-dashboard .note-card-dash[data-kind='note'] .note-render { font-weight: 600; }
+.notebook-dashboard .note-card-dash[data-kind='list'] .dash-note-listlink .note-render { font-weight: 600; }
 /* the compact sticky's clamp: 3 lines of text, then the fold */
 .notebook-dashboard .note-card-dash .note-render.markdown-body {
   display: -webkit-box;

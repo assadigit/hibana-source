@@ -136,7 +136,7 @@ describe('M36 — the dormant full-card family revived on the Notebook page (D-1
     expect(html).toContain('data-sticky-palette')
     // the carriers re-bumped on this page
     expect(html).toContain('/js/app.js?v=237') // WEB-3 moved the ladder (app v237 — the queue.js?v=4 injector)
-    expect(html).toContain('/css/quicknotes.css?v=56')
+    expect(html).toContain('/css/quicknotes.css?v=57') // WEB-5 moved the ladder (v56)
   })
 
   it('app.js carries the face-aware compose builder + all three client arms use it (the unflagged literals are gone)', () => {

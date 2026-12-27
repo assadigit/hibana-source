@@ -8,22 +8,20 @@
    (the TypeScript single source of truth; this sheet is its CSS twin — keep them
    in lockstep, the e2e measurement pins both):
 
-     --sp-rule-gap    2rem   the rule PITCH — the repeating-linear-gradient period
-                              AND the pitch the line-height must divide evenly into.
-     line-height      2      unitless on the textarea — at the 1rem font size each
-                              line box is exactly one rule pitch tall, so wrapped
+     --sp-rule-gap    1.75rem  the rule PITCH — the repeating-linear-gradient period
+                              AND the pitch the line-height must divide evenly into
+                              (WEB-5: 2rem → 1.75rem, the owner's tighter-rows ask).
+     line-height      1.75    unitless on the textarea — at the 1rem font size each
+                              line box is exactly one rule pitch (28px), so wrapped
                               lines, scrolling and zoom all stay locked to the grid.
-     --sp-first-base  0.5625rem  the textarea's top padding = the first baseline's
+     --sp-first-base  0.5rem  the textarea's top padding = the first baseline's
                               offset into rule 1; every later baseline lands exactly
                               one pitch lower (line-height === rule pitch).
-     --sp-cal         1.25rem    the ONE centralized calibration offset: the gradient
+     --sp-cal         1.05rem    the ONE centralized calibration offset: the gradient
                               is shifted DOWN by this much so each rule draws ~2px
-                              UNDER its text baseline — the value was DERIVED LIVE
-                              (the e2e's mirror measurement: first baseline 27.8px,
-                              rule0 at 11px → +18.8px; General Sans EN measured at
-                              0.2px deviation per line — no scattered magic numbers
-                              anywhere else).
-     --sp-lines       6      the fixed visible rule count — the editor NEVER grows
+                              UNDER its text baseline — re-derived live for the
+                              1.75rem pitch (the e2e's mirror measurement).
+     --sp-lines       6       the fixed visible rule count — the editor NEVER grows
                               with content; past line 6 it scrolls internally.
 
    Rules are the textarea's OWN background — same element, same box, so text and
@@ -47,8 +45,7 @@
   flex-wrap: wrap;
   margin-block-end: 0.5rem;
 }
-.scratch-title { margin: 0; font-size: 0.95rem; font-weight: 600; }
-/* The last-updated stamp + the save-status word ride together as the quiet meta
+.scratch-title { margin: 0; font-size: 0.95rem; font-weight: 600; }/* The last-updated stamp + the save-status word ride together as the quiet meta
    pair; the stamp itself is aria-live=polite so a successful save announces. */
 .scratch-updated { white-space: nowrap; }
 .scratch-save { white-space: nowrap; min-inline-size: 4.5rem; text-align: inline-end; }
@@ -62,17 +59,30 @@
   gap: 0.35rem;
   margin-inline-start: auto;
 }
+/* WEB-5 (owner bug 9): the ⋯ settings toggle is COMPACT — the shared .icon-btn's
+   2.75rem floor is a thumb target for primary actions; this is a quiet settings
+   affordance, so it drops to 2rem (still a comfortable tap, optically quiet). The
+   explicit width/height also keeps it a TRUE circle at any squeeze. */
+.scratch-settings {
+  min-inline-size: 2rem;
+  min-block-size: 2rem;
+  inline-size: 2rem;
+  block-size: 2rem;
+  font-size: 0.85rem;
+  line-height: 1;
+}
 
 /* ── The ruled paper (the <textarea> itself carries the rules) ─────────────── */
 .scratch-paper {
   /* THE GEOMETRY — see the sheet header; do not touch one number alone. */
-  --sp-rule-gap: 2rem;
-  --sp-first-base: 0.5625rem;
-  --sp-cal: 1.25rem; /* the ONE calibration offset: derived live (the e2e's mirror
-     measurement: first baseline 27.8px, rule0 at 11px → shift +18.8px ≈ 1.25rem
-     puts every rule ~2px UNDER its baseline — text sits ON the rules) */
+  --sp-rule-gap: 1.75rem;
+  --sp-first-base: 0.5rem;
+  --sp-cal: 1.05rem; /* the ONE calibration offset — derived LIVE for the 1.75rem pitch
+     (e2e/derive-cal.spec.ts, 2026-12-27: signed baseline−rule = +11px at cal 0.425 →
+     +10px puts the rule ~1px UNDER the baseline; SP-1a deviation ≤0.5px) */
   --sp-lines: 6;
   --sp-paper: #FFF59D; /* scratchpaper.js sets this by NAME from NOTE_COLOR_HEX */
+  --sp-rule-ink: color-mix(in srgb, var(--text) 9%, transparent); /* WEB-5 (owner bug 2): a FAINT ruled line — the old var(--line) 1px solid read too heavy */
 
   display: block;
   inline-size: 100%;
@@ -83,27 +93,25 @@
 
   block-size: calc(var(--sp-rule-gap) * var(--sp-lines) + var(--sp-first-base) + 0.1875rem); /* 6 pitches + the first-baseline offset + a hair of bottom air (the fixed window; never grows) */
   padding-block: var(--sp-first-base) 0;
-  padding-inline: 0.6rem 0.6rem;
+  padding-inline: 1.25rem 1.25rem; /* WEB-5 (owner bug 1): real side air — the old 0.6rem hugged the edge with borders stacking at the card rim */
   margin: 0;
-  border: 1px solid var(--line);
+  border: 0;                    /* WEB-5 (owner bug 1): NO own border — the notebook CARD is the one border (the old card-border + textarea-border doubled at the edge) */
   border-radius: var(--radius-sm);
 
   font-family: var(--font-sans); /* the Hibana text stack — NO handwriting font */
   font-size: 1rem;
-  line-height: 2;                /* unitless === the rule pitch at this font size */
+  line-height: 1.75;                /* unitless === the rule pitch at this font size (28px — WEB-5 owner bug 2: slightly tighter rows) */
   color: var(--text);
   background-color: color-mix(in srgb, var(--sp-paper) 55%, var(--card, #fff));
-  /* The RULING: one 2px line at the bottom of every 2rem period, shifted down by
-     the ONE calibration token so the line draws just under each baseline. The
-     gradient anchors to the padding box (background-origin: content-box would
-     also work but keeps the pitch anchored to the text area regardless of the
-     border width) — padding-inline does not shift a block-axis repeating gradient. */
+  /* The RULING: one 2px line at the bottom of every period, shifted down by the ONE
+     calibration token so the line draws just under each baseline — the FAINT ink
+     above (owner bug 2). The gradient anchors to the padding box. */
   background-image: repeating-linear-gradient(
     to bottom,
     transparent 0,
     transparent calc(var(--sp-rule-gap) - 2px),
-    var(--line) calc(var(--sp-rule-gap) - 2px),
-    var(--line) var(--sp-rule-gap)
+    var(--sp-rule-ink) calc(var(--sp-rule-gap) - 2px),
+    var(--sp-rule-ink) var(--sp-rule-gap)
   );
   background-size: 100% var(--sp-rule-gap);
   background-position-y: calc(var(--sp-first-base) - var(--sp-rule-gap) + var(--sp-cal));
@@ -112,7 +120,13 @@
   outline: 2px solid var(--accent);
   outline-offset: 1px;
 }
-.scratch-paper::placeholder { color: var(--text-muted, #9C9C9B); opacity: 0.75; }
+/* WEB-5: dark keeps the same faint mix — the ink token carries the theme text. */
+[data-theme='claude-dark'] .scratch-paper,
+[data-theme='dark'] .scratch-paper {
+  --sp-rule-ink: color-mix(in srgb, var(--text) 12%, transparent);
+}
+/* WEB-5 (owner bug 1): NO placeholder — the paper opens blank (the aria-label names
+   it for screen readers; the heading + the stamp carry the affordance visually). */
 .scratch-paper::-webkit-scrollbar { width: 0.5rem; }
 
 /* Dark theme: the pastel tint deepens (the sticky-note dark recipe from

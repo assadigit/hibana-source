@@ -608,3 +608,15 @@ credentials used, not stored
   (Link Dump UI) is at the tail of the WEB-2 session record.
 
 credentials used, not stored
+
+### WEB-2 addendum — the CI catch (same session)
+
+- CI on the WEB-2 push failed the dashboard visual baseline — the same red had
+  sat unseen on WEB-1's push (the baseline was never re-pinned for the paper;
+  the S59b guard skipped both deploys, live never carried it). Root cause:
+  WEB-1's sp-* classes collided with devboard.css's sprint-panel sp-* family —
+  the paper's toolbar laid BESIDE a half-width paper. Fix (D-W2-6): the class
+  family renames sp-*→scratch-* + the card-layout regression pin in SP-1a + the
+  baseline re-pin + sw v492. Pushed d4de3817; CI is the next gate.
+
+credentials used, not stored

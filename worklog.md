@@ -620,3 +620,20 @@ credentials used, not stored
   baseline re-pin + sw v492. Pushed d4de3817; CI is the next gate.
 
 credentials used, not stored
+
+## 2026-12-27 — WEB-3 (the Quick Notebook Expansion pack): the Link Dump
+
+The third feature of the pack — the URL holding area below the sticky carousel, inside
+the dashboard's existing #notebook fragment (never a dashboard redesign). Migration
+0082 (link_dumps + users.link_dump_visible, the 0022 family) is LOCAL ONLY — the
+owner's written approval is asked in the session record (the 0081 ritual's shape).
+The route battery 44/44 (both adapters), the e2e battery s1ld 8/8 ×2, the pinned
+families 45/45 ×2, the full verify ladder 1681/1681 ×2, cache-bust PASS, parity
+1988/1988. The battery's own catches (both fixed + pinned): the same-millisecond
+capture tie inverting a Clear All + Undo round trip (the monotonic stamp + the
+served-order paint) + the type=url bubble swallowing the inline scheme rejection
+(novalidate). The a11y baseline's 52nd member is the ringed .qa-btn Save button
+(the exemption doctrine, documented). Carriers: linkdump.js/css v1 (NEW) + queue v5 +
+app v237 + i18n-en v130 + i18n.js v184 (fa injector v124) + sw v493. The WEB-4
+prompt (metadata, security, the web close-out) rides session-records/
+WEB-3-LINK-DUMP-UI.md's tail. credentials used, not stored.

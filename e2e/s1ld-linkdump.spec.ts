@@ -1,0 +1,284 @@
+// e2e/s1ld-linkdump.spec.ts — WEB-3 (the Quick Notebook Expansion pack): the Link
+// Dump's own battery, measured against the REAL local Node server + a real browser
+// (the seed-user pattern from s0nn-scratchpaper.spec.ts):
+//
+//   LD-1  Capture on Enter: the input clears + the new link lands at the TOP + the
+//         row persists through a reload (the account row is the source).
+//   LD-2  Invalid URLs are rejected INLINE (javascript:/data:/file:/garbage) — the
+//         input keeps its text, the error announces (role=alert), nothing lands.
+//   LD-3  Duplicate submission prevented: a rapid second Enter of the SAME URL
+//         answers the inline notice (the client guard) — one row only.
+//   LD-4  Per-item delete + Undo restores the EXACT link (same id — the row is
+//         byte-identical after the undo; verified through the API).
+//   LD-5  Clear All + Undo restores the EXACT collection with its ordering.
+//   LD-6  Hide removes the section from the layout entirely (no #linkdump in the
+//         DOM) + the restore chip stays reachable; Show restores the section with
+//         the data INTACT (nothing was deleted).
+//   LD-7  RTL (FA UI) + 390px mobile + dark theme: the section renders, capture
+//         works, no horizontal overflow.
+//   LD-8  Zero console errors across the surface.
+//
+// Run: npx playwright test e2e/s1ld-linkdump.spec.ts
+
+import { test, expect, type Page } from '@playwright/test'
+import { randomBytes } from 'node:crypto'
+import { E2E_DB } from './fixtures/e2e-db'
+
+const TEST_EMAIL = 'e2e-ld@test.local'
+const TEST_PASS = 'e2e-password-123'
+const TEST2_EMAIL = 'e2e-ld2@test.local'
+let LD_USER_ID = ''
+
+async function seedUser(email: string, username: string, pass: string): Promise<string> {
+  const { DatabaseSync } = await import('node:sqlite')
+  const db = new DatabaseSync(E2E_DB)
+  const ITERATIONS = 100_000
+  const salt = randomBytes(16)
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(pass), 'PBKDF2', false, ['deriveBits'])
+  const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', salt, iterations: ITERATIONS, hash: 'SHA-256' }, key, 256)
+  const toB64 = (buf: Uint8Array) => Buffer.from(buf).toString('base64')
+  const hash = `pbkdf2$${ITERATIONS}$${toB64(salt)}$${toB64(Buffer.from(bits))}`
+  const now = new Date().toISOString()
+  const id = randomBytes(16).toString('hex')
+  try { db.exec(`DELETE FROM users WHERE email = '${email}'`) } catch { /* may not exist yet */ }
+  db.exec(
+    `INSERT INTO users (id, username, email, password_hash, role, language_pref, calendar_pref, timezone, created_at, email_verified_at)
+     VALUES ('${id}', '${username}', '${email}', '${hash.replace(/'/g, "''")}', 'owner', 'en', 'gregorian', 'UTC', '${now}', '${now}')`,
+  )
+  db.close()
+  return id
+}
+
+test.beforeAll(async () => {
+  LD_USER_ID = await seedUser(TEST_EMAIL, 'e2e-ld', TEST_PASS)
+  await seedUser(TEST2_EMAIL, 'e2e-ld2', 'e2e-password-456')
+})
+
+test.afterEach(async () => {
+  await new Promise((r) => setTimeout(r, 400))
+  const { DatabaseSync } = await import('node:sqlite')
+  const db = new DatabaseSync(E2E_DB)
+  try { db.exec(`DELETE FROM link_dumps WHERE user_id = '${LD_USER_ID}'`) } catch { /* the table exists once 0082 ships */ }
+  try { db.exec(`UPDATE users SET link_dump_visible = 1 WHERE id = '${LD_USER_ID}'`) } catch { /* same window */ }
+  db.close()
+})
+
+async function login(page: Page, email: string = TEST_EMAIL, pass: string = TEST_PASS) {
+  await page.addInitScript(() => { try { localStorage.setItem('hibana-tour-done', '1'); localStorage.removeItem('hibana-ld-last-url') } catch { /* storage blocked */ } })
+  await page.goto('/login.html')
+  await page.fill('[name="login"]', email)
+  await page.fill('[name="password"]', pass)
+  await page.click('button[type="submit"]')
+  await page.waitForURL('**/app', { timeout: 10_000 })
+  await page.waitForLoadState('load').catch(() => {})
+  await page.waitForTimeout(400)
+}
+
+async function openDashboard(page: Page) {
+  await page.goto('/app')
+  await expect(page.locator('[data-ld-section]')).toBeVisible({ timeout: 10_000 })
+  await page.waitForTimeout(300)
+}
+
+const expectedErrorPatterns = [/Failed to load resource.*401/, /Failed to load resource.*404/]
+function trackErrors(page: Page, extraPatterns: RegExp[] = []) {
+  const patterns = [...expectedErrorPatterns, ...extraPatterns]
+  const errors: string[] = []
+  page.on('console', (msg) => {
+    if (msg.type() !== 'error') return
+    if (patterns.some((re) => re.test(msg.text()))) return
+    errors.push(msg.text())
+  })
+  page.on('pageerror', (err) => {
+    if (patterns.some((re) => re.test(err.message))) return
+    errors.push(err.message)
+  })
+  return errors
+}
+
+test.describe('WEB-3: Link Dump', () => {
+  test.beforeEach(async ({ page }) => { await login(page) })
+
+  test('LD-1 capture on Enter: input clears, the link lands at the top, survives reload', async ({ page }) => {
+    const errors = trackErrors(page)
+    await openDashboard(page)
+    const input = page.locator('[data-ld-input]')
+    await input.fill('https://example.com/first-link')
+    await input.press('Enter')
+    await expect(page.locator('[data-ld-rows] .ld-row')).toHaveCount(1)
+    await expect(page.locator('[data-ld-rows] .ld-row .ld-domain')).toHaveText('example.com')
+    await expect(input).toHaveValue('') // cleared on success
+    // a second capture lands ABOVE the first (newest first)
+    await input.fill('https://other.org/second-link')
+    await input.press('Enter')
+    await expect(page.locator('[data-ld-rows] .ld-row')).toHaveCount(2)
+    await expect(page.locator('[data-ld-rows] .ld-row').first().locator('.ld-domain')).toHaveText('other.org')
+    // reload: the account row is the source
+    await page.reload()
+    await expect(page.locator('[data-ld-section]')).toBeVisible({ timeout: 10_000 })
+    await expect(page.locator('[data-ld-rows] .ld-row')).toHaveCount(2)
+    await expect(page.locator('[data-ld-rows] .ld-row').first().locator('.ld-domain')).toHaveText('other.org')
+    expect(errors).toEqual([])
+  })
+
+  test('LD-2 invalid URLs rejected inline (javascript:/data:/file:/garbage) — nothing lands', async ({ page }) => {
+    const errors = trackErrors(page)
+    await openDashboard(page)
+    const input = page.locator('[data-ld-input]')
+    const err = page.locator('[data-ld-err]')
+    for (const bad of ['javascript:alert(1)', 'data:text/html,hi', 'file:///etc/passwd', 'not a url at all', 'ftp://x.com/a']) {
+      await input.fill(bad)
+      await input.press('Enter')
+      await expect(err).toBeVisible()
+      await expect(input).toHaveValue(bad) // the text stays for correcting
+      await expect(page.locator('[data-ld-rows] .ld-row')).toHaveCount(0)
+    }
+    expect(errors).toEqual([])
+  })
+
+  test('LD-3 duplicate submission prevented: a rapid second Enter of the same URL answers the inline notice, one row', async ({ page }) => {
+    const errors = trackErrors(page)
+    await openDashboard(page)
+    const input = page.locator('[data-ld-input]')
+    await input.fill('https://example.com/dupe-guard')
+    await input.press('Enter')
+    await expect(page.locator('[data-ld-rows] .ld-row')).toHaveCount(1)
+    // The accidental re-submit: same URL, immediately (double-Enter / re-paste).
+    await input.fill('https://example.com/dupe-guard')
+    await input.press('Enter')
+    await expect(page.locator('[data-ld-err]')).toBeVisible() // "already in your link dump"
+    await expect(page.locator('[data-ld-rows] .ld-row')).toHaveCount(1) // exactly one row
+    // the API agrees — no accidental pair ever landed
+    const api = await page.evaluate(async () => {
+      const r = await fetch('/api/linkdump', { headers: { Accept: 'application/json' } })
+      return r.json()
+    })
+    expect(api.total).toBe(1)
+    expect(errors).toEqual([])
+  })
+
+  test('LD-4 per-item delete + Undo restores the EXACT link', async ({ page }) => {
+    const errors = trackErrors(page)
+    await openDashboard(page)
+    const input = page.locator('[data-ld-input]')
+    await input.fill('https://exact.org/path?keep=1')
+    await input.press('Enter')
+    await expect(page.locator('[data-ld-rows] .ld-row')).toHaveCount(1)
+    const idBefore = await page.locator('[data-ld-rows] .ld-row').first().getAttribute('data-ld-row')
+    // delete
+    await page.locator('[data-ld-del]').first().click()
+    await expect(page.locator('[data-ld-rows] .ld-row')).toHaveCount(0)
+    await expect(page.locator('[data-ld-rows] .ld-empty')).toBeVisible()
+    // undo
+    await page.getByRole('button', { name: 'Undo' }).click()
+    await expect(page.locator('[data-ld-rows] .ld-row')).toHaveCount(1)
+    const idAfter = await page.locator('[data-ld-rows] .ld-row').first().getAttribute('data-ld-row')
+    expect(idAfter).toBe(idBefore) // the EXACT identity (never a duplicate)
+    // the server row is byte-identical
+    const api = await page.evaluate(async () => {
+      const r = await fetch('/api/linkdump', { headers: { Accept: 'application/json' } })
+      return r.json()
+    })
+    expect(api.links[0].id).toBe(idBefore)
+    expect(api.links[0].url).toBe('https://exact.org/path?keep=1')
+    expect(errors).toEqual([])
+  })
+
+  test('LD-5 Clear All + Undo restores the EXACT collection with its ordering', async ({ page }) => {
+    const errors = trackErrors(page)
+    await openDashboard(page)
+    const input = page.locator('[data-ld-input]')
+    await input.fill('https://one.org/a')
+    await input.press('Enter')
+    await expect(page.locator('[data-ld-rows] .ld-row')).toHaveCount(1)
+    await input.fill('https://two.org/b')
+    await input.press('Enter')
+    await expect(page.locator('[data-ld-rows] .ld-row')).toHaveCount(2)
+    await input.fill('https://three.org/c')
+    await input.press('Enter')
+    await expect(page.locator('[data-ld-rows] .ld-row')).toHaveCount(3)
+    const orderBefore = await page.locator('[data-ld-rows] .ld-row').evaluateAll((rows) => rows.map((r) => r.getAttribute('data-ld-row')))
+    // clear all
+    await page.locator('[data-ld-clear]').click()
+    await expect(page.locator('[data-ld-rows] .ld-row')).toHaveCount(0)
+    await expect(page.locator('[data-ld-rows] .ld-empty')).toBeVisible()
+    // undo
+    await page.getByRole('button', { name: 'Undo' }).click()
+    await expect(page.locator('[data-ld-rows] .ld-row')).toHaveCount(3)
+    const orderAfter = await page.locator('[data-ld-rows] .ld-row').evaluateAll((rows) => rows.map((r) => r.getAttribute('data-ld-row')))
+    expect(orderAfter).toEqual(orderBefore) // the exact collection, exact order
+    expect(errors).toEqual([])
+  })
+
+  test('LD-6 hide removes the section entirely + show restores with data intact', async ({ page }) => {
+    const errors = trackErrors(page)
+    await openDashboard(page)
+    const input = page.locator('[data-ld-input]')
+    await input.fill('https://survives.org/x')
+    await input.press('Enter')
+    await expect(page.locator('[data-ld-rows] .ld-row')).toHaveCount(1)
+    // hide: the SECTION leaves the layout (SPEC §6.2 option B)
+    await page.locator('[data-ld-hide]').click()
+    await expect(page.locator('#linkdump')).toHaveCount(0)
+    await expect(page.locator('[data-ld-hidden]')).toBeVisible() // the restore chip stays reachable
+    // show: the section returns with the data INTACT (hiding never deleted)
+    await page.locator('[data-ld-show]').click()
+    await expect(page.locator('[data-ld-section]')).toBeVisible({ timeout: 10_000 })
+    await expect(page.locator('[data-ld-rows] .ld-row')).toHaveCount(1)
+    await expect(page.locator('[data-ld-rows] .ld-row .ld-domain')).toHaveText('survives.org')
+    // the pref persists through a reload (account-level)
+    await page.reload()
+    await expect(page.locator('[data-ld-section]')).toBeVisible({ timeout: 10_000 })
+    await expect(page.locator('[data-ld-rows] .ld-row')).toHaveCount(1)
+    expect(errors).toEqual([])
+  })
+
+  test('LD-7 RTL (FA UI) + 390px + dark: the section renders + capture works + no overflow', async ({ page, browser }) => {
+    const errors = trackErrors(page)
+    // FA locale: seed the pref directly (the login's /me honors language_pref).
+    const { DatabaseSync } = await import('node:sqlite')
+    const db = new DatabaseSync(E2E_DB)
+    db.exec(`UPDATE users SET language_pref = 'fa' WHERE id = '${LD_USER_ID}'`)
+    db.close()
+    try {
+      await openDashboard(page)
+      await expect(page.locator('html')).toHaveAttribute('dir', 'rtl')
+      const input = page.locator('[data-ld-input]')
+      await input.fill('https://rtl-test.org/فارسی')
+      await input.press('Enter')
+      await expect(page.locator('[data-ld-rows] .ld-row')).toHaveCount(1)
+      // 390px mobile
+      await page.setViewportSize({ width: 390, height: 844 })
+      await page.waitForTimeout(200)
+      await expect(page.locator('[data-ld-section]')).toBeVisible()
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
+      expect(overflow).toBeLessThanOrEqual(1) // no horizontal page overflow
+      // dark theme
+      await page.emulateMedia({ colorScheme: 'dark' })
+      await page.evaluate(() => { document.documentElement.setAttribute('data-theme', 'claude-dark') })
+      await expect(page.locator('[data-ld-section]')).toBeVisible()
+      await expect(page.locator('[data-ld-rows] .ld-row')).toHaveCount(1)
+      expect(errors).toEqual([])
+    } finally {
+      const db2 = new DatabaseSync(E2E_DB)
+      db2.exec(`UPDATE users SET language_pref = 'en' WHERE id = '${LD_USER_ID}'`)
+      db2.close()
+    }
+  })
+
+  test('LD-8 zero console errors across the surface (light + dark, desktop)', async ({ page }) => {
+    const errors = trackErrors(page)
+    await openDashboard(page)
+    const input = page.locator('[data-ld-input]')
+    await input.fill('https://quiet.org/z')
+    await input.press('Enter')
+    await expect(page.locator('[data-ld-rows] .ld-row')).toHaveCount(1)
+    await page.locator('[data-ld-del]').first().click()
+    await expect(page.locator('[data-ld-rows] .ld-row')).toHaveCount(0)
+    await page.getByRole('button', { name: 'Undo' }).click()
+    await expect(page.locator('[data-ld-rows] .ld-row')).toHaveCount(1)
+    await page.evaluate(() => { document.documentElement.setAttribute('data-theme', 'claude-dark') })
+    await page.waitForTimeout(300)
+    expect(errors).toEqual([])
+  })
+})

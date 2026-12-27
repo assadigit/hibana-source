@@ -6,6 +6,51 @@ first. Product decisions come from the implementation pack
 
 ---
 
+## WEB-3 — the Quick Notebook Expansion: the Link Dump (2026-12-27)
+
+**Outcome: the Link Dump's surface + the account-level store are IMPLEMENTED + VERIFIED
+locally ×2 consecutive (verify 1681/1681, the s1ld battery 8/8, the pinned families
+45/45); migration 0082 NOT applied to any live D1 — the owner's written approval is asked
+in the session record. The push rides CI→CD for the worker deploy.**
+
+- The full-width URL holding area rides LAST inside the dashboard's `#notebook` fragment
+  (below the sticky carousel — SPEC §3's fixed order; the dashboard NOT redesigned). One
+  row per link (migration 0082 `link_dumps`: uuid id, user_id FK CASCADE, url VERBATIM,
+  domain, the WEB-4 metadata columns born 'pending', created_at the newest-first key,
+  updated_at the delta watermark) + `users.link_dump_visible` (the migration-0022 family
+  shape — the account-level visibility pref).
+- The `/api/linkdump` route: GET newest-first bounded (`created_at DESC, rowid DESC`);
+  POST capture with http(s)-ONLY validation at the route level (the createLinkSchema law)
+  + the DOUBLE idempotency key (D-W3-2: the client uuid — a replay answers the existing
+  row, an Undo re-POST never duplicates — + the same-URL-same-user 5-minute window for
+  the accidental double-Enter); DELETE one + POST /clear — hard DELETEs with the NEW
+  `link_dump` tombstone entity; the clear's `{restore}` arm re-inserts every row with its
+  OWN id + created_at (INSERT OR IGNORE — the exact collection, exact order).
+- The visibility toggle REMOVES the section from the dashboard layout entirely (SPEC §6.2
+  option B) and renders only the quiet restore chip inside the notebook card; the pref
+  PATCHes `/api/settings` (the 0022 family's PATCH arm) and the fragment re-render carries
+  the truth. Hiding never touches the rows.
+- Offline: queue.js's three per-row ops (`linkdump_add`/`linkdump_del`/`linkdump_clear`)
+  with the inherited 401-keep/400-drop/5xx-retry laws; the client uuid is the row's
+  identity on both sides (undo + sync never duplicate, SPEC §6.7). The ELEVENTH delta
+  scope `linkdump` (appended LAST — D-W3-3): every pre-WEB-3 desktop's ten-scope pulls
+  stay valid verbatim in the deploy-ahead-of-live-D1 window.
+- The two e2e finds the battery caught (both fixed + re-pinned): same-millisecond captures
+  tied on created_at and a Clear All + Undo round trip INVERTED the order (the fix: the
+  monotonic client stamp D-W3-4 + the served-order undo paint D-W3-5); the browser's
+  type=url validation bubble swallowed the inline scheme rejection (the fix: `novalidate`
+  — the client check + the route's Zod wall are the real validators).
+- The a11y audit's catch: the capture Save button is the 52nd sub-40px visual box — the
+  exact `.qa-btn` ringed class the note composer's + carries (the ::after hit ring makes
+  it ~48.8px effective); the baseline 51→52 is the ringed-family exemption doctrine
+  (D-W3-6), probe-diffed + documented in the spec's BASELINE comment.
+- Carriers: linkdump.js v1 + linkdump.css v1 (NEW, dashboard + whiteboard) + queue.js
+  v4→v5 (11 direct tags + the app.js injector) + app.js v236→v237 (25 pages) + i18n-en
+  v129→v130 + i18n.js v183→v184 (26 pages — the lazy i18n-fa.js?v=124 injector) + sw
+  hibana-v492→v493 + the 13 ladder-pin re-keys. Records: session-records/
+  WEB-3-LINK-DUMP-UI.md + DECISIONS D-W3-1..D-W3-6. The WEB-4 prompt rides the record's
+  tail.
+
 ## S08-B — the owner's first test pass: the carousel rows get their own place (2026-12-27; web `8f31cb88` = v0.4.1.96)
 
 **Outcome: the row-chip + rhythm fix is IMPLEMENTED + VERIFIED on the web as v0.4.1.96; the

@@ -222,6 +222,17 @@ export function dashboardRoutes(cfg: Config) {
 
     // Project titles for the notebook's attach chips (0038 done buttons key off these too).
     const noteTitles = await attachedTitles(cfg.db, user.id, notes)
+    // WEB-3 (the Link Dump): the notebook's LAST section — the user's newest links
+    // (bounded at the dashboard's render cap) + the account's visibility pref. The
+    // S57 belt: a remote D1 that hasn't applied 0082 yet (the deploy-ahead-of-D1
+    // race) answers an empty set + visible (the section renders empty, never a 500
+    // on the whole dashboard).
+    const linkDump = await cfg.db
+      .query<{ id: string; url: string; domain: string; created_at: string }>(
+        'SELECT id, url, domain, created_at FROM link_dumps WHERE user_id = ? ORDER BY created_at DESC, rowid DESC LIMIT 20',
+        [user.id],
+      )
+      .catch(() => [] as { id: string; url: string; domain: string; created_at: string }[])
     // S30 batch 3: the urgent strip's totals (computed once, used by both the JSON
     // payload and the HTML branch).
     const urgentTotal = urgentCount[0]?.n ?? urgentTasks.length
@@ -745,7 +756,7 @@ export function dashboardRoutes(cfg: Config) {
           ${tasksPanelHtml()}
           </div>
         </section>`,
-        notebook: (): SafeHtml => raw(notebookHtml(notes, lang, 'note', noteTitles, true, noteTotal[0]?.n)),
+        notebook: (): SafeHtml => raw(notebookHtml(notes, lang, 'note', noteTitles, true, noteTotal[0]?.n, { links: linkDump, visible: user.link_dump_visible === 0 ? 0 : 1 })),
         activity: (): SafeHtml => html`<section class="activity-section is-collapsed" id="dashboard-activity">
           <!-- S183 (depth audit — L2/L3): the activity head joins every other section —
            inside its own panel card (header strip + hairline, the list as the body).

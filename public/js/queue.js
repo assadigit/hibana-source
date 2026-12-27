@@ -245,6 +245,81 @@ window.hibanaQueue = (() => {
         }
         else { state = 'idle'; emit(); return false } // rate-limited / other — retry later
       }
+      // WEB-3 (the Link Dump, SPEC §6.7): the offline link ops — the per-row model
+      // (each op is ONE row's add/delete, or one clear). The client-generated uuid
+      // is the row's identity on both sides, so replays answer the existing row
+      // (the route's idempotency) and an undo + a queued add can never duplicate.
+      // Order matters within one drain: DELs before ADDs would resurrect — the
+      // array order (the drain is sequential) is the user's real order, so they
+      // ride as queued; a same-id ADD after its DEL is the undo case and the
+      // INSERT answers the delete's tombstone with the same row back.
+      const ldAdd = items.filter((i) => i.kind === 'linkdump_add')
+      for (const item of ldAdd) {
+        const res = await fetch('/api/linkdump', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(item.data),
+        })
+        if (res.ok) await remove([item.id])
+        else if (authBlocked(res)) { state = 'auth'; emit(); return false }
+        else if (invalidInput(res)) await remove([item.id]) // a scheme the client check missed — the URL stays in the row's local paint, the server never holds it
+        else if (res.status >= 500) {
+          item.retries = (item.retries || 0) + 1
+          if (item.retries >= MAX_RETRIES) {
+            console.warn('[queue] dropping linkdump add', item.id, 'after', MAX_RETRIES, 'failed syncs')
+            await remove([item.id])
+          } else {
+            mirror.set(item.id, item)
+            await withStore('readwrite', (store) => store.put(item))
+          }
+          state = 'idle'; emit(); return false
+        }
+        else { state = 'idle'; emit(); return false }
+      }
+      const ldDel = items.filter((i) => i.kind === 'linkdump_del')
+      for (const item of ldDel) {
+        // A 404 is the drain's honest end (the row is gone — a replayed delete or
+        // a clear already took it); it confirms, never retries.
+        const res = await fetch('/api/linkdump/' + item.data.id, { method: 'DELETE' })
+        if (res.ok || res.status === 404) await remove([item.id])
+        else if (authBlocked(res)) { state = 'auth'; emit(); return false }
+        else if (invalidInput(res)) await remove([item.id])
+        else if (res.status >= 500) {
+          item.retries = (item.retries || 0) + 1
+          if (item.retries >= MAX_RETRIES) {
+            console.warn('[queue] dropping linkdump del', item.id, 'after', MAX_RETRIES, 'failed syncs')
+            await remove([item.id])
+          } else {
+            mirror.set(item.id, item)
+            await withStore('readwrite', (store) => store.put(item))
+          }
+          state = 'idle'; emit(); return false
+        }
+        else { state = 'idle'; emit(); return false }
+      }
+      const ldClear = items.filter((i) => i.kind === 'linkdump_clear')
+      for (const item of ldClear) {
+        const res = await fetch('/api/linkdump/clear', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(item.data || {}),
+        })
+        if (res.ok || res.status === 404) await remove([item.id])
+        else if (authBlocked(res)) { state = 'auth'; emit(); return false }
+        else if (invalidInput(res)) await remove([item.id])
+        else if (res.status >= 500) {
+          item.retries = (item.retries || 0) + 1
+          if (item.retries >= MAX_RETRIES) {
+            console.warn('[queue] dropping linkdump clear after', MAX_RETRIES, 'failed syncs')
+            await remove([item.id])
+          } else {
+            mirror.set(item.id, item)
+            await withStore('readwrite', (store) => store.put(item))
+          }
+          state = 'idle'; emit(); return false
+        }
+        else { state = 'idle'; emit(); return false }
+      }
       const left = await pendingItems()
       if (left.length === 0) {
         // Server confirmed — static confirmation, then the badge goes quiet.

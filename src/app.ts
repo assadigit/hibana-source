@@ -13,6 +13,7 @@ import { searchRoutes } from './routes/search'
 import { dashboardRoutes } from './routes/dashboard'
 import { quickNotesRoutes } from './routes/quicknotes'
 import { scratchPaperRoutes } from './routes/scratchpaper' // WEB-2: the Scratch Paper's account row (/api/scratchpaper)
+import { linkDumpRoutes } from './routes/linkdump' // WEB-3: the Link Dump's account-level collection (/api/linkdump)
 import { vaultRoutes } from './routes/vault'
 import { sadhanaRoutes } from './routes/sadhana'
 import { registrationRoutes } from './routes/registration'
@@ -422,6 +423,12 @@ export function createApp(cfg: Config) {
   // GET/PUT/PATCH, whole-object LWW upsert beside the notes family (never a second
   // sync system: the queue's offline op + the delta registry's whole set both map here).
   app.route('/api/scratchpaper', scratchPaperRoutes(cfg))
+  // WEB-3 (the Quick Notebook Expansion pack): the Link Dump's account-level
+  // collection — GET (newest first, bounded), POST capture (http(s)-only + the
+  // double idempotency key), DELETE one + POST /clear (tombstoned hard deletes;
+  // the client's Undo re-POSTs the SAME ids). Visibility rides /api/settings'
+  // link_dump_visible pref (the 0022 family).
+  app.route('/api/linkdump', linkDumpRoutes(cfg))
   // Notes Vault (0057, S53): the /notes knowledge base rides /api/vault — /api/notes
   // is quick_notes' mount (0010) and stays untouched.
   app.route('/api/vault', vaultRoutes(cfg))

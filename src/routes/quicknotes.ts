@@ -70,8 +70,21 @@ export function quickNotesRoutes(cfg: Config) {
   // affordance survives mutations (create/delete change N — the link must track it).
   const countNotes = async (userId: string): Promise<number> =>
     (await cfg.db.query<{ n: number }>('SELECT COUNT(*) AS n FROM quick_notes WHERE user_id = ? AND deleted_at IS NULL', [userId]))[0]?.n ?? 0
+  // WEB-3 (the Link Dump): the widget re-render carries the dump's rows + the
+  // visibility pref so every htmx swap keeps the section alive (the same data the
+  // dashboard's own render passes). The S57 belt: a DB without 0082 answers empty +
+  // visible (the section renders empty, never a 500 on the widget).
+  const linkDumpData = async (user: UserRow): Promise<{ links: { id: string; url: string; domain: string; created_at: string }[]; visible: 0 | 1 }> => {
+    const links = await cfg.db
+      .query<{ id: string; url: string; domain: string; created_at: string }>(
+        'SELECT id, url, domain, created_at FROM link_dumps WHERE user_id = ? ORDER BY created_at DESC, rowid DESC LIMIT 20',
+        [user.id],
+      )
+      .catch(() => [] as { id: string; url: string; domain: string; created_at: string }[])
+    return { links, visible: user.link_dump_visible === 0 ? 0 : 1 }
+  }
   const widget = async (c: Ctx, notes: QuickNote[], composerMode?: 'note' | 'list', status?: ContentfulStatusCode) =>
-    c.html(notebookHtml(notes, localeOf(c), composerMode, await attachedTitles(cfg.db, c.get('user').id, notes), c.req.query('dashboard') === '1', await countNotes(c.get('user').id)), status)
+    c.html(notebookHtml(notes, localeOf(c), composerMode, await attachedTitles(cfg.db, c.get('user').id, notes), c.req.query('dashboard') === '1', await countNotes(c.get('user').id), await linkDumpData(c.get('user'))), status)
   // The composer keeps its Note/List mode across htmx swaps — the client echoes the current
   // mode back as ?mode= so a refresh after an action doesn't silently flip it to Note.
   const composerMode = (c: Ctx): 'note' | 'list' | undefined => {

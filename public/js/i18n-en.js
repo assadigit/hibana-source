@@ -1554,4 +1554,14 @@ window.__hibanaDictEN = {
       'sp.notSaved': 'Not saved yet',
       'sp.cleared': 'Scratch paper cleared',
       'sp.undo': 'Undo',
+      // WEB-3 (Quick Notebook Expansion): the Link Dump's client strings (the JS-built
+      // ones: the delete/clear toasts, the undo label, the capture notices).
+      'ld.delete': 'Delete',
+      'ld.empty': 'Nothing dumped yet — paste a link above.',
+      'ld.invalidUrl': 'Only http(s) links are accepted',
+      'ld.dupUrl': 'Already in your link dump',
+      'ld.deleted': 'Link deleted',
+      'ld.undo': 'Undo',
+      'ld.cleared': 'Link dump cleared',
+      'ld.prefFailed': 'Could not save that — try again',
 }

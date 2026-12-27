@@ -8,6 +8,7 @@ import { calendarFor, faDigits, formatDate, formatNoteDay } from '../lib/jalali'
 import type { Db } from '../db/types'
 import { uuidSchema, isoDateSchema } from '../validation/schemas'
 import { scratchPaperHtml, type ScratchStrings } from './scratchpaper-helpers'
+import { linkDumpHtml, type LinkDumpStrings } from './linkdump-helpers'
 
 // Dashboard quick-notebook (user request): a capture widget in two modes — free typing
 // ('note') or a task list ('list'). Everything routes through /api/notes; the same handlers
@@ -435,7 +436,7 @@ export async function attachedTitles(db: Db, userId: string, notes: QuickNote[])
  *  notes become a WRAPPING ROW of the 5 most recent compact stickies with the "View all (N)"
  *  archive link at the heading row's inline-end. #notebook wraps heading + card together so
  *  every htmx swap (outerHTML) keeps the count fresh. */
-export function notebookHtml(notes: QuickNote[], lang: Locale, composerMode: 'note' | 'list' = 'note', titles: Map<string, string> = new Map(), dashboard = false, total?: number): string {
+export function notebookHtml(notes: QuickNote[], lang: Locale, composerMode: 'note' | 'list' = 'note', titles: Map<string, string> = new Map(), dashboard = false, total?: number, linkDump?: { links: { id: string; url: string; domain: string; created_at: string }[]; visible: 0 | 1 }): string {
   const t = (en: string, fa?: string) => trL(lang, en, fa)
   if (dashboard) {
     // block 9: the 5 MOST RECENT — the row is a glance, not the archive (N rides the
@@ -468,6 +469,28 @@ export function notebookHtml(notes: QuickNote[], lang: Locale, composerMode: 'no
       cleared: t('Scratch paper cleared', 'برگه خرج پاک شد'),
     }
     const scratch = scratchPaperHtml(sp, NOTE_COLOR_HEX, NOTE_COLORS)
+    // WEB-3 (the Link Dump): the strings + the section render LAST inside the
+    // dashboard variant — below the sticky carousel row (SPEC §3's fixed order).
+    // The link rows ride the caller's fetch (dashboard.ts / quicknotes.ts pass the
+    // user's newest links + the account's visibility pref); the fragment is inert
+    // until linkdump.js binds it.
+    const ld: LinkDumpStrings = {
+      title: t('Link dump', 'جای پیوندها'),
+      subtitle: t('Links to look at later', 'پیوندهایی برای بعد'),
+      placeholder: t('Paste a link and press Enter…', 'پیوند را بچسبان و اینتر را بزن…'),
+      save: t('Save link', 'ذخیرهٔ پیوند'),
+      urlLabel: t('Link dump', 'جای پیوندها'),
+      empty: t('Nothing dumped yet — paste a link above.', 'هنوز چیزی اینجا نیست — پیوندی از بالا بچسبان.'),
+      clearAll: t('Clear all', 'پاک کردن همه'),
+      hide: t('Hide link dump', 'پنهان کردن جای پیوندها'),
+      deleted: t('Link deleted', 'پیوند حذف شد'),
+      undo: t('Undo', 'بازگردانی'),
+      cleared: t('Link dump cleared', 'جای پیوندها پاک شد'),
+      showLinkDump: t('Show link dump', 'نمایش جای پیوندها'),
+      invalidUrl: t('Only http(s) links are accepted', 'فقط پیوندهای http(s) پذیرفته می‌شوند'),
+      dupUrl: t('Already in your link dump', 'از قبل در جای پیوندهاست'),
+    }
+    const dump = linkDumpHtml(linkDump?.links ?? [], lang, ld, linkDump?.visible ?? 1)
     return `<section class="notebook-dash-wrap" id="notebook" aria-labelledby="notebook-dash-h">
       <section class="card notebook notebook-dashboard">
       <div class="dash-notebook-head dash-sec-head">
@@ -497,6 +520,7 @@ export function notebookHtml(notes: QuickNote[], lang: Locale, composerMode: 'no
           ${recent.map((n) => dashNoteCard(n, lang, titles)).join('')}
         </div>
         ${viewAll ? `<div class="dash-note-foot">${viewAll}</div>` : ''}
+        ${dump}
       </section>
     </section>`
   }

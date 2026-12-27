@@ -49,11 +49,19 @@ const BASELINE = {
   //  the A/B probe diffed the whole list — the ONE new member is that link, the
   //  sixth box replicating the five's exact anatomy — no new control class, no
   //  regression; the owner's five-orders round, not a floor fix owed).
+  // WEB-3 (the Quick Notebook Expansion pack): touch 51 -> 52 — the Link Dump's
+  //  capture Save button joins the KNOWN RINGED compact family (the exact .qa-btn
+  //  class the note composer's + button carries verbatim; its ::after inset
+  //  -0.4rem hit ring makes the 36px visual box ~48.8px effective; the probe
+  //  diffed the whole list — the ONE new member is that button, the second
+  //  capture surface replicating the composer's exact anatomy — no new control
+  //  class, no regression; SPEC §6.3's "optional Save button may accompany the
+  //  input", not a floor fix owed).
   // P&T corrective round: overflow 6 -> 0 — the audit's scroll-rail false-positive
   //  class died (elements inside intentional horizontal rails are clipped by the
   //  rail, not the viewport — the same checker-fix doctrine as S200's contrast
   //  classes), and the merged panel + the sr-only row anchor close the real leaks.
-  dashboard: { overflow: 0, touch: 51, clipped: 0, contrast: 0 },
+  dashboard: { overflow: 0, touch: 52, clipped: 0, contrast: 0 },
 } as const
 
 type AuditOut = {

@@ -35,6 +35,9 @@ const prefsSchema = z
     // S08/F5: the check-in strip's toggle — the newest member of the 0022 family
     // (same shape, same PATCH arm, the generic SET builder below does the write).
     dash_show_checkin: z.union([z.literal(0), z.literal(1)]).optional(),
+    // WEB-3 (migration 0082): the Link Dump section's dashboard visibility — same
+    // 0022 family shape (0 = hidden, 1 = shown; hiding never touches the rows).
+    link_dump_visible: z.union([z.literal(0), z.literal(1)]).optional(),
     dash_order: z
       .string()
       .regex(/^[a-z]+(,[a-z]+)*$/)
@@ -129,6 +132,7 @@ export function settingsRoutes(cfg: Config) {
         dash_show_notebook: u.dash_show_notebook,
         dash_show_activity: u.dash_show_activity,
         dash_show_checkin: u.dash_show_checkin,
+        link_dump_visible: u.link_dump_visible,
         dash_order: u.dash_order,
       },
     })
@@ -162,6 +166,7 @@ export function settingsRoutes(cfg: Config) {
         dash_show_notebook: user.dash_show_notebook,
         dash_show_activity: user.dash_show_activity,
         dash_show_checkin: user.dash_show_checkin,
+        link_dump_visible: user.link_dump_visible,
         dash_order: user.dash_order,
       },
       // Same shape as GET /api/auth/me.

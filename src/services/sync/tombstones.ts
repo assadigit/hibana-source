@@ -68,6 +68,11 @@ export type TombstoneEntity =
   // bare — screenshots' two delete arms already wrote the S25-era entity) ---
   | 'link' // links: the project link hard delete (core/links.ts) — children
   //          ride the project cascade; only the explicit route writes one
+  // --- WEB-3 (the Quick Notebook Expansion pack): the Link Dump's own entity
+  // (the family's rows hard-DELETE on the single delete + Clear All — no
+  // trash/archive concept, SPEC §6.1; the desktop mirror converges through the
+  // tombstone, the undo re-POST restores the SAME id) ---
+  | 'link_dump' // link_dumps: the per-link delete + the Clear All sweep (routes/linkdump.ts)
 
 /** The INSERT every delete path shares. One statement, queued on the caller's
  *  transaction — the same batch semantics as the DELETE next to it, on BOTH

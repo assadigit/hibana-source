@@ -227,6 +227,27 @@ export const DELTA_COLLECTIONS: DeltaCollection[] = [
      l.created_at AS created_at, l.updated_at AS updated_at`,
     'links l JOIN projects p ON p.id = l.project_id', 'p.user_id = ?', 'l.id', 'l.updated_at',
   ),
+  // --- WEB-3 (the Quick Notebook Expansion pack): the Link Dump's delta family —
+  // the linkdump scope's ONE delta collection, appended LAST (D-W3-3, the
+  // decision-149b law the scratch scope rode in D-W2-1: link_dumps is born
+  // delta-shaped [uuid id keyset + trustworthy updated_at NOT NULL], but its
+  // table ships ahead of the owner-approved 0082 apply, so its own scope keeps
+  // every pre-WEB-3 desktop's explicit ten-scope pulls + cursors valid verbatim
+  // AND the deploy-ahead-of-live-D1 window cannot 500 an existing pull. The
+  // quick_notes precedent: DIRECT user_id scoping (the table carries its own
+  // user_id, no projects JOIN). The field allow-list carries the whole row the
+  // desktop mirror needs — the WEB-4 metadata columns (title/favicon_url/
+  // thumb_url/meta_status) included so the mirror sees enriched rows without a
+  // registry change. Deletes are HARD + the 'link_dump' tombstone (the route
+  // writes them same-tx); an Undo re-POST restores the SAME id, so the mirror
+  // converges on either side of the delete-restore window.
+  col(
+    'link_dumps', 'linkdump', 'delta',
+    `d.id AS id, d.user_id AS user_id, d.url AS url, d.domain AS domain, d.title AS title,
+     d.favicon_url AS favicon_url, d.thumb_url AS thumb_url, d.meta_status AS meta_status,
+     d.created_at AS created_at, d.updated_at AS updated_at`,
+    'link_dumps d', 'd.user_id = ?', 'd.id', 'd.updated_at',
+  ),
   col(
     'screenshots', 'detail', 'delta',
     `s.id AS id, s.project_id AS project_id, s.github_path AS github_path,

@@ -225,7 +225,9 @@ describe('personal export isolation (buildUserSnapshot)', () => {
       // project_categories — the PROJECT_SCOPED iteration order).
       // WEB-2 (0081) re-pin: scratch_papers joins it in the pre-0081 window (after
       // sadhana_quadrant_names — the USER_SCOPED iteration order).
-      expect(export_.missing_tables).toEqual(['note_folders', 'vault_notes', 'scratch_papers', 'project_categories', 'strategies', 'dev_task_deps', 'categories'])
+      // WEB-3 (0082) re-pin: link_dumps joins it in the pre-0082 window (after
+      // scratch_papers — the USER_SCOPED iteration order).
+      expect(export_.missing_tables).toEqual(['note_folders', 'vault_notes', 'scratch_papers', 'link_dumps', 'project_categories', 'strategies', 'dev_task_deps', 'categories'])
       expect(export_.data.projects).toHaveLength(1) // everything else still exports
       expect(export_.data.note_folders).toBeUndefined()
       expect(export_.data.vault_notes).toBeUndefined()

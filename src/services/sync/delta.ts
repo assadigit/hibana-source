@@ -60,10 +60,15 @@ import { DELTA_COLLECTIONS, WHOLE_COLLECTIONS, type DeltaCollection } from './de
  * window. A dedicated scope APPENDED LAST keeps every pre-WEB-2 desktop's
  * explicit nine-scope pulls + cursors valid verbatim — the desktop's own
  * pull engine sends one explicit scope per pull, never scope-less, verified
- * in hibana-desktop internal/sync/pull.go this session). */
-export type SyncScope = 'projects' | 'kanban' | 'todo' | 'notes' | 'ideas' | 'clients' | 'reports' | 'canvas' | 'detail' | 'scratch'
+ * in hibana-desktop internal/sync/pull.go this session).
+ * The WEB-3 addition: `linkdump` — the Link Dump's multi-row delta family
+ * (D-W3-3: the SAME live-window law — link_dumps is delta-shaped [ trustworthy
+ * updated_at, id keyset] but its table ships ahead of the owner-approved 0082
+ * apply, so its own scope appended LAST never touches a pre-WEB-3 desktop's
+ * pulls; the notes family again stays untouched). */
+export type SyncScope = 'projects' | 'kanban' | 'todo' | 'notes' | 'ideas' | 'clients' | 'reports' | 'canvas' | 'detail' | 'scratch' | 'linkdump'
 
-export const SYNC_SCOPES: readonly SyncScope[] = ['projects', 'kanban', 'todo', 'notes', 'ideas', 'clients', 'reports', 'canvas', 'detail', 'scratch']
+export const SYNC_SCOPES: readonly SyncScope[] = ['projects', 'kanban', 'todo', 'notes', 'ideas', 'clients', 'reports', 'canvas', 'detail', 'scratch', 'linkdump']
 
 /** Rows per page across the delta walk + the tombstone phase (the cap §8.2.4 names). */
 export const SYNC_PAGE_CAP = 500

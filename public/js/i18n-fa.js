@@ -1541,4 +1541,14 @@ window.__hibanaDictFA = {
       'sp.notSaved': 'هنوز ذخیره نشده',
       'sp.cleared': 'برگه خرج پاک شد',
       'sp.undo': 'بازگردانی',
+      // WEB-3 (Quick Notebook Expansion): the Link Dump's client strings (the EN twin
+      // lives in i18n-en.js — check-i18n-parity gates the pair).
+      'ld.delete': 'حذف',
+      'ld.empty': 'هنوز چیزی اینجا نیست — پیوندی از بالا بچسبان.',
+      'ld.invalidUrl': 'فقط پیوندهای http(s) پذیرفته می‌شوند',
+      'ld.dupUrl': 'از قبل در جای پیوندهاست',
+      'ld.deleted': 'پیوند حذف شد',
+      'ld.undo': 'بازگردانی',
+      'ld.cleared': 'جای پیوندها پاک شد',
+      'ld.prefFailed': 'ذخیره نشد — دوباره تلاش کن',
 }

@@ -153,6 +153,7 @@ export interface UserRow {
   dash_show_notebook: 0 | 1
   dash_show_activity: 0 | 1
   dash_show_checkin: 0 | 1 // S08/F5: the check-in strip's visibility (migration 0080; default 1 = ON)
+  link_dump_visible: 0 | 1 // WEB-3 (migration 0082): the Link Dump section's dashboard visibility (default 1 = shown)
   dash_order: string
   sadhana_quadrant_order: string
   created_at: string

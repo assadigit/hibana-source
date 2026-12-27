@@ -259,14 +259,17 @@ describe.each([['Node/SQLite', 'node'], ['D1-style', 'd1']] as const)('%s adapte
     } finally { h.close() }
   })
 
-  it('absent scope = all TEN (scratch rides last — the appended-scope law)', async () => {
+  it('absent scope = all ELEVEN (scratch tenth, linkdump last — the appended-scope law)', async () => {
     const h = await makeAuthedHarness(kind)
     try {
       await put(h, { content: 'rides every whole pull', color: 'blue' })
       const { body } = await pull(h, '')
       expect(body!.upserts.scratch_papers).toHaveLength(1)
-      expect(SYNC_SCOPES[SYNC_SCOPES.length - 1]).toBe('scratch')
-      expect(SYNC_SCOPES).toHaveLength(10)
+      // WEB-3 (D-W3-3): the linkdump scope joins APPENDED LAST — scratch is now
+      // tenth, never last; the scope vocabulary test follows the ladder.
+      expect(SYNC_SCOPES[9]).toBe('scratch')
+      expect(SYNC_SCOPES[SYNC_SCOPES.length - 1]).toBe('linkdump')
+      expect(SYNC_SCOPES).toHaveLength(11)
     } finally { h.close() }
   })
 

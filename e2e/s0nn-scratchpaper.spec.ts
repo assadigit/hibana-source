@@ -228,6 +228,31 @@ test.describe('WEB-1: Scratch Paper', () => {
     await openDashboard(page)
     const paper = page.locator('[data-sp-paper]')
 
+    // THE CARD LAYOUT LAW (the WEB-2 CI catch, D-W2-6): the paper's section is a
+    // single-column stack INSIDE its card — the head ABOVE the paper, the paper
+    // spanning the card's content width (the sp-* class collision with devboard's
+    // sprint-panel family once laid them side-by-side; the baseline-on-rule
+    // measurement could not see it, the visual suite did).
+    const layout = await page.evaluate(() => {
+      const p = document.querySelector('[data-sp-paper]') as HTMLTextAreaElement
+      const card = p.closest('.scratch-wrap') as HTMLElement
+      const head = card.querySelector('.scratch-head') as HTMLElement
+      const pr = p.getBoundingClientRect()
+      const cr = card.getBoundingClientRect()
+      const hr = head.getBoundingClientRect()
+      return {
+        headAbove: hr.bottom <= pr.top + 1,
+        insetLeft: Math.round(pr.left - cr.left),
+        insetRight: Math.round(cr.right - pr.right),
+        paperWidth: Math.round(pr.width),
+        cardWidth: Math.round(cr.width),
+      }
+    })
+    expect(layout.headAbove).toBe(true)
+    expect(layout.insetLeft).toBeLessThanOrEqual(20)
+    expect(layout.insetRight).toBeLessThanOrEqual(20)
+    expect(layout.paperWidth).toBeGreaterThan(layout.cardWidth * 0.9) // full width, not a side column
+
     // ONE LINE: the mirror-measured baseline sits on a rule (≤2.5px).
     await paper.fill('a single line')
     await page.waitForTimeout(60)
@@ -239,7 +264,7 @@ test.describe('WEB-1: Scratch Paper', () => {
     // WRAPPED: one long unbroken word wraps across many ruled lines — EVERY
     // wrapped line's measured baseline sits on a rule, and the content height
     // stays a whole number of pitches.
-    const long = 'quillneedle-'.repeat(60)
+    const long = 'quillneedle-'.repeat(90)
     await paper.fill(long)
     await page.waitForTimeout(60)
     m = await measureBaselines(page)
@@ -359,7 +384,7 @@ test.describe('WEB-1: Scratch Paper', () => {
     await expect(modal).toBeVisible()
     await expect(modal).toHaveAttribute('aria-modal', 'true')
     // Focus starts inside the modal.
-    await expect(page.locator('.sp-swatch').first()).toBeFocused()
+    await expect(page.locator('.scratch-swatch').first()).toBeFocused()
     // Tab wraps INSIDE the modal (the trap).
     for (let i = 0; i < 12; i++) await page.keyboard.press('Tab')
     const inside = await page.evaluate(() => {

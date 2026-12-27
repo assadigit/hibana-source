@@ -82,7 +82,7 @@ const SP_DEBOUNCE_MS = 800
     paper.style.setProperty('--sp-paper', PALETTE[name] || PALETTE.yellow)
     lsSet(LS_COLOR, name)
     const modal = $('[data-sp-modal]')
-    if (modal) modal.querySelectorAll('.sp-swatch').forEach((b) => {
+    if (modal) modal.querySelectorAll('.scratch-swatch').forEach((b) => {
       const on = b.getAttribute('data-sp-color') === name
       b.setAttribute('aria-pressed', on ? 'true' : 'false')
       b.classList.toggle('active', on)
@@ -239,7 +239,7 @@ const SP_DEBOUNCE_MS = 800
     if (!modal) return
     modal.hidden = false
     releaseTrap = window.hibana?.focusTrap?.(modal, { restoreTo: opener }) || null
-    const first = modal.querySelector('.sp-swatch') || modal.querySelector('[data-sp-modal-close]')
+    const first = modal.querySelector('.scratch-swatch') || modal.querySelector('[data-sp-modal-close]')
     if (first) first.focus()
   }
   function closeModal() {
@@ -298,7 +298,7 @@ const SP_DEBOUNCE_MS = 800
       modal.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.preventDefault(); closeModal() } })
       const closeBtn = modal.querySelector('[data-sp-modal-close]')
       if (closeBtn) closeBtn.addEventListener('click', closeModal)
-      modal.querySelectorAll('.sp-swatch').forEach((b) => {
+      modal.querySelectorAll('.scratch-swatch').forEach((b) => {
         b.addEventListener('click', () => {
           applyColor(b.getAttribute('data-sp-color') || 'yellow') // immediate — never touches the text
           scheduleSave() // WEB-2: the color is part of the account row — it saves with the same debounced cycle

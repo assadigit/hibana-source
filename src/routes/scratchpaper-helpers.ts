@@ -63,7 +63,7 @@ export type ScratchStrings = {
 }
 
 /** The Scratch Paper section — rendered as the FIRST child of the dashboard
- *  notebook fragment. The <textarea class="sp-paper"> carries the ruling in its
+ *  notebook fragment. The <textarea class="scratch-paper"> carries the ruling in its
  *  own background (repeating-linear-gradient at the exact pitch — same box as
  *  the text, so LTR/RTL/wrap/scroll cannot drift), the toolbar holds the four
  *  controls, and the modal skeleton sits hidden at the section's foot. The
@@ -75,28 +75,28 @@ export function scratchPaperHtml(s: ScratchStrings, palette: Record<string, stri
   const swatches = colorNames
     .map(
       (name) =>
-        `<button type="button" class="sp-swatch" data-sp-color="${esc(name)}" style="background:${esc(palette[name] ?? '#FFF59D')}" aria-label="${esc(name)}" title="${esc(name)}"></button>`,
+        `<button type="button" class="scratch-swatch" data-sp-color="${esc(name)}" style="background:${esc(palette[name] ?? '#FFF59D')}" aria-label="${esc(name)}" title="${esc(name)}"></button>`,
     )
     .join('')
-  return `<section class="sp-wrap card" id="scratchpaper" aria-labelledby="sp-title-h">
-  <div class="sp-head">
-    <h3 class="sp-title" id="sp-title-h">${esc(s.title)}</h3>
-    <span class="sp-updated small muted" data-sp-updated aria-live="polite">${esc(s.updatedAt)}</span>
-    <span class="sp-save small muted" data-sp-save>${esc(s.saveIdle)}</span>
-    <span class="sp-head-acts">
-      <button type="button" class="ghost icon-btn sp-settings" data-sp-settings aria-haspopup="dialog" aria-label="${esc(s.settings)}" title="${esc(s.settings)}">⋯</button>
-      <button type="button" class="ghost small sp-clear" data-sp-clear disabled>${esc(s.clear)}</button>
+  return `<section class="scratch-wrap card" id="scratchpaper" aria-labelledby="scratch-title-h">
+  <div class="scratch-head">
+    <h3 class="scratch-title" id="scratch-title-h">${esc(s.title)}</h3>
+    <span class="scratch-updated small muted" data-sp-updated aria-live="polite">${esc(s.updatedAt)}</span>
+    <span class="scratch-save small muted" data-sp-save>${esc(s.saveIdle)}</span>
+    <span class="scratch-head-acts">
+      <button type="button" class="ghost icon-btn scratch-settings" data-sp-settings aria-haspopup="dialog" aria-label="${esc(s.settings)}" title="${esc(s.settings)}">⋯</button>
+      <button type="button" class="ghost small scratch-clear" data-sp-clear disabled>${esc(s.clear)}</button>
     </span>
   </div>
-  <textarea class="sp-paper" data-sp-paper dir="auto" rows="6" spellcheck="false" placeholder="${esc(s.placeholder)}" aria-label="${esc(s.title)}"></textarea>
-  <div class="sp-modal" data-sp-modal hidden role="dialog" aria-modal="true" aria-labelledby="sp-modal-h">
-    <div class="sp-modal-card card">
-      <div class="sp-modal-head">
-        <h4 id="sp-modal-h">${esc(s.settingsTitle)}</h4>
+  <textarea class="scratch-paper" data-sp-paper dir="auto" rows="6" spellcheck="false" placeholder="${esc(s.placeholder)}" aria-label="${esc(s.title)}"></textarea>
+  <div class="scratch-modal" data-sp-modal hidden role="dialog" aria-modal="true" aria-labelledby="scratch-modal-h">
+    <div class="scratch-modal-card card">
+      <div class="scratch-modal-head">
+        <h4 id="scratch-modal-h">${esc(s.settingsTitle)}</h4>
         <button type="button" class="ghost icon-btn" data-sp-modal-close" aria-label="${esc(s.clearDesc)}">✕</button>
       </div>
       <p class="small muted">${esc(s.colorLabel)}</p>
-      <div class="sp-swatches" role="group" aria-label="${esc(s.colorLabel)}">${swatches}</div>
+      <div class="scratch-swatches" role="group" aria-label="${esc(s.colorLabel)}">${swatches}</div>
     </div>
   </div>
 </section>`

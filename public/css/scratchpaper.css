@@ -36,24 +36,24 @@
    --sp-paper from NOTE_COLOR_HEX by NAME — never hardcoded here); ink stays the
    theme's own --text so contrast never depends on the tint. */
 
-.sp-wrap { padding: clamp(0.6rem, 1.2vw, 0.85rem) clamp(0.75rem, 1.5vw, 1rem) clamp(0.75rem, 1.5vw, 1rem); }
-.sp-wrap + .note-compose { margin-block-start: 0.6rem; }
+.scratch-wrap { padding: clamp(0.6rem, 1.2vw, 0.85rem) clamp(0.75rem, 1.5vw, 1rem) clamp(0.75rem, 1.5vw, 1rem); }
+.scratch-wrap + .note-compose { margin-block-start: 0.6rem; }
 
 /* ── Toolbar (compact, inside the paper head) ─────────────────────────────── */
-.sp-head {
+.scratch-head {
   display: flex;
   align-items: center;
   gap: 0.5rem;
   flex-wrap: wrap;
   margin-block-end: 0.5rem;
 }
-.sp-title { margin: 0; font-size: 0.95rem; font-weight: 600; }
+.scratch-title { margin: 0; font-size: 0.95rem; font-weight: 600; }
 /* The last-updated stamp + the save-status word ride together as the quiet meta
    pair; the stamp itself is aria-live=polite so a successful save announces. */
-.sp-updated { white-space: nowrap; }
-.sp-save { white-space: nowrap; min-inline-size: 4.5rem; text-align: inline-end; }
-.sp-save.is-saving { font-style: italic; }
-.sp-head-acts {
+.scratch-updated { white-space: nowrap; }
+.scratch-save { white-space: nowrap; min-inline-size: 4.5rem; text-align: inline-end; }
+.scratch-save.is-saving { font-style: italic; }
+.scratch-head-acts {
   display: flex;
   align-items: center;
   gap: 0.35rem;
@@ -61,7 +61,7 @@
 }
 
 /* ── The ruled paper (the <textarea> itself carries the rules) ─────────────── */
-.sp-paper {
+.scratch-paper {
   /* THE GEOMETRY — see the sheet header; do not touch one number alone. */
   --sp-rule-gap: 2rem;
   --sp-first-base: 0.5625rem;
@@ -105,29 +105,29 @@
   background-size: 100% var(--sp-rule-gap);
   background-position-y: calc(var(--sp-first-base) - var(--sp-rule-gap) + var(--sp-cal));
 }
-.sp-paper:focus-visible {
+.scratch-paper:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 1px;
 }
-.sp-paper::placeholder { color: var(--text-muted, #9C9C9B); opacity: 0.75; }
-.sp-paper::-webkit-scrollbar { width: 0.5rem; }
+.scratch-paper::placeholder { color: var(--text-muted, #9C9C9B); opacity: 0.75; }
+.scratch-paper::-webkit-scrollbar { width: 0.5rem; }
 
 /* Dark theme: the pastel tint deepens (the sticky-note dark recipe from
    quicknotes.css — color-mix against the dark card) while the INK flips to the
    light text token; the ruling keeps the theme line token. */
-[data-theme='claude-dark'] .sp-paper,
-[data-theme='dark'] .sp-paper {
+[data-theme='claude-dark'] .scratch-paper,
+[data-theme='dark'] .scratch-paper {
   background-color: color-mix(in srgb, var(--sp-paper) 32%, #2A2724);
   color: var(--text);
 }
 @media (prefers-color-scheme: dark) {
-  html:not([data-theme='light']) .sp-paper {
+  html:not([data-theme='light']) .scratch-paper {
     background-color: color-mix(in srgb, var(--sp-paper) 32%, #2A2724);
   }
 }
 
 /* ── The settings modal (colors live ONLY here — never toolbar swatches) ───── */
-.sp-modal {
+.scratch-modal {
   position: fixed;
   inset: 0;
   z-index: 70; /* under the top-layer <dialog>s, over the page (the confirm family rides 80) */
@@ -136,26 +136,26 @@
   justify-content: center;
   background: rgb(0 0 0 / 0.35);
 }
-.sp-modal[hidden] { display: none; }
-.sp-modal-card {
+.scratch-modal[hidden] { display: none; }
+.scratch-modal-card {
   inline-size: min(20rem, calc(100vw - 2rem));
   padding: 1rem 1.1rem;
   display: grid;
   gap: 0.6rem;
 }
-.sp-modal-head {
+.scratch-modal-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
 }
-.sp-modal-head h4 { margin: 0; font-size: 1rem; }
-.sp-swatches {
+.scratch-modal-head h4 { margin: 0; font-size: 1rem; }
+.scratch-swatches {
   display: flex;
   gap: 0.6rem;
   flex-wrap: wrap;
 }
-.sp-swatch {
+.scratch-swatch {
   inline-size: 2rem;
   block-size: 2rem;
   border-radius: 999px;
@@ -163,13 +163,13 @@
   cursor: pointer;
   padding: 0;
 }
-.sp-swatch[aria-pressed='true'] { border-color: var(--accent); }
-.sp-swatch:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.sp-swatch.active { box-shadow: inset 0 0 0 2px var(--text); }
+.scratch-swatch[aria-pressed='true'] { border-color: var(--accent); }
+.scratch-swatch:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.scratch-swatch.active { box-shadow: inset 0 0 0 2px var(--text); }
 
 /* Mobile: the toolbar keeps one row; the paper's height is intrinsic (rules), so
    390px is only about width — the textarea is already inline-size:100%. */
 @media (max-width: 640px) {
-  .sp-head { gap: 0.4rem; }
-  .sp-save { min-inline-size: 0; }
+  .scratch-head { gap: 0.4rem; }
+  .scratch-save { min-inline-size: 0; }
 }

@@ -49,23 +49,25 @@ describe('scratchPaperHtml fragment', () => {
   })
 
   it('toolbar: title + stamp + settings + Clear (disabled when empty) — NO swatches in the toolbar', () => {
-    expect(html).toContain('class="sp-title"')
+    // WEB-2: the class family is scratch-* (the sp-* prefix collided with devboard's
+    // sprint-panel family — D-W2-6); the data-sp-* attributes keep their names.
+    expect(html).toContain('class="scratch-title"')
     expect(html).toContain('data-sp-updated')
     expect(html).toContain('data-sp-settings')
     expect(html).toContain('data-sp-clear disabled') // the server ships it disabled; the JS enables it with content
-    const head = html.slice(html.indexOf('sp-head'), html.indexOf('sp-paper'))
-    expect(head).not.toContain('sp-swatch')
+    const head = html.slice(html.indexOf('scratch-head'), html.indexOf('scratch-paper'))
+    expect(head).not.toContain('scratch-swatch')
   })
 
   it('the colors live ONLY inside the settings modal, which ships hidden', () => {
     const modal = html.slice(html.indexOf('data-sp-modal'))
     expect(modal).toContain('hidden')
-    expect(html.match(/class="sp-swatch"/g)?.length).toBe(4)
-    expect(html.indexOf('sp-swatch')).toBeGreaterThan(html.indexOf('data-sp-modal'))
+    expect(html.match(/class="scratch-swatch"/g)?.length).toBe(4)
+    expect(html.indexOf('scratch-swatch')).toBeGreaterThan(html.indexOf('data-sp-modal'))
   })
 
   it('the paper is a real <textarea>, dir=auto, spellcheck off', () => {
-    expect(html).toContain('<textarea class="sp-paper"')
+    expect(html).toContain('<textarea class="scratch-paper"')
     expect(html).toContain('dir="auto"')
     expect(html).toContain('spellcheck="false"')
   })

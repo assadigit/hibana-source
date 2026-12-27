@@ -168,3 +168,15 @@ carried; end with the complete self-contained WEB-4 prompt (Link metadata, secur
 complete web verification) and STOP. Do not start WEB-4. Do not touch the desktop repo
 (DESKTOP-1..3 follow the web track).
 ```
+
+## Addendum (same session, pushed after the record above): the CI catch + the collision fix
+
+The push (e18d221d) went red on CI — **the dashboard visual baseline (1280×1468 expected vs 1280×1903 received)**. The investigation found the SAME red already sitting on WEB-1's push (30f92d18): WEB-1 never re-pinned the baseline for the paper it added, and its session's local battery (correctly per its slicing) did not include the visual suite. The S59b guard SKIPPED both deploys — nothing broken ever reached live.
+
+Root cause (the baseline diff + a DOM geometry probe + a VLM look at the received screenshot, all recorded in the commit): **WEB-1's `sp-*` class family collided with devboard.css's own `sp-*` sprint-panel family** (a 22-page carrier). Devboard's `.sp-wrap` (two-column grid, 16rem side column, 24rem min height, grey box) laid the paper's toolbar BESIDE a 798px half-width paper — a defect the geometry suite could not see (baselines measure inside the box; the `>500px` width pin passed at 798px).
+
+The fix (D-W2-6): the paper's CLASS family renames `sp-*` → `scratch-*` (devboard.css untouched; the `data-sp-*` attributes + `--sp-*` tokens + SP_TOKENS keep their names); a NEW regression pin in SP-1a measures the card layout law (head above, paper ≥90% of the card width, insets ≤20px) so a future class-stomp cannot slip past the geometry suite; the wrap constant grew 60→90 (calibrated to the broken width); the dashboard baseline re-pinned to the true paper-carrying render.
+
+Verified after the fix: the DOM probe (paper 1054px wide, insets 17/17, head 44px above — `cardDisplay: block`) + the VLM confirmation (toolbar above, full width, aligned, no defects) + vitest 40/40 (the two scratchpaper files) + **s0nn 15/15** + **screenshots 4/4 ×2** + tsc + check-cache-bust + i18n parity 1980/1980. The full `npm run verify` ladder was NOT re-run after the class rename (its earlier ×2 GREEN covered the sync half; the renamed-fragment surface was covered by the batteries above + CI runs the full suite on push) — CI is the next gate: watch the run on this second push (e18d221d's CI failed ONLY on the visual baseline; the ci job + shard 1 were green).
+
+Carriers this fix round: scratchpaper.css v1→v2 + scratchpaper.js v2→v3 (dashboard + whiteboard) + sw hibana-v491→**v492** + the 10 ladder-pin re-keys.

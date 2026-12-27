@@ -82,3 +82,13 @@ The owner's framing: *"fix all of this, then I check, after my final verificatio
 - The owner's final verification pass on live (this push deploys through CI/CD on green) — then more iterations if their eye finds more, per their own framing ("few sessions worth of iterations and small fixes before we reach desktop").
 - The desktop mirror (DESKTOP-1) inherits ALL of this round's changes through the island refresh — the handoff checklist in WEB-4 §5 still applies, now with the WEB-5 carriers (scratchpaper.css v4/js v5, linkdump.css v2/js v2, quicknotes.css v57) and the renamed section.
 - The screenshots the owner attached (1–4.png) could not be opened in this session (no image input) — each fix was driven by the written description and verified against the live DOM geometry instead.
+
+## Addendum (same session): the CI catch — the a11y ring round (eb257df2)
+
+The 9-bug push (cbfaf505) went RED on CI's e2e(1) shard: the dashboard's a11y audit caught the round itself — the two buttons the owner ordered shrunk (the ⋯ settings toggle, bug 9; the Read-later per-row ✕, bug 5; both 2.75rem→2rem) grew the sub-40px VISUAL count past the baseline 52 (the audit counts visual boxes, and `.icon-btn`'s 44px size was its only hit target). The S59b guard held the deploy; the records push (8ffd20b3) later deployed, and the ring fix (eb257df2) went green + deployed — the live chain ended clean.
+
+The fix followed the audit's OWN doctrine (the ringed family): both buttons carry the exact `.dash-todo-style` recipe verbatim — a 2rem visual circle + the `::after` -0.35rem hit ring (≈42px effective): visually identical to what the owner approved, physically a real target. The baseline bumped 52→54 with both members documented in the spec's own comment genealogy. Proof: a11y 2/2 (dashboard touch 53/54), SP 15/15 + LD 8/8 + screenshots 4/4 re-verified, the twelve tripwire families 233/233, all 4 gates. Carriers: scratchpaper.css v5 + linkdump.css v3 + sw hibana-v496.
+
+## Addendum 2 (same session): the LIVE verification (eb257df2 on hibana.ir)
+
+All 9 fixes confirmed on production as the QA account: the three named modules render (Scratch paper / Sticky notes / **Read later**); no placeholder; the ⋯ at 32px; 28px pitch, 20px side padding, **0px border** on the paper; the faint rule ink; the re-add freedom (delete → re-add → deliberate duplicate: 2 rows land, no block, no error); the error path keeps the compose row intact (input 1036px, the + a perfect 36×36 circle) with the new wording; the sticky content at weight 600. The QA account's data was reset (0 rows, 0 notes, empty paper) for the owner's own verification pass.

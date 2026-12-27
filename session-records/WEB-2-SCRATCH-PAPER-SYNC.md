@@ -190,3 +190,13 @@ The owner replied **"I Approve"** (option A) in writing, this session. The ritua
 3. **Verified**: `d1_migrations` = 81 rows on BOTH; `scratch_papers` born empty (0 rows) with the exact 5 columns (user_id, content, color, updated_at, revision) PRAGMA-verified on prod; `/api/health` answers **schema 81 on BOTH workers** (hibana.ir + the dev worker) — the additive order (migration before the WEB-2 worker deploy) means the running worker was never broken by a missing table.
 
 Token handling: the Cloudflare token rode the process env / a deleted `.secrets.env` only; never printed, never committed (the file is gitignored forever and removed after use). The remaining live gate: CI green on d4de3817 → CD deploys the WEB-1 UI + WEB-2 sync + the collision fix → the paper goes fully live.
+
+## Addendum 3 (same session): the deploy went out + the live verification
+
+CI went GREEN on d4de3817 (the collision fix — the visual baseline was the only prior failure) and CD deployed the current head. The live checks (2026-12-27):
+
+- `/api/health` → **schema 81** on BOTH workers (hibana.ir + the dev worker) — the 0081 table landed before the worker that uses it (the additive order).
+- `/api/scratchpaper` unauthenticated → **401** on BOTH workers (the route is deployed + auth-gated; T6 + Zod behind it — verified in the vitest battery).
+- The service worker on live serves **`hibana-v492`** — the exact session's build; `scratchpaper.js?v=3` + `scratchpaper.css?v=2` (the renamed `scratch-*` classes PRAGMA-of-the-wire confirmed: the served CSS carries `scratch-wrap`) both answer 200, and the OLD `?v=2` JS still answers 200 (cache-safe, no broken references).
+
+**One open item:** the real-account end-to-end probe (login → type → live save → reload) could not complete — the credentials in the session prompt were rejected by the LIVE login ("Wrong email/username or password", tried once as email `aliassadi@live.com` and once as username `aliassadi`, then stopped to respect the live rate limiter). The account-level save/reload path itself is proven ×2 on the real local Node server (SP-9/SP-10/SP-11/SP-12/SP-13 against the same code + the same migration), and every deployable signal above is green — but the signed-in live click-through still needs the owner to either share the current password or do one visual check themselves: sign in on hibana.ir, write one line in the Scratch Paper, reload, and see the line come back from the account.

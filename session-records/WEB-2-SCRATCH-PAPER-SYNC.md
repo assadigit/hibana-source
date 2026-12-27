@@ -180,3 +180,13 @@ The fix (D-W2-6): the paper's CLASS family renames `sp-*` → `scratch-*` (devbo
 Verified after the fix: the DOM probe (paper 1054px wide, insets 17/17, head 44px above — `cardDisplay: block`) + the VLM confirmation (toolbar above, full width, aligned, no defects) + vitest 40/40 (the two scratchpaper files) + **s0nn 15/15** + **screenshots 4/4 ×2** + tsc + check-cache-bust + i18n parity 1980/1980. The full `npm run verify` ladder was NOT re-run after the class rename (its earlier ×2 GREEN covered the sync half; the renamed-fragment surface was covered by the batteries above + CI runs the full suite on push) — CI is the next gate: watch the run on this second push (e18d221d's CI failed ONLY on the visual baseline; the ci job + shard 1 were green).
 
 Carriers this fix round: scratchpaper.css v1→v2 + scratchpaper.js v2→v3 (dashboard + whiteboard) + sw hibana-v491→**v492** + the 10 ladder-pin re-keys.
+
+## Addendum 2 (same session): the owner approved 0081 — the live apply, done
+
+The owner replied **"I Approve"** (option A) in writing, this session. The ritual, executed:
+
+1. **Bookmarks (Changelogs §4/§9)**: `npm run bookmark:dev` + `npm run bookmark:prod` — dev `00001cb6-00000000-0000514e-fe87a57ead24fa56c173bc76ebb26388`, prod `00003b39-00000000-0000514e-0b373ef16e00fb9ede434e5d2196749a`, both at schema 80.
+2. **Apply via the repo's runner** `scripts/d1-migrate.mjs` (NOT `wrangler d1 migrations apply` — that path is unusable on the live DBs: wrangler's own bookkeeping view still lists 0007/0067 as unapplied on dev, so it would replay old ALTERs and fail with "duplicate column name"; the runner applies ONE named file + registers it in `d1_migrations`, the S08/S253-established path): `node scripts/d1-migrate.mjs --db pm-app-dev --name 0081_scratch_papers` then `--db pm-app-prod`.
+3. **Verified**: `d1_migrations` = 81 rows on BOTH; `scratch_papers` born empty (0 rows) with the exact 5 columns (user_id, content, color, updated_at, revision) PRAGMA-verified on prod; `/api/health` answers **schema 81 on BOTH workers** (hibana.ir + the dev worker) — the additive order (migration before the WEB-2 worker deploy) means the running worker was never broken by a missing table.
+
+Token handling: the Cloudflare token rode the process env / a deleted `.secrets.env` only; never printed, never committed (the file is gitignored forever and removed after use). The remaining live gate: CI green on d4de3817 → CD deploys the WEB-1 UI + WEB-2 sync + the collision fix → the paper goes fully live.

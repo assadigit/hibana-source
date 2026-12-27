@@ -750,3 +750,7 @@ must stay last). Restore is in-place and destructive: `npx wrangler d1 time-trav
 | 2026-12-24T22:42:23.238Z | pm-app-dev | 78 | 00001c1e-00000000-0000514b-17eba77af0f23699c0e44fd89d043278 | pre-migration bookmark (dev) |
 | 2026-12-26T13:44:51.300Z | pm-app-prod | 79 | 00003a80-00000000-0000514d-76c71561127ebfd5ae91ba078127487d | pre-migration bookmark (prod) |
 | 2026-12-26T13:44:54.043Z | pm-app-dev | 79 | 00001c7c-00000000-0000514d-7b7833aabeeeb36abbc7deadd181d87d | pre-migration bookmark (dev) |
+| 2026-12-27T13:01:26.397Z | pm-app-dev | 80 | 00001cb6-00000000-0000514e-fe87a57ead24fa56c173bc76ebb26388 | pre-0081 scratch_papers (WEB-2 — the Scratch Paper's account row, owner-approved in writing 2026-12-27; single NEW table, additive only, zero backfill) |
+| 2026-12-27T13:01:32.465Z | pm-app-prod | 80 | 00003b39-00000000-0000514e-0b373ef16e00fb9ede434e5d2196749a | pre-0081 scratch_papers (WEB-2 — the Scratch Paper's account row, owner-approved in writing 2026-12-27; single NEW table, additive only, zero backfill) |
+| 2026-12-27T13:03:10Z | pm-app-dev | 81 | — | WEB-2 post-apply: 0081_scratch_papers applied + registered via scripts/d1-migrate.mjs (the owner's written approval, this session); table born EMPTY (0 rows), 5 columns PRAGMA-verified; /api/health schema 81 |
+| 2026-12-27T13:03:40Z | pm-app-prod | 81 | — | WEB-2 post-apply: 0081_scratch_papers applied + registered via scripts/d1-migrate.mjs (the owner's written approval, this session); table born EMPTY (0 rows), 5 columns PRAGMA-verified; /api/health schema 81 |

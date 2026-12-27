@@ -124,7 +124,14 @@ if (existsSync(BUNDLES_PATH)) {
 // sadhana-board), the F5 settings row markup, the F2/F4 comment rewrites.
 // Deliberate feature growth (the owner's five orders verbatim), recorded per
 // the gate's instruction — the ratchet law stays: DOWN when the diet shrinks.
-const BUDGET_BYTES = 2_444 * 1024
+// WEB-3 (the Quick Notebook Expansion pack, 2026-12-27): +1 KB over 2444 â 2445.
+// The round's own bytes: linkdump.js (~8.5 KB â the capture/undo/visibility
+// controller) + linkdump.css (~2.6 KB â the compact rows + the restore chip)
+// join the manifest precache through the dashboard-family pages, queue.js's three
+// linkdump offline ops (~2.4 KB, v5), the ld.* i18n key pairs EN+FA (~0.5 KB).
+// Deliberate feature growth (the pack's own Link Dump feature), recorded per the
+// gate's instruction â the ratchet law stays: DOWN when the diet shrinks things.
+const BUDGET_BYTES = 2_445 * 1024
 
 if (!existsSync(SW_PATH)) {
   console.error('FAIL: public/sw.js not found.')

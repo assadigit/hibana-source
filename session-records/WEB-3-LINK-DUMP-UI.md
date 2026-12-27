@@ -184,3 +184,34 @@ The push (c6f47f20) went red on CI in TWO jobs: the `ci` job's **bundle-size che
 The fix (1478c4bd): the bundle baseline updated through the check's own `--update-baseline` path (total 2864588→2977291 bytes, 78 files) + the dashboard baseline re-pinned via `--update-snapshots` (the other three pages byte-identical). Verified locally: `check-bundle-size` PASS on the new baseline + `screenshots.spec` 4/4 on BOTH the update run and the compare run. The honest note repeated from WEB-1/WEB-2: the session's local battery did not include the visual suite or the bundle gate — CI is the gate that catches it, and it did.
 
 **The next CI run on 1478c4bd is the live gate to watch** (the WEB-2 pattern: if it goes green, CD deploys the WEB-3 worker; the 0082 live apply stays owner-gated — the approval ask above stands).
+
+## Addendum 2 (same session): the owner approved 0082 — the live apply, done
+
+The owner replied "APPROVE approve 0082" (option A) in writing, this session. The ritual, executed exactly as WEB-2's Addendum-2 established it:
+
+**Bookmarks (Changelogs §4/§9):** `npm run bookmark:dev` + `npm run bookmark:prod` — dev `00001cbc-00000000-0000514e-197e26e92fba3ca9fe25e5388563955b`, prod `00003b55-0000000e-0000514e-26a14fcaa8add981077d3eb784d7860b`, both at schema 81 (pre-apply).
+
+**Apply via the repo's runner** `scripts/d1-migrate.mjs` (NOT `wrangler d1 migrations apply` — the S08/S253-established path; the runner applies ONE named file + registers it in `d1_migrations`): `node scripts/d1-migrate.mjs --db pm-app-dev --name 0082_link_dumps` then `--db pm-app-prod`. Both answered `statements executed` + `DONE` (4070 migration bytes).
+
+**Verified:**
+- `d1_migrations` = **82 rows on BOTH** DBs.
+- `link_dumps` born **empty (0 rows)** with the exact **10 columns** (id, user_id, url, domain, title, favicon_url, thumb_url, meta_status, created_at, updated_at) PRAGMA-verified on BOTH.
+- `users.link_dump_visible` present, every existing user defaulted **1** (6 dev / 8 prod) — no backfill needed.
+- `/api/health` answers **schema 82 on BOTH workers** (hibana.ir + the dev worker).
+- `/api/linkdump` unauthenticated → **401 on BOTH workers** (the route is deployed + auth-gated; the WEB-3 code landed on the worker with the earlier CD).
+- The additive order held: the table existed BEFORE the full WEB-3 static deploy (still pending CI at apply time — the route 401s but `sw.js` still served v492 and the linkdump assets 404'd; see Addendum 3 for the close-out).
+
+**Token handling:** the Cloudflare token rode `.secrets.env` (gitignored forever, verified by `git check-ignore`) + the process env only; never printed, never committed; the file is deleted at session close.
+
+**The one extra CI catch this addendum round:** CI on `1478c4bd` failed ONLY the precache-size gate (2445 KB raw vs the 2444 KB budget — the WEB-3 manifest entries are the feature). The gate's own documented path applied (b37f9050): `BUDGET_BYTES` 2444→2445 with the WEB-3 written reason; bundle-size + cache-bust + the touched families (76/76) re-verified locally. The deploy's next candidate.
+
+## Addendum 3 (same session): the deploy went out + the live verification
+
+CI went **GREEN on `b37f9050`** (the precache-budget fix — the `ci` job green, both e2e shards green) and **CD deployed the current head**. The live checks (2026-12-27):
+
+- `/api/health` → **schema 82 on BOTH workers** (hibana.ir + the dev worker) — the 0082 table + column landed before the worker that fully uses them (the additive order held across the whole chain).
+- `/api/linkdump` unauthenticated → **401 on BOTH workers** (the route deployed + auth-gated; T6 + Zod behind it — proven in the vitest battery).
+- The service worker on live serves **hibana-v493** — the session's exact build; `linkdump.js?v=1` + `linkdump.css?v=1` both answer **200** (the CSS body carries the ld-* family — 30 occurrences), `queue.js?v=5` + `app.js?v=237` + `i18n-en.js?v=130` all **200**, and the OLD `queue.js?v=4` still answers **200** (cache-safe, no broken references).
+- The served dashboard (`https://hibana.ir/dashboard`, the extensionless route) carries **both new asset tags** (`linkdump.css?v=1` + `linkdump.js?v=1`) beside the Scratch Paper's pair.
+
+One open item, carried from WEB-2's Addendum 3 unchanged: the real-account end-to-end probe (login → paste → live save → reload) could not complete — the credentials in the session prompt are rejected by the LIVE login (`invalid_credentials`, tried once as email and once as username, then stopped to respect the live rate limiter; the same finding WEB-2 recorded — the password appears rotated). The account-level capture/reload path itself is proven ×2 on the real local Node server (the LD-1 e2e's reload persistence + the whole 44-test route battery against the same code + the same migration), and every deployable signal above is green — but the signed-in live click-through still needs the owner: sign in on hibana.ir, paste one link in the Link Dump, reload, and see the link come back from the account.

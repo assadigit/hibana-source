@@ -637,3 +637,19 @@ served-order paint) + the type=url bubble swallowing the inline scheme rejection
 app v237 + i18n-en v130 + i18n.js v184 (fa injector v124) + sw v493. The WEB-4
 prompt (metadata, security, the web close-out) rides session-records/
 WEB-3-LINK-DUMP-UI.md's tail. credentials used, not stored.
+
+## 2026-12-27 — WEB-3 addenda: the 0082 live apply (owner-approved) + the deploy
+
+The owner replied "APPROVE approve 0082" in writing. The ritual executed exactly as
+WEB-2's: bookmarks (dev 00001cbc-…, prod 00003b55-…, schema 81 pre-apply) → the runner
+(scripts/d1-migrate.mjs --db pm-app-dev|--db pm-app-prod --name 0082_link_dumps) →
+verified (82 migrations BOTH, table born empty, 10 columns PRAGMA-verified, users
+pref defaults 1, /api/health schema 82 BOTH workers). TWO more CI catches on the way
+(both the feature's own bytes, both fixed by the gates' documented paths): the
+precache budget 2444→2445 (b37f9050) + the earlier bundle/visual baselines (1478c4bd).
+CI green on b37f9050 → CD deployed → live verified: sw hibana-v493, linkdump.js/css
+?v=1 + queue v5 + app v237 + i18n-en v130 all 200, the dashboard carries both tags,
+/api/linkdump 401-gated. The live-login credentials are still rejected (the WEB-2
+finding — password rotated; one owner click-through remains). .secrets.env deleted at
+close. Records: WEB-3 session record Addenda 2+3 + the Changelogs §9 rows.
+credentials used, not stored.

@@ -653,3 +653,21 @@ CI green on b37f9050 → CD deployed → live verified: sw hibana-v493, linkdump
 finding — password rotated; one owner click-through remains). .secrets.env deleted at
 close. Records: WEB-3 session record Addenda 2+3 + the Changelogs §9 rows.
 credentials used, not stored.
+
+## 2026-12-27 — WEB-4: the web close-out (the QA account + the live audit + the one-bug fix)
+
+The owner's two orders. (1) The persistent QA account: created on BOTH workers through the
+REAL public signup flow (captcha + invite + the 4-digit email code recovered offline from
+its stored sha256 — scripts/create-test-account.mjs, 46ab3630); credentials handed to the
+owner, never committed. (2) The honest web verification: a full live browser audit on prod
+as that account — the Link Dump end-to-end, the Scratch Paper autosave/persistence/palette,
+and the 10-page sweep × 390px + RTL-fa + dark + 1280px. Result: everything green except ONE
+real bug — the Scratch Paper header showed "Not saved yet" twice (the stamp + the save span
+both painting idle text). Fixed in a882364b (the save span is a transient hint: hidden when
+idle; carriers scratchpaper.js v4 + css v3 + sw v494 + the ten tripwire pins re-keyed).
+D-W4-1: no server-side metadata fetch ships (Workers has no IP-inspection seam = SSRF
+oracle; the fallback preview IS the product per SPEC §6.5's own clause; the safe future
+path documented). Proof: 1681/1681 + SP 15/15 + LD 8/8 + screenshots 4/4 + all gates.
+Records: WEB-4-FINAL-VERIFICATION.md (the desktop handoff checklist + the DESKTOP-1
+prompt at its tail). Verdict: WEB IS READY FOR THE DESKTOP MIRROR. credentials used, not
+stored.

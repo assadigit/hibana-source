@@ -580,3 +580,7 @@ ACCEPTANCE: PENDING — the owner re-inspects the live carousel + the desktop re
   dev `00001c1e…`; scripts/d1-migrate.mjs; Changelogs.md §9 records) — live health
   probes: **schema_version 79** on hibana.ir and on dev. The check-in belt resolves;
   the feature is fully live.
+
+## WEB-1 (2026-12-27) — Scratch Paper UI + local behavior (the Quick Notebook Expansion pack)
+
+Full-width ruled-paper Scratch Paper as the FIRST element of the dashboard's #notebook (above the composer; dash_order/ALL untouched). ONE geometric system (SP_TOKENS + --sp-* twins: pitch 2rem === line-height 2, first-baseline 0.5625rem, cal 1.25rem, 6 visible lines, internal scroll). Compact toolbar (title EN/FA + honest last-updated stamp + ⋯ settings + Clear). Settings modal = the ONLY color surface (the four exact NOTE_COLOR_HEX by NAME, immediate apply, focus-trapped). Clear+Undo via toast() with generation guards. Debounced 800ms localStorage autosave + queue.js save-status vocabulary (stamp only advances on success). Local-only: no migrations, no /api, no sync — WEB-2 owns those. Proof: vitest 1605/1605 ×2 (verify GREEN ×2) + the NEW e2e/s0nn-scratchpaper.spec.ts 10/10 ×2 (baseline-on-rule MEASURED by mirror: 0.2px/line LTR+RTL; wrapped 8/8; 390px dark) + the pinned families (notebook + qn-archive + palette-quicknotes + s115 + a11y + s247) ×2 green. Carriers: scratchpaper.js/css v1 (NEW) + i18n-en v129 + i18n.js v183 [i18n-fa?v=123] + sw hibana-v490. Records: session-records/WEB-0-RECONNAISSANCE.md (the missing recon, done first) + session-records/WEB-1-SCRATCH-PAPER.md.

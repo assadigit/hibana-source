@@ -7,6 +7,7 @@ import { queryIn } from '../lib/inchunk'
 import { calendarFor, faDigits, formatDate, formatNoteDay } from '../lib/jalali'
 import type { Db } from '../db/types'
 import { uuidSchema, isoDateSchema } from '../validation/schemas'
+import { scratchPaperHtml, type ScratchStrings } from './scratchpaper-helpers'
 
 // Dashboard quick-notebook (user request): a capture widget in two modes — free typing
 // ('note') or a task list ('list'). Everything routes through /api/notes; the same handlers
@@ -445,6 +446,28 @@ export function notebookHtml(notes: QuickNote[], lang: Locale, composerMode: 'no
     const viewAll = total !== undefined && total > recent.length
       ? `<button type="button" class="note-view-all small" data-note-archive title="${t('Show all notes', 'نمایش همهٔ یادداشت‌ها')}">${trL(lang, 'View all ({n})', 'مشاهده همه ({n})', { n: n5(total) })}</button>`
       : (total === undefined || total === 0 ? '' : `<button type="button" class="note-view-all small" data-note-archive title="${t('Show all notes', 'نمایش همهٔ یادداشت‌ها')}">${t('View all', 'مشاهده همه')}</button>`)
+    // WEB-1 (the Quick Notebook Expansion): the SCRATCH PAPER rides FIRST inside the
+    // #notebook fragment — above the composer, full width, INSIDE the section so
+    // every htmx morph swap keeps it alive. The strings are the pack's own i18n pairs
+    // (EN/FA); the palette values are the sticky NOTE_COLOR_HEX themselves (never
+    // duplicated here); behavior is scratchpaper.js's. Local-only this session: the
+    // server renders the empty editor + the client hydrates from localStorage.
+    const sp: ScratchStrings = {
+      title: t('Scratch paper', 'برگه خرج'),
+      settings: t('Scratch paper settings', 'تنظیمات برگه خرج'),
+      settingsTitle: t('Scratch paper settings', 'تنظیمات برگه خرج'),
+      colorLabel: t('Paper color', 'رنگ کاغذ'),
+      clear: t('Clear', 'پاک کردن'),
+      clearDesc: t('Close', 'بستن'),
+      saveIdle: t('Not saved yet', 'هنوز ذخیره نشده'),
+      saved: t('Saved', 'ذخیره شد'),
+      saving: t('Saving…', 'در حال ذخیره…'),
+      updatedAt: t('Not saved yet', 'هنوز ذخیره نشده'),
+      placeholder: t('A scratch space for passing thoughts — nothing here is a note yet. Just write.', 'جای یادداشت‌های گذرا — این‌ها هنوز یادداشت نیستند. فقط بنویس.'),
+      undo: t('Undo', 'بازگردانی'),
+      cleared: t('Scratch paper cleared', 'برگه خرج پاک شد'),
+    }
+    const scratch = scratchPaperHtml(sp, NOTE_COLOR_HEX, NOTE_COLORS)
     return `<section class="notebook-dash-wrap" id="notebook" aria-labelledby="notebook-dash-h">
       <section class="card notebook notebook-dashboard">
       <div class="dash-notebook-head dash-sec-head">
@@ -457,6 +480,7 @@ export function notebookHtml(notes: QuickNote[], lang: Locale, composerMode: 'no
              column-level "View all" + count vocabulary) moved to the card's foot. -->
         <span class="dash-sec-actions"><a class="dash-sec-link" href="/whiteboard.html">${t('Go to notebook', 'رفتن به برگه یادداشت')} ${icon('arrow-right', 'icon arrow')}</a></span>
       </div>
+        ${scratch}
         <form class="row note-compose" hx-post="/api/notes?dashboard=1" hx-target="#notebook" hx-swap="morph" data-note-compose>
           <label class="note-compose-label" for="note-compose-box">${t('Quick note', 'یادداشت جدید')}</label>
           <div class="seg" role="group" aria-label="${t('Note mode', 'حالت یادداشت')}">

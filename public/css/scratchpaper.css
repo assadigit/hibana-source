@@ -1,0 +1,175 @@
+/* scratchpaper.css — WEB-1 (the Quick Notebook Expansion pack): the Scratch Paper
+   surface — a full-width ruled-paper editor that sits FIRST inside the dashboard's
+   #notebook fragment (above the Note/List composer), plus its compact toolbar and
+   the color settings modal.
+
+   ── THE ONE GEOMETRIC SYSTEM (SPEC §4.3) ──────────────────────────────────────
+   The tokens below are mirrored from src/routes/scratchpaper-helpers.ts SP_TOKENS
+   (the TypeScript single source of truth; this sheet is its CSS twin — keep them
+   in lockstep, the e2e measurement pins both):
+
+     --sp-rule-gap    2rem   the rule PITCH — the repeating-linear-gradient period
+                              AND the pitch the line-height must divide evenly into.
+     line-height      2      unitless on the textarea — at the 1rem font size each
+                              line box is exactly one rule pitch tall, so wrapped
+                              lines, scrolling and zoom all stay locked to the grid.
+     --sp-first-base  0.5625rem  the textarea's top padding = the first baseline's
+                              offset into rule 1; every later baseline lands exactly
+                              one pitch lower (line-height === rule pitch).
+     --sp-cal         1.25rem    the ONE centralized calibration offset: the gradient
+                              is shifted DOWN by this much so each rule draws ~2px
+                              UNDER its text baseline — the value was DERIVED LIVE
+                              (the e2e's mirror measurement: first baseline 27.8px,
+                              rule0 at 11px → +18.8px; General Sans EN measured at
+                              0.2px deviation per line — no scattered magic numbers
+                              anywhere else).
+     --sp-lines       6      the fixed visible rule count — the editor NEVER grows
+                              with content; past line 6 it scrolls internally.
+
+   Rules are the textarea's OWN background — same element, same box, so text and
+   rules cannot drift in LTR or RTL (rtl.css loads last and nothing here fights it:
+   every property is physical-free/logical, the gradient repeats on the block axis
+   which is direction-agnostic).
+
+   ── Colors ────────────────────────────────────────────────────────────────────
+   The paper's tint is the selected sticky palette color (scratchpaper.js sets
+   --sp-paper from NOTE_COLOR_HEX by NAME — never hardcoded here); ink stays the
+   theme's own --text so contrast never depends on the tint. */
+
+.sp-wrap { padding: clamp(0.6rem, 1.2vw, 0.85rem) clamp(0.75rem, 1.5vw, 1rem) clamp(0.75rem, 1.5vw, 1rem); }
+.sp-wrap + .note-compose { margin-block-start: 0.6rem; }
+
+/* ── Toolbar (compact, inside the paper head) ─────────────────────────────── */
+.sp-head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  margin-block-end: 0.5rem;
+}
+.sp-title { margin: 0; font-size: 0.95rem; font-weight: 600; }
+/* The last-updated stamp + the save-status word ride together as the quiet meta
+   pair; the stamp itself is aria-live=polite so a successful save announces. */
+.sp-updated { white-space: nowrap; }
+.sp-save { white-space: nowrap; min-inline-size: 4.5rem; text-align: inline-end; }
+.sp-save.is-saving { font-style: italic; }
+.sp-head-acts {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin-inline-start: auto;
+}
+
+/* ── The ruled paper (the <textarea> itself carries the rules) ─────────────── */
+.sp-paper {
+  /* THE GEOMETRY — see the sheet header; do not touch one number alone. */
+  --sp-rule-gap: 2rem;
+  --sp-first-base: 0.5625rem;
+  --sp-cal: 1.25rem; /* the ONE calibration offset: derived live (the e2e's mirror
+     measurement: first baseline 27.8px, rule0 at 11px → shift +18.8px ≈ 1.25rem
+     puts every rule ~2px UNDER its baseline — text sits ON the rules) */
+  --sp-lines: 6;
+  --sp-paper: #FFF59D; /* scratchpaper.js sets this by NAME from NOTE_COLOR_HEX */
+
+  display: block;
+  inline-size: 100%;
+  box-sizing: border-box;
+  resize: none;                 /* the fixed height is the design — no manual grow */
+  overflow-y: auto;              /* internal scrolling past the visible lines */
+  overscroll-behavior: contain;
+
+  block-size: calc(var(--sp-rule-gap) * var(--sp-lines) + var(--sp-first-base) + 0.1875rem); /* 6 pitches + the first-baseline offset + a hair of bottom air (the fixed window; never grows) */
+  padding-block: var(--sp-first-base) 0;
+  padding-inline: 0.6rem 0.6rem;
+  margin: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+
+  font-family: var(--font-sans); /* the Hibana text stack — NO handwriting font */
+  font-size: 1rem;
+  line-height: 2;                /* unitless === the rule pitch at this font size */
+  color: var(--text);
+  background-color: color-mix(in srgb, var(--sp-paper) 55%, var(--card, #fff));
+  /* The RULING: one 2px line at the bottom of every 2rem period, shifted down by
+     the ONE calibration token so the line draws just under each baseline. The
+     gradient anchors to the padding box (background-origin: content-box would
+     also work but keeps the pitch anchored to the text area regardless of the
+     border width) — padding-inline does not shift a block-axis repeating gradient. */
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent calc(var(--sp-rule-gap) - 2px),
+    var(--line) calc(var(--sp-rule-gap) - 2px),
+    var(--line) var(--sp-rule-gap)
+  );
+  background-size: 100% var(--sp-rule-gap);
+  background-position-y: calc(var(--sp-first-base) - var(--sp-rule-gap) + var(--sp-cal));
+}
+.sp-paper:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.sp-paper::placeholder { color: var(--text-muted, #9C9C9B); opacity: 0.75; }
+.sp-paper::-webkit-scrollbar { width: 0.5rem; }
+
+/* Dark theme: the pastel tint deepens (the sticky-note dark recipe from
+   quicknotes.css — color-mix against the dark card) while the INK flips to the
+   light text token; the ruling keeps the theme line token. */
+[data-theme='claude-dark'] .sp-paper,
+[data-theme='dark'] .sp-paper {
+  background-color: color-mix(in srgb, var(--sp-paper) 32%, #2A2724);
+  color: var(--text);
+}
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme='light']) .sp-paper {
+    background-color: color-mix(in srgb, var(--sp-paper) 32%, #2A2724);
+  }
+}
+
+/* ── The settings modal (colors live ONLY here — never toolbar swatches) ───── */
+.sp-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 70; /* under the top-layer <dialog>s, over the page (the confirm family rides 80) */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgb(0 0 0 / 0.35);
+}
+.sp-modal[hidden] { display: none; }
+.sp-modal-card {
+  inline-size: min(20rem, calc(100vw - 2rem));
+  padding: 1rem 1.1rem;
+  display: grid;
+  gap: 0.6rem;
+}
+.sp-modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.sp-modal-head h4 { margin: 0; font-size: 1rem; }
+.sp-swatches {
+  display: flex;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+.sp-swatch {
+  inline-size: 2rem;
+  block-size: 2rem;
+  border-radius: 999px;
+  border: 2px solid transparent;
+  cursor: pointer;
+  padding: 0;
+}
+.sp-swatch[aria-pressed='true'] { border-color: var(--accent); }
+.sp-swatch:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.sp-swatch.active { box-shadow: inset 0 0 0 2px var(--text); }
+
+/* Mobile: the toolbar keeps one row; the paper's height is intrinsic (rules), so
+   390px is only about width — the textarea is already inline-size:100%. */
+@media (max-width: 640px) {
+  .sp-head { gap: 0.4rem; }
+  .sp-save { min-inline-size: 0; }
+}

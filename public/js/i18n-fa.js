@@ -1536,4 +1536,9 @@ window.__hibanaDictFA = {
       'mcp.undoRestored': 'بازگردانده شد',
       'mcp.undoConflict': 'این مورد بعد از انجام آن کار تغییر کرده است.',
       'mcp.undoGone': 'این رکورد دیگر قابل بازگردانی نیست.',
+      // WEB-1 (Quick Notebook Expansion): the Scratch Paper's client strings (the
+      // EN twin lives in i18n-en.js — check-i18n-parity gates the pair).
+      'sp.notSaved': 'هنوز ذخیره نشده',
+      'sp.cleared': 'برگه خرج پاک شد',
+      'sp.undo': 'بازگردانی',
 }

@@ -1548,4 +1548,10 @@ window.__hibanaDictEN = {
       'mcp.undoRestored': 'Restored',
       'mcp.undoConflict': 'This item changed after the action.',
       'mcp.undoGone': 'This entry can no longer be undone.',
+      // WEB-1 (Quick Notebook Expansion): the Scratch Paper's client strings. The
+      // server fragment pairs live in quicknotes-helpers.ts (the trL call sites);
+      // these are the JS-built ones (save status, undo toast, stamp fallback).
+      'sp.notSaved': 'Not saved yet',
+      'sp.cleared': 'Scratch paper cleared',
+      'sp.undo': 'Undo',
 }

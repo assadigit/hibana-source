@@ -104,6 +104,11 @@ export const SNAPSHOT_TABLES = [
   'telegram_captures', 'telegram_links',
   'quick_notes', 'sadhana_tasks', 'sadhana_tags', 'sadhana_updates',
   'sadhana_recur_history', 'sadhana_quadrant_names',
+  // WEB-2 (0081, the Quick Notebook Expansion pack): the Scratch Paper's ONE row per
+  // account — user content by the pack's own first principle ("never lose an idea";
+  // the row never deletes, Clear writes ''). Caught by the backup-audit drift guard
+  // the moment the table materialized. FK-safe: user_id FKs users (restored above).
+  'scratch_papers',
   // Notes Vault (0057, S53): the /notes knowledge base — folders BEFORE notes
   // (vault_notes.folder_id is FK'd to note_folders; the list stays restore-safe).
   // Caught by the backup-audit drift guard the moment the tables materialized.
@@ -196,11 +201,11 @@ export async function buildSnapshot(db: Db): Promise<Snapshot> {
     log.warn('backup_missing_tables', { tables: missing.join(','), hint: 'migration not applied?' })
   }
   return {
-    schema_version: 20261107,
+    schema_version: 20261227,
     // Session 20 (backup-coverage audit): bumped 20260910 → 20260920 (snapshot shape
     // changed: +project_archives, +dev_task_tags; dev-board cluster reordered FK-safe).
     // Old snapshots stay interpretable — the restore scripts key on table names present
-    // in the data, not on the table list.
+    // in the data, not on the table list. WEB-2 (0081): +scratch_papers → 20261227.
     exported_at: new Date().toISOString(),
     missing_tables: missing,
     data,
@@ -232,6 +237,8 @@ const USER_SCOPED_EXPORT_TABLES = [
   'note_folders', 'vault_notes',
   'canvas_elements',
   'telegram_captures', 'telegram_links', 'sadhana_tasks', 'sadhana_quadrant_names',
+  // WEB-2 (0081): the account's Scratch Paper rides the personal export too.
+  'scratch_papers',
 ] as const
 /** Tables that scope through projects.project_id (the user's projects, incl. soft-deleted). */
 const PROJECT_SCOPED_EXPORT_TABLES = [
@@ -359,7 +366,9 @@ export async function buildUserSnapshot(db: Db, userId: string): Promise<Snapsho
     // S152: +categories (the used slice) +project_categories → 20260926.
     // S240 (0065): +dev_task_deps (the dependency edges) → 20261105.
     // S250 (0066): +strategies (the strategy tier) → 20261107.
-    schema_version: 20261107,
+    // WEB-2 (0081): +scratch_papers (the account's Scratch Paper joins the personal
+    // export) → 20261227.
+    schema_version: 20261227,
     exported_at: new Date().toISOString(),
     missing_tables: missing,
     data,

@@ -223,7 +223,9 @@ describe('personal export isolation (buildUserSnapshot)', () => {
       // guardedQuery reports the gap loudly instead of 500ing the export.
       // S250 (0066) re-pin: strategies joins it in the pre-0066 window (after
       // project_categories — the PROJECT_SCOPED iteration order).
-      expect(export_.missing_tables).toEqual(['note_folders', 'vault_notes', 'project_categories', 'strategies', 'dev_task_deps', 'categories'])
+      // WEB-2 (0081) re-pin: scratch_papers joins it in the pre-0081 window (after
+      // sadhana_quadrant_names — the USER_SCOPED iteration order).
+      expect(export_.missing_tables).toEqual(['note_folders', 'vault_notes', 'scratch_papers', 'project_categories', 'strategies', 'dev_task_deps', 'categories'])
       expect(export_.data.projects).toHaveLength(1) // everything else still exports
       expect(export_.data.note_folders).toBeUndefined()
       expect(export_.data.vault_notes).toBeUndefined()

@@ -355,4 +355,20 @@ export const WHOLE_COLLECTIONS: DeltaCollection[] = [
      sf.icon AS icon, sf.color_fill AS color_fill, sf.color_text AS color_text, sf.banner_path AS banner_path`,
     'spark_folders sf', 'sf.user_id = ?', 'sf.id',
   ),
+  // WEB-2 (the Quick Notebook Expansion pack): the Scratch Paper's ONE-row whole set —
+  // the project_checkins/sadhana_quadrant_names class (a tiny per-user set whose truth
+  // must ride every pull of its scope, correctness over cleverness). It rides its OWN
+  // `scratch` scope APPENDED LAST (D-W2-1), never the notes family: whole sets serve on
+  // the FIRST page of every pull of their scope, and pre-WEB-2 desktops never name this
+  // scope — so their nine-scope pulls + cursors stay valid verbatim AND the live
+  // deploy-ahead-of-D1 window (the migration is owner-gated) cannot 500 their notebook
+  // pulls. The serve carries the LWW pair (updated_at + revision) so the desktop applier
+  // takes the newest stamp (the checkins law); the row NEVER deletes (Clear writes ''),
+  // so no tombstone entity exists and "absent" (never wrote → the empty set) can never
+  // be confused with "cleared" — the whole-set replace semantic holds both.
+  col(
+    'scratch_papers', 'scratch', 'whole',
+    'sp.user_id AS user_id, sp.content AS content, sp.color AS color, sp.updated_at AS updated_at, sp.revision AS revision',
+    'scratch_papers sp', 'sp.user_id = ?', 'sp.user_id',
+  ),
 ]

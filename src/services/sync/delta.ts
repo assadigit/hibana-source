@@ -49,11 +49,21 @@ import { DELTA_COLLECTIONS, WHOLE_COLLECTIONS, type DeltaCollection } from './de
  * The M21 addition: `detail` — the project-detail family's fold (links +
  * screenshots + project_history_log, delta-collections.ts — the mirror-v12
  * round, decision 66's named revisit). Appended LAST for the same reason:
- * every pre-M21 desktop's explicit eight-scope csv and cursor stays valid
- * verbatim. */
-export type SyncScope = 'projects' | 'kanban' | 'todo' | 'notes' | 'ideas' | 'clients' | 'reports' | 'canvas' | 'detail'
+ * every pre-M21 desktop's explicit eight-scope pulls and cursors stay valid
+ * verbatim.
+ * The WEB-2 addition: `scratch` — the Scratch Paper's one-row whole family
+ * (D-W2-1: the pack's session prompt floated the notes scope, but the recon of
+ * delta-collections.ts + the desktop's pull.go settled it — whole-table sets
+ * ride the FIRST page of EVERY pull of their scope, and the paper's table
+ * ships ahead of the owner-approved live migration, so a notes-scope entry
+ * would 500 every existing desktop's notebook pull in the deploy-before-D1
+ * window. A dedicated scope APPENDED LAST keeps every pre-WEB-2 desktop's
+ * explicit nine-scope pulls + cursors valid verbatim — the desktop's own
+ * pull engine sends one explicit scope per pull, never scope-less, verified
+ * in hibana-desktop internal/sync/pull.go this session). */
+export type SyncScope = 'projects' | 'kanban' | 'todo' | 'notes' | 'ideas' | 'clients' | 'reports' | 'canvas' | 'detail' | 'scratch'
 
-export const SYNC_SCOPES: readonly SyncScope[] = ['projects', 'kanban', 'todo', 'notes', 'ideas', 'clients', 'reports', 'canvas', 'detail']
+export const SYNC_SCOPES: readonly SyncScope[] = ['projects', 'kanban', 'todo', 'notes', 'ideas', 'clients', 'reports', 'canvas', 'detail', 'scratch']
 
 /** Rows per page across the delta walk + the tombstone phase (the cap §8.2.4 names). */
 export const SYNC_PAGE_CAP = 500

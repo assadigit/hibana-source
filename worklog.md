@@ -576,3 +576,35 @@ is Session B — separate sessions per the owner's order.
    from the actual state.
 
 credentials used, not stored
+
+## WEB-2 — the Scratch Paper's account sync (the Quick Notebook Expansion pack; 2026-12-27)
+
+- WEB-1's local-only surface gained its account-level store through the
+  EXISTING architecture: migration 0081 (ONE row per account; NOT applied to
+  any live D1 — the owner's written approval is pending, the ask rides the
+  session record) + /api/scratchpaper (the canvas LWW law verbatim: the
+  client's edit moment is the stamp, an equal stamp is an idempotent replay,
+  an older write is skipped + answered with the stored truth — never a 409;
+  revision bumps only on applied writes) + queue.js's 'scratchpaper'
+  whole-object op (the flush PUTs the NEWEST snapshot once + dispatches
+  hibana:sp-synced) + scratchpaper.js v2 (LS paints first, the GET
+  reconciles, a dirty flag outranks the row, the persisted edited-at keeps a
+  closed session's pending edit its TRUE moment) + the delta registry's
+  TENTH scope 'scratch' (a whole collection under its OWN scope, appended
+  LAST — D-W2-1: the notes family would 500 every desktop notebook pull in
+  the deploy-before-migration window; the desktop's pull.go was verified to
+  enumerate explicit scopes only) + scratch_papers joined the backup
+  snapshot + the personal export (the drift guard caught it;
+  schema_version 20261227).
+- Proof: npm run verify GREEN ×2 (vitest 1637/1637 — 32 NEW, both adapters)
+  + the e2e s0nn battery 15/15 ×2 (SP-7 REWRITTEN for the failed-PUT case;
+  SP-9 the LS-wipe reload; SP-10 two users two papers; SP-11 offline→
+  reconnect; SP-12 the held-PUT overtake; SP-13 the LWW loser adopts) + the
+  pinned families 30/30 ×2 + i18n parity 1980/1980 + check-cache-bust PASS.
+- Carriers: scratchpaper.js v2 + app.js v236 (25 pages) + queue.js v4 (11
+  tags + the injector) + sw hibana-v491.
+- Records: session-records/WEB-2-SCRATCH-PAPER-SYNC.md + DECISIONS D-W2-1..5
+  + the CHANGELOG-IMPLEMENTATION WEB-2 entry + this entry. The WEB-3 prompt
+  (Link Dump UI) is at the tail of the WEB-2 session record.
+
+credentials used, not stored

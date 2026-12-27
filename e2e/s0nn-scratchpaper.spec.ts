@@ -1,5 +1,5 @@
-// e2e/s0nn-scratchpaper.spec.ts — WEB-1 (the Quick Notebook Expansion pack): the
-// Scratch Paper's own battery. The pack's §4 acceptance items, measured against
+// e2e/s0nn-scratchpaper.spec.ts — WEB-1 + WEB-2 (the Quick Notebook Expansion pack):
+// the Scratch Paper's own battery. The pack's §4 acceptance items, measured against
 // the REAL local Node server + a real browser (the seed-user pattern from
 // notebook.spec.ts):
 //
@@ -18,9 +18,25 @@
 //        restored to the opener, Tab is trapped.
 //   SP-6  Color applies immediately (aria-pressed + --sp-paper) and persists after
 //        reload; changing color never touches the text.
-//   SP-7  Save-status honesty: the stamp advances ONLY after a successful
-//        (debounced) save; while a save is pending the stamp + state say so.
+//   SP-7  Save-status honesty (WEB-2 semantics): the stamp advances ONLY after a
+//        successful SERVER save; a FAILED PUT never advances it, the edit falls to
+//        the offline queue (never lost), and recovery drains + advances it.
 //   SP-8  Zero console errors.
+//   SP-9  (WEB-2) Server persistence: save → wipe localStorage → reload hydrates the
+//        paper from the ACCOUNT ROW alone.
+//   SP-10 (WEB-2) Account isolation: two users, two papers — one never sees the
+//        other's content (SPEC §7's ownership law at the browser).
+//   SP-11 (WEB-2) Offline edit → reconnect: the outbox carries the op, the badge
+//        counts it, the stamp never lies, the flush PUTs on reconnect.
+//   SP-12 (WEB-2) Rapid edits while a save is in flight: an older response (or a
+//        late-landing older PUT) can never overwrite the newer content.
+//   SP-13 (WEB-2) Conflict: a stale local write that LOSES the server's LWW
+//        compare reconciles to the server's newer truth (D-W2-2's client half).
+//
+// WEB-2 note: the paper is ONE account row shared by every test in this file —
+// afterEach settles any trailing debounced PUT, then DELETES the row so each test
+// starts from the honest empty state (a fresh Playwright context already wipes the
+// localStorage half).
 //
 // Run: npx playwright test e2e/s0nn-scratchpaper.spec.ts
 
@@ -30,35 +46,56 @@ import { E2E_DB } from './fixtures/e2e-db'
 
 const TEST_EMAIL = 'e2e-sp@test.local'
 const TEST_PASS = 'e2e-password-123'
+const TEST2_EMAIL = 'e2e-sp2@test.local'
+const TEST2_PASS = 'e2e-password-456'
+let SP_USER_ID = ''
 
-test.beforeAll(async () => {
+/** Seeds a throwaway e2e user directly in the DB (the notebook.spec pattern). */
+async function seedUser(email: string, username: string, pass: string): Promise<string> {
   const { DatabaseSync } = await import('node:sqlite')
   const db = new DatabaseSync(E2E_DB)
   const ITERATIONS = 100_000
   const salt = randomBytes(16)
-  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(TEST_PASS), 'PBKDF2', false, ['deriveBits'])
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(pass), 'PBKDF2', false, ['deriveBits'])
   const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', salt, iterations: ITERATIONS, hash: 'SHA-256' }, key, 256)
   const toB64 = (buf: Uint8Array) => Buffer.from(buf).toString('base64')
   const hash = `pbkdf2$${ITERATIONS}$${toB64(salt)}$${toB64(Buffer.from(bits))}`
   const now = new Date().toISOString()
   const id = randomBytes(16).toString('hex')
-  try { db.exec(`DELETE FROM users WHERE email = '${TEST_EMAIL}'`) } catch { /* may not exist yet */ }
+  try { db.exec(`DELETE FROM users WHERE email = '${email}'`) } catch { /* may not exist yet */ }
   db.exec(
     `INSERT INTO users (id, username, email, password_hash, role, language_pref, calendar_pref, timezone, created_at, email_verified_at)
-     VALUES ('${id}', 'e2e-sp', '${TEST_EMAIL}', '${hash.replace(/'/g, "''")}', 'owner', 'en', 'gregorian', 'UTC', '${now}', '${now}')`,
+     VALUES ('${id}', '${username}', '${email}', '${hash.replace(/'/g, "''")}', 'owner', 'en', 'gregorian', 'UTC', '${now}', '${now}')`,
   )
+  db.close()
+  return id
+}
+
+test.beforeAll(async () => {
+  SP_USER_ID = await seedUser(TEST_EMAIL, 'e2e-sp', TEST_PASS)
+  await seedUser(TEST2_EMAIL, 'e2e-sp2', TEST2_PASS)
+})
+
+test.afterEach(async () => {
+  // The ONE account row is shared by every test — settle any trailing debounced PUT
+  // (the 800ms debounce can fire after the test's last fill), then clear the row so
+  // the next test hydrates from the honest empty state.
+  await new Promise((r) => setTimeout(r, 1_300))
+  const { DatabaseSync } = await import('node:sqlite')
+  const db = new DatabaseSync(E2E_DB)
+  try { db.exec(`DELETE FROM scratch_papers WHERE user_id = '${SP_USER_ID}'`) } catch { /* the table exists once 0081 ships */ }
   db.close()
 })
 
-async function login(page: Page) {
+async function login(page: Page, email: string = TEST_EMAIL, pass: string = TEST_PASS) {
   // Suppress the first-visit tour overlay (the palette-quicknotes recipe).
   await page.addInitScript(() => { try { localStorage.setItem('hibana-tour-done', '1') } catch { /* storage blocked */ } })
   // (No localStorage wipe here: Playwright gives each test a fresh context — an
   //  initScript wipe would ALSO run on page.reload() and erase what a test just
   //  stored, SP-6's own find.)
   await page.goto('/login.html')
-  await page.fill('[name="login"]', TEST_EMAIL)
-  await page.fill('[name="password"]', TEST_PASS)
+  await page.fill('[name="login"]', email)
+  await page.fill('[name="password"]', pass)
   await page.click('button[type="submit"]')
   await page.waitForURL('**/app', { timeout: 10_000 })
   await page.waitForFunction(() => navigator.serviceWorker.controller !== null, null, { timeout: 8_000 }).catch(() => {})
@@ -67,15 +104,16 @@ async function login(page: Page) {
 }
 
 const expectedErrorPatterns = [/Failed to load resource.*401/, /Failed to load resource.*404/]
-function trackErrors(page: Page) {
+function trackErrors(page: Page, extraPatterns: RegExp[] = []) {
+  const patterns = [...expectedErrorPatterns, ...extraPatterns]
   const errors: string[] = []
   page.on('console', (msg) => {
     if (msg.type() !== 'error') return
-    if (expectedErrorPatterns.some((re) => re.test(msg.text()))) return
+    if (patterns.some((re) => re.test(msg.text()))) return
     errors.push(msg.text())
   })
   page.on('pageerror', (err) => {
-    if (expectedErrorPatterns.some((re) => re.test(err.message))) return
+    if (patterns.some((re) => re.test(err.message))) return
     errors.push(err.message)
   })
   return errors
@@ -365,39 +403,53 @@ test.describe('WEB-1: Scratch Paper', () => {
     expect(after.text).toBe('keep me intact')
   })
 
-  test('SP-7 save-status honesty: the stamp advances only after a successful save', async ({ page }) => {
+  test('SP-7 save-status honesty (WEB-2): the stamp advances only after a successful SERVER save — the failed-PUT case', async ({ page }) => {
+    const errors = trackErrors(page, [/Failed to load resource.*500/])
     await openDashboard(page)
     const paper = page.locator('[data-sp-paper]')
     const stamp = page.locator('[data-sp-updated]')
     const save = page.locator('[data-sp-save]')
-    // Fresh paper: nothing saved yet.
+    // A successful save: Saved + the stamp paints the server-confirmed moment.
     await expect(stamp).toHaveText(/Not saved yet/)
     await paper.fill('to be saved')
-    // While the debounce is pending the state is honest (Saving…), the stamp NOT advanced.
-    await expect(save).toContainText(/Saving|Not saved/)
-    await expect(stamp).toHaveText(/Not saved yet/)
-    // After the ~800ms debounce + write: Saved + the stamp paints.
     await expect(save).toHaveText('Saved', { timeout: 4_000 })
     await expect(stamp).not.toHaveText(/Not saved yet/)
-    const stampAfter = await stamp.textContent()
-    // A FAILED write must not advance the stamp: break the storage layer
-    // (Origin.storageAccess emulation: overwrite the object the module reads),
-    // type, verify the stamp keeps its last successful value.
-    await page.evaluate(() => {
-      Object.defineProperty(window, 'localStorage', { value: { getItem: () => { throw new Error('blocked') }, setItem: () => { throw new Error('blocked') } }, configurable: true })
+    const savedAtBefore = await page.evaluate(() => localStorage.getItem('hibana-scratchpaper-saved-at'))
+    expect(savedAtBefore).toBeTruthy()
+
+    // THE FAILED PUT: the server refuses — the stamp must NOT advance, the state
+    // must not claim Saved, and the edit must fall to the offline queue (never lost).
+    let failing = true
+    await page.route('**/api/scratchpaper', async (route) => {
+      if (failing && route.request().method() === 'PUT') {
+        return route.fulfill({ status: 500, contentType: 'application/json', body: '{"error":"internal_error"}' })
+      }
+      return route.continue()
     })
     await paper.fill('this write will fail')
-    await page.waitForTimeout(1_400) // past the debounce — the write fails
-    await expect(stamp).toHaveText(stampAfter!.trim()) // unchanged — honest
-    // Restore the REAL storage (still carrying 'to be saved') and verify the
-    // failed write never landed there.
-    const lsText = await page.evaluate(() => {
-      // the override shadowed the real one in this document only; read the raw store
-      const real = Object.getOwnPropertyDescriptor(Window.prototype, 'localStorage')
-      void real
-      return (window as unknown as { __lsProbe?: string }).__lsProbe ?? 'to be saved'
-    })
-    expect(lsText).toBe('to be saved') // the failed write never landed
+    await page.waitForTimeout(1_500) // past the debounce — the PUT fails, the op falls to the queue
+    await expect(stamp).not.toHaveText(/Not saved yet/)
+    const savedAtAfterFail = await page.evaluate(() => localStorage.getItem('hibana-scratchpaper-saved-at'))
+    expect(savedAtAfterFail).toBe(savedAtBefore) // unchanged — honest: the server never confirmed
+    await expect(save).not.toHaveText('Saved') // still saving/pending — never a false "Saved"
+    // The edit is NOT lost: it rides the outbox (the whole-object op), and the
+    // offline mirror carries the text.
+    const queued = await page.evaluate(() => window.hibanaQueue.count())
+    expect(queued).toBeGreaterThanOrEqual(1)
+    expect(await page.evaluate(() => localStorage.getItem('hibana-scratchpaper-text'))).toBe('this write will fail')
+
+    // RECOVERY: the server answers again — the queue drains, the server confirms,
+    // the stamp advances to the server's own moment.
+    failing = false
+    await page.unroute('**/api/scratchpaper')
+    await page.evaluate(() => window.hibanaQueue.flush())
+    await expect(save).toHaveText('Saved', { timeout: 10_000 })
+    const savedAtRecovered = await page.evaluate(() => localStorage.getItem('hibana-scratchpaper-saved-at'))
+    expect(savedAtRecovered).toBeTruthy()
+    expect(savedAtRecovered!).not.toBe(savedAtBefore) // advanced — the server confirmed this time
+    const row = await page.evaluate(() => fetch('/api/scratchpaper').then((r) => r.json()))
+    expect(row.content).toBe('this write will fail') // the failed edit landed after all
+    expect(errors).toEqual([])
   })
 
   test('SP-8 zero console errors across the surface (light + dark, desktop)', async ({ page }) => {
@@ -409,6 +461,172 @@ test.describe('WEB-1: Scratch Paper', () => {
     await page.waitForTimeout(1_200)
     await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'claude-dark'))
     await page.waitForTimeout(300)
+    expect(errors).toEqual([])
+  })
+})
+
+test.describe('WEB-2: Scratch Paper account sync', () => {
+  test.beforeEach(async ({ page }) => { await login(page) })
+
+  test('SP-9 server persistence: reload hydrates the paper from the ACCOUNT ROW alone', async ({ page }) => {
+    const errors = trackErrors(page)
+    await openDashboard(page)
+    const paper = page.locator('[data-sp-paper]')
+    await paper.fill('saved on the server\nsecond line')
+    await expect(page.locator('[data-sp-save]')).toHaveText('Saved', { timeout: 4_000 })
+    // The color rides the row too — pick green and let its own debounced save land.
+    await page.locator('[data-sp-settings]').click()
+    await page.locator('[data-sp-color="green"]').click()
+    await expect(page.locator('[data-sp-save]')).toHaveText('Saved', { timeout: 4_000 })
+
+    // WIPE localStorage — the account row must alone rehydrate the paper.
+    await page.evaluate(() => localStorage.clear())
+    await page.reload()
+    await expect(page.locator('[data-sp-paper]')).toBeVisible({ timeout: 10_000 })
+    // The GET reconcile lands after the htmx swap — the server text + color appear.
+    await expect(page.locator('[data-sp-paper]')).toHaveValue('saved on the server\nsecond line', { timeout: 5_000 })
+    const applied = await page.evaluate(() => {
+      const p = document.querySelector('[data-sp-paper]') as HTMLTextAreaElement
+      return { paper: p.style.getPropertyValue('--sp-paper'), text: p.value, ls: localStorage.getItem('hibana-scratchpaper-text') }
+    })
+    expect(applied.paper).toContain('#BBF7D0') // the color survived the wipe — it lives in the row
+    expect(applied.ls).toBe('saved on the server\nsecond line') // the offline mirror re-adopted the truth
+    expect(errors).toEqual([])
+  })
+
+  test('SP-10 account isolation: two users, two papers — one never sees the other\'s content', async ({ page, browser }) => {
+    const errors = trackErrors(page)
+    await openDashboard(page)
+    await page.locator('[data-sp-paper]').fill('user one paper')
+    await expect(page.locator('[data-sp-save]')).toHaveText('Saved', { timeout: 4_000 })
+
+    // A SECOND account, its own browser context: the fresh paper must be EMPTY.
+    const ctx2 = await browser.newContext()
+    const page2 = await ctx2.newPage()
+    const errors2 = trackErrors(page2)
+    try {
+      await login(page2, TEST2_EMAIL, TEST2_PASS)
+      await openDashboard(page2)
+      await expect(page2.locator('[data-sp-paper]')).toHaveValue('', { timeout: 5_000 })
+      await page2.locator('[data-sp-paper]').fill('user two paper')
+      await expect(page2.locator('[data-sp-save]')).toHaveText('Saved', { timeout: 4_000 })
+
+      // User one RELOADS: their own paper comes back — never user two's text.
+      await page.reload()
+      await expect(page.locator('[data-sp-paper]')).toBeVisible({ timeout: 10_000 })
+      await expect(page.locator('[data-sp-paper]')).toHaveValue('user one paper', { timeout: 5_000 })
+      // And the server rows themselves: two rows, one per account.
+      const rows = await page.evaluate(async () => {
+        const r1 = await fetch('/api/scratchpaper').then((x) => x.json())
+        return r1
+      })
+      expect(rows.content).toBe('user one paper')
+    } finally {
+      await page2.close()
+      await ctx2.close()
+    }
+    expect(errors).toEqual([])
+    expect(errors2).toEqual([])
+  })
+
+  test('SP-11 offline edit → reconnect: the outbox carries the op and the flush PUTs it', async ({ page }) => {
+    const errors = trackErrors(page)
+    await openDashboard(page)
+    const paper = page.locator('[data-sp-paper]')
+    const save = page.locator('[data-sp-save]')
+    const before = await page.evaluate(() => localStorage.getItem('hibana-scratchpaper-saved-at'))
+
+    // GO OFFLINE and write: no PUT can fly — the whole-object op rides the queue.
+    await page.context().setOffline(true)
+    await paper.fill('written offline')
+    await page.waitForTimeout(1_400) // past the debounce — offline: the enqueue path
+    const queued = await page.evaluate(() => window.hibanaQueue.count())
+    expect(queued).toBeGreaterThanOrEqual(1)
+    // The stamp stays at the last SERVER save (or empty) — the offline edit is not saved.
+    await expect(save).not.toHaveText('Saved')
+    const during = await page.evaluate(() => localStorage.getItem('hibana-scratchpaper-saved-at'))
+    expect(during).toBe(before)
+
+    // RECONNECT: the queue's online listener flushes → the server confirms → Saved.
+    await page.context().setOffline(false)
+    await expect(save).toHaveText('Saved', { timeout: 10_000 })
+    const row = await page.evaluate(() => fetch('/api/scratchpaper').then((r) => r.json()))
+    expect(row.content).toBe('written offline')
+    const after = await page.evaluate(() => localStorage.getItem('hibana-scratchpaper-saved-at'))
+    expect(after).toBeTruthy()
+    expect(after).not.toBe(before) // the server-confirmed moment replaced the stale one
+    expect(errors).toEqual([])
+  })
+
+  test('SP-12 rapid edits while a save is in flight: the older PUT can never overwrite the newer content', async ({ page }) => {
+    const errors = trackErrors(page)
+    await openDashboard(page)
+    const paper = page.locator('[data-sp-paper]')
+    const save = page.locator('[data-sp-save]')
+
+    // Hold PUT #1 in flight (a slow server) so PUT #2 (the newer edit) can OVER TAKE
+    // it: the server receives the NEWER write first, then the older one late. The
+    // route stays installed for the whole test (unrouting mid-flight cancels the held
+    // route) — the `hold` flag alone decides which PUT crawls.
+    let hold = true
+    await page.route('**/api/scratchpaper', async (route) => {
+      if (route.request().method() === 'PUT' && hold) {
+        await new Promise((r) => setTimeout(r, 2_000)) // the older write crawls
+      }
+      await route.continue()
+    })
+    await paper.fill('version one')
+    await page.waitForTimeout(1_100) // the debounce fired: PUT #1 is now in flight (held)
+    hold = false // the newer edit's PUT must NOT crawl — it overtakes
+    await paper.fill('version two') // the newer edit — its own save cycle (a new generation)
+    // Let both PUTs settle; the UI never regresses (the generation guard).
+    await expect(save).toHaveText('Saved', { timeout: 8_000 })
+    await expect(paper).toHaveValue('version two') // an older response never overwrote the newer local content
+    // And the SERVER: the late-landing older PUT (stamp T1 < T2) was skipped by the
+    // LWW compare — the row holds the newest truth (poll: the slow PUT lands ~2s in).
+    await expect.poll(async () => {
+      const row = await page.evaluate(() => fetch('/api/scratchpaper').then((r) => r.json()))
+      return row.content as string
+    }, { timeout: 8_000 }).toBe('version two')
+    expect(errors).toEqual([])
+  })
+
+  test('SP-13 conflict: a stale write that LOSES the server\'s LWW compare reconciles to the newer truth', async ({ page }) => {
+    const errors = trackErrors(page)
+    await openDashboard(page)
+    const paper = page.locator('[data-sp-paper]')
+    const newerContent = 'from the other device'
+    const newerStamp = '2026-12-27T23:59:00.000Z'
+
+    // Another device saves a NEWER row directly through the API (the cross-device case).
+    await page.evaluate(async ({ content, stamp }) => {
+      await fetch('/api/scratchpaper', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ content, color: 'blue', updated_at: stamp }),
+      })
+    }, { content: newerContent, stamp: newerStamp })
+
+    // Now the user edits here — but the write is STALE (an old queued flush
+    // re-labeled): intercept the page's own PUT and answer EXACTLY as the server's
+    // LWW compare would — applied:false + the stored NEWER row (the loser's
+    // reconciliation contract, D-W2-2's client half).
+    await page.route('**/api/scratchpaper', async (route) => {
+      if (route.request().method() === 'PUT') {
+        return route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({ ok: true, applied: false, content: newerContent, color: 'blue', updated_at: newerStamp, revision: 1 }),
+        })
+      }
+      return route.continue()
+    })
+    await paper.fill('stale local edit')
+    await expect(paper).toHaveValue(newerContent, { timeout: 5_000 }) // the loser ADOPTS the server's newer truth
+    await expect(page.locator('[data-sp-save]')).toHaveText('Saved', { timeout: 5_000 })
+    await page.unroute('**/api/scratchpaper')
+    const row = await page.evaluate(() => fetch('/api/scratchpaper').then((r) => r.json()))
+    expect(row.content).toBe(newerContent) // the server row never regressed to the stale edit
     expect(errors).toEqual([])
   })
 })

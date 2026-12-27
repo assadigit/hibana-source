@@ -671,3 +671,17 @@ path documented). Proof: 1681/1681 + SP 15/15 + LD 8/8 + screenshots 4/4 + all g
 Records: WEB-4-FINAL-VERIFICATION.md (the desktop handoff checklist + the DESKTOP-1
 prompt at its tail). Verdict: WEB IS READY FOR THE DESKTOP MIRROR. credentials used, not
 stored.
+
+## 2026-12-27 — WEB-5: the owner's 9-bug polish round
+
+The owner's live review found 9 defects (4 screenshots + written descriptions; the PNGs
+could not be opened this session — each fix driven by the description and verified against
+the live DOM). All fixed in cbfaf505: the paper (no double border, 1.25rem side padding,
+blank paper, fainter 1.75rem rules, live-re-derived calibration 1.05rem, smaller ⋯), the
+notebook grammar (visible 'Sticky notes' h3, bold sticky content), the Link Dump (renamed
+'Read later', grid compose row killing the input-shrink/+-squash root cause, no h-scroll,
+smaller ✕, human wording) and the FREEDOM LAW (both same-URL guards removed per the
+owner's order — re-adding deleted/repeated URLs always works; uuid idempotency kept for
+Undo/offline). Proof: 1681/1681 + SP 15/15 + LD 8/8 + palette 8/8 + notebook 6/6 +
+screenshots 4/4×2 + all gates. Carriers: sp.css v4/js v5, ld.css v2/js v2, qn.css v57,
+i18n v131/v185, sw v495. Awaiting the owner's final live verification before desktop.

@@ -82,7 +82,7 @@ export function scratchPaperHtml(s: ScratchStrings, palette: Record<string, stri
   <div class="scratch-head">
     <h3 class="scratch-title" id="scratch-title-h">${esc(s.title)}</h3>
     <span class="scratch-updated small muted" data-sp-updated aria-live="polite">${esc(s.updatedAt)}</span>
-    <span class="scratch-save small muted" data-sp-save>${esc(s.saveIdle)}</span>
+    <span class="scratch-save small muted" data-sp-save hidden>${esc(s.saveIdle)}</span>
     <span class="scratch-head-acts">
       <button type="button" class="ghost icon-btn scratch-settings" data-sp-settings aria-haspopup="dialog" aria-label="${esc(s.settings)}" title="${esc(s.settings)}">⋯</button>
       <button type="button" class="ghost small scratch-clear" data-sp-clear disabled>${esc(s.clear)}</button>

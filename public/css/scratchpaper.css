@@ -52,6 +52,9 @@
    pair; the stamp itself is aria-live=polite so a successful save announces. */
 .scratch-updated { white-space: nowrap; }
 .scratch-save { white-space: nowrap; min-inline-size: 4.5rem; text-align: inline-end; }
+/* WEB-4 (live audit bug): idle hides the save hint entirely (the stamp alone says
+   "Not saved yet") — explicit display:none so the reserved 4.5rem track collapses. */
+.scratch-save[hidden] { display: none; }
 .scratch-save.is-saving { font-style: italic; }
 .scratch-head-acts {
   display: flex;

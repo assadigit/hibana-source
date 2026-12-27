@@ -61,12 +61,23 @@ const SP_DEBOUNCE_MS = 800
     return `${day} ${time}`
   }
 
+  // WEB-4 (live audit bug): the header carries ONE "last successful update" marker
+  // (SPEC §3.2 — the stamp). The save span is a TRANSIENT state hint: it must stay
+  // invisible while idle, otherwise the idle fragment's "Not saved yet" renders
+  // twice side by side (the stamp says it too). Shown only for 'saving'/'saved';
+  // back to hidden on idle — the stamp alone carries the persistent truth.
   function setSaveState(state) {
     if (!saveEl) return
     saveEl.classList.toggle('is-saving', state === 'saving')
-    if (state === 'saving') saveEl.textContent = _t('queue.saving', 'Saving…')
-    else if (state === 'saved') saveEl.textContent = _t('queue.saved', 'Saved')
-    else saveEl.textContent = _t('sp.notSaved', 'Not saved yet')
+    if (state === 'saving') {
+      saveEl.textContent = _t('queue.saving', 'Saving…')
+      saveEl.hidden = false
+    } else if (state === 'saved') {
+      saveEl.textContent = _t('queue.saved', 'Saved')
+      saveEl.hidden = false
+    } else {
+      saveEl.hidden = true
+    }
   }
 
   /** The stamp advances ONLY on a successful SERVER save (SPEC §4.4/§4.6) — the ISO

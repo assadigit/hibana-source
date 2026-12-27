@@ -143,14 +143,18 @@
 
 /* WEB-5 (owner bug 5): the per-row delete is COMPACT — the shared .icon-btn's
    2.75rem floor is a primary-action target; this is a quiet per-row ✕, so it
-   drops to 2rem with a smaller glyph (still a comfortable tap, a true circle). */
+   drops to 2rem with a smaller glyph. The .dash-todo-style recipe rides along:
+   the ::after -0.35rem ring expands the hit zone ≈42px effective (the known
+   RINGED compact family the a11y audit exempts by doctrine). */
 .ld-del {
   flex: 0 0 auto;
   min-inline-size: 2rem;
   min-block-size: 2rem;
   inline-size: 2rem;
   block-size: 2rem;
+  position: relative;
 }
+.ld-del::after { content: ""; position: absolute; inset: -0.35rem; }
 .ld-del .icon { inline-size: 0.85rem; block-size: 0.85rem; }
 
 /* WEB-5 (owner bug 6): the empty state whispers — one size down from the small

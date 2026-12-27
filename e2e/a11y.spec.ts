@@ -61,7 +61,15 @@ const BASELINE = {
   //  class died (elements inside intentional horizontal rails are clipped by the
   //  rail, not the viewport — the same checker-fix doctrine as S200's contrast
   //  classes), and the merged panel + the sr-only row anchor close the real leaks.
-  dashboard: { overflow: 0, touch: 52, clipped: 0, contrast: 0 },
+  // WEB-5 (the owner's 9-bug polish round): touch 52 -> 54 — TWO new members join
+  //  the KNOWN RINGED compact family (the exact .dash-todo-style recipe verbatim:
+  //  a 2rem visual circle + the ::after -0.35rem hit ring ≈42px effective): the
+  //  Scratch Paper's ⋯ settings toggle (.scratch-settings — the owner's bug 9: the
+  //  2.75rem floor read too heavy) and the Read-later per-row ✕ (.ld-del — the
+  //  owner's bug 5: the delete was too big). Both are quiet secondary controls,
+  //  not new control classes; the probe diffed the whole list — the count moved
+  //  52→54 exactly by these two, no regression; the ring doctrine, not a floor fix.
+  dashboard: { overflow: 0, touch: 54, clipped: 0, contrast: 0 },
 } as const
 
 type AuditOut = {

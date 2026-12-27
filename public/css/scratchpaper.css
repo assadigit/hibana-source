@@ -61,8 +61,10 @@
 }
 /* WEB-5 (owner bug 9): the ⋯ settings toggle is COMPACT — the shared .icon-btn's
    2.75rem floor is a thumb target for primary actions; this is a quiet settings
-   affordance, so it drops to 2rem (still a comfortable tap, optically quiet). The
-   explicit width/height also keeps it a TRUE circle at any squeeze. */
+   affordance, so it drops to 2rem (the .dash-todo-style recipe: the ::after
+   -0.35rem ring expands the hit zone ≈42px effective — the known RINGED compact
+   family the a11y audit exempts by doctrine). The explicit width/height keeps it
+   a TRUE circle at any squeeze. */
 .scratch-settings {
   min-inline-size: 2rem;
   min-block-size: 2rem;
@@ -70,7 +72,9 @@
   block-size: 2rem;
   font-size: 0.85rem;
   line-height: 1;
+  position: relative;
 }
+.scratch-settings::after { content: ""; position: absolute; inset: -0.35rem; }
 
 /* ── The ruled paper (the <textarea> itself carries the rules) ─────────────── */
 .scratch-paper {

@@ -1,0 +1,3 @@
+# Next Session Prompt
+
+Implement Scratch Paper account-level persistence, debounced autosave, successful-save timestamp semantics, offline persistence/outbox sync, retry/error states, and safe conflict ordering. Read docs/SPEC.md and all prior session records. Reuse the existing architecture; do not invent a second sync system. Ensure color and content synchronize and remain independently meaningful. Add tests for save/reload, account isolation, offline edit/reconnect, rapid edits/in-flight responses, conflict behavior, and no data loss. Update session-records/WEB-2-SCRATCH-PAPER-SYNC.md. End with a complete self-contained WEB-3 prompt and stop.

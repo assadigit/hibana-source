@@ -1,0 +1,3 @@
+# Next Session Prompt
+
+Integrate the verified web implementation into desktop using the documented island regeneration/re-pin workflow. Read docs/SPEC.md and all prior records. Keep web and desktop visually/functionally identical. Connect Scratch Paper and Link Dump to desktop account/session, local persistence, offline outbox, and sync adapters. Test all states: ruled baseline alignment, settings modal, Clear/Undo, Link Dump capture, metadata fallback, hide/show, delete/Undo, Clear All/Undo, offline restart/reconnect, RTL/mobile/responsive. Prefer fixes in shared source rather than divergent UI. Update session-records/DESKTOP-2-PARITY.md. End with complete DESKTOP-3 prompt and stop.

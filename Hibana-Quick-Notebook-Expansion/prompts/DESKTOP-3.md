@@ -1,0 +1,3 @@
+# Next Session Prompt
+
+Complete desktop verification and release readiness. Read docs/SPEC.md and all session records. Run desktop build/tests and verify parity with web at matching viewport sizes and states. Test offline restart/reconnect, queued mutations, account isolation, Undo, and synchronization. Ensure generated island is current and reproducible. Update changelog, parity/verification records, and runbook as appropriate. Write session-records/DESKTOP-3-FINAL-VERIFICATION.md with exact commands/results, changed files, known limitations, git status, and final acceptance checklist. Provide final completion report and stop.

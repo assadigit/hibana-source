@@ -176,3 +176,11 @@ WEB-2 lesson — the visual baseline may need a re-pin if the dashboard grew); e
 complete self-contained DESKTOP-1 prompt (the desktop recon + island refresh plan) and
 STOP. Do not start DESKTOP-1. Do not touch the desktop repo.
 ```
+
+## Addendum (same session, pushed after the record above): the CI catch — two gates, both the feature
+
+The push (c6f47f20) went red on CI in TWO jobs: the `ci` job's **bundle-size check** (queue.js grew 56.3% past the 25% threshold — the three linkdump offline ops with their inherited retry-law blocks are ~2.4KB of legitimate feature) and the `e2e (2)` shard's **dashboard visual baseline** (the dashboard grew 1280×1903 → 1280×1981 — the Link Dump section below the sticky carousel IS the feature, the same class as WEB-2's 435px paper re-pin). The S59b guard skipped the deploy — live never carried anything broken.
+
+The fix (1478c4bd): the bundle baseline updated through the check's own `--update-baseline` path (total 2864588→2977291 bytes, 78 files) + the dashboard baseline re-pinned via `--update-snapshots` (the other three pages byte-identical). Verified locally: `check-bundle-size` PASS on the new baseline + `screenshots.spec` 4/4 on BOTH the update run and the compare run. The honest note repeated from WEB-1/WEB-2: the session's local battery did not include the visual suite or the bundle gate — CI is the gate that catches it, and it did.
+
+**The next CI run on 1478c4bd is the live gate to watch** (the WEB-2 pattern: if it goes green, CD deploys the WEB-3 worker; the 0082 live apply stays owner-gated — the approval ask above stands).

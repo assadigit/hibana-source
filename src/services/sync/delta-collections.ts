@@ -245,6 +245,7 @@ export const DELTA_COLLECTIONS: DeltaCollection[] = [
     'link_dumps', 'linkdump', 'delta',
     `d.id AS id, d.user_id AS user_id, d.url AS url, d.domain AS domain, d.title AS title,
      d.favicon_url AS favicon_url, d.thumb_url AS thumb_url, d.meta_status AS meta_status,
+     d.note AS note,
      d.created_at AS created_at, d.updated_at AS updated_at`,
     'link_dumps d', 'd.user_id = ?', 'd.id', 'd.updated_at',
   ),

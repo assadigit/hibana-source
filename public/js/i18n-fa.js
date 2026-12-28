@@ -1549,6 +1549,9 @@ window.__hibanaDictFA = {
       'sp.heading': 'تیتر', 'sp.bodyText': 'متن معمولی',
       'sp.hXL': 'بسیار بزرگ', 'sp.hL': 'بزرگ', 'sp.hM': 'متوسط', 'sp.hS': 'کوچک',
       'sp.checklist': 'چک‌لیست', 'sp.clearFormat': 'پاک کردن قالب', 'sp.unhighlight': 'حذف هایلایت',
+      // WEB-8 (دورهٔ صیقل ویرایشگر): دکمه‌های گروهی نوار ابزار
+      'sp.listTypes': 'فهرست‌ها (چک‌لیست، نقطه‌ای، شماره‌دار)',
+      'sp.textStyles': 'درشت، مورب، زیرخط',
       'sp.link': 'پیوند', 'sp.linkUrl': 'نشانی وب (https://…)', 'sp.linkApply': 'اعمال',
       'sp.linkInvalid': 'یک نشانی وب معتبر وارد کن (https://…)',
       'nb.prefFailed': 'ذخیره نشد — دوباره تلاش کن',

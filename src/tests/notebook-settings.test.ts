@@ -21,7 +21,8 @@ const ORIGIN = 'http://local.test'
 
 const ldStrings = (over: Partial<LinkDumpStrings> = {}): LinkDumpStrings => ({
   title: 'Read later', subtitle: 'Links to look at later', placeholder: 'Paste a link and press Enter…',
-  save: 'Save link', urlLabel: 'Read later', empty: 'Nothing saved yet — paste a link above.',
+  save: 'Save link', urlLabel: 'Read later', noteLabel: 'Note', notePlaceholder: 'Why save this? (optional)',
+  empty: 'Nothing saved yet — paste a link above.',
   clearAll: 'Clear all', seeMore: 'See more', deleted: 'Link deleted', undo: 'Undo',
   cleared: 'Read later cleared', invalidUrl: 'Enter a valid web address (https://…)', dupUrl: 'Already in your list',
   ...over,
@@ -31,12 +32,20 @@ const mkLinks = (n: number) => Array.from({ length: n }, (_, i) => ({
   id: '00000000-0000-4000-8000-' + String(i).padStart(12, '0'),
   url: `https://example.com/${i}`,
   domain: 'example.com',
+  note: null as string | null,
   created_at: new Date(2026, 0, 1 + i).toISOString(),
 }))
 
+// WEB-8: the full prefs bundle (every call site's default shape)
+const mkPrefs = (over: Partial<Parameters<typeof notebookSettingsHtml>[1]> = {}) => ({
+  scratch_visible: 1 as const, notes_visible: 1 as const, sticky_default_color: 'yellow',
+  nb_font: 'default' as const, sticky_font_size: 'm' as const,
+  ...over,
+})
+
 describe('notebookSettingsHtml — the UNIFIED Quick Notebook settings modal', () => {
-  const on = notebookSettingsHtml('en', { scratch_visible: 1, notes_visible: 1, sticky_default_color: 'yellow' }, 1)
-  const off = notebookSettingsHtml('en', { scratch_visible: 0, notes_visible: 0, sticky_default_color: 'blue' }, 0)
+  const on = notebookSettingsHtml('en', mkPrefs(), 1)
+  const off = notebookSettingsHtml('en', mkPrefs({ scratch_visible: 0, notes_visible: 0, sticky_default_color: 'blue', nb_font: 'handwriting', sticky_font_size: 'l' }), 0)
 
   it('ships HIDDEN with the three visibility toggles carrying the current state', () => {
     expect(on).toContain('data-nb-modal hidden')
@@ -71,10 +80,27 @@ describe('notebookSettingsHtml — the UNIFIED Quick Notebook settings modal', (
     expect(on).not.toContain('data-ld-hide')
     expect(on).not.toContain('icon-eye')
   })
+
+  it("WEB-8: the WRITING FONT segment (Default | Handwriting) + the STICKY TEXT SIZE segment (S | M | L) render with the current state", () => {
+    // the font segment + its state mirror
+    expect(on).toContain('data-nb-font="default"')
+    expect(on).toContain('data-nb-font="handwriting"')
+    expect(on).toContain('data-nb-state-font="default"')
+    expect(on).toMatch(/data-nb-font="default"[^>]*aria-pressed="true"/)
+    expect(on).toMatch(/data-nb-font="handwriting"[^>]*aria-pressed="false"/)
+    expect(off).toContain('data-nb-state-font="handwriting"')
+    expect(off).toMatch(/data-nb-font="handwriting"[^>]*aria-pressed="true"/)
+    // the size segment + its state mirror
+    for (const s of ['s', 'm', 'l']) expect(on).toContain(`data-nb-sticky-size="${s}"`)
+    expect(on).toContain('data-nb-state-sticky-size="m"')
+    expect(on).toMatch(/data-nb-sticky-size="m"[^>]*aria-pressed="true"/)
+    expect(off).toContain('data-nb-state-sticky-size="l"')
+    expect(off).toMatch(/data-nb-sticky-size="l"[^>]*aria-pressed="true"/)
+  })
 })
 
 describe('notebookHtml (dashboard) — the WEB-6 module gating', () => {
-  const base = { scratch_visible: 1 as const, notes_visible: 1 as const, sticky_default_color: 'yellow' }
+  const base = mkPrefs()
   const notes: Parameters<typeof notebookHtml>[0] = []
 
   it('all visible: scratch + sticky h3 + composer + the unified modal ALL render', () => {
@@ -86,8 +112,18 @@ describe('notebookHtml (dashboard) — the WEB-6 module gating', () => {
     expect(html).toContain('data-nb-settings') // the head ⋯
   })
 
+  it("WEB-8: #notebook carries the font + sticky-size state (the CSS hooks)", () => {
+    const html = notebookHtml(notes, 'en', 'note', new Map(), true, 0, { links: [], visible: 1 }, base)
+    expect(html).toContain('id="notebook"')
+    expect(html).toContain('data-nb-font="default"')
+    expect(html).toContain('data-nb-sticky-size="m"')
+    const hand = notebookHtml(notes, 'en', 'note', new Map(), true, 0, { links: [], visible: 1 }, mkPrefs({ nb_font: 'handwriting', sticky_font_size: 's' }))
+    expect(hand).toContain('data-nb-font="handwriting"')
+    expect(hand).toContain('data-nb-sticky-size="s"')
+  })
+
   it('hidden modules RENDER with the hidden attribute (never absent — the LD-6 rearchitecture: the modal toggle is instant both ways)', () => {
-    const html = notebookHtml(notes, 'en', 'note', new Map(), true, 0, { links: [], visible: 0 }, { scratch_visible: 0, notes_visible: 0, sticky_default_color: 'yellow' })
+    const html = notebookHtml(notes, 'en', 'note', new Map(), true, 0, { links: [], visible: 0 }, mkPrefs({ scratch_visible: 0, notes_visible: 0 }))
     expect(html).toContain('<section hidden class="scratch-wrap" id="scratchpaper"')
     expect(html).toMatch(/<div hidden class="dash-note-headrow">\s*<h3 class="sticky-notes-title"/) // WEB-7 (#7): the hidden attr rides the headrow (the h3 + View-all line)
     expect(html).toMatch(/<form hidden class="row note-compose"/)
@@ -100,19 +136,44 @@ describe('notebookHtml (dashboard) — the WEB-6 module gating', () => {
   })
 
   it("the 'Quick note' label is GONE; the composer carries the sticky default color", () => {
-    const html = notebookHtml(notes, 'en', 'note', new Map(), true, 0, { links: [], visible: 1 }, { scratch_visible: 1, notes_visible: 1, sticky_default_color: 'pink' })
+    const html = notebookHtml(notes, 'en', 'note', new Map(), true, 0, { links: [], visible: 1 }, mkPrefs({ sticky_default_color: 'pink' }))
     expect(html).not.toContain('note-compose-label') // WEB-6: the h3 IS the label
     expect(html).toContain('<input type="hidden" name="color" value="pink">')
   })
 })
 
-describe('linkDumpHtml — the WEB-6 see-more fold', () => {
+describe('linkDumpHtml — the WEB-6 see-more fold + the WEB-8 note', () => {
   it('≤5 links: every row visible, NO fold, NO overlay, NO button', () => {
     const html = linkDumpHtml(mkLinks(5), 'en', ldStrings(), 1)
     expect(html.match(/class="ld-row"/g)?.length).toBe(5)
     expect(html).not.toContain('is-folded')
     expect(html).not.toContain('ld-fold-overlay')
     expect(html).not.toContain('data-ld-see-more')
+  })
+
+  it("WEB-8: the capture row carries the NOTE input beside the URL ([paste link] [optional note] [+])", () => {
+    const html = linkDumpHtml(mkLinks(2), 'en', ldStrings(), 1)
+    expect(html).toContain('data-ld-note-input')
+    expect(html).toContain('maxlength="500"')
+    expect(html).toContain('Why save this? (optional)')
+  })
+
+  it("WEB-8: a noted link renders the note as its own quiet line + the data-ld-note attr (the undo carrier); note-less rows render neither", () => {
+    const noted = [...mkLinks(2)]
+    noted[0].note = 'best search engine'
+    const html = linkDumpHtml(noted, 'en', ldStrings(), 1)
+    expect(html).toContain('data-ld-note="best search engine"')
+    expect(html).toContain('<span class="ld-note" dir="auto">best search engine</span>')
+    // the note-less row carries no note attr + no line
+    const row2 = html.split('data-ld-row="')[2] ?? ''
+    expect(row2.split('</li>')[0]).not.toContain('ld-note')
+    // the empty-string note renders NOTHING (never an empty line — the compose
+    // form's own note input is not a row note)
+    const blank = [...mkLinks(1)]
+    blank[0].note = '   '
+    const blankHtml = linkDumpHtml(blank, 'en', ldStrings(), 1)
+    expect(blankHtml).not.toContain('<span class="ld-note"')
+    expect(blankHtml).not.toContain('data-ld-note="')
   })
 
   it('>5 links: the first 5 render, the tail rides is-folded, the overlay + the button carry the count', () => {
@@ -137,10 +198,10 @@ describe('linkDumpHtml — the WEB-6 see-more fold', () => {
   })
 })
 
-describe('PATCH /api/settings — the WEB-6 prefs (both adapters)', () => {
+describe('PATCH /api/settings — the WEB-6 + WEB-8 prefs (both adapters)', () => {
   const kinds = ['node', 'd1'] as const
   for (const kind of kinds) {
-    it(`${kind}: scratch_visible / notes_visible / sticky_default_color round-trip; bad values die at the wall`, async () => {
+    it(`${kind}: scratch_visible / notes_visible / sticky_default_color / nb_font / sticky_font_size round-trip; bad values die at the wall`, async () => {
       const t = kind === 'node' ? makeTestDb() : makeTestD1Db()
       const cfg = { db: t.db, isProd: false, github: { owner: 'x', repo: 'y', token: '' } } as unknown as Config
       const app = createApp(cfg)
@@ -151,31 +212,36 @@ describe('PATCH /api/settings — the WEB-6 prefs (both adapters)', () => {
         const res = await app.fetch(new Request(`${ORIGIN}/api/settings`, { method: 'PATCH', headers, body: JSON.stringify(body) }))
         return res.status
       }
-      expect(await patch({ scratch_visible: 0, notes_visible: 0, sticky_default_color: 'pink' })).toBe(200)
+      expect(await patch({ scratch_visible: 0, notes_visible: 0, sticky_default_color: 'pink', nb_font: 'handwriting', sticky_font_size: 'l' })).toBe(200)
       const get = await app.fetch(new Request(`${ORIGIN}/api/settings`, { headers }))
       const prefs = ((await get.json()) as { prefs: Record<string, unknown> }).prefs
       expect(prefs.scratch_visible).toBe(0)
       expect(prefs.notes_visible).toBe(0)
       expect(prefs.sticky_default_color).toBe('pink')
-      // the wall: a foreign color / a 2 never lands
+      expect(prefs.nb_font).toBe('handwriting')
+      expect(prefs.sticky_font_size).toBe('l')
+      // the wall: a foreign color / a 2 / a foreign font / a foreign size never land
       expect(await patch({ sticky_default_color: 'purple' })).toBe(400)
       expect(await patch({ scratch_visible: 2 })).toBe(400)
+      expect(await patch({ nb_font: 'comic-sans' })).toBe(400)
+      expect(await patch({ sticky_font_size: 'xl' })).toBe(400)
       // restore
-      expect(await patch({ scratch_visible: 1, notes_visible: 1, sticky_default_color: 'yellow' })).toBe(200)
+      expect(await patch({ scratch_visible: 1, notes_visible: 1, sticky_default_color: 'yellow', nb_font: 'default', sticky_font_size: 'm' })).toBe(200)
       t.close()
     })
   }
 })
 
 describe('the dashboard page wires the new carriers', () => {
-  it('dashboard.html + whiteboard.html carry notebook-settings.js v1 + the bumped scratchpaper/linkdump', () => {
+  it('dashboard.html + whiteboard.html carry the WEB-8 carriers (notebook-settings v2 + scratchpaper v8 + linkdump v4)', () => {
     for (const f of ['dashboard.html', 'whiteboard.html']) {
       const html = readFileSync(join(process.cwd(), 'public', f), 'utf8')
-      expect(html).toContain('/js/notebook-settings.js?v=1')
-      expect(html).toContain('/js/scratchpaper.js?v=7')
-      expect(html).toContain('/js/linkdump.js?v=3')
-      expect(html).toContain('/css/scratchpaper.css?v=7')
-      expect(html).toContain('/css/linkdump.css?v=5')
+      expect(html).toContain('/js/notebook-settings.js?v=2')
+      expect(html).toContain('/js/scratchpaper.js?v=8')
+      expect(html).toContain('/js/linkdump.js?v=4')
+      expect(html).toContain('/css/scratchpaper.css?v=8')
+      expect(html).toContain('/css/linkdump.css?v=6')
+      expect(html).toContain('/css/quicknotes.css?v=62')
     }
   })
 })

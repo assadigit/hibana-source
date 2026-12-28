@@ -1,27 +1,37 @@
-// scratchpaper.js — WEB-6 (the unified Quick Notebook round): the Scratch Paper's
-// rich-text surface. The WEB-1/2/5 persistence architecture is UNTOUCHED (the
+// scratchpaper.js — WEB-8 (the editor polish round): the Scratch Paper's rich-text
+// surface. The WEB-1/2/5/6/7 persistence architecture is UNTOUCHED (the
 // localStorage-first hydration, the ~800ms debounced PUT of the whole row through
 // /api/scratchpaper, the LWW stamp + saveGen/undoGen guards, the queue fallback);
-// what changed is the SURFACE (the owner's order):
-//   · the paper is a CONTENTEDITABLE <div> — the owner's floating toolbar needs
-//     inline markup (bullet/numbered lists, emoji, bold/italic/underline,
-//     <mark> highlights). The SAVED row is the SANITIZED innerHTML — a strict
-//     allowlist (sanitizeRich below) is the wall: only the toolbar's own
-//     vocabulary (b/strong/i/em/u/mark/ul/ol/li/br/div/span-with-nothing) ever
-//     reaches the row or renders back; everything else (scripts, styles, event
-//     handlers, urls, images) is stripped. PASTE lands as plain text (a paste is
-//     the user's words, never a foreign page's markup).
-//   · the PATTERN (lines | grid | dots — the owner's ask) + the COLOR ride the
-//     row (data-sp-pattern attr + the --sp-paper var); the UNIFIED settings modal
-//     (notebook-settings.js) PATCHes them through this module's exposed
-//     window.hibanaScratch API (applyColor/applyPattern/scheduleSave).
-//   · the FLOATING TOOLBAR rides the selection: selecting text inside the paper
-//     pops one compact pill (lists / emoji / B I U / highlight) positioned at the
-//     selection's rect; commands run through document.execCommand (deprecated but
-//     the ONLY cross-engine contenteditable API that preserves the user's undo
-//     stack) followed by an immediate sanitize+save.
+// what changed is the TOOLBAR + the editor's own laws (the owner's 14-item list):
+//   · THE STACKED PILL (#3): B/I/U ride ONE stack, the three list kinds ride ONE
+//     stack (checklist FIRST — the default), the heading rungs ride ONE stack. A
+//     stack opens a compact menu under its button. NO native <select> survives in
+//     the pill — WEB-7's "the size menu doesn't work" was the pill's own mousedown
+//     guard (keep-the-selection-alive) refusing the select's popup in Chromium, so
+//     every menu is custom buttons now (the guard composes with them by design).
+//   · HIGHLIGHT TOGGLES (#3): one highlighter button — a selection already fully
+//     highlighted UN-wraps (the de-highlight button is retired).
+//   · THE ERASER (#5): clear-formatting clears EVERYTHING — b/i/u (removeFormat),
+//     marks, links, headings AND lists/checklists (item-precise list surgery: only
+//     the touched items leave their list, the untouched siblings keep theirs).
+//   · LINKS OPEN ON CLICK (#1): a plain click on a link opens it in a new tab; the
+//     sanitizer also writes title=href so the hover tooltip shows where it goes.
+//     Select-through (drag) + keyboard still edit the words.
+//   · THE CHECKBOX INVARIANT (#4): a box ticks ONLY on a click inside its square —
+//     the zone shrank from the whole 26px gutter to the real 1em box (+4px slack),
+//     and no toolbar command can ever write 'on'.
+//   · THE FULL EMOJI PACK (#9): the emoji button opens the app's own full-library
+//     picker (emoji-picker.js — the whole standard collection + EN/FA search); the
+//     old 33-glyph mini grid stays only as the no-picker fallback.
+//   · PER-LINE DIRECTION (#2): the sheet's unicode-bidi:plaintext rule (CSS) gives
+//     every line its own first-strong direction — a Farsi line RTL, a Latin line
+//     LTR, whatever the first line was.
+// The saved row stays the SANITIZED innerHTML — the allowlist (sanitizeRich below)
+// is the wall: only the toolbar's own vocabulary ever reaches the row or renders
+// back; PASTE lands as plain text.
 // The ruled-paper GEOMETRY lives in scratchpaper.css + scratchpaper-helpers.ts
 // (SP_TOKENS) — this file only reads the tokens it must not invent.
+
 const SP_DEBOUNCE_MS = 800
 
 ;(() => {
@@ -45,12 +55,13 @@ const SP_DEBOUNCE_MS = 800
   let undoGen = 0
   let lastEditAt = null
   let hydrated = false
-  // WEB-6: the floating toolbar + the emoji popover (lazily built once, re-shown
-  // per selection; both live inside .scratch-wrap so their absolute positioning
-  // shares the paper's coordinate space).
+  // The floating toolbar + its popovers (lazily built once, re-shown per selection;
+  // all live inside .scratch-wrap so their absolute positioning shares the paper's
+  // coordinate space).
   let toolbar = null
-  let emojiPop = null
+  let emojiPop = null // the fallback mini grid (only when emoji-picker.js is absent)
   let linkPop = null
+  let menuPop = null // WEB-8 #3: the ONE shared stack menu (populated per stack)
   let popWrap = null
   let savedRangeForPopover = null // the paper's live selection, kept across the popover's click
   let pinned = false // WEB-7 #9: the head's tools-toggle dock state
@@ -61,15 +72,17 @@ const SP_DEBOUNCE_MS = 800
 
   // ── THE SANITIZER (the wall — the saved row is allowlisted innerHTML) ───────
   // Walks a parsed DOM; keeps ONLY the toolbar's own vocabulary. Everything else
-  // collapses to its text. WEB-7 widens the vocabulary by the owner's asks — each
-  // addition carries its own guard, nothing is a passthrough:
+  // collapses to its text. WEB-8 adds the link's hover TITLE (the owner's "see the
+  // URL" ask — the tooltip is the sanitizer's own derived literal, never a
+  // passthrough attribute):
   //   · H2–H5 (the stacked headings) — bare, zero attributes ever;
   //   · A (the link ask) — href is RE-DERIVED through SAFE_URL (http/https/mailto
   //     only; a scheme-less input gets https:// prepended; javascript:/data:/vbscript:
-  //     DIE), and target/rel are FORCED literals written by the sanitizer itself —
-  //     a user-supplied href never round-trips, it is re-validated every save;
-  //   · UL class="sp-chk" + LI class="on" (the checklist ask) — the ONLY two
-  //     class literals the wall knows; any other class dies (exact string match).
+  //     DIE), and target/rel/title are FORCED literals written by the sanitizer
+  //     itself — a user-supplied href never round-trips, it is re-validated every
+  //     save;
+  //   · UL class="sp-chk" + LI class="on" (the checklist) — the ONLY two class
+  //     literals the wall knows; any other class dies (exact string match).
   const RICH_ALLOW = new Set(['B', 'STRONG', 'I', 'EM', 'U', 'MARK', 'UL', 'OL', 'LI', 'BR', 'DIV', 'P', 'SPAN', 'H2', 'H3', 'H4', 'H5', 'A'])
   function safeUrl(raw) {
     let u = String(raw || '').trim()
@@ -102,6 +115,7 @@ const SP_DEBOUNCE_MS = 800
           clone.setAttribute('href', href)
           clone.setAttribute('target', '_blank')
           clone.setAttribute('rel', 'noopener noreferrer')
+          clone.setAttribute('title', href) // WEB-8 #1: the hover tooltip IS the URL
         }
       } else if (tag === 'UL' && child.getAttribute('class') === 'sp-chk') {
         clone.setAttribute('class', 'sp-chk')
@@ -336,11 +350,33 @@ const SP_DEBOUNCE_MS = 800
     )
   }
 
-  // ── WEB-6: THE FLOATING TOOLBAR (the owner's ask) ───────────────────────────
-  // One compact pill over the selection: lists / emoji / B I U / highlight. Built
-  // once, repositioned per selectionchange inside the paper; commands ride
-  // execCommand (preserves the user's undo stack) + immediate sanitize + save.
-  const EMOJIS = ['😀','😄','😊','🥰','😎','🤔','😴','😅','👍','🙏','👏','💪','❤️','🔥','✨','⭐','📌','💡','✅','❌','⚠️','📝','📎','🔗','📅','⏰','🎯','🚀','🌱','🍀','🌙','☀️']
+  // ── WEB-8: THE ICON SET (one family — the app's own lucide-style strokes) ──
+  // Every glyph is the same grammar as src/lib/html.ts's icon() bodies (24 box,
+  // 1.8 stroke, round caps) so the pill reads as ONE designed toolbar, not a mix
+  // of letter-glyphs and strokes (the owner's #7: "basic and ugly").
+  const IC = {
+    type: '<path d="M4 7V5h16v2"/><path d="M12 5v14"/><path d="M9 19h6"/>',
+    chevron: '<path d="m6 9 6 6 6-6"/>',
+    bold: '<path d="M7 4.5h6a3.5 3.5 0 0 1 0 7H7v-7Zm0 7h7a3.5 3.5 0 0 1 0 7H7v-7Z"/>',
+    italic: '<path d="M10 4.5h8M6 19.5h8M14.5 4.5l-5 15"/>',
+    underline: '<path d="M7 4.5v6.5a5 5 0 0 0 10 0V4.5M5.5 20.5h13"/>',
+    highlighter: '<path d="m12 3.5 5 5L9 16.5H6.5L4 14l8-10.5Z"/><path d="M4.5 20.5h15"/>',
+    link: '<path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1.2 1.2"/><path d="M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1.2-1.2"/>',
+    eraser: '<path d="M8.5 19.5H5l-2-2a1.4 1.4 0 0 1 0-2l9-9a1.4 1.4 0 0 1 2 0l6 6a1.4 1.4 0 0 1 0 2l-7 7a1.4 1.4 0 0 1-1 .4H8.5Z"/><path d="m9.5 8.5 6 6"/>',
+    list: '<path d="M9 6.5h11M9 12h11M9 17.5h11"/><path d="M4 6.5h.01M4 12h.01M4 17.5h.01"/>',
+    listOrdered: '<path d="M9 6.5h11M9 12h11M9 17.5h11"/><path d="M4 5.5 5.5 4.5v3.5M3.5 11c0-.6.4-1 .9-1 .4 0 .7.2.9.6.1.3.1.6 0 .9L3.5 14h2.4M3.6 16.5c.2-.4.6-.6 1-.5.5 0 .9.4.9.9 0 .3-.1.5-.4.8l-1.6 1.4h2.2"/>',
+    listChecks: '<path d="m3.5 6.5 1.6 1.6L8 5.2"/><path d="m3.5 12.5 1.6 1.6L8 11.2"/><path d="m3.5 18.5 1.6 1.6L8 17.2"/><path d="M11 6.5h9M11 12.5h9M11 18.5h9"/>',
+    smile: '<circle cx="12" cy="12" r="8.5"/><path d="M8.5 14.5s1.2 1.8 3.5 1.8 3.5-1.8 3.5-1.8"/><path d="M9 9.5h.01M15 9.5h.01"/>',
+  }
+  const svg = (body, cls) => `<svg class="icon${cls ? ' ' + cls : ''}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`
+
+  // ── WEB-8 (#3): THE STACKED TOOLBAR ────────────────────────────────────────
+  // One compact pill: [Aa▾ headings] [☑▾ lists] [smile emoji] [B▾ styles]
+  // [highlighter] [link] | [eraser]. The three stacks share ONE popover element
+  // (menuPop) populated on open; every member is a plain button — the pill's
+  // mousedown guard (keep the selection alive) composes with them, where a native
+  // <select> could never open (the WEB-7 #6 lesson: Chromium refuses the select
+  // popup when mousedown is default-prevented).
   function ensureToolbar() {
     if (toolbar || !popWrap) return
     toolbar = document.createElement('div')
@@ -348,127 +384,95 @@ const SP_DEBOUNCE_MS = 800
     toolbar.hidden = true
     toolbar.setAttribute('role', 'toolbar')
     toolbar.setAttribute('aria-label', _t('sp.textTools', 'Text tools'))
-    const btn = (cmd, val, cls, label, titleKey, titleFallback) => {
+
+    const stackBtn = (cls, body, titleKey, titleFallback) => {
       const b = document.createElement('button')
       b.type = 'button'
-      b.className = 'ghost icon-btn ' + cls
-      b.setAttribute('data-cmd', cmd)
-      if (val) b.setAttribute('data-val', val)
+      b.className = 'ghost icon-btn sp-tb-stack ' + cls
+      b.setAttribute('aria-haspopup', 'menu')
+      b.setAttribute('aria-expanded', 'false')
       b.setAttribute('aria-label', _t(titleKey, titleFallback))
       b.setAttribute('title', _t(titleKey, titleFallback))
-      b.innerHTML = label
+      b.innerHTML = body
       return b
     }
     const sep = () => { const s = document.createElement('span'); s.className = 'sp-tb-sep'; return s }
-    // WEB-7 #11: the stacked-heading menu (a native select — keyboard + SR correct)
-    const headSel = document.createElement('select')
-    headSel.className = 'sp-tb-heading'
-    headSel.setAttribute('aria-label', _t('sp.heading', 'Heading'))
-    headSel.setAttribute('title', _t('sp.heading', 'Heading'))
-    for (const [val, key, fb] of [
-      ['div', 'sp.bodyText', 'Body text'],
-      ['h2', 'sp.hXL', 'Very large'],
-      ['h3', 'sp.hL', 'Large'],
-      ['h4', 'sp.hM', 'Medium'],
-      ['h5', 'sp.hS', 'Small'],
-    ]) {
-      const o = document.createElement('option')
-      o.value = val
-      o.textContent = _t(key, fb)
-      headSel.appendChild(o)
-    }
-    headSel.addEventListener('change', () => {
-      runCmd('formatBlock', '<' + headSel.value + '>')
-      headSel.value = 'div' // the rung is a verb, not a state — re-arm for the next pick
-    })
-    toolbar.append(
-      headSel,
-      sep(),
-      btn('insertUnorderedList', null, 'sp-tb-ul', '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6.5h11M9 12h11M9 17.5h11"/><path d="M4 6.5h.01M4 12h.01M4 17.5h.01"/></svg>', 'sp.bullets', 'Bullet list'),
-      btn('insertOrderedList', null, 'sp-tb-ol', '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6.5h11M9 12h11M9 17.5h11"/><path d="M4 5.5 5.5 4.5v3.5M3.5 11c0-.6.4-1 .9-1 .4 0 .7.2.9.6.1.3.1.6 0 .9L3.5 14h2.4M3.6 16.5c.2-.4.6-.6 1-.5.5 0 .9.4.9.9 0 .3-.1.5-.4.8l-1.6 1.4h2.2"/></svg>', 'sp.numbered', 'Numbered list'),
-      (() => { // WEB-7 #12: the checklist
-        const b = document.createElement('button')
-        b.type = 'button'
-        b.className = 'ghost icon-btn sp-tb-chk'
-        b.setAttribute('aria-label', _t('sp.checklist', 'Checklist'))
-        b.setAttribute('title', _t('sp.checklist', 'Checklist'))
-        b.innerHTML = '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><path d="m5.5 7 1.6 1.6L10 5.7"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><path d="M14.5 6h6M14.5 16.5h6M14.5 20h4"/></svg>'
-        return b
-      })(),
-      sep(),
-      (() => {
-        const b = document.createElement('button')
-        b.type = 'button'
-        b.className = 'ghost icon-btn sp-tb-emoji'
-        b.setAttribute('aria-label', _t('sp.emoji', 'Add emoji'))
-        b.setAttribute('title', _t('sp.emoji', 'Add emoji'))
-        b.innerHTML = '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M8.5 14.5s1.2 1.8 3.5 1.8 3.5-1.8 3.5-1.8"/><path d="M9 9.5h.01M15 9.5h.01"/></svg>'
-        return b
-      })(),
-      (() => { const sep = document.createElement('span'); sep.className = 'sp-tb-sep'; return sep })(),
-      btn('bold', null, 'sp-tb-bold', '<b>B</b>', 'sp.bold', 'Bold'),
-      btn('italic', null, 'sp-tb-italic', '<i>I</i>', 'sp.italic', 'Italic'),
-      btn('underline', null, 'sp-tb-underline', '<u>U</u>', 'sp.underline', 'Underline'),
-      btn('hiliteColor', '#FDE68A', 'sp-tb-hilite', '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3.5 5 5L9 16.5H6.5L4 14l8-10.5Z"/><path d="M4.5 20.5h15"/></svg>', 'sp.highlight', 'Highlight'),
-      (() => { // WEB-7 #4: the de-highlight (the mark unwrap)
-        const b = document.createElement('button')
-        b.type = 'button'
-        b.className = 'ghost icon-btn sp-tb-unmark'
-        b.setAttribute('aria-label', _t('sp.unhighlight', 'Remove highlight'))
-        b.setAttribute('title', _t('sp.unhighlight', 'Remove highlight'))
-        b.innerHTML = '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3.5 5 5L9 16.5H6.5L4 14l8-10.5Z"/><path d="M4.5 20.5h15"/><path d="M3 3l18 18"/></svg>'
-        return b
-      })(),
-      (() => { // WEB-7 #10: the link
-        const b = document.createElement('button')
-        b.type = 'button'
-        b.className = 'ghost icon-btn sp-tb-link'
-        b.setAttribute('aria-label', _t('sp.link', 'Link'))
-        b.setAttribute('title', _t('sp.link', 'Link'))
-        b.innerHTML = '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a5 5 0 0 0 7.07 0l2.83-2.83a5 5 0 0 0-7.07-7.07L11.4 5.53"/><path d="M14 10a5 5 0 0 0-7.07 0L4.1 12.83a5 5 0 0 0 7.07 7.07l1.42-1.42"/></svg>'
-        return b
-      })(),
-      sep(),
-      (() => { // WEB-7 #3: the clear-formatting (every style off)
-        const b = document.createElement('button')
-        b.type = 'button'
-        b.className = 'ghost icon-btn sp-tb-clearfmt'
-        b.setAttribute('aria-label', _t('sp.clearFormat', 'Clear formatting'))
-        b.setAttribute('title', _t('sp.clearFormat', 'Clear formatting'))
-        b.innerHTML = '<span style="font-weight:700;font-size:0.78rem;letter-spacing:-0.02em">Tx</span>'
-        return b
-      })(),
-    )
+
+    // the heading stack — the five rungs (label previews at their real sizes)
+    const headBtn = stackBtn('sp-tb-head', svg(IC.type) + svg(IC.chevron, 'sp-tb-caret'), 'sp.heading', 'Heading')
+    // the list stack — checklist FIRST (the owner's default)
+    const listBtn = stackBtn('sp-tb-lists', svg(IC.listChecks) + svg(IC.chevron, 'sp-tb-caret'), 'sp.listTypes', 'Lists')
+    // the emoji button — the full picker (the smile face)
+    const emojiBtn = document.createElement('button')
+    emojiBtn.type = 'button'
+    emojiBtn.className = 'ghost icon-btn sp-tb-emoji'
+    emojiBtn.setAttribute('aria-label', _t('sp.emoji', 'Add emoji'))
+    emojiBtn.setAttribute('title', _t('sp.emoji', 'Add emoji'))
+    emojiBtn.innerHTML = svg(IC.smile)
+    // the style stack — B/I/U under one roof
+    const styleBtn = stackBtn('sp-tb-styles', svg(IC.bold) + svg(IC.chevron, 'sp-tb-caret'), 'sp.textStyles', 'Bold, italic, underline')
+    // the highlight — ONE toggle button (a highlighted selection un-highlights)
+    const hiliteBtn = document.createElement('button')
+    hiliteBtn.type = 'button'
+    hiliteBtn.className = 'ghost icon-btn sp-tb-hilite'
+    hiliteBtn.setAttribute('aria-label', _t('sp.highlight', 'Highlight'))
+    hiliteBtn.setAttribute('title', _t('sp.highlight', 'Highlight'))
+    hiliteBtn.innerHTML = svg(IC.highlighter)
+    // the link
+    const linkBtn = document.createElement('button')
+    linkBtn.type = 'button'
+    linkBtn.className = 'ghost icon-btn sp-tb-link'
+    linkBtn.setAttribute('aria-label', _t('sp.link', 'Link'))
+    linkBtn.setAttribute('title', _t('sp.link', 'Link'))
+    linkBtn.innerHTML = svg(IC.link)
+    // the eraser — clear EVERY formatting (the owner's #5)
+    const clearBtn2 = document.createElement('button')
+    clearBtn2.type = 'button'
+    clearBtn2.className = 'ghost icon-btn sp-tb-clearfmt'
+    clearBtn2.setAttribute('aria-label', _t('sp.clearFormat', 'Clear formatting'))
+    clearBtn2.setAttribute('title', _t('sp.clearFormat', 'Clear formatting'))
+    clearBtn2.innerHTML = svg(IC.eraser)
+
+    toolbar.append(headBtn, listBtn, emojiBtn, styleBtn, hiliteBtn, linkBtn, sep(), clearBtn2)
     toolbar.addEventListener('mousedown', (e) => e.preventDefault()) // keep the selection alive
     toolbar.addEventListener('click', (e) => {
       const b = e.target.closest('button')
       if (!b) return
-      if (b.classList.contains('sp-tb-emoji')) { toggleEmoji(); return }
-      if (b.classList.contains('sp-tb-chk')) { toggleChecklist(); return }
-      if (b.classList.contains('sp-tb-unmark')) { unmarkSelection(); afterEdit(); return }
-      if (b.classList.contains('sp-tb-link')) { toggleLinkPop(); return }
-      if (b.classList.contains('sp-tb-clearfmt')) { clearFormatting(); return }
-      runCmd(b.getAttribute('data-cmd'), b.getAttribute('data-val'))
+      if (b === headBtn) { toggleMenu(headBtn, HEADING_ITEMS); return }
+      if (b === listBtn) { toggleMenu(listBtn, LIST_ITEMS); return }
+      if (b === styleBtn) { toggleMenu(styleBtn, STYLE_ITEMS); return }
+      if (b === emojiBtn) { openEmoji(); return }
+      if (b === hiliteBtn) { toggleHighlight(); return }
+      if (b === linkBtn) { toggleLinkPop(); return }
+      if (b === clearBtn2) { clearFormatting(); return }
     })
     popWrap.appendChild(toolbar)
 
+    // the shared stack menu (one element, repopulated per open)
+    menuPop = document.createElement('div')
+    menuPop.className = 'sp-menu'
+    menuPop.hidden = true
+    menuPop.setAttribute('role', 'menu')
+    menuPop.addEventListener('mousedown', (e) => e.preventDefault()) // the selection stays alive
+    menuPop.addEventListener('click', (e) => {
+      const item = e.target.closest('[data-menu-cmd]')
+      if (!item) return
+      closeMenus()
+      runMenuCmd(item.getAttribute('data-menu-cmd'), item.getAttribute('data-menu-val'))
+    })
+    menuPop.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') { e.stopPropagation(); closeMenus(); menuPop?._anchor?.focus?.() }
+    })
+    popWrap.appendChild(menuPop)
+
+    // the emoji fallback (the 33-glyph mini grid — only when the full picker is
+    // absent; the app's pages load emoji-picker.js, so this is the belt)
     emojiPop = document.createElement('div')
     emojiPop.className = 'sp-emoji-pop'
     emojiPop.hidden = true
     emojiPop.setAttribute('role', 'menu')
     emojiPop.setAttribute('aria-label', _t('sp.emoji', 'Add emoji'))
-    // The popover's buttons keep the PAPER's selection alive: the click would
-    // otherwise blur the paper and collapse the selection (the SP-T1 find — the
-    // emoji then landed nowhere). mousedown-guard + the saved range restored.
-    let savedRange = null
     emojiPop.addEventListener('mousedown', (e) => e.preventDefault())
-    emojiPop.addEventListener('click', () => {
-      if (savedRangeForPopover) {
-        const sel = window.getSelection()
-        sel?.removeAllRanges()
-        sel?.addRange(savedRangeForPopover)
-      }
-    }, true)
     for (const em of EMOJIS) {
       const b = document.createElement('button')
       b.type = 'button'
@@ -479,8 +483,8 @@ const SP_DEBOUNCE_MS = 800
     }
     popWrap.appendChild(emojiPop)
 
-    // WEB-7 #10: the LINK popover — one input + Apply (the emoji-pop grammar: the
-    // live selection is saved on open + restored on apply, mousedown-guarded).
+    // the LINK popover — one input + Apply (the saved selection restored on apply,
+    // mousedown-guarded).
     linkPop = document.createElement('div')
     linkPop.className = 'sp-link-pop'
     linkPop.hidden = true
@@ -498,11 +502,7 @@ const SP_DEBOUNCE_MS = 800
       const url = safeUrl(linkInput.value)
       linkPop.hidden = true
       if (!url) { window.hibana?.toast?.(_t('sp.linkInvalid', 'Enter a valid web address (https://…)'), 'info', 4000); return }
-      if (savedRangeForPopover) {
-        const sel = window.getSelection()
-        sel?.removeAllRanges()
-        sel?.addRange(savedRangeForPopover)
-      }
+      restoreSavedRange()
       const sel = window.getSelection()
       if (sel && !sel.isCollapsed && paper?.contains(sel.anchorNode)) {
         try { document.execCommand('createLink', false, url) } catch { /* fall through */ }
@@ -523,26 +523,115 @@ const SP_DEBOUNCE_MS = 800
     popWrap.appendChild(linkPop)
   }
 
+  // The mini-grid fallback set (the full picker carries the whole library)
+  const EMOJIS = ['😀','😄','😊','🥰','😎','🤔','😴','😅','👍','🙏','👏','💪','❤️','🔥','✨','⭐','📌','💡','✅','❌','⚠️','📝','📎','🔗','📅','⏰','🎯','🚀','🌱','🍀','🌙','☀️']
+
+  // ── the stack menus' item tables ────────────────────────────────────────────
+  const HEADING_ITEMS = [
+    { cmd: 'formatBlock', val: 'div', key: 'sp.bodyText', fb: 'Body text', ic: 'Aa', cls: 'is-body' },
+    { cmd: 'formatBlock', val: 'h2', key: 'sp.hXL', fb: 'Very large', ic: 'Aa', cls: 'is-h2' },
+    { cmd: 'formatBlock', val: 'h3', key: 'sp.hL', fb: 'Large', ic: 'Aa', cls: 'is-h3' },
+    { cmd: 'formatBlock', val: 'h4', key: 'sp.hM', fb: 'Medium', ic: 'Aa', cls: 'is-h4' },
+    { cmd: 'formatBlock', val: 'h5', key: 'sp.hS', fb: 'Small', ic: 'Aa', cls: 'is-h5' },
+  ]
+  const LIST_ITEMS = [
+    { cmd: 'checklist', val: '', key: 'sp.checklist', fb: 'Checklist', ic: IC.listChecks },
+    { cmd: 'insertUnorderedList', val: '', key: 'sp.bullets', fb: 'Bullet list', ic: IC.list },
+    { cmd: 'insertOrderedList', val: '', key: 'sp.numbered', fb: 'Numbered list', ic: IC.listOrdered },
+  ]
+  const STYLE_ITEMS = [
+    { cmd: 'bold', val: '', key: 'sp.bold', fb: 'Bold', ic: IC.bold },
+    { cmd: 'italic', val: '', key: 'sp.italic', fb: 'Italic', ic: IC.italic },
+    { cmd: 'underline', val: '', key: 'sp.underline', fb: 'Underline', ic: IC.underline },
+  ]
+
+  /** Open/close the shared stack menu under its anchor button. */
+  function toggleMenu(anchor, items) {
+    if (!menuPop) return
+    if (!menuPop.hidden && menuPop._anchor === anchor) { closeMenus(); return }
+    closeMenus()
+    // the paper's live selection is kept across the menu's whole life
+    const sel = window.getSelection()
+    if (sel && sel.rangeCount > 0) savedRangeForPopover = sel.getRangeAt(0).cloneRange()
+    menuPop.innerHTML = ''
+    for (const it of items) {
+      const b = document.createElement('button')
+      b.type = 'button'
+      b.className = 'sp-menu-item'
+      b.setAttribute('role', 'menuitem')
+      b.setAttribute('data-menu-cmd', it.cmd)
+      if (it.val) b.setAttribute('data-menu-val', it.val)
+      b.setAttribute('aria-label', _t(it.key, it.fb))
+      const ic = it.cmd === 'formatBlock'
+        ? `<span class="sp-menu-ic ${it.cls}" aria-hidden="true">${it.ic}</span>`
+        : `<span class="sp-menu-ic" aria-hidden="true">${svg(it.ic)}</span>`
+      b.innerHTML = ic + `<span class="sp-menu-tx">${_t(it.key, it.fb)}</span>`
+      menuPop.appendChild(b)
+    }
+    menuPop._anchor = anchor
+    anchor.setAttribute('aria-expanded', 'true')
+    menuPop.hidden = false
+    // fixed coordinates under the anchor, clamped inside the viewport
+    const r = anchor.getBoundingClientRect()
+    const vw = document.documentElement.clientWidth
+    const vh = document.documentElement.clientHeight
+    menuPop.style.left = Math.max(4, Math.min(r.left, vw - menuPop.offsetWidth - 4)) + 'px'
+    menuPop.style.top = Math.min(r.bottom + 6, vh - menuPop.offsetHeight - 4) + 'px'
+    // THE FOCUS TIMING RACE (the probe's own find): focusing the first item fires
+    // the paper's blur, and DURING that blur event document.activeElement is still
+    // the body (the focus has not landed) — the guard would read "not the menu"
+    // and close the menu the same instant it opened. The microtask defers the
+    // focus until the blur storm of the OPEN itself has passed; the paper's blur
+    // handler keys on relatedTarget (the menu button) so the menu's own focus
+    // move never reads as a dismissal.
+    setTimeout(() => { if (!menuPop.hidden) menuPop.querySelector('button')?.focus?.() }, 0)
+  }
+
+  function closeMenus() {
+    if (!menuPop) return
+    if (menuPop._anchor) menuPop._anchor.setAttribute('aria-expanded', 'false')
+    menuPop._anchor = null
+    menuPop.hidden = true
+  }
+
+  /** A stack menu's picked command (the saved selection restored first — the
+   *  menu's own focus collapsed it). */
+  function runMenuCmd(cmd, val) {
+    if (!paper) return
+    restoreSavedRange()
+    if (cmd === 'checklist') { toggleChecklist(); return }
+    runCmd(cmd, val ? '<' + val + '>' : null)
+  }
+
+  /** Restore the saved paper selection (idempotent: only when the live one left). */
+  function restoreSavedRange() {
+    if (!savedRangeForPopover) return
+    const sel = window.getSelection()
+    if (sel && (!sel.rangeCount || sel.isCollapsed || !paper?.contains(sel.anchorNode))) {
+      sel?.removeAllRanges()
+      sel?.addRange(savedRangeForPopover)
+    }
+    savedRangeForPopover = null
+  }
+
   function runCmd(cmd, val) {
     if (!paper) return
     paper.focus()
     try {
       if (cmd === 'hiliteColor') {
-        // WEB-6 (the SP-T1 e2e's own find): the highlight NEVER rides execCommand —
-        // Chromium's hiliteColor/backColor wrap a <span style="background-color">,
-        // and the sanitizer (rightly) strips span attributes, erasing the highlight
-        // on save. The manual <mark> wrap IS the sanitizer's own vocabulary: the
-        // same element the saved row allows, styled by the sheet.
+        // The highlight NEVER rides execCommand — Chromium's hiliteColor wraps a
+        // <span style>, and the sanitizer (rightly) strips span attributes. The
+        // manual <mark> wrap IS the sanitizer's own vocabulary.
         void val
         wrapSelectionMark()
       } else {
         document.execCommand(cmd, false, val)
       }
     } catch { /* execCommand unavailable — the paper still saves the raw edit */ }
-    // WEB-7 #2: an inline STYLE command never wraps an emoji — the words keep the
-    // wrap, every emoji run moves out (in order).
+    // an inline STYLE command never wraps an emoji — the words keep the wrap,
+    // every emoji run moves out (in order).
     if (cmd === 'bold' || cmd === 'italic' || cmd === 'underline' || cmd === 'hiliteColor') liberateEmoji()
-    afterEdit()
+    afterEdit(true) // keep=true: the selection survived the command — the pill stays for the next pick
   }
 
   /** The manual <mark> wrap: the highlight's belt-and-suspenders path. */
@@ -564,33 +653,137 @@ const SP_DEBOUNCE_MS = 800
 
   function insertEmoji(em) {
     if (!paper) return
+    restoreSavedRange() // the picker's search field took the focus — the caret returns
     paper.focus()
     try { document.execCommand('insertText', false, em) } catch { /* same guard */ }
-    // WEB-7 #2: an emoji inserted at a caret inside a styled run is FREE the
-    // moment it lands — it never inherits the wrap around the caret.
+    // an emoji inserted at a caret inside a styled run is FREE the moment it
+    // lands — it never inherits the wrap around the caret.
     liberateEmoji()
     afterEdit()
   }
 
-  // ── WEB-7: the round's new commands ────────────────────────────────────────
+  // ── WEB-8 (#3): HIGHLIGHT TOGGLES — one button, both directions ─────────────
+  /** A highlighted selection un-highlights; an unhighlighted one highlights. A
+   *  collapsed caret unwraps the mark it sits in. */
+  const EMOJI_SEQ_GLOBAL = /\p{Extended_Pictographic}(?:[\uFE0E\uFE0F])?(?:\u200D\p{Extended_Pictographic}(?:[\uFE0E\uFE0F])?)*/gu
+  /** A node's WORDS: its text with emoji runs + whitespace stripped — an
+   *  emoji-only node ("they're not text", the owner's #2 law) never decides
+   *  whether a selection is highlighted (the freed emoji between two marked
+   *  words must not read as an unhighlighted gap). */
+  function wordsOfNode(n) {
+    return (n.nodeValue || '').replace(EMOJI_SEQ_GLOBAL, '').replace(/\s+/g, '')
+  }
+  function selectionFullyMarked(range) {
+    let sawText = false
+    const walker = document.createTreeWalker(range.commonAncestorContainer, NodeFilter.SHOW_TEXT)
+    let n
+    while ((n = walker.nextNode())) {
+      if (!n.nodeValue || !range.intersectsNode(n)) continue
+      if (!paper.contains(n)) continue
+      if (!wordsOfNode(n)) continue // emoji-only / whitespace-only — never a vote
+      sawText = true
+      if (!(n.parentElement && n.parentElement.closest('mark') && paper.contains(n.parentElement.closest('mark')))) return false
+    }
+    return sawText
+  }
+  function toggleHighlight() {
+    if (!paper) return
+    paper.focus()
+    const sel = window.getSelection()
+    if (!sel || sel.rangeCount === 0) return
+    const range = sel.getRangeAt(0)
+    if (!paper.contains(range.commonAncestorContainer)) return
+    if (sel.isCollapsed || selectionFullyMarked(range)) {
+      unmarkSelection() // take it off
+    } else {
+      wrapSelectionMark() // put it on
+      liberateEmoji()
+    }
+    afterEdit(true)
+  }
 
-  /** #3 CLEAR FORMATTING — every style off the selection: removeFormat (the
-   *  b/i/u spans execCommand knows) + the heading block back to body text + the
-   *  manual <mark> unwrap (removeFormat never touches our marks). */
+  // ── WEB-8 (#5): THE ERASER — clear EVERY formatting ────────────────────────
+  /** Clear formatting, the owner's law: "clear ANY-kind of formatting". The
+   *  selection's (or the caret's line's) b/i/u, marks, links, headings AND
+   *  lists/checklists all go — the words always survive. Lists are cut
+   *  ITEM-precisely: only the touched items leave their list, the untouched
+   *  siblings keep their own shape. */
   function clearFormatting() {
     if (!paper) return
     paper.focus()
-    try {
-      document.execCommand('removeFormat', false, null)
-      document.execCommand('formatBlock', false, 'div') // a heading → body text
-    } catch { /* the words stay */ }
-    unmarkSelection()
+    const sel = window.getSelection()
+    if (sel && sel.rangeCount > 0 && paper.contains(sel.getRangeAt(0).commonAncestorContainer)) {
+      const range = sel.getRangeAt(0)
+      const caretNode = sel.isCollapsed ? range.startContainer : null
+      const hits = (node) => (caretNode ? (node.contains(caretNode) || node === caretNode) : range.intersectsNode(node))
+      try { document.execCommand('removeFormat', false, null) } catch { /* the words stay */ }
+      // marks + links unwrap (the words survive, the wrap dies)
+      for (const m of Array.from(paper.querySelectorAll('mark'))) if (hits(m)) m.replaceWith(...m.childNodes)
+      for (const a of Array.from(paper.querySelectorAll('a'))) if (hits(a)) a.replaceWith(...a.childNodes)
+      // headings → plain divs
+      for (const h of Array.from(paper.querySelectorAll('h2, h3, h4, h5'))) {
+        if (!hits(h)) continue
+        const div = document.createElement('div')
+        while (h.firstChild) div.appendChild(h.firstChild)
+        h.replaceWith(div)
+      }
+      // lists → plain lines (item-precise; nested lists ride their parent item)
+      for (const list of Array.from(paper.querySelectorAll('ul, ol'))) {
+        if (!hits(list)) continue
+        unlistItems(list, hits)
+      }
+    }
     liberateEmoji()
     afterEdit()
   }
 
-  /** #4 DE-HIGHLIGHT — unwrap every <mark> the selection touches (a collapsed
-   *  caret unwraps the mark it sits in — the natural "take it off these words"). */
+  /** Cut the HIT items out of a list as plain divs; the untouched runs stay
+   *  list items (in one fresh list per contiguous run, the class preserved —
+   *  their formatting is not the one being cleared). */
+  function unlistItems(list, hits) {
+    const parent = list.parentNode
+    if (!parent) return
+    const kids = Array.from(list.children)
+    const anyHit = kids.some((k) => hits(k))
+    if (!anyHit) return
+    const toDiv = (li) => {
+      const div = document.createElement('div')
+      while (li.firstChild) div.appendChild(li.firstChild)
+      return div
+    }
+    // partition into runs of [hit → divs] / [keep → a fresh UL/OL with the class]
+    const runs = []
+    for (const k of kids) {
+      const kind = hits(k) ? 'out' : 'keep'
+      if (runs.length && runs[runs.length - 1].kind === kind) runs[runs.length - 1].kids.push(k)
+      else runs.push({ kind, kids: [k] })
+    }
+    if (runs.length === 1 && runs[0].kind === 'keep') return // nothing hit (a nested-list parent)
+    if (runs.length === 1 && runs[0].kind === 'out') {
+      // the whole list leaves
+      const frag = document.createDocumentFragment()
+      for (const k of runs[0].kids) frag.appendChild(k.tagName === 'LI' ? toDiv(k) : k)
+      parent.insertBefore(frag, list.nextSibling)
+      list.remove()
+      return
+    }
+    // mixed: rebuild — [keep-run list] [out divs] [keep-run list] … in order
+    const frag = document.createDocumentFragment()
+    for (const run of runs) {
+      if (run.kind === 'out') { for (const k of run.kids) frag.appendChild(k.tagName === 'LI' ? toDiv(k) : k) }
+      else {
+        const fresh = document.createElement(list.tagName)
+        if (list.getAttribute('class') === 'sp-chk') fresh.setAttribute('class', 'sp-chk')
+        for (const k of run.kids) fresh.appendChild(k)
+        frag.appendChild(fresh)
+      }
+    }
+    parent.insertBefore(frag, list.nextSibling)
+    list.remove()
+  }
+
+  /** DE-HIGHLIGHT — unwrap every <mark> the selection touches (a collapsed
+   *  caret unwraps the mark it sits in). */
   function unmarkSelection() {
     if (!paper) return
     const sel = window.getSelection()
@@ -607,10 +800,11 @@ const SP_DEBOUNCE_MS = 800
     }
   }
 
-  /** #12 THE CHECKLIST — a three-state cycle per the caret's block: a plain
+  /** THE CHECKLIST — a three-state cycle per the caret's block: a plain
    *  paragraph → a checklist (ul.sp-chk); a bullet list → a checklist; a
    *  checklist → back to a plain bullet list (the UL button removes the list
-   *  entirely — that stays its verb). */
+   *  entirely — that stays its verb). A FRESH conversion never carries ticks
+   *  (#4: the checkbox invariant — 'on' is written by the square click alone). */
   function toggleChecklist() {
     if (!paper) return
     paper.focus()
@@ -624,14 +818,18 @@ const SP_DEBOUNCE_MS = 800
     } else {
       try { document.execCommand('insertUnorderedList', false, null) } catch { return }
       const fresh = (sel && sel.rangeCount > 0 ? (sel.anchorNode.nodeType === Node.TEXT_NODE ? sel.anchorNode.parentElement : sel.anchorNode) : null)?.closest?.('ul')
-      if (fresh && paper.contains(fresh)) fresh.classList.add('sp-chk')
+      if (fresh && paper.contains(fresh)) {
+        fresh.classList.add('sp-chk')
+        fresh.querySelectorAll(':scope > li.on').forEach((li) => li.classList.remove('on')) // never born ticked
+      }
     }
-    afterEdit()
+    afterEdit(true)
   }
 
-  /** #10 LINKS — after any createLink/insertHTML pass, normalize what's on the
+  /** LINKS — after any createLink/insertHTML pass, normalize what's on the
    *  paper: the href re-derived through safeUrl (the sanitizer re-derives it
-   *  again on save — belt and suspenders), target/rel forced. */
+   *  again on save — belt and suspenders), target/rel forced, the hover title
+   *  written (the owner's "see the URL" ask). */
   function normalizeLinks() {
     if (!paper) return
     for (const a of Array.from(paper.querySelectorAll('a'))) {
@@ -640,10 +838,11 @@ const SP_DEBOUNCE_MS = 800
       a.setAttribute('href', href)
       a.setAttribute('target', '_blank')
       a.setAttribute('rel', 'noopener noreferrer')
+      a.setAttribute('title', href)
     }
   }
 
-  /** #10 the link popover's open/close — anchored under the toolbar pill. */
+  /** the link popover's open/close — anchored under the toolbar pill. */
   function toggleLinkPop() {
     if (!linkPop) return
     if (linkPop.hidden) {
@@ -663,7 +862,30 @@ const SP_DEBOUNCE_MS = 800
     }
   }
 
-  /** #9 THE TOOLS TOGGLE — the head's type-glyph button docks the toolbar under
+  /** WEB-8 (#9): the FULL emoji picker — the app's own library (every standard
+   *  emoji + EN/FA search). Falls back to the mini grid when the picker script
+   *  is absent (the pages load it; the belt stays). */
+  function openEmoji() {
+    const sel = window.getSelection()
+    if (sel && sel.rangeCount > 0) savedRangeForPopover = sel.getRangeAt(0).cloneRange()
+    if (window.hibanaEmojiPicker && typeof window.hibanaEmojiPicker.open === 'function') {
+      window.hibanaEmojiPicker.open({
+        anchor: toolbar?.querySelector('.sp-tb-emoji') || undefined,
+        onPick: (em) => { insertEmoji(em) },
+      })
+      return
+    }
+    if (!emojiPop) return
+    emojiPop.hidden = !emojiPop.hidden
+    if (!emojiPop.hidden && toolbar) {
+      const tr = toolbar.getBoundingClientRect()
+      const vw = document.documentElement.clientWidth
+      emojiPop.style.left = Math.max(4, Math.min(tr.left, vw - 308)) + 'px'
+      emojiPop.style.top = (tr.bottom + 6) + 'px'
+    }
+  }
+
+  /** THE TOOLS TOGGLE — the head's type-glyph button docks the toolbar under
    *  the paper's head (pinned: static, always visible, never repositioned by a
    *  selection) so the tools are reachable BY CLICK, not only by selecting. */
   function setPinned(on) {
@@ -684,47 +906,37 @@ const SP_DEBOUNCE_MS = 800
     }
   }
 
-  function afterEdit() {
+  function afterEdit(keepToolbar) {
     // Sanitize in place: strip anything the command may have smuggled in (a
     // paste-style span, an attribute), then save. The visual is unchanged for the
     // allowed vocabulary, so the caret never jumps.
     const clean = sanitizeRich(paper.innerHTML)
     if (clean !== paper.innerHTML) paper.innerHTML = clean
     undoGen++
-    hideToolbar()
+    if (keepToolbar && toolbar && !pinned && !toolbar.hidden) positionToolbar() // re-evaluate only
+    else hideToolbar()
     syncClearDisabled()
     scheduleSave()
   }
 
   function hideToolbar() {
-    // WEB-7 #9: a PINNED toolbar stays (the owner pinned it by click — a selection
+    // a PINNED toolbar stays (the owner pinned it by click — a selection
     // change or blur never un-pins it; only the tools toggle does).
     if (toolbar && !pinned) toolbar.hidden = true
     if (emojiPop) emojiPop.hidden = true
+    // THE STACK MENU SURVIVES when it holds the focus (the keyboard path — its
+    // open focuses the first item); its own dismissal rules own it: a pick,
+    // Escape, or an outside click.
+    if (menuPop && !menuPop.hidden && document.activeElement && menuPop.contains(document.activeElement)) return
+    closeMenus()
     // NOTE: the LINK popover is NOT here — focusing its input fires selectionchange
     // (the selection leaves the paper), which would close the popover mid-typing.
     // Its dismissal is its own: Apply, Escape, or a click outside it (mount()).
   }
 
-  function toggleEmoji() {
-    if (!emojiPop) return
-    if (emojiPop.hidden) {
-      const sel = window.getSelection()
-      if (sel && sel.rangeCount > 0) savedRangeForPopover = sel.getRangeAt(0).cloneRange()
-    }
-    emojiPop.hidden = !emojiPop.hidden
-    if (!emojiPop.hidden && toolbar) {
-      // open UNDER the toolbar pill, clamped inside the viewport (fixed coords)
-      const tr = toolbar.getBoundingClientRect()
-      const vw = document.documentElement.clientWidth
-      emojiPop.style.left = Math.max(4, Math.min(tr.left, vw - 308)) + 'px'
-      emojiPop.style.top = (tr.bottom + 6) + 'px'
-    }
-  }
-
   function positionToolbar() {
     if (!toolbar) return
-    if (pinned) return // #9: the docked pill ignores the selection
+    if (pinned) return // the docked pill ignores the selection
     const sel = window.getSelection()
     if (!sel || sel.rangeCount === 0 || sel.isCollapsed || !paper.contains(sel.anchorNode)) { hideToolbar(); return }
     const rect = sel.getRangeAt(0).getBoundingClientRect()
@@ -751,19 +963,22 @@ const SP_DEBOUNCE_MS = 800
       if (!paper) return
       const sel = window.getSelection()
       if (sel && !sel.isCollapsed && paper.contains(sel.anchorNode)) positionToolbar()
-      else hideToolbar()
+      else if (menuPop && !menuPop.hidden && document.activeElement && menuPop.contains(document.activeElement)) {
+        // THE MENU HOLDS THE FOCUS (its open focuses the first item): the paper's
+        // selection merely collapsed with the focus move — the saved range is kept
+        // and restored on the pick, so the menu stays open until then.
+      } else hideToolbar()
     })
-    // WEB-7 #9: the head's tools toggle pins/unpins the docked toolbar.
+    // the head's tools toggle pins/unpins the docked toolbar.
     document.addEventListener('click', (e) => {
       const t = e.target.closest?.('[data-sp-tools]')
       if (t) setPinned(!pinned)
     })
-    // WEB-7 #10: the link popover closes on an outside click (its input's focus
-    // fires selectionchange, so the selection-driven hide path can't own it).
+    // the link popover + the stack menus close on an outside click (their inputs'
+    // focus fires selectionchange, so the selection-driven hide path can't own it).
     document.addEventListener('mousedown', (e) => {
-      if (!linkPop || linkPop.hidden) return
-      if (e.target.closest?.('.sp-link-pop') || e.target.closest?.('.sp-tb-link')) return
-      linkPop.hidden = true
+      if (linkPop && !linkPop.hidden && !e.target.closest?.('.sp-link-pop') && !e.target.closest?.('.sp-tb-link')) linkPop.hidden = true
+      if (menuPop && !menuPop.hidden && !e.target.closest?.('.sp-menu') && !e.target.closest?.('.sp-tb-stack')) closeMenus()
     })
     bind(true)
   }
@@ -789,30 +1004,35 @@ const SP_DEBOUNCE_MS = 800
       e.preventDefault()
       const text = (e.clipboardData || window.clipboardData)?.getData('text/plain') || ''
       try { document.execCommand('insertText', false, text) } catch { paper.append(document.createTextNode(text)) }
-      // WEB-7 #2: a pasted emoji never inherits the wrap around the caret either.
+      // a pasted emoji never inherits the wrap around the caret either.
       liberateEmoji()
       afterEdit()
     })
-    // WEB-7 #12: clicking a checklist's checkbox zone (the li's inline-start
-    // gutter) ticks/unticks it — the tick state is the li's own 'on' class (the
-    // sanitizer's one allowed class literal on li).
+    // THE CHECKBOX INVARIANT (#4): a box ticks ONLY on a click inside its own
+    // square — the ::before box is 1em at the inline-start (the CSS draws it);
+    // the hit zone is the box + 4px of slack, NOT the whole 26px gutter (the
+    // WEB-7 zone swept text clicks into ticks). The tick state is the li's own
+    // 'on' class (the sanitizer's one allowed class literal on li) — no toolbar
+    // command ever writes it.
     paper.addEventListener('click', (e) => {
       const li = e.target.closest?.('ul.sp-chk > li')
       if (!li || !paper.contains(li)) return
+      const cs = getComputedStyle(li)
+      const box = parseFloat(cs.fontSize) || 16 // the box is 1em
+      const rtl = cs.direction === 'rtl'
       const rect = li.getBoundingClientRect()
-      const gutter = 26 // the checkbox zone: the li's padding-inline-start (1.55rem ≈ 25px) + slack
-      const rtl = getComputedStyle(li).direction === 'rtl'
-      const inZone = rtl ? (e.clientX > rect.right - gutter) : (e.clientX < rect.left + gutter)
-      if (inZone) {
+      const slack = 4
+      const inSquare = rtl ? (e.clientX > rect.right - box - slack) : (e.clientX < rect.left + box + slack)
+      if (inSquare) {
         e.preventDefault()
         li.classList.toggle('on')
         afterEdit()
       }
     })
-    // WEB-7 #10: Ctrl/Cmd+click opens a link on the paper (a plain click places
-    // the caret — contenteditable grammar; the modifier is the open gesture).
+    // LINKS OPEN ON CLICK (#1): a plain click on a link opens it in a new tab
+    // (the hover title shows the URL — the sanitizer writes it). Drag-select
+    // through the words + the keyboard still edit the label.
     paper.addEventListener('click', (e) => {
-      if (!(e.ctrlKey || e.metaKey)) return
       const a = e.target.closest?.('a')
       if (!a || !paper.contains(a)) return
       const href = safeUrl(a.getAttribute('href'))
@@ -820,12 +1040,17 @@ const SP_DEBOUNCE_MS = 800
     })
     // Enter inside a list must NOT break out of the grid (the default div/br is
     // fine — line-height inherits); nothing else to do here, kept for clarity.
-    paper.addEventListener('blur', hideToolbar)
+    // The blur keys on relatedTarget: the menu's own focus move (its open focuses
+    // the first item) is NEVER a dismissal — the words above (the timing race).
+    paper.addEventListener('blur', (e) => {
+      if (menuPop && !menuPop.hidden && e.relatedTarget && menuPop.contains(e.relatedTarget)) return
+      hideToolbar()
+    })
     if (clearBtn && !clearBtn.dataset.bound) {
       clearBtn.dataset.bound = '1'
       clearBtn.addEventListener('click', onClear)
     }
-    // WEB-7 #9: a re-bound paper (an htmx morph swap) restores the pin state.
+    // a re-bound paper (an htmx morph swap) restores the pin state.
     if (pinned && toolbar) setPinned(true)
     if (initial && !hydrated) {
       hydrated = true
@@ -835,7 +1060,7 @@ const SP_DEBOUNCE_MS = 800
     }
   }
 
-  // WEB-6: the UNIFIED settings modal (notebook-settings.js) drives the paper's
+  // The UNIFIED settings modal (notebook-settings.js) drives the paper's
   // color + pattern through this API — the paper's own row saves them (the same
   // debounced LWW cycle as the content).
   window.hibanaScratch = {

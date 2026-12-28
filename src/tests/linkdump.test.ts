@@ -142,6 +142,61 @@ describe.each([['Node/SQLite', 'node'], ['D1-style', 'd1']] as const)('%s adapte
     } finally { h.close() }
   })
 
+  it('WEB-8 (the owner\'s #12): EVERY URL SHAPE WITH A DOMAIN captures — the scheme is prepended verbatim, nothing else touched', async () => {
+    const h = await makeAuthedHarness(kind)
+    try {
+      // the owner's own list: google.com · http://google.com · https://google.com ·
+      // www.google.com · http://www.google.com — all capture; a bare domain rides
+      // byte-for-byte with https:// prepended (no trailing slash invented).
+      const r1 = await post(h, { url: 'google.com' })
+      expect(r1.status).toBe(200)
+      expect(r1.body.link.url).toBe('https://google.com')
+      expect(r1.body.link.domain).toBe('google.com')
+      for (const url of ['http://google.com', 'https://google.com', 'www.google.com', 'http://www.google.com', 'blog.example.co.uk/x?y=1']) {
+        const r = await post(h, { url })
+        expect(r.status, `must capture ${url}`).toBe(200)
+      }
+      const www = await post(h, { url: 'www.google.com' })
+      expect(www.body.link.url).toBe('https://www.google.com')
+      // a shape WITHOUT a domain still dies (no dot, no labels — not a destination)
+      for (const url of ['localhost', 'http://localhost:8787', 'justtext', 'https://bad_host.name/x']) {
+        const r = await post(h, { url })
+        expect(r.status, `must die for ${url}`).toBe(400)
+      }
+    } finally { h.close() }
+  })
+
+  it('WEB-8 (the owner\'s ask): the optional NOTE rides the row — capture, echo, and the clear-all undo arm', async () => {
+    const h = await makeAuthedHarness(kind)
+    try {
+      const r = await post(h, { url: 'google.com', note: '  best search engine  ' })
+      expect(r.status).toBe(200)
+      expect(r.body.link.note).toBe('best search engine') // trimmed at the wall
+      // the GET echoes it (the dashboard render + the desktop mirror read this)
+      const g = await get(h)
+      expect(g.body.links[0].note).toBe('best search engine')
+      // a note-less capture answers null (never 'undefined' bytes)
+      const r2 = await post(h, { url: 'example.com' })
+      expect(r2.body.link.note).toBeNull()
+      // the clear arm answers every row WITH its note (the undo body's carrier)
+      const clear = await h.app.fetch(new Request(`${ORIGIN}/api/linkdump/clear`, { method: 'POST', headers: h.headers, body: JSON.stringify({}) }))
+      const cb = (await clear.json()) as { links: { url: string; note: string | null }[] }
+      expect(cb.links.some((l: { note: string | null }) => l.note === 'best search engine')).toBe(true)
+      // the restore arm re-lands the note with the row
+      const restore = await h.app.fetch(new Request(`${ORIGIN}/api/linkdump/clear`, { method: 'POST', headers: h.headers, body: JSON.stringify({ restore: cb.links.map((l: { url: string; note: string | null }, i: number) => ({ id: '00000000-0000-4000-8000-' + String(900 + i).padStart(12, '0'), url: l.url, note: l.note, created_at: new Date(2026, 0, 1).toISOString() })) }) }))
+      expect(restore.status).toBe(200)
+      const g2 = await get(h)
+      expect(g2.body.links.some((l: { note: string | null }) => l.note === 'best search engine')).toBe(true)
+      // the hostile edge: an over-long note CLAMPS at 500 (never a hard fail — the
+      // transport tolerates 600, the wall slices); control chars are stripped
+      const tooLong = await post(h, { url: 'example.com/long', note: 'x'.repeat(600) })
+      expect(tooLong.status).toBe(200)
+      expect(tooLong.body.link.note).toBe('x'.repeat(500))
+      const ctrl = await post(h, { url: 'example.com/ctrl', note: 'a\u0000b\u001fc' })
+      expect(ctrl.body.link.note).toBe('a b c')
+    } finally { h.close() }
+  })
+
   it('idempotency key 1 — the same client id replays to the SAME row (the offline replay / undo re-POST)', async () => {
     const h = await makeAuthedHarness(kind)
     try {
@@ -398,7 +453,7 @@ describe.each([['Node/SQLite', 'node'], ['D1-style', 'd1']] as const)('%s adapte
       const body = (await res.json()) as { upserts: Record<string, Record<string, unknown>[]> }
       expect(body.upserts.link_dumps).toHaveLength(1)
       expect(Object.keys(body.upserts.link_dumps[0]).sort()).toEqual(
-        ['created_at', 'domain', 'favicon_url', 'id', 'meta_status', 'thumb_url', 'title', 'updated_at', 'url', 'user_id'].sort(),
+        ['created_at', 'domain', 'favicon_url', 'id', 'meta_status', 'note', 'thumb_url', 'title', 'updated_at', 'url', 'user_id'].sort(),
       )
       expect(body.upserts.link_dumps[0].url).toBe('https://example.com/only')
       const notes = await h.app.fetch(new Request(`${ORIGIN}/api/sync/changes?scope=notes`, { headers: h.headers }))

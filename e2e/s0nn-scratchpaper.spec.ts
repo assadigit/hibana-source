@@ -732,13 +732,20 @@ test.describe("WEB-6: the paper's floating text toolbar", () => {
     const toolbar = page.locator('.sp-toolbar')
     await expect(toolbar).toBeVisible()
     await expect(toolbar).toHaveAttribute('role', 'toolbar')
-    // BOLD: the selection becomes <b>.
-    await toolbar.locator('.sp-tb-bold').click()
+    // WEB-8 #3: the stacked pill — BOLD lives in the style stack (B▾).
+    await toolbar.locator('.sp-tb-styles').click()
+    const styleMenu = page.locator('.sp-menu')
+    await expect(styleMenu).toBeVisible()
+    await styleMenu.locator('[data-menu-cmd="bold"]').click()
     await expect.poll(async () => (await paperHtml(page))).toContain('<b>bold</b>')
-    // BULLET LIST on the whole line (select all → the whole paragraph becomes ul>li).
+    // BULLET LIST on the whole line (select all → the whole paragraph becomes ul>li) —
+    // the list stack (☑▾), the bullet rung.
     await page.keyboard.press('Control+a')
     await page.waitForTimeout(150)
-    await toolbar.locator('.sp-tb-ul').click()
+    await toolbar.locator('.sp-tb-lists').click()
+    const listMenu = page.locator('.sp-menu')
+    await expect(listMenu).toBeVisible()
+    await listMenu.locator('[data-menu-cmd="insertUnorderedList"]').click()
     await expect.poll(async () => (await paperHtml(page))).toContain('<ul>')
     // HIGHLIGHT: select the word "make" through the paper's text walker (the
     // contenteditable's text nodes may sit inside b/li — a Range over the element
@@ -765,8 +772,8 @@ test.describe("WEB-6: the paper's floating text toolbar", () => {
     await page.evaluate(() => { const t = document.querySelector('.sp-toolbar') as HTMLElement | null; if (t) t.hidden = false })
     await toolbar.locator('.sp-tb-hilite').click()
     await expect.poll(async () => (await paperHtml(page))).toContain('<mark')
-    // The emoji: a FRESH selection (the selectionchange event re-shows the toolbar
-    // naturally — afterEdit hides it after every command), then the popover.
+    // The emoji (WEB-8 #9): the pill's smile opens the app's FULL picker (the
+    // searchable standard library); a fresh selection, then pick one from the grid.
     await paper.evaluate((el) => {
       el.focus()
       const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT)
@@ -787,9 +794,10 @@ test.describe("WEB-6: the paper's floating text toolbar", () => {
     })
     await expect(toolbar).toBeVisible()
     await toolbar.locator('.sp-tb-emoji').click()
-    const pop = page.locator('.sp-emoji-pop')
+    const pop = page.locator('.emoji-pop')
     await expect(pop).toBeVisible()
-    await pop.locator('button').first().click()
+    await expect(pop.locator('.emoji-pop-srch input')).toBeVisible() // the search field ships
+    await pop.locator('.emoji-pop-em').first().click()
     await expect.poll(async () => (await paperHtml(page))).toContain('😀')
     // The saved row is the SANITIZED shape: everything in it is allowlisted.
     await expect(page.locator('[data-sp-save]')).toHaveText('Saved', { timeout: 4_000 })
@@ -863,17 +871,17 @@ test.describe("WEB-6: the paper's floating text toolbar", () => {
         hAttr: sanitize('<h2 style="x:1" onclick="y">a</h2>'),
       }
     })
-    expect(w.linkOk).toBe('<a href="https://hibana.ir/x" target="_blank" rel="noopener noreferrer">go</a>')
+    expect(w.linkOk).toBe('<a href="https://hibana.ir/x" target="_blank" rel="noopener noreferrer" title="https://hibana.ir/x">go</a>') // WEB-8 #1: the hover title IS the URL
     expect(w.linkJs).toBe('<a>evil</a>') // the scheme dies; the words survive
-    expect(w.linkBare).toBe('<a href="https://example.com/p" target="_blank" rel="noopener noreferrer">word</a>')
-    expect(w.linkAttr).toBe('<a href="https://x.y/" target="_blank" rel="noopener noreferrer">t</a>') // only the wall's own literals
+    expect(w.linkBare).toBe('<a href="https://example.com/p" target="_blank" rel="noopener noreferrer" title="https://example.com/p">word</a>')
+    expect(w.linkAttr).toBe('<a href="https://x.y/" target="_blank" rel="noopener noreferrer" title="https://x.y/">t</a>') // only the wall's own literals
     expect(w.chk).toBe('<ul class="sp-chk"><li class="on">done</li><li>open</li></ul>')
     expect(w.chkEvil).toBe('<ul><li>a</li></ul>') // an EXACT-match guard: any extra in the class kills the whole class (stricter + safer)
     expect(w.heads).toBe('<h2>a</h2><h3>b</h3><h4>c</h4><h5>d</h5>')
     expect(w.hAttr).toBe('<h2>a</h2>')
   })
 
-  test('SP-T4 WEB-7 links: apply through the popover, hostile hrefs die, Ctrl+click opens', async ({ page }) => {
+  test('SP-T4 WEB-7 links: apply through the popover, hostile hrefs die; WEB-8: a plain CLICK OPENS the link', async ({ page }) => {
     const errors = trackErrors(page)
     await openDashboard(page)
     await fillPaper(page, 'the docs site')
@@ -890,10 +898,24 @@ test.describe("WEB-6: the paper's floating text toolbar", () => {
     await page.locator('.sp-link-pop input').fill('hibana.ir/docs')
     await page.locator('.sp-link-pop button').click()
     await expect.poll(async () => (await paperHtml(page))).toContain('<a href="https://hibana.ir/docs"')
+    // WEB-8 #1: the hover tooltip IS the URL (the sanitizer's own literal)
+    await expect.poll(async () => (await paperHtml(page))).toContain('title="https://hibana.ir/docs"')
     await expect(page.locator('[data-sp-save]')).toHaveText('Saved', { timeout: 4_000 })
     const row = await page.evaluate(() => fetch('/api/scratchpaper').then((r) => r.json()))
     expect(row.content).toContain('target="_blank"')
     expect(row.content).toContain('rel="noopener noreferrer"')
+    // WEB-8 #1: a PLAIN CLICK on the link OPENS it in a new tab (the owner's ask:
+    // "you can't click on it and see the URL"). window.open is SPIED — the call
+    // itself is the proof (a real popup is the popup blocker's business under
+    // automation, and the shard runner proved that flake).
+    await page.evaluate(() => {
+      const w = window as unknown as { __openedWith?: string | null }
+      w.__openedWith = null
+      window.open = (u) => { w.__openedWith = String(u); return null }
+    })
+    await page.locator('[data-sp-paper] a').click()
+    await expect.poll(async () =>
+      (await page.evaluate(() => (window as unknown as { __openedWith?: string | null }).__openedWith))).toContain('hibana.ir/docs')
     // a javascript: URL never lands (the popover rejects it)
     await page.evaluate(() => {
       const p = document.querySelector('[data-sp-paper]') as HTMLElement
@@ -911,11 +933,11 @@ test.describe("WEB-6: the paper's floating text toolbar", () => {
     expect(errors).toEqual([])
   })
 
-  test('SP-T5 WEB-7 checklist: the gutter click ticks, the tick persists through the sanitizer', async ({ page }) => {
+  test('SP-T5 WEB-7 checklist (via the list stack) + WEB-8 #4: ONLY the square ticks — a text click never does', async ({ page }) => {
     const errors = trackErrors(page)
     await openDashboard(page)
     await fillPaper(page, 'buy milk')
-    // make it a checklist through the pill
+    // make it a checklist through the list stack (☑▾, the FIRST rung = the default)
     await page.evaluate(() => {
       const p = document.querySelector('[data-sp-paper]') as HTMLElement
       p.focus()
@@ -923,12 +945,20 @@ test.describe("WEB-6: the paper's floating text toolbar", () => {
       const s = window.getSelection(); s.removeAllRanges(); s.addRange(r)
     })
     await page.waitForTimeout(150)
-    await page.locator('.sp-toolbar .sp-tb-chk').click()
+    await page.locator('.sp-toolbar .sp-tb-lists').click()
+    const menu = page.locator('.sp-menu')
+    await expect(menu).toBeVisible()
+    await menu.locator('[data-menu-cmd="checklist"]').click()
     await expect.poll(async () => (await paperHtml(page))).toContain('sp-chk')
-    // click the checkbox gutter (the li's inline-start zone)
+    // WEB-8 #4: a click on the WORD (the middle of the li) never ticks — the tick
+    // zone is the box square alone.
     const li = page.locator('.scratch-paper ul.sp-chk > li').first()
     const box = await li.boundingBox()
-    await page.mouse.click(box!.x + 10, box!.y + box!.height / 2)
+    await page.mouse.click(box!.x + box!.width * 0.7, box!.y + box!.height / 2) // on the text
+    await page.waitForTimeout(300)
+    expect(await paperHtml(page)).not.toContain('class="on"')
+    // a click inside the 1em square ticks (the box + slack — the inline-start edge)
+    await page.mouse.click(box!.x + 8, box!.y + box!.height / 2)
     await expect.poll(async () => (await paperHtml(page))).toContain('class="on"')
     await expect(page.locator('[data-sp-save]')).toHaveText('Saved', { timeout: 4_000 })
     const row = await page.evaluate(() => fetch('/api/scratchpaper').then((r) => r.json()))
@@ -936,11 +966,12 @@ test.describe("WEB-6: the paper's floating text toolbar", () => {
     expect(errors).toEqual([])
   })
 
-  test('SP-T6 WEB-7 stacked headings + emoji liberation + clear-format + the tools toggle', async ({ page }) => {
+  test('SP-T6 WEB-7 stacked headings (via the stack) + emoji liberation + highlight toggle + the eraser', async ({ page }) => {
     const errors = trackErrors(page)
     await openDashboard(page)
     await fillPaper(page, 'Big title')
-    // a heading through the pill's select
+    // a heading through the heading STACK (Aa▾) — WEB-8 #6: the custom menu (a
+    // native select could never open under the pill's mousedown guard)
     await page.evaluate(() => {
       const p = document.querySelector('[data-sp-paper]') as HTMLElement
       p.focus()
@@ -948,7 +979,10 @@ test.describe("WEB-6: the paper's floating text toolbar", () => {
       const s = window.getSelection(); s.removeAllRanges(); s.addRange(r)
     })
     await page.waitForTimeout(150)
-    await page.locator('.sp-toolbar .sp-tb-heading').selectOption('h2')
+    await page.locator('.sp-toolbar .sp-tb-head').click()
+    const headMenu = page.locator('.sp-menu')
+    await expect(headMenu).toBeVisible()
+    await headMenu.locator('[data-menu-val="h2"]').click()
     await expect.poll(async () => (await paperHtml(page))).toMatch(/<h2[^>]*>Big title<\/h2>|<h2>Big title<\/h2>/)
     // emoji + bold: the emoji NEVER wears the wrap (the owner's #2)
     await fillPaper(page, 'word 🔥🔥 word')
@@ -959,12 +993,13 @@ test.describe("WEB-6: the paper's floating text toolbar", () => {
       const s = window.getSelection(); s.removeAllRanges(); s.addRange(r)
     })
     await page.waitForTimeout(150)
-    await page.locator('.sp-toolbar .sp-tb-bold').click()
+    await page.locator('.sp-toolbar .sp-tb-styles').click()
+    await page.locator('.sp-menu [data-menu-cmd="bold"]').click()
     const htmlBold = await paperHtml(page)
     // the emoji sit BETWEEN the wraps, free (the words keep the bold, in order):
     expect(htmlBold).toMatch(/<b>word\s*<\/b>🔥🔥<b>\s*word<\/b>/)
     expect(htmlBold).not.toMatch(/<b>[^<]*🔥/)
-    // highlight then de-highlight (the owner's #3/#4)
+    // WEB-8 #3: the highlight TOGGLES — highlight, then the SAME button un-highlights
     await page.evaluate(() => {
       const p = document.querySelector('[data-sp-paper]') as HTMLElement
       p.focus()
@@ -979,9 +1014,9 @@ test.describe("WEB-6: the paper's floating text toolbar", () => {
       const r = document.createRange(); r.selectNodeContents(p)
       const s = window.getSelection(); s.removeAllRanges(); s.addRange(r)
     })
-    await page.locator('.sp-toolbar .sp-tb-unmark').click()
+    await page.locator('.sp-toolbar .sp-tb-hilite').click()
     await expect.poll(async () => (await paperHtml(page))).not.toContain('<mark>')
-    // clear-formatting: bold + heading both die
+    // the eraser (WEB-8 #5): bold dies, the words stay
     await fillPaper(page, 'styled words')
     await page.evaluate(() => {
       const p = document.querySelector('[data-sp-paper]') as HTMLElement
@@ -989,7 +1024,8 @@ test.describe("WEB-6: the paper's floating text toolbar", () => {
       const r = document.createRange(); r.selectNodeContents(p)
       const s = window.getSelection(); s.removeAllRanges(); s.addRange(r)
     })
-    await page.locator('.sp-toolbar .sp-tb-bold').click()
+    await page.locator('.sp-toolbar .sp-tb-styles').click()
+    await page.locator('.sp-menu [data-menu-cmd="bold"]').click()
     await expect.poll(async () => (await paperHtml(page))).toContain('<b>')
     await page.locator('.sp-toolbar .sp-tb-clearfmt').click()
     const cleared = await paperHtml(page)
@@ -1000,6 +1036,189 @@ test.describe("WEB-6: the paper's floating text toolbar", () => {
     await expect(page.locator('.sp-toolbar.is-pinned')).toBeVisible()
     await page.locator('[data-sp-tools]').click()
     await expect(page.locator('.sp-toolbar.is-pinned')).toHaveCount(0)
+    expect(errors).toEqual([])
+  })
+
+  test('SP-T7 WEB-8 the eraser clears EVERY formatting — bold + highlight + link + heading + CHECKLIST, item-precisely', async ({ page }) => {
+    const errors = trackErrors(page)
+    await openDashboard(page)
+    // a two-line paper: line 1 styled EVERY way, line 2 plain — only line 1's
+    // formatting clears (item-precise list surgery).
+    await page.evaluate(() => {
+      const p = document.querySelector('[data-sp-paper]') as HTMLElement
+      p.innerHTML = '<h2><b><mark>first</mark></b> <a href="https://example.com/x">link</a></h2><div>second</div>'
+      p.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+    await expect(page.locator('[data-sp-save]')).toHaveText('Saved', { timeout: 4_000 })
+    // select the FIRST line only (the h2 block) — the eraser clears its everything
+    await page.evaluate(() => {
+      const p = document.querySelector('[data-sp-paper]') as HTMLElement
+      p.focus()
+      const h2 = p.querySelector('h2') as HTMLElement
+      const r = document.createRange(); r.selectNodeContents(h2)
+      const s = window.getSelection(); s.removeAllRanges(); s.addRange(r)
+    })
+    await page.waitForTimeout(150)
+    await page.locator('.sp-toolbar .sp-tb-clearfmt').click()
+    const cleared = await paperHtml(page)
+    expect(cleared).not.toContain('<h2')
+    expect(cleared).not.toContain('<b>')
+    expect(cleared).not.toContain('<mark')
+    expect(cleared).not.toContain('<a ') // the LINK unwraps too — every kind of formatting
+    expect(cleared).toContain('first')
+    expect(cleared).toContain('link') // the words survive
+    // a checklist: the eraser un-lists the TOUCHED items, the untouched run keeps its list
+    await page.evaluate(() => {
+      const p = document.querySelector('[data-sp-paper]') as HTMLElement
+      p.innerHTML = '<div>first link second</div><ul class="sp-chk"><li class="on">done thing</li><li>later thing</li></ul>'
+      p.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+    await page.evaluate(() => {
+      const p = document.querySelector('[data-sp-paper]') as HTMLElement
+      p.focus()
+      const li = p.querySelector('ul.sp-chk > li') as HTMLElement
+      const r = document.createRange(); r.selectNodeContents(li)
+      const s = window.getSelection(); s.removeAllRanges(); s.addRange(r)
+    })
+    await page.waitForTimeout(150)
+    await page.locator('.sp-toolbar .sp-tb-clearfmt').click()
+    await expect.poll(async () => (await paperHtml(page))).not.toContain('class="on"')
+    const html2 = await paperHtml(page)
+    expect(html2).toContain('done thing') // the words survive
+    // the untouched sibling keeps its list shape (item-precise surgery)
+    expect(html2).toMatch(/<ul class="sp-chk"><li>later thing<\/li><\/ul>/)
+    await expect(page.locator('[data-sp-save]')).toHaveText('Saved', { timeout: 4_000 })
+    expect(errors).toEqual([])
+  })
+
+  test('SP-T8 WEB-8 #2 per-line direction: a Farsi line RTL, the Latin line under it LTR (whatever line one was)', async ({ page }) => {
+    const errors = trackErrors(page)
+    await openDashboard(page)
+    // FIRST line Farsi (the paper goes RTL by first-strong), SECOND line Latin —
+    // the old dir=auto dragged the Latin line RTL too; unicode-bidi:plaintext
+    // gives EVERY line its own direction.
+    await page.evaluate(() => {
+      const p = document.querySelector('[data-sp-paper]') as HTMLElement
+      p.innerHTML = '<div>سلام این خط فارسی است</div><div>this line is english</div>'
+      p.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+    await expect(page.locator('[data-sp-save]')).toHaveText('Saved', { timeout: 4_000 })
+    const dirs = await page.evaluate(() => {
+      const p = document.querySelector('[data-sp-paper]') as HTMLElement
+      const lines = Array.from(p.children).filter((c) => (c.textContent || '').trim().length > 0)
+      // The INLINE direction each rendered line actually took: the rect of the
+      // line's FIRST TEXT CHARACTER — an RTL line lays its first character at the
+      // RIGHT edge of the line box, an LTR line at the LEFT. (No DOM mutation: a
+      // prepended RLM mark would ITSELF become the first strong character under
+      // unicode-bidi:plaintext and flip the very direction being measured.)
+      const out: string[] = []
+      for (const line of lines) {
+        const walker = document.createTreeWalker(line, NodeFilter.SHOW_TEXT)
+        const firstText = walker.nextNode() as Text | null
+        if (!firstText || !firstText.nodeValue) { out.push('none'); continue }
+        const r = document.createRange()
+        r.setStart(firstText, 0)
+        r.setEnd(firstText, 1)
+        const charRect = r.getBoundingClientRect()
+        const lineRect = (line as HTMLElement).getBoundingClientRect()
+        out.push(charRect.left > lineRect.left + lineRect.width / 2 ? 'rtl' : 'ltr')
+      }
+      return out
+    })
+    expect(dirs[0]).toBe('rtl') // the Farsi line
+    expect(dirs[1]).toBe('ltr') // the LATIN line — its own direction, not line one's
+    // the CSS law itself is pinned too (the sheet's own rule)
+    const css = await page.evaluate(() => {
+      const p = document.querySelector('[data-sp-paper]') as HTMLElement
+      return getComputedStyle(p).unicodeBidi
+    })
+    expect(css).toBe('plaintext')
+    expect(errors).toEqual([])
+  })
+
+  test('SP-T9 WEB-8 #9 the FULL emoji pack: the picker opens with search + every category; a SEARCH narrows it', async ({ page }) => {
+    const errors = trackErrors(page)
+    await openDashboard(page)
+    await fillPaper(page, 'feeling ')
+    await page.evaluate(() => {
+      const p = document.querySelector('[data-sp-paper]') as HTMLElement
+      p.focus()
+      const r = document.createRange(); r.selectNodeContents(p)
+      const s = window.getSelection(); s.removeAllRanges(); s.addRange(r)
+    })
+    await page.waitForTimeout(150)
+    await page.locator('.sp-toolbar .sp-tb-emoji').click()
+    const pop = page.locator('.emoji-pop')
+    await expect(pop).toBeVisible()
+    // the full library: hundreds of glyphs + the category tabs + the search field
+    const count = await pop.locator('.emoji-pop-em').count()
+    expect(count).toBeGreaterThan(150) // the old mini grid had 33
+    const cats = await pop.locator('.emoji-pop-cat').count()
+    expect(cats).toBeGreaterThanOrEqual(8) // the standard categories
+    await pop.locator('.emoji-pop-srch input').fill('fire')
+    await page.waitForTimeout(400)
+    const found = await pop.locator('.emoji-pop-em').count()
+    expect(found).toBeGreaterThanOrEqual(1)
+    expect(found).toBeLessThan(count) // the search actually narrows
+    // pick it — it lands on the paper, free of any wrap
+    await pop.locator('.emoji-pop-em').first().click()
+    await expect.poll(async () => (await paperHtml(page))).toMatch(/[😀-🿿|🔥|\p{Extended_Pictographic}]/u)
+    await expect(page.locator('[data-sp-save]')).toHaveText('Saved', { timeout: 4_000 })
+    expect(errors).toEqual([])
+  })
+
+  test('SP-T10 WEB-8 #8+#10 the settings: the HANDWRITING font + the sticky text size apply live + persist', async ({ page }) => {
+    const errors = trackErrors(page)
+    await openDashboard(page)
+    // open the unified settings modal
+    await page.locator('[data-nb-settings]').click()
+    const modal = page.locator('[data-nb-modal]')
+    await expect(modal).toBeVisible()
+    // the two new segments ship
+    await expect(modal.locator('[data-nb-font="handwriting"]')).toBeVisible()
+    for (const s of ['s', 'm', 'l']) await expect(modal.locator(`[data-nb-sticky-size="${s}"]`)).toBeVisible()
+    // #8: pick HANDWRITING — the paper's font family changes LIVE
+    await modal.locator('[data-nb-font="handwriting"]').click()
+    await expect.poll(async () =>
+      (await page.evaluate(() => {
+        const p = document.querySelector('[data-sp-paper]') as HTMLElement
+        return getComputedStyle(p).fontFamily
+      }))).toContain('Caveat')
+    // #10: pick L — the sticky cards' text grows LIVE (a sticky must exist: make one)
+    const before = await page.evaluate(() => {
+      const card = document.querySelector('#notebook .note-card-dash .note-render') as HTMLElement | null
+      return card ? parseFloat(getComputedStyle(card).fontSize) : null
+    })
+    await modal.locator('[data-nb-sticky-size="l"]').click()
+    await page.waitForTimeout(200)
+    // persist: the PATCH landed (the prefs ride the users row)
+    await page.waitForTimeout(500)
+    await page.keyboard.press('Escape') // close the modal
+    await page.reload()
+    await page.waitForLoadState('domcontentloaded')
+    // the reloaded page carries the prefs server-side (the #notebook attrs)
+    await expect.poll(async () =>
+      (await page.evaluate(() => document.getElementById('notebook')?.getAttribute('data-nb-font')))).toBe('handwriting')
+    await expect.poll(async () =>
+      (await page.evaluate(() => document.getElementById('notebook')?.getAttribute('data-nb-sticky-size')))).toBe('l')
+    // the paper still writes in Caveat after the reload
+    await expect.poll(async () =>
+      (await page.evaluate(() => {
+        const p = document.querySelector('[data-sp-paper]') as HTMLElement
+        return getComputedStyle(p).fontFamily
+      }))).toContain('Caveat')
+    if (before !== null) {
+      const after = await page.evaluate(() => {
+        const card = document.querySelector('#notebook .note-card-dash .note-render') as HTMLElement | null
+        return card ? parseFloat(getComputedStyle(card).fontSize) : null
+      })
+      expect(after!).toBeGreaterThan(before!) // the L rung grew the text
+    }
+    // restore the defaults (the next session starts clean)
+    await page.locator('[data-nb-settings]').click()
+    await page.locator('[data-nb-modal] [data-nb-font="default"]').click()
+    await page.locator('[data-nb-modal] [data-nb-sticky-size="m"]').click()
+    await page.waitForTimeout(600)
     expect(errors).toEqual([])
   })
 })

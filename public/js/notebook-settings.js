@@ -14,6 +14,12 @@
 //   · THE STICKY NOTES' DEFAULT COLOR — a users pref; the composer's hidden
 //     color input + the modal state update WITHOUT a re-render (the NEXT note
 //     create carries it through the form).
+//   · WEB-8 #8 — THE WRITING FONT (Default | Handwriting): a users pref (nb_font)
+//     applied LIVE through #notebook's data-nb-font attr (the CSS owns the face —
+//     Caveat writes the scratch paper + the sticky notes when set).
+//   · WEB-8 #10 — THE STICKY TEXT SIZE (S | M | L): a users pref (sticky_font_size)
+//     applied LIVE through #notebook's data-nb-sticky-size attr (the CSS scales
+//     the sticky cards' text).
 // The modal ships hidden inside the dashboard's #notebook fragment (the last
 // child); this controller binds late (the htmx swap lesson) and re-binds on
 // every swap. The focus trap rides app.js's shared helper.
@@ -107,12 +113,46 @@
     })
   }
 
+  /** WEB-8: paint the font + sticky-size segments from the modal's own state
+   *  mirror (the server render carries the truth; a click updates both). */
+  function paintSegments() {
+    const modal = $('[data-nb-modal]')
+    if (!modal) return
+    const font = modal.getAttribute('data-nb-state-font') || 'default'
+    const size = modal.getAttribute('data-nb-state-sticky-size') || 'm'
+    modal.querySelectorAll('[data-nb-font]').forEach((b) => {
+      b.setAttribute('aria-pressed', b.getAttribute('data-nb-font') === font ? 'true' : 'false')
+    })
+    modal.querySelectorAll('[data-nb-sticky-size]').forEach((b) => {
+      b.setAttribute('aria-pressed', b.getAttribute('data-nb-sticky-size') === size ? 'true' : 'false')
+    })
+  }
+
+  /** WEB-8: the writing font + the sticky size apply LIVE — the prefs ride the
+   *  #notebook section's own data attrs (the CSS hooks), so the click is the
+   *  apply; the PATCH rides /api/settings (the 0083 family). */
+  function applyFontPref(font) {
+    const modal = $('[data-nb-modal]')
+    if (modal) modal.setAttribute('data-nb-state-font', font)
+    const notebook = document.getElementById('notebook')
+    if (notebook) notebook.setAttribute('data-nb-font', font)
+    void patchPrefs({ nb_font: font })
+  }
+  function applyStickySize(size) {
+    const modal = $('[data-nb-modal]')
+    if (modal) modal.setAttribute('data-nb-state-sticky-size', size)
+    const notebook = document.getElementById('notebook')
+    if (notebook) notebook.setAttribute('data-nb-sticky-size', size)
+    void patchPrefs({ sticky_font_size: size })
+  }
+
   function openModal() {
     const modal = $('[data-nb-modal]')
     if (!modal) return
     paintToggles()
     paintSwatches()
     paintPatterns()
+    paintSegments()
     modal.hidden = false
     const opener = document.activeElement instanceof Element ? document.activeElement : null
     releaseTrap = window.hibana?.focusTrap?.(modal, { restoreTo: opener }) || null
@@ -170,6 +210,24 @@
         paintPatterns()
         return
       }
+      // WEB-8 #8: the writing font (Default | Handwriting) — live through the attr.
+      // BUTTON-scoped: #notebook itself carries data-nb-font as its STATE mirror —
+      // an unqualified closest() would climb from ANY interior click to the section
+      // and swallow the handlers below (the T10 probe's own find).
+      const fnt = e.target.closest('button[data-nb-font]')
+      if (fnt) {
+        applyFontPref(fnt.getAttribute('data-nb-font'))
+        paintSegments()
+        return
+      }
+      // WEB-8 #10: the sticky text size (S | M | L) — live through the attr (the
+      // same button-scoping: #notebook carries data-nb-sticky-size too).
+      const sz = e.target.closest('button[data-nb-sticky-size]')
+      if (sz) {
+        applyStickySize(sz.getAttribute('data-nb-sticky-size'))
+        paintSegments()
+        return
+      }
     })
     modal.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.preventDefault(); closeModal() } })
   }
@@ -198,6 +256,13 @@
     const paper = document.querySelector('[data-sp-paper]')
     const pattern = window.hibanaScratch?.getPattern?.() || 'lines'
     if (paper) paper.setAttribute('data-sp-pattern', pattern)
+    // WEB-8: the font + the sticky size re-ride the section (the swap may have
+    // restored the server's attrs — the modal's state is the truth the user set).
+    const notebook = document.getElementById('notebook')
+    if (notebook) {
+      notebook.setAttribute('data-nb-font', modal.getAttribute('data-nb-state-font') || 'default')
+      notebook.setAttribute('data-nb-sticky-size', modal.getAttribute('data-nb-state-sticky-size') || 'm')
+    }
   }
 
   // scratchpaper.js calls these after ITS color/pattern applies so the modal's

@@ -131,7 +131,7 @@ if (existsSync(BUNDLES_PATH)) {
 // linkdump offline ops (~2.4 KB, v5), the ld.* i18n key pairs EN+FA (~0.5 KB).
 // Deliberate feature growth (the pack's own Link Dump feature), recorded per the
 // gate's instruction â the ratchet law stays: DOWN when the diet shrinks things.
-const BUDGET_BYTES = 2_453 * 1024 // WEB-6: +8 KB — the unified Quick Notebook round (the NEW notebook-settings.js ~4.7 KB + the scratchpaper.js contenteditable/toolbar rework +1.5 KB + i18n-en v132 +0.9 KB + the icon lib's 8 glyphs); the growth is the feature, not waste — the diet ratchet moves with it (re-pin down when a diet round lands).
+const BUDGET_BYTES = 2_453 * 1024 // WEB-6: +8 KB — the unified Quick Notebook round (the NEW notebook-settings.js ~4.7 KB + the scratchpaper.js contenteditable/toolbar rework +1.5 KB + i18n-en v132 +0.9 KB + the icon lib's 8 glyphs); the growth is the feature, not waste — the diet ratchet moves with it (re-pin down when a diet round lands). WEB-8 (the editor polish round) measured +5 KB INTO the same budget (sp.js v8's stacks/eraser/bidi +2.6 KB, qn.css v62's font+size prefs +1.8 KB, ld.js v4's optimistic capture +0.9 KB, i18n-en v134 +0.2 KB — the Caveat woff2 is NOT in the budget: /fonts/*.woff2 rides the runtime SWR cache, never the install set); headroom +5 KB, the budget holds unchanged.
 
 if (!existsSync(SW_PATH)) {
   console.error('FAIL: public/sw.js not found.')

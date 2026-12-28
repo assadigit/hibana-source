@@ -10,6 +10,27 @@ import { uuidSchema, isoDateSchema } from '../validation/schemas'
 import { scratchPaperHtml, type ScratchStrings } from './scratchpaper-helpers'
 import { linkDumpHtml, type LinkDumpStrings } from './linkdump-helpers'
 
+// WEB-8 (migration 0084): the unified notebook settings' prefs bundle — every
+// member is a users column PATCHed through /api/settings (the 0083 family shape).
+// ONE builder serves both call sites (dashboard.ts + quicknotes.ts) so every
+// render + every htmx re-render carries the same truth.
+export type NotebookPrefs = {
+  scratch_visible: 0 | 1
+  notes_visible: 0 | 1
+  sticky_default_color: string
+  nb_font: 'default' | 'handwriting' // WEB-8 #8: Caveat writes the paper + the stickies
+  sticky_font_size: 's' | 'm' | 'l' // WEB-8 #10: the sticky text size
+}
+export function notebookPrefsOf(u: { scratch_visible?: number | null; notes_visible?: number | null; sticky_default_color?: string | null; nb_font?: string | null; sticky_font_size?: string | null }): NotebookPrefs {
+  return {
+    scratch_visible: u.scratch_visible === 0 ? 0 : 1,
+    notes_visible: u.notes_visible === 0 ? 0 : 1,
+    sticky_default_color: u.sticky_default_color || 'yellow',
+    nb_font: u.nb_font === 'handwriting' ? 'handwriting' : 'default',
+    sticky_font_size: u.sticky_font_size === 's' || u.sticky_font_size === 'l' ? u.sticky_font_size : 'm',
+  }
+}
+
 // Dashboard quick-notebook (user request): a capture widget in two modes — free typing
 // ('note') or a task list ('list'). Everything routes through /api/notes; the same handlers
 // serve JSON to fetch() and the re-rendered widget body to htmx (single-origin, Q1-A).
@@ -443,7 +464,7 @@ export async function attachedTitles(db: Db, userId: string, notes: QuickNote[])
  *  trap, and every PATCH. Data attributes carry the CURRENT state so the client
  *  paints the initial pressed states without a fetch.
  */
-export function notebookSettingsHtml(lang: Locale, prefs: { scratch_visible: 0 | 1; notes_visible: 0 | 1; sticky_default_color: string }, ldVisible: 0 | 1): string {
+export function notebookSettingsHtml(lang: Locale, prefs: NotebookPrefs, ldVisible: 0 | 1): string {
   const t = (en: string, fa?: string) => trL(lang, en, fa)
   const swatch = (name: string, hex: string, kind: 'paper' | 'sticky') =>
     `<button type="button" class="scratch-swatch" data-nb-color-${kind}="${esc(name)}" style="background:${esc(hex)}" aria-label="${esc(name)}" title="${esc(name)}"></button>`
@@ -453,9 +474,16 @@ export function notebookSettingsHtml(lang: Locale, prefs: { scratch_visible: 0 |
     `<button type="button" class="nb-pattern ${cls}" data-nb-pattern="${id}" aria-label="${t(label, fa)}" title="${t(label, fa)}"><span class="nb-pattern-preview ${cls}" aria-hidden="true"></span><span class="nb-pattern-label">${t(label, fa)}</span></button>`
   const toggle = (id: string, label: string, fa: string, checked: boolean) =>
     `<label class="nb-toggle"><input type="checkbox" data-nb-vis="${id}" ${checked ? 'checked' : ''}><span>${t(label, fa)}</span></label>`
+  // WEB-8 #8: the handwriting font — a two-button segment (Default | Handwriting)
+  const fontSeg = (val: 'default' | 'handwriting', label: string, fa: string) =>
+    `<button type="button" class="nb-seg-btn" data-nb-font="${val}" aria-pressed="${prefs.nb_font === val ? 'true' : 'false'}">${t(label, fa)}</button>`
+  // WEB-8 #10: the sticky text size — a three-button segment (S | M | L)
+  const sizeSeg = (val: 's' | 'm' | 'l', label: string, fa: string) =>
+    `<button type="button" class="nb-seg-btn" data-nb-sticky-size="${val}" aria-pressed="${prefs.sticky_font_size === val ? 'true' : 'false'}">${t(label, fa)}</button>`
   return `<div class="nb-settings-modal" data-nb-modal hidden role="dialog" aria-modal="true" aria-labelledby="nb-settings-h"
   data-nb-state-scratch="${prefs.scratch_visible}" data-nb-state-notes="${prefs.notes_visible}" data-nb-state-ld="${ldVisible}"
-  data-nb-state-sticky-color="${esc(prefs.sticky_default_color)}">
+  data-nb-state-sticky-color="${esc(prefs.sticky_default_color)}"
+  data-nb-state-font="${prefs.nb_font}" data-nb-state-sticky-size="${prefs.sticky_font_size}">
   <div class="nb-settings-card card">
     <div class="nb-settings-head">
       <h4 id="nb-settings-h">${t('Quick Notebook settings', 'تنظیمات یادداشت سریع')}</h4>
@@ -467,6 +495,17 @@ export function notebookSettingsHtml(lang: Locale, prefs: { scratch_visible: 0 |
         ${toggle('scratch', 'Scratch paper', 'برگه خرج', prefs.scratch_visible === 1)}
         ${toggle('notes', 'Sticky notes', 'یادداشت‌های چسبان', prefs.notes_visible === 1)}
         ${toggle('ld', 'Read later', 'برای بعد', ldVisible === 1)}
+      </div>
+      <p class="small muted nb-settings-label">${t('Writing font', 'قلم نوشتن')}</p>
+      <div class="nb-seg" role="group" aria-label="${t('Writing font', 'قلم نوشتن')}">
+        ${fontSeg('default', 'Default', 'معمولی')}
+        ${fontSeg('handwriting', 'Handwriting', 'دست‌خط')}
+      </div>
+      <p class="small muted nb-settings-label">${t('Sticky note text size', 'اندازه متن یادداشت')}</p>
+      <div class="nb-seg" role="group" aria-label="${t('Sticky note text size', 'اندازه متن یادداشت')}">
+        ${sizeSeg('s', 'Small', 'کوچک')}
+        ${sizeSeg('m', 'Medium', 'متوسط')}
+        ${sizeSeg('l', 'Large', 'بزرگ')}
       </div>
       <p class="small muted nb-settings-label">${t('Paper color', 'رنگ کاغذ')}</p>
       <div class="scratch-swatches" role="group" aria-label="${t('Paper color', 'رنگ کاغذ')}" data-nb-paper-swatches>${paperSwatches}</div>
@@ -492,7 +531,7 @@ export function notebookSettingsHtml(lang: Locale, prefs: { scratch_visible: 0 |
  *  notes become a WRAPPING ROW of the 5 most recent compact stickies with the "View all (N)"
  *  archive link at the heading row's inline-end. #notebook wraps heading + card together so
  *  every htmx swap (outerHTML) keeps the count fresh. */
-export function notebookHtml(notes: QuickNote[], lang: Locale, composerMode: 'note' | 'list' = 'note', titles: Map<string, string> = new Map(), dashboard = false, total?: number, linkDump?: { links: { id: string; url: string; domain: string; created_at: string }[]; visible: 0 | 1 }, prefs: { scratch_visible: 0 | 1; notes_visible: 0 | 1; sticky_default_color: string } = { scratch_visible: 1, notes_visible: 1, sticky_default_color: 'yellow' }): string {
+export function notebookHtml(notes: QuickNote[], lang: Locale, composerMode: 'note' | 'list' = 'note', titles: Map<string, string> = new Map(), dashboard = false, total?: number, linkDump?: { links: { id: string; url: string; domain: string; note?: string | null; created_at: string }[]; visible: 0 | 1 }, prefs: NotebookPrefs = { scratch_visible: 1, notes_visible: 1, sticky_default_color: 'yellow', nb_font: 'default', sticky_font_size: 'm' }): string {
   const t = (en: string, fa?: string) => trL(lang, en, fa)
   if (dashboard) {
     // block 9: the 5 MOST RECENT — the row is a glance, not the archive (N rides the
@@ -536,6 +575,8 @@ export function notebookHtml(notes: QuickNote[], lang: Locale, composerMode: 'no
       placeholder: t('Paste a link and press Enter…', 'پیوند را بچسبان و اینتر را بزن…'),
       save: t('Save link', 'ذخیرهٔ پیوند'),
       urlLabel: t('Read later', 'برای بعد'),
+      noteLabel: t('Note', 'یادداشت'),
+      notePlaceholder: t('Why save this? (optional)', 'چرا ذخیره کنم؟ (اختیاری)'),
       empty: t('Nothing saved yet — paste a link above.', 'هنوز چیزی اینجا نیست — پیوندی از بالا بچسبان.'),
       clearAll: t('Clear all', 'پاک کردن همه'),
       seeMore: t('See more', 'بیشتر'),
@@ -546,7 +587,7 @@ export function notebookHtml(notes: QuickNote[], lang: Locale, composerMode: 'no
       dupUrl: t('Already in your list', 'از قبل در فهرست است'),
     }
     const dump = linkDumpHtml(linkDump?.links ?? [], lang, ld, linkDump?.visible ?? 1)
-    return `<section class="notebook-dash-wrap" id="notebook" aria-labelledby="notebook-dash-h">
+    return `<section class="notebook-dash-wrap" id="notebook" aria-labelledby="notebook-dash-h" data-nb-font="${prefs.nb_font}" data-nb-sticky-size="${prefs.sticky_font_size}">
       <section class="card notebook notebook-dashboard">
       <div class="dash-notebook-head dash-sec-head">
         <h2 class="dash-sec-title" id="notebook-dash-h">${t('Quick Notebook', 'یادداشت سریع')}</h2>
@@ -630,7 +671,7 @@ export function notebookHtml(notes: QuickNote[], lang: Locale, composerMode: 'no
     </details>`
   const composeRows = 2
   const dashboardVal = ''
-  return `<section class="card notebook" id="notebook">
+  return `<section class="card notebook" id="notebook" data-nb-font="${prefs.nb_font}" data-nb-sticky-size="${prefs.sticky_font_size}">
     <!-- View toggle is PURE CSS (radios + sibling selectors, 2026-08-25): works even if the
          cached app.js predates the feature — no JS needed to switch list ⇄ carousel ⇄ grid.
          a11y (S51-A): the radios are visually hidden and their <label for> twins live inside

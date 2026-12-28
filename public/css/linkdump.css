@@ -9,9 +9,14 @@
   /* WEB-7 (the owner's #8 — space.png): the sticky→read-later beat trimmed — the
      card's own grid gap owns the module separation now (the old 1rem margin ADDED
      to it: ~37px of dead air); the hairline + a half-line of padding still read as
-     a module boundary. */
-  margin-top: 0;
+     a module boundary.
+     WEB-8 (the owner's #11, the follow-up): the beat read TOO TIGHT at the bottom
+     after the trim — a touch of margin returns above the hairline (a breath
+     between the last sticky and the section) + safe padding below the rows so
+     the module never hugs the card's floor. */
+  margin-top: 0.6rem;
   padding-top: 0.55rem;
+  padding-bottom: 0.55rem;
   border-top: 1px solid var(--line, #e5e7eb);
 }
 
@@ -43,13 +48,22 @@
    wrapping line, so any error squeezed the input and deformed the round + button
    into an ellipse. The grid gives the input + button their own fixed row and the
    error its OWN full-width row — the compose row's geometry can never change again
-   (the owner's "input becomes much shorter" bug, root-caused and structural). */
+   (the owner's "input becomes much shorter" bug, root-caused and structural).
+   WEB-8 (the owner's sketch [paste link] [optional note] [+]): the NOTE field
+   joins the row as its own grid track — URL and note side by side, the + at the
+   end; on narrow screens the note wraps to its own row (never a squeeze). */
 .ld-compose {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) auto;
   align-items: center;
   column-gap: 0.5rem;
   margin-bottom: 0.5rem;
+}
+
+@media (max-width: 640px) {
+  .ld-compose { grid-template-columns: minmax(0, 1fr) auto; }
+  .ld-note-input { grid-column: 1 / -1; grid-row: 2; }
+  .ld-save { grid-column: 2; grid-row: 1; }
 }
 
 .ld-compose-label {
@@ -73,9 +87,13 @@
   font-family: inherit;
 }
 
+/* WEB-8: the note input rides the SAME geometry as the URL field (its own grid
+   column, one quiet row); the placeholder whispers its purpose. */
+.ld-note-input { font-style: italic; }
+
 /* The + companion: an explicit square track so it stays a TRUE CIRCLE at every
    width (the old flex squeeze deformed it — owner bug 6's "(+) got rescaled"). */
-.ld-save { grid-column: 2; }
+.ld-save { grid-column: 3; }
 
 .ld-input:focus-visible {
   outline: 2px solid var(--accent, #2563eb);
@@ -131,15 +149,31 @@
 
 .ld-link:hover .ld-domain { text-decoration: underline; }
 
+/* WEB-8 (the owner's hierarchy ask): the DOMAIN is the row's heading — one size
+   up and semibold; the URL beneath it is the reference — one size down, muted.
+   The old pair (0.875rem domain vs the small class) read as the SAME size. */
 .ld-domain {
-  font-weight: 500;
-  font-size: 0.875rem;
+  font-weight: 600;
+  font-size: 0.95rem;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis; /* long hosts clamp, never wrap the row tall */
 }
 
 .ld-url {
+  font-size: 0.72rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* WEB-8 (the owner's ask): the NOTE — the "why I saved this" line under the URL.
+   Quiet, italic, one line clamped (it is a reminder, not an essay). */
+.ld-note {
+  font-size: 0.78rem;
+  font-style: italic;
+  color: var(--text);
+  opacity: 0.72;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;

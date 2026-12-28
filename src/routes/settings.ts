@@ -44,6 +44,11 @@ const prefsSchema = z
     scratch_visible: z.union([z.literal(0), z.literal(1)]).optional(),
     notes_visible: z.union([z.literal(0), z.literal(1)]).optional(),
     sticky_default_color: z.enum(['yellow', 'green', 'pink', 'blue']).optional(),
+    // WEB-8 (migration 0084): the notebook's font prefs — the handwriting face for
+    // the scratch paper + the sticky notes, and the sticky text size (the settings
+    // modal's newest members, the 0083 family shape verbatim).
+    nb_font: z.enum(['default', 'handwriting']).optional(),
+    sticky_font_size: z.enum(['s', 'm', 'l']).optional(),
     dash_order: z
       .string()
       .regex(/^[a-z]+(,[a-z]+)*$/)
@@ -142,6 +147,8 @@ export function settingsRoutes(cfg: Config) {
         scratch_visible: u.scratch_visible,
         notes_visible: u.notes_visible,
         sticky_default_color: u.sticky_default_color,
+        nb_font: u.nb_font,
+        sticky_font_size: u.sticky_font_size,
         dash_order: u.dash_order,
       },
     })
@@ -179,6 +186,8 @@ export function settingsRoutes(cfg: Config) {
         scratch_visible: user.scratch_visible,
         notes_visible: user.notes_visible,
         sticky_default_color: user.sticky_default_color,
+        nb_font: user.nb_font,
+        sticky_font_size: user.sticky_font_size,
         dash_order: user.dash_order,
       },
       // Same shape as GET /api/auth/me.

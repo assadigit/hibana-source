@@ -159,6 +159,11 @@ export interface UserRow {
   scratch_visible: 0 | 1 // the Scratch Paper module (default 1 = shown)
   notes_visible: 0 | 1 // the Sticky notes module — composer + carousel (default 1 = shown)
   sticky_default_color: string // NOTE_COLORS name for NEW quick notes (default 'yellow')
+  // WEB-8 (migration 0084): the notebook's font prefs — the handwriting face (the
+  // scratch paper + the sticky notes) + the sticky text size, both settings-modal
+  // members PATCHed through /api/settings (the 0083 family shape).
+  nb_font: string // 'default' | 'handwriting' (default 'default')
+  sticky_font_size: string // 's' | 'm' | 'l' (default 'm')
   dash_order: string
   sadhana_quadrant_order: string
   created_at: string

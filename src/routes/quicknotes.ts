@@ -30,10 +30,11 @@ import {
   attachedTitles,
   notebookHtml,
   archiveHtml,
+  notebookPrefsOf,
 } from './quicknotes-helpers'
 import { errJson, ErrorCode } from '../lib/errors'
 // Re-export for backward compat (dashboard.ts, projects/helpers.ts, ics-export.ts import these)
-export { notebookHtml, archiveHtml, attachedTitles, type QuickNote, type NoteColor, type TaskItem } from './quicknotes-helpers'
+export { notebookHtml, archiveHtml, attachedTitles, notebookPrefsOf, type QuickNote, type NoteColor, type TaskItem } from './quicknotes-helpers'
 import { createStickyCore, patchStickyCore, deleteStickyCore, restoreStickyCore } from './quicknotes-cores'
 import { journalWebAction } from './userjournal'
 
@@ -74,22 +75,23 @@ export function quickNotesRoutes(cfg: Config) {
   // visibility pref so every htmx swap keeps the section alive (the same data the
   // dashboard's own render passes). The S57 belt: a DB without 0082 answers empty +
   // visible (the section renders empty, never a 500 on the widget).
-  const linkDumpData = async (user: UserRow): Promise<{ links: { id: string; url: string; domain: string; created_at: string }[]; visible: 0 | 1 }> => {
+  const linkDumpData = async (user: UserRow): Promise<{ links: { id: string; url: string; domain: string; note?: string | null; created_at: string }[]; visible: 0 | 1 }> => {
     const links = await cfg.db
-      .query<{ id: string; url: string; domain: string; created_at: string }>(
-        'SELECT id, url, domain, created_at FROM link_dumps WHERE user_id = ? ORDER BY created_at DESC, rowid DESC LIMIT 20',
+      .query<{ id: string; url: string; domain: string; note: string | null; created_at: string }>(
+        'SELECT id, url, domain, note, created_at FROM link_dumps WHERE user_id = ? ORDER BY created_at DESC, rowid DESC LIMIT 20',
         [user.id],
       )
-      .catch(() => [] as { id: string; url: string; domain: string; created_at: string }[])
+      .catch(() => [] as { id: string; url: string; domain: string; note: string | null; created_at: string }[])
     return { links, visible: user.link_dump_visible === 0 ? 0 : 1 }
   }
   const widget = async (c: Ctx, notes: QuickNote[], composerMode?: 'note' | 'list', status?: ContentfulStatusCode) => {
     const u = c.get('user')
     return c.html(notebookHtml(notes, localeOf(c), composerMode, await attachedTitles(cfg.db, u.id, notes), c.req.query('dashboard') === '1', await countNotes(u.id), await linkDumpData(u),
-      // WEB-6: the widget re-render keeps the unified settings' prefs alive (the
-      // same bundle the dashboard's own render passes — every htmx swap preserves
-      // the modules' visibility + the sticky default color).
-      { scratch_visible: u.scratch_visible === 0 ? 0 : 1, notes_visible: u.notes_visible === 0 ? 0 : 1, sticky_default_color: u.sticky_default_color || 'yellow' }), status)
+      // WEB-6/WEB-8: the widget re-render keeps the unified settings' prefs alive
+      // (the same bundle the dashboard's own render passes — every htmx swap
+      // preserves the modules' visibility, the sticky default color, the writing
+      // font + the sticky text size).
+      notebookPrefsOf(u)), status)
   }
   // The composer keeps its Note/List mode across htmx swaps — the client echoes the current
   // mode back as ?mode= so a refresh after an action doesn't silently flip it to Note.

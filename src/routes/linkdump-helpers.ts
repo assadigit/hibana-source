@@ -23,6 +23,9 @@ export type LinkDumpStrings = {
   placeholder: string
   save: string
   urlLabel: string
+  // WEB-8 (the owner's ask): the optional note — "why I saved this"
+  noteLabel: string
+  notePlaceholder: string
   empty: string
   clearAll: string
   // WEB-6: hide/showLinkDump are RETIRED — the unified Quick Notebook settings
@@ -35,16 +38,22 @@ export type LinkDumpStrings = {
   dupUrl: string
 }
 
-/** The capture input's row: a URL field + the Save button (Enter submits — SPEC
- *  §6.3's Enter-to-save; the button is the optional companion). novalidate: the
- *  browser's type=url bubble would swallow the submit before the controller's
- *  inline error could speak — the client isHttpUrl + the route's Zod wall are the
- *  real validators (a javascript: URL must reach OUR inline notice, SPEC §9). */
+/** The capture input's row: a URL field + the optional NOTE field + the Save
+ *  button (Enter submits — SPEC §6.3's Enter-to-save; the button is the optional
+ *  companion). WEB-8 (the owner's sketch [paste link] [optional note] [+]): the
+ *  note rides the SAME row — one glance, one Enter, the "why" lands with the
+ *  link. novalidate: the browser's type=url bubble would swallow the submit before
+ *  the controller's inline error could speak — the client normalizer + the route's
+ *  wall are the real validators (a javascript: URL must reach OUR inline notice,
+ *  SPEC §9). */
 function captureFormHtml(s: LinkDumpStrings): string {
   return `<form class="ld-compose" data-ld-compose novalidate>
   <label class="ld-compose-label" for="ld-input">${esc(s.urlLabel)}</label>
   <input class="ld-input" id="ld-input" data-ld-input type="url" inputmode="url" dir="ltr"
     placeholder="${esc(s.placeholder)}" maxlength="2000" autocomplete="off" spellcheck="false">
+  <label class="ld-compose-label" for="ld-note">${esc(s.noteLabel)}</label>
+  <input class="ld-input ld-note-input" id="ld-note" data-ld-note-input type="text"
+    placeholder="${esc(s.notePlaceholder)}" maxlength="500" autocomplete="off">
   <button type="submit" class="qa-btn ld-save" aria-label="${esc(s.save)}" title="${esc(s.save)}">${icon('plus')}</button>
   <p class="ld-err small" data-ld-err role="alert" hidden></p>
 </form>`
@@ -54,15 +63,19 @@ function captureFormHtml(s: LinkDumpStrings): string {
  *  own list grammar): a hairline-separated row, the domain as the quiet label, the
  *  URL as the link, the per-item delete at the inline end. The URL is the ONLY
  *  remote reference and it is esc'd + rel-hardened (SPEC §6.4's untrusted-data law;
- *  http(s)-only was enforced at the route). */
-export function linkRowHtml(link: { id: string; url: string; domain: string; created_at: string }, lang: Locale, folded = false): string {
+ *  the route's normalizer is the scheme wall). WEB-8 (the owner's ask): the NOTE —
+ *  the optional "why I saved this" — renders as the row's own quiet third line
+ *  (and rides the data-ld-note attr so the client's Undo paths can carry it). */
+export function linkRowHtml(link: { id: string; url: string; domain: string; note?: string | null; created_at: string }, lang: Locale, folded = false): string {
   const label = link.domain || link.url
   const title = trL(lang, 'Open link', 'باز کردن پیوند')
   const del = trL(lang, 'Delete', 'حذف')
-  return `<li class="ld-row${folded ? ' is-folded' : ''}" id="ld-${esc(link.id)}" data-ld-row="${esc(link.id)}">
+  const note = typeof link.note === 'string' && link.note.trim() ? link.note.trim() : ''
+  return `<li class="ld-row${folded ? ' is-folded' : ''}" id="ld-${esc(link.id)}" data-ld-row="${esc(link.id)}"${note ? ` data-ld-note="${esc(note)}"` : ''}>
   <a class="ld-link" href="${esc(link.url)}" target="_blank" rel="noopener noreferrer" title="${esc(title)}">
     <span class="ld-domain" dir="ltr">${esc(label)}</span>
     <span class="ld-url small muted" dir="ltr">${esc(link.url)}</span>
+    ${note ? `<span class="ld-note" dir="auto">${esc(note)}</span>` : ''}
   </a>
   <button type="button" class="ghost danger icon-btn ld-del" data-ld-del="${esc(link.id)}" aria-label="${esc(del)}" title="${esc(del)}">${icon('x')}</button>
 </li>`
@@ -75,7 +88,7 @@ export function linkRowHtml(link: { id: string; url: string; domain: string; cre
  *  quiet restore chip inside the notebook card — the control stays reachable
  *  while the section is hidden (SPEC §6.2's law). */
 export function linkDumpHtml(
-  links: { id: string; url: string; domain: string; created_at: string }[],
+  links: { id: string; url: string; domain: string; note?: string | null; created_at: string }[],
   lang: Locale,
   s: LinkDumpStrings,
   visible: 0 | 1,

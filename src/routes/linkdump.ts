@@ -48,13 +48,53 @@ import type { Db } from '../db/types'
 const LIST_CAP_DEFAULT = 50
 const LIST_CAP_MAX = 100
 
+// WEB-8 (the owner's #12): the DOMAIN-SHAPE wall — a hostname must be real domain
+// labels (≥2, dot-separated, each label alphanumeric/hyphen, the TLD ≥2 letters):
+// google.com · www.google.com · blog.example.co.uk all pass; "localhost", "1.2",
+// "test" die (no domain, no capture). Exported for the unit tests.
+const DOMAIN_SHAPE = /^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*\.[a-z]{2,}$/i
+
+/** WEB-8 (the owner's #12): EVERY URL SHAPE WITH A DOMAIN captures — a scheme-less
+ *  input (google.com · www.google.com · sub.domain.co.ir) gets https:// prepended
+ *  before parsing, so the client's freedom is the route's own law. The P1-b IO-1
+ *  law stays intact: javascript:/data:/file: have schemes and NEVER match http(s)
+ *  after the parse — they die here, never in a render. The VERBATIM law stays too
+ *  (SPEC §6.3): only the scheme is ever prepended — the rest of the URL rides
+ *  byte-for-byte as pasted (no host lowercasing, no path munging, no trailing
+ *  slash). Returns the normalized string or null. */
+export function normalizeCaptureUrl(raw: string): string | null {
+  let u = String(raw || '').trim()
+  if (!u || u.length > 2000) return null
+  if (!/^[a-z][a-z0-9+.-]*:/i.test(u)) u = 'https://' + u // scheme-less → the web
+  try {
+    const p = new URL(u)
+    if (p.protocol !== 'http:' && p.protocol !== 'https:') return null
+    if (!p.hostname || !DOMAIN_SHAPE.test(p.hostname)) return null
+    return u
+  } catch {
+    return null
+  }
+}
+
+/** WEB-8 (the owner's ask): the optional NOTE riding a captured link — trimmed,
+ *  control-char-free, capped. Display-only user content (always esc'd at render). */
+function cleanNote(raw: unknown): string | null {
+  if (typeof raw !== 'string') return null
+  const n = raw.replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, 500)
+  return n || null
+}
+
 const captureSchema = z.object({
   // rule 2 — client-generated for offline-creatable things; the same id is the
   // undo/replay identity (SPEC §6.6/§6.7).
   id: z.string().uuid().optional(),
-  // The P1-b IO-1 law (createLinkSchema): http(s) only, case-insensitive — Zod's
-  // bare .url() accepts javascript:/data: and neither may ever become an href.
-  url: z.string().url().max(2000).regex(/^https?:\/\//i, 'Links must use http(s)'),
+  // WEB-8: the RAW url (any shape with a domain — the normalizer is the wall now,
+  // not the regex; a bare "google.com" must capture, the owner's law).
+  url: z.string().min(1).max(2000),
+  // WEB-8 (the owner's ask): the optional "why I saved this" note. Nullable +
+  // optional: the client always sends the key (null when note-less) — the
+  // transport never hard-fails on an honest null.
+  note: z.string().max(600).nullable().optional(),
   // The capture moment (offline honesty: a queued capture keeps its TRUE moment so
   // the newest-first order is the user's real history; absent → the server stamps
   // now). Undo re-POSTs carry the ORIGINAL created_at so a restored collection
@@ -64,10 +104,12 @@ const captureSchema = z.object({
 
 const clearSchema = z.object({
   // The Undo re-capture arm: the whole collection rides back in one request, each
-  // row its own {id, url, created_at} — the exact identity + ordering law.
+  // row its own {id, url, note?, created_at} — the exact identity + ordering law
+  // (the note rides the row it belongs to, the owner's WEB-8 ask).
   restore: z.array(z.object({
     id: z.string().uuid(),
-    url: z.string().url().max(2000).regex(/^https?:\/\//i, 'Links must use http(s)'),
+    url: z.string().min(1).max(2000),
+    note: z.string().max(600).nullable().optional(),
     created_at: z.iso.datetime({ offset: true }),
   })).max(200).optional(),
 })
@@ -86,6 +128,7 @@ export type LinkDumpRow = {
   favicon_url: string | null
   thumb_url: string | null
   meta_status: 'pending' | 'fetched' | 'failed'
+  note: string | null // WEB-8: the optional "why I saved this" line
   created_at: string
   updated_at: string
 }
@@ -122,11 +165,18 @@ export function linkDumpRoutes(cfg: Config) {
   })
 
   // The capture + the Undo re-capture share ONE arm: both arrive as {id?, url,
-  // created_at?} and both must answer the existing row on a replay.
-  const capture = async (user: UserRow, body: z.infer<typeof captureSchema>) => {
+  // note?, created_at?} and both must answer the existing row on a replay.
+  const capture = async (user: UserRow, bodyRaw: z.infer<typeof captureSchema>) => {
+    // WEB-8 (the owner's #12): EVERY URL SHAPE WITH A DOMAIN captures — the
+    // normalizer is the wall (scheme-less gets https:// prepended, the domain
+    // shape is required, javascript:/data: die with a 400). An unparseable
+    // answer never reaches SQL.
+    const url = normalizeCaptureUrl(bodyRaw.url)
+    if (!url) return { status: 400 as const, row: null }
+    const note = cleanNote(bodyRaw.note)
     // Idempotency key 1 — the client id (the offline replay / the Undo re-capture).
-    if (body.id) {
-      const existing = await cfg.db.query<LinkDumpRow>('SELECT * FROM link_dumps WHERE id = ?', [body.id])
+    if (bodyRaw.id) {
+      const existing = await cfg.db.query<LinkDumpRow>('SELECT * FROM link_dumps WHERE id = ?', [bodyRaw.id])
       if (existing.length) {
         if (existing[0].user_id !== user.id) {
           // Another account holds the id — never confirm existence (the projects
@@ -143,20 +193,21 @@ export function linkDumpRoutes(cfg: Config) {
     // collapses genuine replays (Undo / the offline queue's drain).
     const now = new Date().toISOString()
     const row: LinkDumpRow = {
-      id: body.id ?? uuid(),
+      id: bodyRaw.id ?? uuid(),
       user_id: user.id,
-      url: body.url,
-      domain: domainOf(body.url),
+      url,
+      domain: domainOf(url),
       title: null,
       favicon_url: null,
       thumb_url: null,
       meta_status: 'pending',
-      created_at: body.created_at ?? now,
+      note,
+      created_at: bodyRaw.created_at ?? now,
       updated_at: now,
     }
     await cfg.db.execute(
-      'INSERT INTO link_dumps (id, user_id, url, domain, title, favicon_url, thumb_url, meta_status, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-      [row.id, row.user_id, row.url, row.domain, row.title, row.favicon_url, row.thumb_url, row.meta_status, row.created_at, row.updated_at],
+      'INSERT INTO link_dumps (id, user_id, url, domain, title, favicon_url, thumb_url, meta_status, note, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      [row.id, row.user_id, row.url, row.domain, row.title, row.favicon_url, row.thumb_url, row.meta_status, row.note, row.created_at, row.updated_at],
     )
     return { status: 200 as const, row, deduped: false }
   }
@@ -166,6 +217,7 @@ export function linkDumpRoutes(cfg: Config) {
     if (!body) return errJson(c, ErrorCode.invalid_input)
     const out = await capture(c.get('user'), body)
     if (out.status === 409) return errJson(c, ErrorCode.id_conflict)
+    if (out.status === 400 || !out.row) return errJson(c, ErrorCode.invalid_input)
     return c.json({ ok: true, deduped: out.deduped, link: out.row })
   })
 
@@ -193,9 +245,14 @@ export function linkDumpRoutes(cfg: Config) {
       // is skipped by the INSERT OR IGNORE, never duplicated.
       const now = new Date().toISOString()
       for (const r of body.restore) {
+        // WEB-8 (the owner's #12): the restore rides the SAME normalizer — a bare
+        // domain re-captures exactly like a fresh paste; an entry that could never
+        // re-validate dies quietly (the rest of the collection still restores).
+        const url = normalizeCaptureUrl(r.url)
+        if (!url) continue
         await cfg.db.execute(
-          'INSERT OR IGNORE INTO link_dumps (id, user_id, url, domain, title, favicon_url, thumb_url, meta_status, created_at, updated_at) VALUES (?, ?, ?, ?, NULL, NULL, NULL, ?, ?, ?)',
-          [r.id, user.id, r.url, domainOf(r.url), 'pending', r.created_at, now],
+          'INSERT OR IGNORE INTO link_dumps (id, user_id, url, domain, title, favicon_url, thumb_url, meta_status, note, created_at, updated_at) VALUES (?, ?, ?, ?, NULL, NULL, NULL, ?, ?, ?, ?)',
+          [r.id, user.id, url, domainOf(url), 'pending', cleanNote(r.note), r.created_at, now],
         )
       }
       const total = await countRows(cfg.db, user.id)
@@ -215,7 +272,7 @@ export function linkDumpRoutes(cfg: Config) {
       tx.sql('DELETE FROM link_dumps WHERE user_id = ?', [user.id])
       for (const r of every) writeTombstone(tx, user.id, 'link_dump', r.id)
     })
-    return c.json({ ok: true, cleared: every.length, links: every.map((r) => ({ id: r.id, url: r.url, created_at: r.created_at })) })
+    return c.json({ ok: true, cleared: every.length, links: every.map((r) => ({ id: r.id, url: r.url, note: r.note, created_at: r.created_at })) })
   })
 
   return app

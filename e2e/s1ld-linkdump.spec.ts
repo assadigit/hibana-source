@@ -439,4 +439,87 @@ test.describe('WEB-6: unified Quick Notebook settings', () => {
     await expect(page.locator('[data-ld-show]')).toHaveCount(0)
     await expect(page.locator('[data-ld-hidden]')).toHaveCount(0)
   })
+
+  test('WEB-8a (the owner\'s #12): EVERY URL SHAPE WITH A DOMAIN captures — google.com · www.google.com · http://www.google.com all land', async ({ page }) => {
+    const errors = trackErrors(page)
+    await openDashboard(page)
+    const input = page.locator('[data-ld-input]')
+    // the owner's own list of shapes — all five capture
+    await input.fill('google.com')
+    await input.press('Enter')
+    await expect(page.locator('[data-ld-rows] .ld-row')).toHaveCount(1)
+    await expect(page.locator('[data-ld-rows] .ld-row').first().locator('.ld-domain')).toHaveText('google.com')
+    // the row's href carries the prepended scheme (a real destination)
+    await expect(page.locator('[data-ld-rows] .ld-row .ld-link')).toHaveAttribute('href', 'https://google.com')
+    for (const [i, shape] of ['www.google.com', 'http://www.google.com', 'https://google.com', 'http://google.com'].entries()) {
+      await input.fill(shape)
+      await input.press('Enter')
+      await expect(page.locator('[data-ld-rows] .ld-row')).toHaveCount(2 + i, { timeout: 5_000 })
+    }
+    // a shape WITHOUT a domain still dies inline (localhost has no domain)
+    const err = page.locator('[data-ld-err]')
+    await input.fill('localhost:8787')
+    await input.press('Enter')
+    await expect(err).toBeVisible()
+    await expect(page.locator('[data-ld-rows] .ld-row')).toHaveCount(5)
+    // reload: the five shapes persisted
+    await page.reload()
+    await expect(page.locator('[data-ld-section]')).toBeVisible({ timeout: 10_000 })
+    await expect(page.locator('[data-ld-rows] .ld-row')).toHaveCount(5)
+    expect(errors).toEqual([])
+  })
+
+  test('WEB-8b (the owner\'s #13): the capture is OPTIMISTIC — the row lands the instant Enter is pressed (no await-the-POST delay)', async ({ page }) => {
+    const errors = trackErrors(page)
+    await openDashboard(page)
+    const input = page.locator('[data-ld-input]')
+    await input.fill('https://instant.example.com/x')
+    // measure: the row must exist within a beat of Enter (the network round-trip
+    // is NOT in the critical path anymore — the old flow awaited the POST)
+    const t0 = Date.now()
+    await input.press('Enter')
+    await expect(page.locator('[data-ld-rows] .ld-row')).toHaveCount(1, { timeout: 1_500 })
+    const elapsed = Date.now() - t0
+    expect(elapsed).toBeLessThan(1_500) // instant paint, not network-bound
+    await expect(input).toHaveValue('') // the input cleared the same instant
+    // a 400 from the route (a shape the client missed) rolls the row back + speaks
+    expect(errors).toEqual([])
+  })
+
+  test('WEB-8c (the owner\'s ask): the optional NOTE rides the capture — [paste link] [optional note] [+] — and renders under the URL', async ({ page }) => {
+    const errors = trackErrors(page)
+    await openDashboard(page)
+    const input = page.locator('[data-ld-input]')
+    const noteInput = page.locator('[data-ld-note-input]')
+    await expect(noteInput).toBeVisible() // the note field ships beside the URL
+    await input.fill('google.com')
+    await noteInput.fill('best search engine')
+    await input.press('Enter')
+    await expect(page.locator('[data-ld-rows] .ld-row')).toHaveCount(1)
+    // the note renders as its own quiet line under the URL
+    await expect(page.locator('[data-ld-rows] .ld-row .ld-note')).toHaveText('best search engine')
+    // both inputs cleared
+    await expect(input).toHaveValue('')
+    await expect(noteInput).toHaveValue('')
+    // a note-less capture renders NO note line
+    await input.fill('example.com')
+    await input.press('Enter')
+    await expect(page.locator('[data-ld-rows] .ld-row')).toHaveCount(2)
+    await expect(page.locator('[data-ld-rows] .ld-row').first().locator('.ld-note')).toHaveCount(0)
+    // the size hierarchy: the domain (heading) is larger than the url (reference)
+    const domSize = await page.evaluate(() => parseFloat(getComputedStyle(document.querySelector('[data-ld-rows] .ld-row .ld-domain') as HTMLElement).fontSize))
+    const urlSize = await page.evaluate(() => parseFloat(getComputedStyle(document.querySelector('[data-ld-rows] .ld-row .ld-url') as HTMLElement).fontSize))
+    expect(domSize).toBeGreaterThan(urlSize)
+    // reload: the note persisted (the row carries it)
+    await page.reload()
+    await expect(page.locator('[data-ld-section]')).toBeVisible({ timeout: 10_000 })
+    await expect(page.locator('[data-ld-rows] .ld-row .ld-note')).toHaveText('best search engine')
+    // delete + undo: the note comes back with the row
+    await page.locator('[data-ld-del]').first().click()
+    await expect(page.locator('[data-ld-rows] .ld-row')).toHaveCount(1)
+    await page.getByRole('button', { name: 'Undo' }).click()
+    await expect(page.locator('[data-ld-rows] .ld-row')).toHaveCount(2, { timeout: 5_000 })
+    await expect(page.locator('[data-ld-rows] .ld-row .ld-note').first()).toHaveText('best search engine')
+    expect(errors).toEqual([])
+  })
 })

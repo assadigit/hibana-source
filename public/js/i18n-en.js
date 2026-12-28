@@ -1562,6 +1562,9 @@ window.__hibanaDictEN = {
       'sp.heading': 'Heading', 'sp.bodyText': 'Body text',
       'sp.hXL': 'Very large', 'sp.hL': 'Large', 'sp.hM': 'Medium', 'sp.hS': 'Small',
       'sp.checklist': 'Checklist', 'sp.clearFormat': 'Clear formatting', 'sp.unhighlight': 'Remove highlight',
+      // WEB-8 (the editor polish round): the stacked pill's stack buttons
+      'sp.listTypes': 'Lists (checklist, bullets, numbers)',
+      'sp.textStyles': 'Bold, italic, underline',
       'sp.link': 'Link', 'sp.linkUrl': 'Web address (https://…)', 'sp.linkApply': 'Apply',
       'sp.linkInvalid': 'Enter a valid web address (https://…)',
       'nb.prefFailed': 'Could not save that — try again',

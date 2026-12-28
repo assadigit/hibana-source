@@ -3,6 +3,11 @@
    #notebook fragment (above the Note/List composer), plus its compact toolbar and
    the color settings modal.
 
+   WEB-8 (the editor polish round): the stacked pill + its menus (sp-menu), the
+   per-line direction (unicode-bidi: plaintext — a Farsi line RTL, a Latin line
+   LTR, whatever the first line was), the handwriting font mode (Caveat, on-grid),
+   and the checklist's precise square hit-zone (the tick lives in the box alone).
+
    ── THE ONE GEOMETRIC SYSTEM (SPEC §4.3) ──────────────────────────────────────
    The tokens below are mirrored from src/routes/scratchpaper-helpers.ts SP_TOKENS
    (the TypeScript single source of truth; this sheet is its CSS twin — keep them
@@ -245,7 +250,14 @@
 /* ── WEB-6: the paper's rich-content grammar (the contenteditable surface) ────
    The saved row is sanitized innerHTML (scratchpaper.js's allowlist); these are
    the ONLY shapes the sanitizer lets through — the paper renders exactly what it
-   saves. Lists indent one pitch so wrapped list lines stay on the grid. */
+   saves. Lists indent one pitch so wrapped list lines stay on the grid.
+   WEB-8 (the owner's #2): PER-LINE DIRECTION — the paper + every block line ride
+   unicode-bidi: plaintext, so EACH line takes its own direction from its own
+   first strong character (a Farsi line lays out RTL, the Latin line under it
+   LTR — the paper's dir=auto only ever looked at the FIRST line, so one Farsi
+   line dragged the whole Latin paper RTL). */
+.scratch-paper, .scratch-paper div, .scratch-paper p, .scratch-paper li,
+.scratch-paper h2, .scratch-paper h3, .scratch-paper h4, .scratch-paper h5 { unicode-bidi: plaintext; }
 .scratch-paper ul, .scratch-paper ol { margin: 0; padding-inline-start: 1.75rem; }
 .scratch-paper li { line-height: inherit; }
 .scratch-paper mark { background: #FDE68A; border-radius: 2px; padding-inline: 0.1em; color: inherit; }
@@ -270,6 +282,22 @@
 .scratch-paper h3 { font-size: 1.4rem; } /* "Large" */
 .scratch-paper h4 { font-size: 1.15rem; line-height: var(--sp-rule-gap); } /* "Medium" — one pitch is room enough */
 .scratch-paper h5 { font-size: 1rem; line-height: var(--sp-rule-gap); text-decoration: underline; text-underline-offset: 3px; } /* "Small" — the underlined sub-line */
+
+/* ── WEB-8 (the owner's #8): THE HANDWRITING FONT — the settings modal's toggle
+   rides #notebook[data-nb-font='handwriting'] (a users pref). Caveat (OFL, 48KB
+   latin woff2, declared in quicknotes.css — the every-page sheet) writes the
+   paper at a slightly larger size (Caveat runs small) with a FIXED px line-height:
+   the unitless 1.75 would scale with the font size (36.4px ≠ the 28px pitch) and
+   tear the text off the grid; the pinned pitch keeps every line exactly on rule. */
+#notebook[data-nb-font='handwriting'] .scratch-paper {
+  font-family: 'Caveat', var(--font-sans);
+  font-size: 1.3rem;
+  line-height: var(--sp-rule-gap);
+}
+#notebook[data-nb-font='handwriting'] .scratch-paper h2,
+#notebook[data-nb-font='handwriting'] .scratch-paper h3,
+#notebook[data-nb-font='handwriting'] .scratch-paper h4,
+#notebook[data-nb-font='handwriting'] .scratch-paper h5 { font-family: 'Caveat', var(--font-sans); }
 
 /* ── WEB-7 (the owner's #10): LINKS on the paper — the app's link ink, always
    underlined (a link in a notepad must read as one), sanitizer-safe target/rel
@@ -367,26 +395,71 @@
 .sp-toolbar .ghost.icon-btn::after { content: ""; position: absolute; inset: -0.3rem; }
 .sp-toolbar .ghost.icon-btn .icon { inline-size: 0.95rem; block-size: 0.95rem; }
 .sp-toolbar .sp-tb-sep { inline-size: 1px; block-size: 1.1rem; background: var(--line); margin-inline: 0.1rem; }
-/* the glyph buttons the sanitizer's own vocabulary wears */
-.sp-tb-bold b, .sp-tb-bold strong { font-weight: 800; }
-.sp-tb-italic i { font-style: italic; }
-.sp-tb-underline u { text-decoration: underline; }
 
-/* WEB-7 (the owner's #11): the heading menu — a compact native <select> in the pill
-   (one control, five rungs: body / very large / large / medium / small). Native =
-   keyboard + screen-reader correct, no popover plumbing. */
-.sp-toolbar .sp-tb-heading {
-  font: inherit;
-  font-size: 0.8rem;
-  color: var(--text);
-  background: transparent;
+/* WEB-8 (the owner's #3): THE STACKS — a stack button carries its glyph + a tiny
+   caret (the ⌄ that says "more under me"); the chevron rides the icon's corner at
+   0.55rem so the button keeps the compact 2rem square. */
+.sp-tb-stack { display: inline-flex; align-items: center; justify-content: center; }
+.sp-tb-stack .sp-tb-caret {
+  inline-size: 0.55rem;
+  block-size: 0.55rem;
+  margin-inline-start: 0.08rem;
+  margin-block-start: 0.45rem;
+  align-self: flex-start;
+  stroke-width: 2.4;
+}
+.sp-tb-stack[aria-expanded='true'] { background: var(--bg-soft); border-color: var(--line-strong); }
+
+/* WEB-8 (the owner's #3 + #6): THE STACK MENUS — one shared popover under its
+   anchor button (fixed-positioned like the pill, clamped by the JS). Every member
+   is a real button — the pill's mousedown guard (keep the selection alive) composes
+   with buttons and could NEVER open a native <select> in Chromium (the WEB-7 #6
+   "the size menu doesn't work" root cause — the guard ate the select's popup). */
+.sp-menu {
+  position: fixed;
+  z-index: 42;
+  display: grid;
+  gap: 0.1rem;
+  padding: 0.3rem;
   border: 1px solid var(--line);
-  border-radius: 999px;
-  padding: 0.25rem 0.45rem;
-  min-block-size: 2rem;
+  border-radius: 10px;
+  background: var(--card, #fff);
+  box-shadow: 0 6px 18px -6px rgb(23 22 20 / 0.28);
+  min-inline-size: 10.5rem;
+}
+.sp-menu[hidden] { display: none; }
+.sp-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.3rem 0.5rem;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.85rem;
+  text-align: start;
   cursor: pointer;
 }
-.sp-toolbar .sp-tb-heading:focus-visible { outline: 2px solid var(--accent); }
+.sp-menu-item:hover { background: var(--bg-soft, #f0f0f0); }
+.sp-menu-item:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.sp-menu-ic {
+  inline-size: 1.6rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text);
+  font-weight: 600;
+  line-height: 1.1;
+}
+.sp-menu-ic .icon { inline-size: 1rem; block-size: 1rem; }
+/* the heading rungs preview their own size (the menu's own visual ladder) */
+.sp-menu-ic.is-body { font-size: 0.85rem; }
+.sp-menu-ic.is-h2 { font-size: 1.15rem; }
+.sp-menu-ic.is-h3 { font-size: 1rem; }
+.sp-menu-ic.is-h4 { font-size: 0.9rem; }
+.sp-menu-ic.is-h5 { font-size: 0.85rem; text-decoration: underline; text-underline-offset: 2px; }
 
 /* WEB-7 (the owner's #10): the LINK popover — one input + Apply, the same grammar
    as the emoji pop (fixed-positioned, the saved selection restored on click). */

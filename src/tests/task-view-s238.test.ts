@@ -186,9 +186,9 @@ describe('S238 wiring — the DOM half (the island-style tripwires)', () => {
     expect(readPublic('js/i18n.js').includes('/js/i18n-fa.js?v=124')).toBe(true)
   })
 
-  it('sw.js is at hibana-v497 and the round notes the carrier bumps (M40/S1 — the identity caching + page-width round’s web half: hib-init.js v14 + settings-page.js v22; the pin intent is preserved, the ladder moved with the carriers; M36/S1 had moved it before) (M36/S1 — the owner\u2019s all-candidates order\u2019s web half: app.js v225 + quicknotes.css v53 + i18n-en v121 + i18n.js v174; the S238 pin intent is preserved, the ladder moved with the carriers; M34/S1 had moved it before) (M36/S1 — the owner’s all-candidates order’s web half moved the ladder — app.js v225 + quicknotes.css v53 + i18n-en v121 + i18n.js v174 [the lazy i18n-fa.js?v=115 injector] + whiteboard.html’s notes pane; the pin intent is preserved, the ladder moved with the carriers)',  () => {
+  it('sw.js is at hibana-v498 (the WEB-6 tail moved the ladder — notifications.css v13 [the composer exempted from the card rhythm] + quicknotes.css v60; the pin intent is preserved) and the round notes the carrier bumps (M40/S1 — the identity caching + page-width round’s web half: hib-init.js v14 + settings-page.js v22; the pin intent is preserved, the ladder moved with the carriers; M36/S1 had moved it before) (M36/S1 — the owner\u2019s all-candidates order\u2019s web half: app.js v225 + quicknotes.css v53 + i18n-en v121 + i18n.js v174; the S238 pin intent is preserved, the ladder moved with the carriers; M34/S1 had moved it before) (M36/S1 — the owner’s all-candidates order’s web half moved the ladder — app.js v225 + quicknotes.css v53 + i18n-en v121 + i18n.js v174 [the lazy i18n-fa.js?v=115 injector] + whiteboard.html’s notes pane; the pin intent is preserved, the ladder moved with the carriers)',  () => {
     const sw = readPublic('sw.js')
-    expect(sw.includes('const VERSION = "hibana-v497"')).toBe(true)
+    expect(sw.includes('const VERSION = "hibana-v498"')).toBe(true)
     expect(sw).toContain('PREVIOUS: v481 (M40/S1')
     expect(sw.includes('// v468 (S267/M1 — the invites polish round)')).toBe(true)
     // the S238 note stays in the history block (the discipline: every prior entry

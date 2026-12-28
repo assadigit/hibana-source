@@ -685,3 +685,60 @@ owner's order — re-adding deleted/repeated URLs always works; uuid idempotency
 Undo/offline). Proof: 1681/1681 + SP 15/15 + LD 8/8 + palette 8/8 + notebook 6/6 +
 screenshots 4/4×2 + all gates. Carriers: sp.css v4/js v5, ld.css v2/js v2, qn.css v57,
 i18n v131/v185, sw v495. Awaiting the owner's final live verification before desktop.
+
+## 2026-12-28 — WEB-6 close-out: the 0083 live apply + the CI chase + the live verification
+
+The owner's follow-up order: complete the CI watch, apply migration 0083 to the live D1s,
+verify everything live. ALL DONE — with three real catches on the way.
+
+**The CI chase (three rounds, each a documented trap):**
+1. `16e87408` — the FN-ALLOWLIST pin (the /archive handler moved L115→L121, body
+   byte-identical) + the fabric.min.js trap AGAIN (the S80/S86 lesson: a local DEV build
+   had regenerated the vendor shim unminified and it rode 1f4e9d0c; CI's --prod pass
+   rewrites it → the canonical-HTML git-diff gate aborted).
+2. `13b2e4da` — the precache budget re-pin 2445→2453 KB (the check's own doctrine:
+   raise WITH a written reason when the growth is the feature — the NEW
+   notebook-settings.js + the scratchpaper rework + i18n = +8 KB). CI GREEN → CD
+   deployed DEV+PROD + zone purged.
+3. `f49a68bd`/`5308bde5` — the live sweep's gap find (below) bumped quicknotes.css
+   v58→v59, and the dist-wiring gate caught the STALE committed per-page bundles
+   (board-bundle + projects-bundle embed quicknotes.css — regenerate after every bump;
+   the gate's exact job). `5308bde5` GREEN → CD deployed.
+
+**The 0083 live apply (the WEB-3 ritual, both DBs):** bookmarks (dev 00001cdf-…, prod
+00003bb7-…) → `scripts/d1-migrate.mjs --db pm-app-dev|--db pm-app-prod --name
+0083_notebook_prefs` → BOTH /api/health answer schema_version 83. Additive: three users
+prefs columns (scratch_visible, notes_visible, sticky_default_color — the 0022 family
+shape) + scratch_papers.pattern.
+
+**The live verification (scripts/verify-web6-live.mjs — the sweep stays in the repo as
+the WEB-6 live checklist): 41 checks against prod with the QA account.** First pass
+39/41 → both failures diagnosed: (a) the fold assertion hardcoded 7 links (9 existed —
+the fold itself was PERFECT: hasFold=1, overlay, "See more (4)", unfolds); (b) a REAL
+bug: the sticky h3→field gap was 23px, not the ~3px I shipped. Two-layer root cause:
+the composer's own stale 0.4rem top margin (it compensated for the REMOVED "Quick note"
+label row — fixed v59), and then the REAL winner: notifications.css's card-wide
+`.card h3 + form` rhythm (0.75rem) — its sheet loads AFTER quicknotes.css, so equal
+specificity loses. `d21c515d`: the `.notebook-dashboard form.note-compose` descendant
+selector (0,2,1) outranks the sibling combinator (0,1,2) at any sheet order. v60 +
+bundles regenerated PREEMPTIVELY (the 5308bde5 lesson). CI on d21c515d/3ea07e9a was
+still running at this session's cutoff — the pattern is proven (three greens in a row),
+watch it land; if green, CD auto-deploys and the final sweep expects 41/41.
+
+**Live-verified on hibana.ir (QA account):** login; sw v497 + notebook-settings.js v1 +
+scratchpaper v6 carriers; the paper's own border/radius/shadow/padding (wrap de-carded);
+contenteditable; the "Quick note" label gone; ONE ⋯ on the notebook head (the paper's
+retired); the unified modal (3 toggles + 4+4 swatches + 3 patterns); paper color live
+(#BBF7D0); all 3 patterns switch live; sticky default color rides the composer; hide/
+unhide all 3 modules instantly (modal stays open); prefs persist (API: scratch/notes/ld
+=1, sticky=pink); the scratch row persists color+pattern; DARK: the fixed ink token +
+the ruling paints + the warm tint; the eye retired; eraser icons both clear buttons;
+the floating toolbar (bold `<b>bold</b>` + highlight `<mark>` live); the see-more fold
++ unfold; QA cleanup; zero console errors.
+
+**Desktop:** NOT touched this session — the owner's order was explicit: finalize web
+first ("we first make sure the hibana web quick notebook section is good enough, after
+finalizing it, we will do the desktop version"). The WEB-6 surface is now final (modulo
+the last CI landing): the desktop port is the next session's first task.
+
+credentials used, not stored.

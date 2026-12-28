@@ -12660,9 +12660,13 @@ body.zen-mode .zen-exit { display: inline-flex; animation: zen-exit-in 0.3s ease
   .filters input, .filters select { min-inline-size: 0; flex: 1 1 8rem; }
 }
 
-/* Section heading rhythm — consistent spacing before/after section headings inside cards */
-.card h3 + .row,
-.card h3 + form,
+/* Section heading rhythm — consistent spacing before/after section headings inside cards.
+   WEB-6: :not(.note-compose) — the Quick Notebook's sticky composer (form.row.note-compose)
+   is exempt: its h3 rhythm is the notebook's own tight margin (.sticky-notes-title), and the
+   composer used to inherit this 0.75rem via '.card h3 + .row' — a (0,2,1) tie with the
+   notebook's override that THIS sheet won on load order. */
+.card h3 + .row:not(.note-compose),
+.card h3 + form:not(.note-compose),
 .card h3 + ul,
 .card h3 + .stat-strip,
 .card h3 + .bar-chart,

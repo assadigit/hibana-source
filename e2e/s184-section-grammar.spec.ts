@@ -275,7 +275,10 @@ test('S184-3: ONE header link grammar — every head link .dash-sec-link, "Go to
       const btn = document.querySelector('.dash-note-headrow .note-view-all')
       if (!h3 || !btn) return false
       const a = h3.getBoundingClientRect(); const b = btn.getBoundingClientRect()
-      return Math.abs(a.top - b.top) < 4 // the SAME visual line
+      // the SAME visual line = their vertical ranges OVERLAP (baseline-aligned flex:
+      // the taller button's top sits above the h3's top by design — the honest
+      // check is overlap, not top-alignment, which wobbles with font metrics)
+      return a.top < b.bottom - 2 && b.top < a.bottom - 2
     })(),
     footGone: !document.querySelector('.dash-note-foot'),
     headBtnGone: !document.querySelector('.dash-notebook-head .note-view-all'),

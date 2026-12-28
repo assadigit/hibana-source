@@ -780,3 +780,51 @@ The WEB-6 surface is now COMPLETE and live-verified; the desktop mirror is the n
 session's opening task.
 
 credentials used, not stored.
+
+## 2026-12-28 (later) — WEB-7: THE QUICK NOTEBOOK POLISH ROUND (the owner's 13 items)
+
+The round shipped in one architecture (commit 9c9a6708), survived a sandbox recycle
+(the whole implementation was replayed from persisted scripts — the recycle rolled
+the first pass back; the replay lives as one commit), and closed through a three-catch
+CI chase (6476b96f + 2cd3ac07).
+
+**The 13, as shipped:** (1) the ⋯ resized to the compact 2rem ringed circle. (2) emoji
+NEVER wear text styles — every style run splits at emoji boundaries (ZWJ families
+whole), verified live: `<b>style </b>🔥🔥<b> round</b>`. (3)+(4) Tx (clear formatting)
++ the slashed-highlighter (de-highlight) on the pill. (5) THE CAL re-derived: the old
+1.05rem was fitted to the e2e's ASSUMED 0.8em ascent — a zero-height inline-block
+probe measured General Sans's real first baseline at 20px into the 28px line box, so
+the rule struck the glyphs ~4px above; cal 1.4rem lands the ink 0.4–2.4px UNDER the
+baseline (live: dev −1.4px), and the SP-1a mirror now measures the REAL ascent.
+(6) square stickies (aspect-ratio 1/1 — live: ratio 1.00). (7) View all on the sticky
+h3's own line (.dash-note-headrow — live: sameLine, the foot gone). (8) the sticky→
+read-later beat: 9px live (was ~37). (9) the head's type-glyph TOOLS toggle docks the
+pill (aria-pressed, static row). (10) links: the popover + safeUrl re-derivation at
+apply AND at every save (live: the forced target/rel verified; javascript: dies with
+the words surviving). (11) the heading rungs (h2–h5, each line-height an exact pitch
+multiple so the grid survives the hierarchy — live: h2 applied). (12) the checklist
+(ul.sp-chk — the sanitizer's one allowed class literal; live: the gutter click ticks,
+`<li class="on">` persists). (13) the sticky top margin: the reserved strip retired —
+an absolute overlay with a paper-colored scrim (live: position absolute, over the
+text, zero reserved space).
+
+**The CI chase (all three real):** (a) the pointer-events chicken-and-egg — the new
+overlay locked the whole strip until hover, and Playwright's atomic single-jump click
+races the hover flush (the instrumented probe caught a 918→1265→1354 scroll loop as
+the retries fought the anchoring); the fix: pointer-events:auto on the cluster's
+focusables ALWAYS (the pre-WEB-7 grammar), none only on the scrim shell. (b)
+scopeNotes() walked siblings from the h3 — the headrow wrapper swallowed the walk, so
+the notes visibility toggle never reached the composer; the walk now starts at the
+headrow. (c) S184-3 pinned the retired foot rung; re-pinned to the headrow grammar
+with a vertical-overlap "same line" check (top-alignment wobbles with the runner's
+font metrics).
+
+**FINAL: CI green on 2cd3ac07 (ci + e2e shards both), CD deployed DEV+PROD+zone
+purged, and the live sweep passes 54/54 against hibana.ir** — the 41 WEB-6 checks +
+the 13 WEB-7 checks, zero console errors. Carriers: sp.css v7, sp.js v7, qn.css v61,
+ld.css v5, i18n-en v133, i18n v187 (lazy fa v125), sw v499.
+
+**Desktop: untouched** — the web-first sequencing stands. The WEB-7 surface is the
+newest member of the desktop mirror's scope.
+
+credentials used, not stored.

@@ -9153,6 +9153,12 @@ body.pd-detail-lock { overflow: hidden; }
 .card.notebook-dashboard > .dash-sec-head { padding-inline: 1rem; }
 .card.notebook-dashboard > *:not(.dash-sec-head) { padding-inline: 1rem; }
 .notebook-dashboard .note-compose { margin-block-start: 0; } /* the card grid's 0.55rem gap owns the head→body spacing now */
+/* WEB-6 (the live gap-probe's find): notifications.css's card-wide '.card h3 + form'
+   rhythm (0.75rem) still won here — its sheet loads AFTER this one, so equal
+   specificity loses. The dashboard-scoped descendant selector (0,2,1) outranks the
+   sibling combinator (0,1,2) regardless of sheet order — the composer's gap is the
+   h3's own tight margin, never the card rhythm. */
+.notebook-dashboard form.note-compose { margin-block-start: 0; }
 /* S184 (the layout audit, item 6 — the affordance): the S183 gray-well return made
    the field the SAME tone as the page canvas, so it read disabled (the owner:
    "the quick-note input is the same grey as the page background. It looks

@@ -764,3 +764,7 @@ must stay last). Restore is in-place and destructive: `npx wrangler d1 time-trav
 | 2026-12-27T15:03:20Z | pm-app-prod | 82 | — | WEB-3 post-apply: 0082_link_dumps applied + registered via scripts/d1-migrate.mjs (the owner's written approval, this session); table born EMPTY (0 rows), 10 columns PRAGMA-verified, users.link_dump_visible defaults 1 (8 rows); /api/health schema 82 |
 | 2026-12-28T03:26:42.787Z | pm-app-dev | 82 | 00001cdf-00000000-0000514f-b54e3201db455c2ce7fd4637ad7bbc86 | pre-migration bookmark (dev) |
 | 2026-12-28T03:27:04.466Z | pm-app-prod | 82 | 00003bb7-00000000-0000514f-73d3f2671e21a92a615bdef9cc2c5304 | pre-migration bookmark (prod) |
+| 2026-12-28T20:11:01.144Z | pm-app-prod | 83 | 00003c33-00000000-0000514f-bb10fbe30271c98faa154fa2b4b7d7de | pre-migration bookmark (prod, 0084) |
+| 2026-12-28T20:11:20.274Z | pm-app-dev | 83 | 00001d0b-00000000-0000514f-0bab4bb31cb31541fb621d5ee300d619 | pre-migration bookmark (dev) |
+| 2026-12-28T20:14:00Z | pm-app-dev | 84 | — | WEB-8 post-apply: 0084_editor_polish applied via scripts/d1-migrate.mjs (the standing approval; additive: link_dumps.note TEXT NULL + users.nb_font 'default' + users.sticky_font_size 'm'); PRAGMA-verified (11 link_dumps cols, both users cols), 7 users on defaults |
+| 2026-12-28T20:15:00Z | pm-app-prod | 84 | — | WEB-8 post-apply: 0084_editor_polish applied via scripts/d1-migrate.mjs (the standing approval; additive, zero backfill); PRAGMA-verified (note + both users cols), 9 users on defaults |

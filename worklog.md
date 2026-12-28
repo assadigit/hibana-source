@@ -828,3 +828,81 @@ ld.css v5, i18n-en v133, i18n v187 (lazy fa v125), sw v499.
 newest member of the desktop mirror's scope.
 
 credentials used, not stored.
+
+## 2026-12-28 (latest) — WEB-8: THE EDITOR POLISH ROUND (the owner's 14 items + the read-later note)
+
+The owner's list, one architecture. **The editor core (scratchpaper.js v8 + sp.css
+v8):** (1) links OPEN on a plain click + the sanitizer writes title=href (the hover
+tooltip IS the URL); (2) per-line direction — unicode-bidi:plaintext on the paper +
+every block line + the composer + the sticky cards (a Farsi line RTL, a Latin line
+LTR — the old dir=auto only read line one); (3) THE STACKED PILL — B/I/U under one
+stack, the three list kinds under one (checklist FIRST = the default), the heading
+rungs under one, one shared .sp-menu popover of real buttons; (4) the checkbox ticks
+ONLY on its own 1em square (+4px slack — the 26px gutter zone retired); (5) THE
+ERASER — clear-formatting clears EVERY kind: b/i/u + marks + links + headings AND
+lists/checklists, cut ITEM-precisely (unlistItems partitions hit/keep runs, the
+sp-chk class preserved on the keepers); (6) the heading menu WORKS — the WEB-7
+native <select> could never open under the pill's mousedown guard (Chromium refuses
+the popup), the custom button menu composes; (7) ONE icon family — the app's own
+lucide-style strokes (the B/I/U letters + Tx are gone). **The settings
+(0084 + notebook-settings.js v2):** (8) the HANDWRITING font — Caveat (OFL, 48KB
+woff2 at /fonts/, runtime-SWR never in the install set), on-grid at 1.3rem with a
+FIXED 28px line-height; (10) the sticky text size S/M/L — both live through
+#notebook's data-nb-font/data-nb-sticky-size attrs (the CSS hooks), PATCHed through
+/api/settings, server-rendered from users.nb_font/sticky_font_size.
+**Read-later (ld.js v4 + ld.css v6 + the route):** (11) the beat breathes (0.6rem
+above the hairline + 0.55rem below); (12) EVERY domain shape captures — google.com ·
+www.google.com · http(s)://… — the scheme prepended verbatim client + route side,
+the DOMAIN_SHAPE wall (localhost dies), the verbatim law held; (13) the OPTIMISTIC
+capture — the row lands the instant Enter lands (a 400 rolls it back; the
+one-in-flight guard RETIRED: the instant-clear is the double-Enter guard now);
+(14) the hierarchy — domain 0.95rem/600, URL 0.72rem. **THE NOTE (the owner's
+sketch [paste link] [optional note] [+]):** the optional "why I saved this" rides
+the capture (grid track, its own row on mobile), the row (data-ld-note + its own
+line), the undo arms, the offline queue, and the desktop delta mirror
+(link_dumps.note). **(9) the FULL emoji pack:** the pill's smile opens the app's
+own full-library picker (every standard emoji + EN/FA search); the 33-glyph grid
+stays as the no-picker fallback.
+
+**The four finds:** (a) the stack-menu focus race — first?.focus() fires the paper's
+blur while activeElement is STILL the body (the focus hasn't landed), so the menu
+closed the instant it opened; the blur keys on relatedTarget + the focus defers a
+microtask. (b) the settings' closest('[data-nb-font]') climbed from ANY interior
+click to #notebook itself (the section carries the state attr) and swallowed the
+size handler — both handlers button-scoped. (c) an emoji-only text node (freed from
+styles by the owner's own #2 law) made selectionFullyMarked read a
+fully-highlighted selection as unhighlighted → nested marks — emoji-only nodes
+never vote now. (d) the client always sends note:null for note-less captures — the
+Zod wall needed .nullable().optional().
+
+**The CI chase:** one catch — the fn-shape allowlist keys by LINE NUMBER and the
+widget's two new comment lines moved the /archive opener L121→L123 (body
+byte-identical); re-pinned per the row's own convention. **The e2e flake:** SP-T4's
+real-popup assertion (the context page event + window.open under load) re-pinned to
+a deterministic window.open spy.
+
+**PROOF:** vitest 1701/1701 (+8) + SP 25/25 (T7 the eraser's everything-clear,
+T8 per-line bidi by first-character rects, T9 the full pack + search, T10 the
+settings' live apply + reload persistence) + LD 16/16 (8a the five owner shapes,
+8b the optimistic timing, 8c the note through delete+undo) + the full battery both
+shards 316+317 + every gate (tsc, escape-lint 252, css-bundles, cache-bust, i18n
+parity 2013/2013, bundle-size +0.3%, precache +5KB headroom — the Caveat woff2
+never joins the install set). **D1:** the §9 bookmarks (dev+prod) + 0084 applied +
+PRAGMA-verified on both (11 link_dumps cols; nb_font/sticky_font_size on users,
+all rows on defaults). **Carriers:** sp.css/sp.js v8 + qn.css v62 (27p — the
+@font-face lives on the every-page sheet) + ld.css v6 + ld.js v4 +
+notebook-settings.js v2 + i18n-en v134 + i18n v188 (lazy fa v126) + sw v500 (the
+v499 note preserved as PREVIOUS) + the dashboard screenshot baseline re-pinned
+(1883→1938: the note row + the beat). package.json v0.4.1.97 (WEB-7 rode .96 by
+omission — this stamp covers both rounds).
+
+**Desktop:** the island re-pin LANDED ON ITS OWN BRANCH (web8-island-repin @
+86fadfd): the pin 8f31cb88→91cb9a42, the ?v= anchors re-recorded, SIX new island
+files (the notebook family + the Caveat font — 129→135), the DT-1 twins moved,
+sync --check OK. The REMAINING half (the Go twin port of the WEB-6..8 notebook
+fragments + the desktop mirror's scratch_papers/link_dumps tables + the prefs
+columns + the sync scopes) is the next session's one objective — the m11
+differential lane at the new SYNC_REF needs the twin byte-exact, which is why the
+re-pin did NOT merge to full-port yet.
+
+credentials used, not stored.

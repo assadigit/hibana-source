@@ -7525,7 +7525,7 @@ cite { font-style: normal; }
    default, but the absolute panel above also needs the open state — belt and suspenders). */
 .note-controls-toggle:not([open]) .note-head-controls { display: none; }
 
-.note-compose { gap: 0.3rem; margin-block-start: 0.4rem; flex-wrap: wrap; }
+.note-compose { gap: 0.3rem; margin-block-start: 0; flex-wrap: wrap; } /* WEB-6: the h3's own margin owns the rhythm now (the label row it once compensated for is gone) */
 /* Persistent label above the composer (audit 6): the input keeps its placeholder too. */
 .note-compose-label {
   flex: 1 1 100%;

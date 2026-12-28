@@ -16,10 +16,9 @@
 //   · CLEAR ALL + UNDO (SPEC §6.6): the whole visible collection leaves, the toast's
 //     Undo re-POSTs every row with its own id + created_at (exact collection, exact
 //     order). NOT hiding (the rows are really gone until Undo).
-//   · VISIBILITY (SPEC §6.2 option B): the eye toggle REMOVES the section from the
-//     layout (PATCH /api/settings {link_dump_visible:0}); the restore chip stays
-//     reachable inside the notebook card (data-ld-hidden). The pref is account-level
-//     (the users row) so it rides sessions + devices.
+//   · VISIBILITY (WEB-6): the eye toggle is RETIRED — the UNIFIED Quick Notebook
+//     settings modal owns the section's visibility now (notebook-settings.js: the
+//     Read-later toggle PATCHes link_dump_visible + hides the section in place).
 //   · OFFLINE (SPEC §6.7): every write that cannot reach the server falls to the
 //     shared queue (queue.js's 'linkdump' per-row ops — the whole-object model
 //     where it fits, per-row ops otherwise): add {id,url,created_at} / del {id} /
@@ -83,7 +82,7 @@
    *  replaces it with the canonical bytes. */
   function makeRow(link) {
     const li = document.createElement('li')
-    li.className = 'ld-row'
+    li.className = 'ld-row' // client rows land at the TOP — never past the fold cap
     li.id = 'ld-' + link.id
     li.setAttribute('data-ld-row', link.id)
     const label = link.domain || link.url
@@ -125,6 +124,45 @@
     } else if (empty) empty.remove()
     const clearBtn = $('[data-ld-clear]')
     if (clearBtn) clearBtn.disabled = rowsEl.querySelectorAll('.ld-row').length === 0
+    syncFold()
+  }
+
+  /** WEB-6 (the owner's order): the see-more fold — rows past the FOLD_CAP sit
+   *  hidden until the button unfolds the list. A capture only EVER grows the
+   *  collection, so a new row at the TOP pushes the tail down — the fold count
+   *  and the overlay re-sync on every mutation (syncFold). */
+  const FOLD_CAP = 5
+  function syncFold() {
+    const wrap = $('[data-ld-rows-wrap]')
+    if (!wrap) return
+    const rowsEl = $('[data-ld-rows]', wrap)
+    if (!rowsEl) return
+    const rows = $$('.ld-row', rowsEl)
+    const extra = Math.max(0, rows.length - FOLD_CAP)
+    if (extra === 0) {
+      wrap.removeAttribute('data-ld-has-fold')
+      wrap.removeAttribute('data-ld-open')
+      const ov = wrap.querySelector('.ld-fold-overlay'); if (ov) ov.remove()
+      const btn = wrap.querySelector('[data-ld-see-more]'); if (btn) btn.remove()
+      return
+    }
+    wrap.setAttribute('data-ld-has-fold', '1')
+    // The server's initial render marks the tail; after a client mutation re-mark
+    // by POSITION (the first FOLD_CAP visible rows, the rest folded).
+    rows.forEach((r, i) => r.classList.toggle('is-folded', i >= FOLD_CAP && wrap.getAttribute('data-ld-open') !== '1'))
+    if (wrap.getAttribute('data-ld-open') === '1') return // already unfolded — nothing hidden
+    let btn = wrap.querySelector('[data-ld-see-more]')
+    if (!btn) {
+      const ov = document.createElement('div')
+      ov.className = 'ld-fold-overlay'
+      wrap.appendChild(ov)
+      btn = document.createElement('button')
+      btn.type = 'button'
+      btn.className = 'ghost small ld-see-more'
+      btn.setAttribute('data-ld-see-more', '')
+      wrap.appendChild(btn)
+    }
+    btn.textContent = _t('ld.seeMore', 'See more') + ' (' + extra + ')'
   }
 
   function insertRow(link) {
@@ -328,31 +366,6 @@
     )
   }
 
-  /** Visibility (SPEC §6.2 option B): hide REMOVES the section (the pref PATCH);
-   *  show re-renders through the notebook fragment's re-GET so the server carries
-   *  the truth. Both paths keep the rows untouched (hiding is never deleting). */
-  function patchVisible(v) {
-    return fetch('/api/settings', {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ link_dump_visible: v }),
-    }).then(async (r) => {
-      if (!r.ok) throw new Error('ld-pref-' + r.status)
-      // The notebook fragment re-render carries the new visibility (the server's
-      // own bytes — the canonical shape, never a client rebuild).
-      if (window.htmx) {
-        const mode = document.querySelector('form[data-note-compose] input[name="kind"]')?.value
-        const params = new URLSearchParams()
-        if (mode === 'list' || mode === 'note') params.set('mode', mode)
-        if (document.querySelector('#notebook.notebook-dash-wrap')) params.set('dashboard', '1')
-        const qs = params.toString()
-        window.htmx.ajax('GET', `/api/notes${qs ? '?' + qs : ''}`, { target: '#notebook', swap: 'outerHTML' })
-      }
-    }).catch(() => {
-      window.hibana?.toast(_t('ld.prefFailed', 'Could not save that — try again'), 'err')
-    })
-  }
-
   function bind() {
     const form = $('[data-ld-compose]')
     if (!form) return
@@ -379,10 +392,16 @@
         if (del) { void delOne(del.getAttribute('data-ld-del')); return }
         const clear = e.target.closest('[data-ld-clear]')
         if (clear && !clear.disabled) { void clearAll(); return }
-        const hide = e.target.closest('[data-ld-hide]')
-        if (hide) { void patchVisible(0); return }
-        const show = e.target.closest('[data-ld-show]')
-        if (show) { void patchVisible(1); return }
+        // WEB-6: the see-more fold — one tap unfolds the whole collection.
+        const more = e.target.closest('[data-ld-see-more]')
+        if (more) {
+          const wrap = more.closest('[data-ld-rows-wrap]')
+          if (wrap) {
+            wrap.setAttribute('data-ld-open', '1')
+            $$('.ld-row.is-folded', wrap).forEach((r) => r.classList.remove('is-folded'))
+          }
+          return
+        }
       })
     }
   }

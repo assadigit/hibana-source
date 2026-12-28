@@ -59,7 +59,7 @@ test.afterEach(async () => {
   const { DatabaseSync } = await import('node:sqlite')
   const db = new DatabaseSync(E2E_DB)
   try { db.exec(`DELETE FROM link_dumps WHERE user_id = '${LD_USER_ID}'`) } catch { /* the table exists once 0082 ships */ }
-  try { db.exec(`UPDATE users SET link_dump_visible = 1 WHERE id = '${LD_USER_ID}'`) } catch { /* same window */ }
+  try { db.exec(`UPDATE users SET link_dump_visible = 1, scratch_visible = 1, notes_visible = 1, sticky_default_color = 'yellow' WHERE id = '${LD_USER_ID}'`) } catch { /* the same window (0083) */ }
   db.close()
 })
 
@@ -228,26 +228,31 @@ test.describe('WEB-3: Link Dump', () => {
     expect(errors).toEqual([])
   })
 
-  test('LD-6 hide removes the section entirely + show restores with data intact', async ({ page }) => {
+  test('LD-6 (WEB-6 rework) hiding Read later through the UNIFIED modal: hidden server-side too, data intact, restore works', async ({ page }) => {
     const errors = trackErrors(page)
     await openDashboard(page)
     const input = page.locator('[data-ld-input]')
     await input.fill('https://survives.org/x')
     await input.press('Enter')
     await expect(page.locator('[data-ld-rows] .ld-row')).toHaveCount(1)
-    // hide: the SECTION leaves the layout (SPEC §6.2 option B)
-    await page.locator('[data-ld-hide]').click()
-    await expect(page.locator('#linkdump')).toHaveCount(0)
-    await expect(page.locator('[data-ld-hidden]')).toBeVisible() // the restore chip stays reachable
-    // show: the section returns with the data INTACT (hiding never deleted)
-    await page.locator('[data-ld-show]').click()
-    await expect(page.locator('[data-ld-section]')).toBeVisible({ timeout: 10_000 })
+    // WEB-6: the eye is retired — hiding rides the UNIFIED settings modal's toggle.
+    await page.locator('[data-nb-settings]').click()
+    await page.locator('[data-nb-vis="ld"]').uncheck()
+    await expect(page.locator('[data-ld-section]')).toBeHidden()
+    await page.locator('[data-nb-close]').click()
+    // The pref is ACCOUNT-level: a reload ships the section with the hidden
+    // attribute (the WEB-6 rearchitecture — the node ALWAYS exists so the modal's
+    // toggle is instant in both directions; the server's own fragment bytes carry
+    // the pref).
+    await page.reload()
+    await expect(page.locator('[data-ld-section]')).toBeHidden()
+    // Restore through the modal: instant (the node exists), data INTACT.
+    await page.locator('[data-nb-settings]').click()
+    await page.locator('[data-nb-vis="ld"]').check()
+    await expect(page.locator('[data-ld-section]')).toBeVisible()
+    await page.locator('[data-nb-close]').click()
     await expect(page.locator('[data-ld-rows] .ld-row')).toHaveCount(1)
     await expect(page.locator('[data-ld-rows] .ld-row .ld-domain')).toHaveText('survives.org')
-    // the pref persists through a reload (account-level)
-    await page.reload()
-    await expect(page.locator('[data-ld-section]')).toBeVisible({ timeout: 10_000 })
-    await expect(page.locator('[data-ld-rows] .ld-row')).toHaveCount(1)
     expect(errors).toEqual([])
   })
 
@@ -298,5 +303,140 @@ test.describe('WEB-3: Link Dump', () => {
     await page.evaluate(() => { document.documentElement.setAttribute('data-theme', 'claude-dark') })
     await page.waitForTimeout(300)
     expect(errors).toEqual([])
+  })
+})
+
+// ── WEB-6: the unified settings + the see-more fold ──────────────────────────
+test.describe('WEB-6: unified Quick Notebook settings', () => {
+  test.beforeEach(async ({ page }) => { await login(page) })
+
+  test('WEB-6a the see-more fold: 5 rows show, the tail hides under the faded overlay + the button; one tap unfolds', async ({ page }) => {
+    const errors = trackErrors(page)
+    await openDashboard(page)
+    const input = page.locator('[data-ld-input]')
+    for (let i = 0; i < 7; i++) {
+      await input.fill(`https://foldtest.example.com/${i}`)
+      await input.press('Enter')
+      // One capture at a time (the in-flight guard swallows a racing Enter —
+      // each row must land before the next fires).
+      await expect(page.locator('[data-ld-rows] .ld-row')).toHaveCount(i + 1, { timeout: 8_000 })
+    }
+    // The fold: only 5 are VISIBLE; the wrap carries the fold marker + the overlay + the button.
+    const folded = await page.evaluate(() => {
+      const wrap = document.querySelector('[data-ld-rows-wrap]') as HTMLElement
+      const rows = Array.from(document.querySelectorAll('.ld-row')) as HTMLElement[]
+      return {
+        hasFold: wrap.getAttribute('data-ld-has-fold'),
+        hiddenCount: rows.filter((r) => r.classList.contains('is-folded')).length,
+        overlay: !!wrap.querySelector('.ld-fold-overlay'),
+        btn: wrap.querySelector('[data-ld-see-more]')?.textContent ?? '',
+      }
+    })
+    expect(folded.hasFold).toBe('1')
+    expect(folded.hiddenCount).toBe(2)
+    expect(folded.overlay).toBe(true)
+    expect(folded.btn).toContain('See more (2)')
+    // One tap: the whole collection unfolds, the overlay + button retire.
+    await page.locator('[data-ld-see-more]').click()
+    const open = await page.evaluate(() => {
+      const wrap = document.querySelector('[data-ld-rows-wrap]') as HTMLElement
+      return {
+        openAttr: wrap.getAttribute('data-ld-open'),
+        hidden: document.querySelectorAll('.ld-row.is-folded').length,
+        overlay: !!wrap.querySelector('.ld-fold-overlay:not([style*="display: none"])'),
+      }
+    })
+    expect(open.openAttr).toBe('1')
+    expect(open.hidden).toBe(0)
+    expect(errors).toEqual([])
+  })
+
+  test('WEB-6b the unified modal hides + restores every module; the modal never closes mid-toggle', async ({ page }) => {
+    const errors = trackErrors(page)
+    await openDashboard(page)
+    await page.locator('[data-nb-settings]').click()
+    const modal = page.locator('[data-nb-modal]')
+    await expect(modal).toBeVisible()
+    // Toggle Read later OFF: the section leaves, the modal STAYS.
+    await page.locator('[data-nb-vis="ld"]').uncheck()
+    await expect(modal).toBeVisible()
+    await expect(page.locator('[data-ld-section]')).toBeHidden()
+    // Toggle Sticky notes OFF: the h3 + composer leave.
+    await page.locator('[data-nb-vis="notes"]').uncheck()
+    await expect(page.locator('.sticky-notes-title')).toBeHidden()
+    await expect(page.locator('[data-note-compose]')).toBeHidden()
+    // Toggle Scratch paper OFF too: EVERYTHING hidden, the ⋯ still reachable.
+    await page.locator('[data-nb-vis="scratch"]').uncheck()
+    await expect(page.locator('#scratchpaper')).toBeHidden()
+    await expect(page.locator('[data-nb-settings]')).toBeVisible()
+    // Restore all three.
+    await page.locator('[data-nb-vis="scratch"]').check()
+    await page.locator('[data-nb-vis="notes"]').check()
+    await page.locator('[data-nb-vis="ld"]').check()
+    await expect(page.locator('#scratchpaper')).toBeVisible()
+    await expect(page.locator('.sticky-notes-title')).toBeVisible()
+    await expect(page.locator('[data-ld-section]')).toBeVisible()
+    // The prefs truly landed on the account (the API answers the new keys).
+    const prefs = await page.evaluate(async () => {
+      const r = await fetch('/api/settings', { headers: { Accept: 'application/json' } })
+      return (await r.json()).prefs
+    })
+    expect(prefs.scratch_visible).toBe(1)
+    expect(prefs.notes_visible).toBe(1)
+    expect(prefs.link_dump_visible).toBe(1)
+    expect(errors).toEqual([])
+  })
+
+  test('WEB-6c the three line patterns switch live + the sticky default color rides the composer', async ({ page }) => {
+    const errors = trackErrors(page)
+    await openDashboard(page)
+    await page.locator('[data-nb-settings]').click()
+    // Grid: the paper's attr flips + its background carries TWO gradients (the crossing).
+    await page.locator('[data-nb-pattern="grid"]').click()
+    await expect(page.locator('[data-sp-paper]')).toHaveAttribute('data-sp-pattern', 'grid')
+    const grid = await page.evaluate(() => getComputedStyle(document.querySelector('[data-sp-paper]')).backgroundImage)
+    expect(grid).toContain('repeating-linear-gradient')
+    // Dots: the radial-gradient face.
+    await page.locator('[data-nb-pattern="dots"]').click()
+    await expect(page.locator('[data-sp-paper]')).toHaveAttribute('data-sp-pattern', 'dots')
+    const dots = await page.evaluate(() => getComputedStyle(document.querySelector('[data-sp-paper]')).backgroundImage)
+    expect(dots).toContain('radial-gradient')
+    // Back to lines (the default face).
+    await page.locator('[data-nb-pattern="lines"]').click()
+    await expect(page.locator('[data-sp-paper]')).toHaveAttribute('data-sp-pattern', 'lines')
+    // The sticky default color: pick pink → the composer's hidden input carries it.
+    await page.locator('[data-nb-color-sticky="pink"]').click()
+    const colorVal = await page.locator('form[data-note-compose] input[name="color"]').inputValue()
+    expect(colorVal).toBe('pink')
+    await page.locator('[data-nb-close]').click()
+    // The pattern persisted on the scratch row (the debounced PUT landed).
+    await expect.poll(async () => {
+      const row = await page.evaluate(() => fetch('/api/scratchpaper').then((r) => r.json()))
+      return row.pattern as string
+    }, { timeout: 6_000 }).toBe('lines')
+    expect(errors).toEqual([])
+  })
+
+  test('WEB-6d the dark paper stays RULED (the WEB-5 regression the owner reported, never again)', async ({ page }) => {
+    const errors = trackErrors(page)
+    await openDashboard(page)
+    await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'claude-dark'))
+    await page.waitForTimeout(300)
+    const ink = await page.evaluate(() => {
+      const p = document.querySelector('[data-sp-paper]') as HTMLElement
+      const cs = getComputedStyle(p)
+      return { bg: cs.backgroundColor, img: cs.backgroundImage, ink: cs.getPropertyValue('--sp-rule-ink') }
+    })
+    // The theme-fixed dark ink token (never the vanished color-mix token).
+    expect(ink.ink.trim()).toBe('rgb(214 209 197 / 0.17)')
+    expect(ink.img).not.toBe('none') // the ruling paints in dark
+    expect(errors).toEqual([])
+  })
+
+  test('WEB-6e the eye is GONE from the Read later head (the unified modal owns visibility)', async ({ page }) => {
+    await openDashboard(page)
+    await expect(page.locator('[data-ld-hide]')).toHaveCount(0)
+    await expect(page.locator('[data-ld-show]')).toHaveCount(0)
+    await expect(page.locator('[data-ld-hidden]')).toHaveCount(0)
   })
 })

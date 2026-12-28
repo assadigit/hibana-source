@@ -1832,7 +1832,7 @@ body.pd-detail-lock { overflow: hidden; }
    modules (Scratch paper → Sticky notes → Read later), not one titled island over
    anonymous sections. margin mirrors .scratch-head's block rhythm. */
 .sticky-notes-title {
-  margin: 0 0 0.4rem;
+  margin: 0.9rem 0 0.15rem; /* WEB-6: air ABOVE (module separation), tight BELOW — the owner's "too much space between Sticky notes and the field" */
   font-size: 0.95rem;
   font-weight: 600;
 }

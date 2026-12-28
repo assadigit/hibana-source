@@ -25,11 +25,12 @@ export type LinkDumpStrings = {
   urlLabel: string
   empty: string
   clearAll: string
-  hide: string
+  // WEB-6: hide/showLinkDump are RETIRED — the unified Quick Notebook settings
+  // modal owns the section's visibility now (the owner's order: no per-section eye).
+  seeMore: string
   deleted: string
   undo: string
   cleared: string
-  showLinkDump: string
   invalidUrl: string
   dupUrl: string
 }
@@ -54,11 +55,11 @@ function captureFormHtml(s: LinkDumpStrings): string {
  *  URL as the link, the per-item delete at the inline end. The URL is the ONLY
  *  remote reference and it is esc'd + rel-hardened (SPEC §6.4's untrusted-data law;
  *  http(s)-only was enforced at the route). */
-export function linkRowHtml(link: { id: string; url: string; domain: string; created_at: string }, lang: Locale): string {
+export function linkRowHtml(link: { id: string; url: string; domain: string; created_at: string }, lang: Locale, folded = false): string {
   const label = link.domain || link.url
   const title = trL(lang, 'Open link', 'باز کردن پیوند')
   const del = trL(lang, 'Delete', 'حذف')
-  return `<li class="ld-row" id="ld-${esc(link.id)}" data-ld-row="${esc(link.id)}">
+  return `<li class="ld-row${folded ? ' is-folded' : ''}" id="ld-${esc(link.id)}" data-ld-row="${esc(link.id)}">
   <a class="ld-link" href="${esc(link.url)}" target="_blank" rel="noopener noreferrer" title="${esc(title)}">
     <span class="ld-domain" dir="ltr">${esc(label)}</span>
     <span class="ld-url small muted" dir="ltr">${esc(link.url)}</span>
@@ -79,27 +80,35 @@ export function linkDumpHtml(
   s: LinkDumpStrings,
   visible: 0 | 1,
 ): string {
-  if (!visible) {
-    // Hidden: NO section in the layout — one quiet chip (inside the notebook card's
-    // foot) is the restore control. Hiding never touched the rows (the links stay).
-    return `<div class="ld-hidden-chip small muted" data-ld-hidden>
-  ${icon('eye')}<button type="button" class="ld-restore" data-ld-show>${esc(s.showLinkDump)}</button>
-</div>`
-  }
-  const rows = links.map((l) => linkRowHtml(l, lang)).join('')
-  return `<section class="ld-wrap" id="linkdump" aria-labelledby="ld-title-h" data-ld-section>
+  // WEB-6 (the LD-6 e2e's own find, rearchitected): a hidden pref renders the FULL
+  // section with the hidden ATTRIBUTE — never an absent DOM node. The unified
+  // settings modal's toggle flips [hidden] client-side, so showing is ALWAYS
+  // instant in both directions (a re-render would close the open modal mid-
+  // toggle — the eye chip it replaces is retired by the owner's order).
+  const hiddenAttr = visible ? '' : 'hidden '
+  // The see-more fold (the owner's order): the first LD_FOLD_CAP rows show; the
+  // rest sit under a faded overlay + one "See more" button. The rows ALL render
+  // (progressive disclosure, the archive-dialog grammar) — CSS + the button own
+  // the fold, so a No-JS boot still shows the first five.
+  const LD_FOLD_CAP = 5
+  const rows = links.map((l, i) => linkRowHtml(l, lang, i >= LD_FOLD_CAP)).join('')
+  const extra = Math.max(0, links.length - LD_FOLD_CAP)
+  return `<section ${hiddenAttr}class="ld-wrap" id="linkdump" aria-labelledby="ld-title-h" data-ld-section${extra > 0 ? ' data-ld-folded="1"' : ''}>
   <div class="ld-head">
     <h3 class="ld-title" id="ld-title-h">${esc(s.title)}</h3>
     <span class="ld-sub small muted">${esc(s.subtitle)}</span>
     <span class="ld-head-acts">
-      <button type="button" class="ghost small ld-clear" data-ld-clear ${links.length === 0 ? 'disabled' : ''}>${esc(s.clearAll)}</button>
-      <button type="button" class="ghost icon-btn ld-hide" data-ld-hide aria-label="${esc(s.hide)}" title="${esc(s.hide)}">${icon('eye')}</button>
+      <button type="button" class="ghost small ld-clear" data-ld-clear ${links.length === 0 ? 'disabled' : ''} aria-label="${esc(s.clearAll)}" title="${esc(s.clearAll)}">${icon('eraser')}<span>${esc(s.clearAll)}</span></button>
     </span>
   </div>
   ${captureFormHtml(s)}
+  <div class="ld-rows-wrap" data-ld-rows-wrap${extra > 0 ? ' data-ld-has-fold="1"' : ''}>
   <ul class="ld-rows" data-ld-rows>
     ${rows}
     ${links.length === 0 ? `<li class="ld-empty small muted">${esc(s.empty)}</li>` : ''}
   </ul>
+  ${extra > 0 ? `<div class="ld-fold-overlay" aria-hidden="true"></div>
+  <button type="button" class="ghost small ld-see-more" data-ld-see-more>${esc(s.seeMore)} (${extra})</button>` : ''}
+  </div>
 </section>`
 }

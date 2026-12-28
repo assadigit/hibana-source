@@ -13,8 +13,7 @@ import { NOTE_COLORS, NOTE_COLOR_HEX } from '../routes/quicknotes-helpers'
 //     separately in the quicknotes battery through notebookHtml).
 
 const en: ScratchStrings = {
-  title: 'Scratch paper', settings: 'Scratch paper settings', settingsTitle: 'Scratch paper settings',
-  colorLabel: 'Paper color', clear: 'Clear', clearDesc: 'Close', saveIdle: 'Not saved yet',
+  title: 'Scratch paper', clear: 'Clear', saveIdle: 'Not saved yet',
   saved: 'Saved', saving: 'Saving…', updatedAt: 'Not saved yet',
   undo: 'Undo', cleared: 'Scratch paper cleared',
 }
@@ -40,37 +39,36 @@ describe('scratchpaper geometry tokens (the ONE system)', () => {
 describe('scratchPaperHtml fragment', () => {
   const html = scratchPaperHtml(en, NOTE_COLOR_HEX, NOTE_COLORS)
 
-  it('renders the four exact sticky palette values, stored by NAME', () => {
-    for (const name of NOTE_COLORS) {
-      expect(html).toContain(`data-sp-color="${name}"`)
-      expect(html).toContain(`background:${NOTE_COLOR_HEX[name]}`)
-    }
+  it('WEB-6: the palette values are NOT here — the UNIFIED settings modal owns them', () => {
+    // The paper's own face carries no swatches, no color buttons, no settings: the
+    // unified Quick Notebook modal (notebookSettingsHtml, pinned in the quicknotes
+    // battery) owns the colors + the patterns now.
+    expect(html).not.toContain('scratch-swatch')
+    expect(html).not.toContain('data-sp-settings')
+    expect(html).not.toContain('data-nb-color')
     expect(NOTE_COLOR_HEX).toEqual({ yellow: '#FFF59D', green: '#BBF7D0', pink: '#FBCFE8', blue: '#BFDBFE' })
   })
 
-  it('toolbar: title + stamp + settings + Clear (disabled when empty) — NO swatches in the toolbar', () => {
+  it('head: title + stamp + Clear (disabled when empty) with the ERASER glyph — NO settings button (WEB-6)', () => {
     // WEB-2: the class family is scratch-* (the sp-* prefix collided with devboard's
     // sprint-panel family — D-W2-6); the data-sp-* attributes keep their names.
     expect(html).toContain('class="scratch-title"')
     expect(html).toContain('data-sp-updated')
-    expect(html).toContain('data-sp-settings')
     expect(html).toContain('data-sp-clear disabled') // the server ships it disabled; the JS enables it with content
+    expect(html).toContain('class="ghost small scratch-clear"') // WEB-6: the eraser glyph + label (icon('eraser') renders the one clear vocabulary)
     const head = html.slice(html.indexOf('scratch-head'), html.indexOf('scratch-paper'))
-    expect(head).not.toContain('scratch-swatch')
+    expect(head).not.toContain('⋯') // the ⋯ lives on the QUICK NOTEBOOK head, never the paper's
   })
 
-  it('the colors live ONLY inside the settings modal, which ships hidden', () => {
-    const modal = html.slice(html.indexOf('data-sp-modal'))
-    expect(modal).toContain('hidden')
-    expect(html.match(/class="scratch-swatch"/g)?.length).toBe(4)
-    expect(html.indexOf('scratch-swatch')).toBeGreaterThan(html.indexOf('data-sp-modal'))
-  })
-
-  it('the paper is a real <textarea>, dir=auto, spellcheck off — NO placeholder (WEB-5 owner bug 1)', () => {
-    expect(html).toContain('<textarea class="scratch-paper"')
+  it('WEB-6: the paper is a CONTENTEDITABLE div (the rich toolbar needs inline markup), dir=auto, spellcheck off, NO placeholder', () => {
+    expect(html).toContain('<div class="scratch-paper" data-sp-paper contenteditable="true"')
+    expect(html).toContain('role="textbox"')
+    expect(html).toContain('aria-multiline="true"')
     expect(html).toContain('dir="auto"')
     expect(html).toContain('spellcheck="false"')
-    expect(html).not.toContain('placeholder=') // the paper opens blank; aria-label names it
+    expect(html).toContain('data-sp-pattern="lines"') // the pattern attr ships with the born default
+    expect(html).not.toContain('placeholder=')
+    expect(html).not.toContain('<textarea')
   })
 
   it('FA strings flow through untouched (the trL call sites own the pairs)', () => {

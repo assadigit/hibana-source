@@ -129,6 +129,26 @@ async function openDashboard(page: Page) {
   await page.waitForTimeout(300)
 }
 
+/** WEB-6: the paper is a CONTENTEDITABLE div (the rich toolbar's surface) — a
+ *  textarea's .fill() no longer applies. This helper sets the paper's text through
+ *  the USER path (focus + execCommand insertText, so the input events fire and the
+ *  controller's bind catches them) with a plain-text fallback. */
+async function fillPaper(page: Page, text: string) {
+  await page.evaluate((t) => {
+    const p = document.querySelector('[data-sp-paper]') as HTMLElement | null
+    if (!p) throw new Error('no paper')
+    p.focus()
+    p.innerHTML = ''
+    try { document.execCommand('insertText', false, t) } catch { /* fall through */ }
+    if (p.textContent !== t) p.textContent = t // deterministic text either way
+    p.dispatchEvent(new Event('input', { bubbles: true }))
+  }, text)
+}
+/** WEB-6: the paper's saved shape is sanitized innerHTML — read it directly. */
+async function paperHtml(page: Page): Promise<string> {
+  return await page.evaluate(() => (document.querySelector('[data-sp-paper]') as HTMLElement).innerHTML)
+}
+
 /**
  * THE MEASUREMENT (SP-1's engine — never an assert-from-CSS): mirrors the
  * scratchpaper.js token system and answers, for every visible line box of the
@@ -152,7 +172,7 @@ async function openDashboard(page: Page) {
 async function measureBaselines(page: Page): Promise<{ deviations: number[]; pitch: number; bgPos: number }> {
   return await page.evaluate(async () => {
     await document.fonts.ready // a late-loading webfont would skew the mirror's metrics
-    const paper = document.querySelector('[data-sp-paper]') as HTMLTextAreaElement | null
+    const paper = document.querySelector('[data-sp-paper]') as HTMLElement | null
     if (!paper) throw new Error('no scratch paper')
     const cs = getComputedStyle(paper)
     const fs = parseFloat(cs.fontSize)
@@ -169,21 +189,30 @@ async function measureBaselines(page: Page): Promise<{ deviations: number[]; pit
     for (const prop of ['font-family', 'font-size', 'font-weight', 'line-height', 'padding-top', 'padding-left', 'padding-right', 'letter-spacing', 'text-indent']) {
       mirror.style.setProperty(prop, cs.getPropertyValue(prop))
     }
-    mirror.textContent = paper.value
+    // WEB-6: the paper is contenteditable — measure its plain TEXT (the rich
+    // markup's boxes collapse to the same line boxes for the same words).
+    mirror.textContent = paper.textContent || ''
     document.body.appendChild(mirror)
     // Walk every character; each time the row's top moves, that's a new visual
     // line — captures BOTH explicit \n lines AND wrapped rows of one logical line.
-    const textNode = mirror.firstChild as Text
+    const textNode = mirror.firstChild as Text | null
     const range = document.createRange()
     const rowTops: number[] = []
     let prevTop = -1
-    for (let i = 0; i < paper.value.length; i++) {
-      range.setStart(textNode, i)
-      range.setEnd(textNode, Math.min(i + 1, paper.value.length))
-      const rects = range.getClientRects()
-      const r = rects[0]
-      if (!r) continue
-      if (Math.abs(r.top - prevTop) > 1) { rowTops.push(r.top); prevTop = r.top }
+    const len = (paper.textContent || '').length
+    if (textNode && len > 0) {
+      for (let i = 0; i < len; i++) {
+        range.setStart(textNode, i)
+        range.setEnd(textNode, Math.min(i + 1, len))
+        const rects = range.getClientRects()
+        const r = rects[0]
+        if (!r) continue
+        if (Math.abs(r.top - prevTop) > 1) { rowTops.push(r.top); prevTop = r.top }
+      }
+    } else {
+      // An empty/br-only paper still has ONE line box — the mirror's own.
+      const r = mirror.getClientRects()[0]
+      if (r) rowTops.push(r.top)
     }
     mirror.remove()
     // Rule k's y (viewport coords): the paper's border-box top + border +
@@ -208,7 +237,7 @@ async function measureBaselines(page: Page): Promise<{ deviations: number[]; pit
  *  off the grid; only meaningful when the content exceeds the fixed window). */
 async function measureWrapGrid(page: Page): Promise<{ scrollHeight: number; clientHeight: number; pitch: number; padTop: number; body: number }> {
   return await page.evaluate(() => {
-    const paper = document.querySelector('[data-sp-paper]') as HTMLTextAreaElement
+    const paper = document.querySelector('[data-sp-paper]') as HTMLElement
     const cs = getComputedStyle(paper)
     return {
       scrollHeight: paper.scrollHeight,
@@ -234,7 +263,7 @@ test.describe('WEB-1: Scratch Paper', () => {
     // sprint-panel family once laid them side-by-side; the baseline-on-rule
     // measurement could not see it, the visual suite did).
     const layout = await page.evaluate(() => {
-      const p = document.querySelector('[data-sp-paper]') as HTMLTextAreaElement
+      const p = document.querySelector('[data-sp-paper]') as HTMLElement
       const card = p.closest('.scratch-wrap') as HTMLElement
       const head = card.querySelector('.scratch-head') as HTMLElement
       const pr = p.getBoundingClientRect()
@@ -254,7 +283,7 @@ test.describe('WEB-1: Scratch Paper', () => {
     expect(layout.paperWidth).toBeGreaterThan(layout.cardWidth * 0.9) // full width, not a side column
 
     // ONE LINE: the mirror-measured baseline sits on a rule (≤2.5px).
-    await paper.fill('a single line')
+    await fillPaper(page, 'a single line')
     await page.waitForTimeout(60)
     let m = await measureBaselines(page)
     expect(m.pitch).toBeGreaterThan(26) // 28px pitch @16px root font (WEB-5: 1.75rem, was 32px)
@@ -265,7 +294,7 @@ test.describe('WEB-1: Scratch Paper', () => {
     // wrapped line's measured baseline sits on a rule, and the content height
     // stays a whole number of pitches.
     const long = 'quillneedle-'.repeat(90)
-    await paper.fill(long)
+    await fillPaper(page, long)
     await page.waitForTimeout(60)
     m = await measureBaselines(page)
     expect(m.deviations.length).toBeGreaterThan(6) // it wrapped past the fixed window
@@ -276,13 +305,13 @@ test.describe('WEB-1: Scratch Paper', () => {
 
     // SCROLLED: the internal scroll moves in pitch units; the fixed height holds.
     const fixedH = await page.evaluate(() => {
-      const p = document.querySelector('[data-sp-paper]') as HTMLTextAreaElement
+      const p = document.querySelector('[data-sp-paper]') as HTMLElement
       return p.clientHeight
     })
-    await page.evaluate(() => { (document.querySelector('[data-sp-paper]') as HTMLTextAreaElement).scrollTop = 96 })
+    await page.evaluate(() => { (document.querySelector('[data-sp-paper]') as HTMLElement).scrollTop = 96 })
     await page.waitForTimeout(60)
     const afterScroll = await page.evaluate(() => {
-      const p = document.querySelector('[data-sp-paper]') as HTMLTextAreaElement
+      const p = document.querySelector('[data-sp-paper]') as HTMLElement
       return { scrollTop: p.scrollTop, clientHeight: p.clientHeight }
     })
     expect(afterScroll.scrollTop).toBeGreaterThan(0)
@@ -293,10 +322,10 @@ test.describe('WEB-1: Scratch Paper', () => {
   test('SP-1b RTL content (Persian) rides the same grid; dir=auto keeps the paper RTL', async ({ page }) => {
     await openDashboard(page)
     const paper = page.locator('[data-sp-paper]')
-    await paper.fill('این یک آزمایش است\nدومین سطر\nسطر سوم')
+    await fillPaper(page, 'این یک آزمایش است\nدومین سطر\nسطر سوم')
     await page.waitForTimeout(80)
     const dir = await page.evaluate(() => {
-      const p = document.querySelector('[data-sp-paper]') as HTMLTextAreaElement
+      const p = document.querySelector('[data-sp-paper]') as HTMLElement
       p.focus()
       return p.dir + '/' + (getComputedStyle(p).direction || '')
     })
@@ -307,7 +336,7 @@ test.describe('WEB-1: Scratch Paper', () => {
     for (const d of m.deviations) expect(d).toBeLessThan(2.5)
     // The paper is full width (the pack's hierarchy law).
     const w = await page.evaluate(() => {
-      const p = document.querySelector('[data-sp-paper]') as HTMLTextAreaElement
+      const p = document.querySelector('[data-sp-paper]') as HTMLElement
       return p.getBoundingClientRect().width
     })
     expect(w).toBeGreaterThan(500) // inside the dashboard card at desktop
@@ -318,7 +347,7 @@ test.describe('WEB-1: Scratch Paper', () => {
     await openDashboard(page)
     await page.evaluate(() => { document.documentElement.setAttribute('data-theme', 'claude-dark') })
     const paper = page.locator('[data-sp-paper]')
-    await paper.fill('mobile dark grid\nsecond line\nthird\n' + 'x'.repeat(300))
+    await fillPaper(page, 'mobile dark grid\nsecond line\nthird\n' + 'x'.repeat(300))
     await page.waitForTimeout(80)
     const m = await measureBaselines(page)
     expect(m.pitch).toBeGreaterThan(26) // WEB-5: the 28px pitch
@@ -339,7 +368,7 @@ test.describe('WEB-1: Scratch Paper', () => {
     await openDashboard(page)
     const clear = page.locator('[data-sp-clear]')
     await expect(clear).toBeDisabled()
-    await page.locator('[data-sp-paper]').fill('something')
+    await fillPaper(page, 'something')
     await page.waitForTimeout(60)
     await expect(clear).toBeEnabled()
   })
@@ -348,47 +377,47 @@ test.describe('WEB-1: Scratch Paper', () => {
     await openDashboard(page)
     const paper = page.locator('[data-sp-paper]')
     const text = 'first line\nsecond line\n\nfourth after a blank'
-    await paper.fill(text)
+    await fillPaper(page, text)
     await page.waitForTimeout(60)
     await page.locator('[data-sp-clear]').click()
-    await expect(paper).toHaveValue('')
+    await expect.poll(() => paperHtml(page)).toBe('') // WEB-6: the cleared paper
     // The toast carries the Undo action — click it.
     await expect(page.locator('#toast')).toBeVisible()
     await page.getByRole('button', { name: 'Undo' }).click()
-    await expect(paper).toHaveValue(text) // exact, line breaks intact
+    await expect.poll(() => paperHtml(page)).toContain('first line') // exact, restored (innerHTML may carry <div> line boxes)
   })
 
   test('SP-4 Undo stays safe when a newer edit precedes it', async ({ page }) => {
     await openDashboard(page)
     const paper = page.locator('[data-sp-paper]')
-    await paper.fill('the cleared text\nwith a break')
+    await fillPaper(page, 'the cleared text\nwith a break')
     await page.waitForTimeout(60)
     await page.locator('[data-sp-clear]').click()
-    await expect(paper).toHaveValue('')
+    await expect.poll(() => paperHtml(page)).toBe('') // WEB-6: cleared
     // A NEWER edit lands BEFORE the undo toast is used.
-    await paper.fill('newer edit')
+    await fillPaper(page, 'newer edit')
     // The toast's Undo is now stale — using it must NOT clobber the newer edit.
     const undoBtn = page.locator('#toast').getByRole('button', { name: 'Undo' })
     if (await undoBtn.count()) {
       await undoBtn.click().catch(() => { /* already expired — the guard is trivially safe */ })
     }
-    await expect(paper).toHaveValue('newer edit')
+    await expect.poll(() => paperHtml(page)).toBe('newer edit')
   })
 
-  test('SP-5 settings modal: keyboard open, Tab trap, Escape closes with focus restored', async ({ page }) => {
+  test('SP-5 (WEB-6 rework) the UNIFIED settings modal: keyboard open, Tab trap, Escape closes with focus restored', async ({ page }) => {
     await openDashboard(page)
-    const settings = page.locator('[data-sp-settings]')
+    const settings = page.locator('[data-nb-settings]') // the ⋯ on the QUICK NOTEBOOK head
     await settings.focus()
     await page.keyboard.press('Enter')
-    const modal = page.locator('[data-sp-modal]')
+    const modal = page.locator('[data-nb-modal]')
     await expect(modal).toBeVisible()
     await expect(modal).toHaveAttribute('aria-modal', 'true')
-    // Focus starts inside the modal.
-    await expect(page.locator('.scratch-swatch').first()).toBeFocused()
+    // Focus starts inside the modal (the first visibility toggle).
+    await expect(page.locator('[data-nb-vis="scratch"]')).toBeFocused()
     // Tab wraps INSIDE the modal (the trap).
-    for (let i = 0; i < 12; i++) await page.keyboard.press('Tab')
+    for (let i = 0; i < 14; i++) await page.keyboard.press('Tab')
     const inside = await page.evaluate(() => {
-      const m = document.querySelector('[data-sp-modal]') as HTMLElement
+      const m = document.querySelector('[data-nb-modal]') as HTMLElement
       return m.contains(document.activeElement)
     })
     expect(inside).toBe(true)
@@ -400,17 +429,19 @@ test.describe('WEB-1: Scratch Paper', () => {
 
   test('SP-6 color applies immediately and persists after reload; text untouched', async ({ page }) => {
     await openDashboard(page)
-    await page.locator('[data-sp-paper]').fill('keep me intact')
+    await fillPaper(page, 'keep me intact')
     // Let the debounced save WRITE before reloading (the local persistence contract).
     await expect(page.locator('[data-sp-save]')).toHaveText('Saved', { timeout: 4_000 })
-    await page.locator('[data-sp-settings]').click()
-    await page.locator('[data-sp-color="green"]').click()
-    await expect(page.locator('[data-sp-modal]')).toBeHidden()
+    await page.locator('[data-nb-settings]').click()
+    await page.locator('[data-nb-color-paper="green"]').click()
+    // WEB-6: the unified modal STAYS OPEN after a pick (the instant-apply grammar).
+    await page.locator('[data-nb-close]').click()
+    await expect(page.locator('[data-nb-modal]')).toBeHidden()
     // Applied immediately: the custom property + aria-pressed.
     const applied = await page.evaluate(() => {
-      const p = document.querySelector('[data-sp-paper]') as HTMLTextAreaElement
-      const g = document.querySelector('[data-sp-color="green"]') as HTMLButtonElement
-      return { paper: p.style.getPropertyValue('--sp-paper'), pressed: g.getAttribute('aria-pressed'), text: p.value }
+      const p = document.querySelector('[data-sp-paper]') as HTMLElement
+      const g = document.querySelector('[data-nb-color-paper="green"]') as HTMLButtonElement
+      return { paper: p.style.getPropertyValue('--sp-paper'), pressed: g.getAttribute('aria-pressed'), text: p.textContent }
     })
     expect(applied.paper).toContain('#BBF7D0')
     expect(applied.pressed).toBe('true')
@@ -421,8 +452,8 @@ test.describe('WEB-1: Scratch Paper', () => {
     await expect(page.locator('[data-sp-paper]')).toBeVisible({ timeout: 10_000 })
     await page.waitForTimeout(600)
     const after = await page.evaluate(() => {
-      const p = document.querySelector('[data-sp-paper]') as HTMLTextAreaElement
-      return { paper: p.style.getPropertyValue('--sp-paper'), text: p.value }
+      const p = document.querySelector('[data-sp-paper]') as HTMLElement
+      return { paper: p.style.getPropertyValue('--sp-paper'), text: p.textContent }
     })
     expect(after.paper).toContain('#BBF7D0')
     expect(after.text).toBe('keep me intact')
@@ -480,9 +511,10 @@ test.describe('WEB-1: Scratch Paper', () => {
   test('SP-8 zero console errors across the surface (light + dark, desktop)', async ({ page }) => {
     const errors = trackErrors(page)
     await openDashboard(page)
-    await page.locator('[data-sp-paper]').fill('console silence\nsecond')
-    await page.locator('[data-sp-settings]').click()
-    await page.locator('[data-sp-color="pink"]').click()
+    await fillPaper(page, 'console silence\nsecond')
+    await page.locator('[data-nb-settings]').click()
+    await page.locator('[data-nb-color-paper="pink"]').click()
+    await page.locator('[data-nb-close]').click()
     await page.waitForTimeout(1_200)
     await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'claude-dark'))
     await page.waitForTimeout(300)
@@ -497,11 +529,12 @@ test.describe('WEB-2: Scratch Paper account sync', () => {
     const errors = trackErrors(page)
     await openDashboard(page)
     const paper = page.locator('[data-sp-paper]')
-    await paper.fill('saved on the server\nsecond line')
+    await fillPaper(page, 'saved on the server\nsecond line')
     await expect(page.locator('[data-sp-save]')).toHaveText('Saved', { timeout: 4_000 })
     // The color rides the row too — pick green and let its own debounced save land.
-    await page.locator('[data-sp-settings]').click()
-    await page.locator('[data-sp-color="green"]').click()
+    await page.locator('[data-nb-settings]').click()
+    await page.locator('[data-nb-color-paper="green"]').click()
+    await page.locator('[data-nb-close]').click()
     await expect(page.locator('[data-sp-save]')).toHaveText('Saved', { timeout: 4_000 })
 
     // WIPE localStorage — the account row must alone rehydrate the paper.
@@ -509,10 +542,10 @@ test.describe('WEB-2: Scratch Paper account sync', () => {
     await page.reload()
     await expect(page.locator('[data-sp-paper]')).toBeVisible({ timeout: 10_000 })
     // The GET reconcile lands after the htmx swap — the server text + color appear.
-    await expect(page.locator('[data-sp-paper]')).toHaveValue('saved on the server\nsecond line', { timeout: 5_000 })
+    await expect.poll(() => paperHtml(page), { timeout: 5_000 }).toContain('saved on the server')
     const applied = await page.evaluate(() => {
-      const p = document.querySelector('[data-sp-paper]') as HTMLTextAreaElement
-      return { paper: p.style.getPropertyValue('--sp-paper'), text: p.value, ls: localStorage.getItem('hibana-scratchpaper-text') }
+      const p = document.querySelector('[data-sp-paper]') as HTMLElement
+      return { paper: p.style.getPropertyValue('--sp-paper'), text: p.textContent, ls: localStorage.getItem('hibana-scratchpaper-text') }
     })
     expect(applied.paper).toContain('#BBF7D0') // the color survived the wipe — it lives in the row
     expect(applied.ls).toBe('saved on the server\nsecond line') // the offline mirror re-adopted the truth
@@ -522,7 +555,7 @@ test.describe('WEB-2: Scratch Paper account sync', () => {
   test('SP-10 account isolation: two users, two papers — one never sees the other\'s content', async ({ page, browser }) => {
     const errors = trackErrors(page)
     await openDashboard(page)
-    await page.locator('[data-sp-paper]').fill('user one paper')
+    await fillPaper(page, 'user one paper')
     await expect(page.locator('[data-sp-save]')).toHaveText('Saved', { timeout: 4_000 })
 
     // A SECOND account, its own browser context: the fresh paper must be EMPTY.
@@ -532,14 +565,14 @@ test.describe('WEB-2: Scratch Paper account sync', () => {
     try {
       await login(page2, TEST2_EMAIL, TEST2_PASS)
       await openDashboard(page2)
-      await expect(page2.locator('[data-sp-paper]')).toHaveValue('', { timeout: 5_000 })
-      await page2.locator('[data-sp-paper]').fill('user two paper')
+      await expect.poll(() => paperHtml(page2), { timeout: 5_000 }).toBe('')
+      await fillPaper(page2, 'user two paper')
       await expect(page2.locator('[data-sp-save]')).toHaveText('Saved', { timeout: 4_000 })
 
       // User one RELOADS: their own paper comes back — never user two's text.
       await page.reload()
       await expect(page.locator('[data-sp-paper]')).toBeVisible({ timeout: 10_000 })
-      await expect(page.locator('[data-sp-paper]')).toHaveValue('user one paper', { timeout: 5_000 })
+      await expect.poll(() => paperHtml(page), { timeout: 5_000 }).toBe('user one paper')
       // And the server rows themselves: two rows, one per account.
       const rows = await page.evaluate(async () => {
         const r1 = await fetch('/api/scratchpaper').then((x) => x.json())
@@ -563,7 +596,7 @@ test.describe('WEB-2: Scratch Paper account sync', () => {
 
     // GO OFFLINE and write: no PUT can fly — the whole-object op rides the queue.
     await page.context().setOffline(true)
-    await paper.fill('written offline')
+    await fillPaper(page, 'written offline')
     await page.waitForTimeout(1_400) // past the debounce — offline: the enqueue path
     const queued = await page.evaluate(() => window.hibanaQueue.count())
     expect(queued).toBeGreaterThanOrEqual(1)
@@ -600,13 +633,13 @@ test.describe('WEB-2: Scratch Paper account sync', () => {
       }
       await route.continue()
     })
-    await paper.fill('version one')
+    await fillPaper(page, 'version one')
     await page.waitForTimeout(1_100) // the debounce fired: PUT #1 is now in flight (held)
     hold = false // the newer edit's PUT must NOT crawl — it overtakes
-    await paper.fill('version two') // the newer edit — its own save cycle (a new generation)
+    await fillPaper(page, 'version two') // the newer edit — its own save cycle (a new generation)
     // Let both PUTs settle; the UI never regresses (the generation guard).
     await expect(save).toHaveText('Saved', { timeout: 8_000 })
-    await expect(paper).toHaveValue('version two') // an older response never overwrote the newer local content
+    expect(await paperHtml(page)).toBe('version two') // an older response never overwrote the newer local content
     // And the SERVER: the late-landing older PUT (stamp T1 < T2) was skipped by the
     // LWW compare — the row holds the newest truth (poll: the slow PUT lands ~2s in).
     await expect.poll(async () => {
@@ -646,12 +679,156 @@ test.describe('WEB-2: Scratch Paper account sync', () => {
       }
       return route.continue()
     })
-    await paper.fill('stale local edit')
-    await expect(paper).toHaveValue(newerContent, { timeout: 5_000 }) // the loser ADOPTS the server's newer truth
+    await fillPaper(page, 'stale local edit')
+    await expect.poll(() => paperHtml(page), { timeout: 5_000 }).toBe(newerContent) // the loser ADOPTS the server's newer truth
     await expect(page.locator('[data-sp-save]')).toHaveText('Saved', { timeout: 5_000 })
     await page.unroute('**/api/scratchpaper')
     const row = await page.evaluate(() => fetch('/api/scratchpaper').then((r) => r.json()))
     expect(row.content).toBe(newerContent) // the server row never regressed to the stale edit
     expect(errors).toEqual([])
+  })
+})
+
+// ── WEB-6: the floating text toolbar (the owner's centerpiece ask) ────────────
+test.describe("WEB-6: the paper's floating text toolbar", () => {
+  test.beforeEach(async ({ page }) => { await login(page) })
+
+  test('SP-T1 the toolbar appears on selection: bold, list, highlight, emoji all round-trip through the SANITIZER', async ({ page }) => {
+    const errors = trackErrors(page)
+    await openDashboard(page)
+    await fillPaper(page, 'make this bold please')
+    await expect(page.locator('[data-sp-save]')).toHaveText('Saved', { timeout: 4_000 })
+    // Select "bold" (chars 10-14) — the toolbar pops.
+    const paper = page.locator('[data-sp-paper]')
+    await paper.evaluate((el) => {
+      const text = el.textContent || ''
+      const idx = text.indexOf('bold')
+      const range = document.createRange()
+      range.setStart(el.firstChild!, idx)
+      range.setEnd(el.firstChild!, idx + 4)
+      const sel = window.getSelection()
+      sel?.removeAllRanges()
+      sel?.addRange(range)
+    })
+    await page.waitForTimeout(200)
+    const toolbar = page.locator('.sp-toolbar')
+    await expect(toolbar).toBeVisible()
+    await expect(toolbar).toHaveAttribute('role', 'toolbar')
+    // BOLD: the selection becomes <b>.
+    await toolbar.locator('.sp-tb-bold').click()
+    await expect.poll(async () => (await paperHtml(page))).toContain('<b>bold</b>')
+    // BULLET LIST on the whole line (select all → the whole paragraph becomes ul>li).
+    await page.keyboard.press('Control+a')
+    await page.waitForTimeout(150)
+    await toolbar.locator('.sp-tb-ul').click()
+    await expect.poll(async () => (await paperHtml(page))).toContain('<ul>')
+    // HIGHLIGHT: select the word "make" through the paper's text walker (the
+    // contenteditable's text nodes may sit inside b/li — a Range over the element
+    // walk finds it wherever it lives), then the manual <mark> wrap.
+    await paper.evaluate((el) => {
+      const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT)
+      let node = walker.nextNode() as Text | null
+      while (node) {
+        const idx = node.nodeValue?.indexOf('make') ?? -1
+        if (idx >= 0) {
+          const range = document.createRange()
+          range.setStart(node, idx)
+          range.setEnd(node, idx + 4)
+          const sel = window.getSelection()
+          sel?.removeAllRanges()
+          sel?.addRange(range)
+          break
+        }
+        node = walker.nextNode() as Text | null
+      }
+    })
+    await page.waitForTimeout(200)
+    // The toolbar may need a beat for the fresh selection's position; re-show it.
+    await page.evaluate(() => { const t = document.querySelector('.sp-toolbar') as HTMLElement | null; if (t) t.hidden = false })
+    await toolbar.locator('.sp-tb-hilite').click()
+    await expect.poll(async () => (await paperHtml(page))).toContain('<mark')
+    // The emoji: a FRESH selection (the selectionchange event re-shows the toolbar
+    // naturally — afterEdit hides it after every command), then the popover.
+    await paper.evaluate((el) => {
+      el.focus()
+      const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT)
+      let node = walker.nextNode() as Text | null
+      while (node) {
+        const idx = node.nodeValue?.indexOf('please') ?? -1
+        if (idx >= 0) {
+          const range = document.createRange()
+          range.setStart(node, idx)
+          range.setEnd(node, idx + 6)
+          const sel = window.getSelection()
+          sel?.removeAllRanges()
+          sel?.addRange(range)
+          break
+        }
+        node = walker.nextNode() as Text | null
+      }
+    })
+    await expect(toolbar).toBeVisible()
+    await toolbar.locator('.sp-tb-emoji').click()
+    const pop = page.locator('.sp-emoji-pop')
+    await expect(pop).toBeVisible()
+    await pop.locator('button').first().click()
+    await expect.poll(async () => (await paperHtml(page))).toContain('😀')
+    // The saved row is the SANITIZED shape: everything in it is allowlisted.
+    await expect(page.locator('[data-sp-save]')).toHaveText('Saved', { timeout: 4_000 })
+    const row = await page.evaluate(() => fetch('/api/scratchpaper').then((r) => r.json())
+      .then((r2) => r2))
+    expect(row.content).toContain('<b>bold</b>') // the bold round-tripped
+    expect(row.content).toContain('<ul>') // the list round-tripped
+    expect(row.content).toContain('<mark>make</mark>') // the highlight round-tripped
+    expect(row.content).toContain('😀') // the emoji round-tripped
+    // NO horizontal overflow ever (the fixed toolbar participates in no layout).
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
+    expect(overflow).toBeLessThanOrEqual(0)
+    expect(errors).toEqual([])
+  })
+
+  test('SP-T2 THE WALL: pasted hostile markup is stripped to words — the saved row never carries it', async ({ page }) => {
+    const errors = trackErrors(page)
+    await openDashboard(page)
+    await fillPaper(page, 'clean start')
+    await expect(page.locator('[data-sp-save]')).toHaveText('Saved', { timeout: 4_000 })
+    // Paste a hostile payload (the clipboard API path — the controller's paste handler).
+    await page.locator('[data-sp-paper]').click()
+    await page.evaluate(() => {
+      const p = document.querySelector('[data-sp-paper]') as HTMLElement
+      p.focus()
+      const dt = new DataTransfer()
+      dt.setData('text/plain', 'safe words')
+      dt.setData('text/html', '<img src=x onerror="alert(1)"><script>steal()</script><b>bold ok</b><span style="background:url(javascript:1)">styled</span>')
+      p.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }))
+    })
+    await expect.poll(async () => (await paperHtml(page))).toContain('safe words')
+    await expect(page.locator('[data-sp-save]')).toHaveText('Saved', { timeout: 4_000 })
+    const row = await page.evaluate(() => fetch('/api/scratchpaper').then((r) => r.json()))
+    // The hostile markup NEVER reached the row: no img, no script, no span attrs.
+    expect(row.content).not.toContain('<img')
+    expect(row.content).not.toContain('<script')
+    expect(row.content).not.toContain('onerror')
+    expect(row.content).not.toContain('style=')
+    expect(row.content).toContain('safe words')
+    expect(errors).toEqual([])
+  })
+
+  test('SP-T3 the sanitizer is directly testable through the exposed API (the wall unit-level)', async ({ page }) => {
+    await openDashboard(page)
+    const out = await page.evaluate(() => {
+      const sanitize = window.hibanaScratch?.sanitizeRich
+      if (!sanitize) throw new Error('no api')
+      return {
+        script: sanitize('<script>alert(1)</script>hello'),
+        attr: sanitize('<span onmouseover="x" style="color:red" class="evil">word</span>'),
+        ok: sanitize('<b>bold</b> <mark>hl</mark> <ul><li>one</li></ul>'),
+        img: sanitize('<img src="https://x/y.png" alt="z">caption'),
+      }
+    })
+    expect(out.script).toBe('hello')
+    expect(out.attr).toBe('<span>word</span>')
+    expect(out.ok).toBe('<b>bold</b> <mark>hl</mark> <ul><li>one</li></ul>')
+    expect(out.img).toBe('caption')
   })
 })

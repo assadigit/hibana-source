@@ -1,4 +1,5 @@
 import { esc } from '../lib/http'
+import { icon } from '../lib/html'
 
 // Scratch Paper (WEB-1 — the Quick Notebook Expansion pack's first feature): a
 // full-width temporary writing surface that sits FIRST inside the dashboard's
@@ -47,11 +48,7 @@ export const SP_TOKENS = {
 
 export type ScratchStrings = {
   title: string
-  settings: string
-  settingsTitle: string
-  colorLabel: string
   clear: string
-  clearDesc: string
   saveIdle: string
   saved: string
   saving: string
@@ -61,41 +58,36 @@ export type ScratchStrings = {
 }
 
 /** The Scratch Paper section — rendered as the FIRST child of the dashboard
- *  notebook fragment. The <textarea class="scratch-paper"> carries the ruling in its
- *  own background (repeating-linear-gradient at the exact pitch — same box as
- *  the text, so LTR/RTL/wrap/scroll cannot drift), the toolbar holds the four
- *  controls, and the modal skeleton sits hidden at the section's foot. The
- *  client (scratchpaper.js) owns every behavior; this markup is inert until
+ *  notebook fragment. WEB-6 re-shapes the module to the owner's unified round:
+ *   · the paper is a CONTENTEDITABLE <div> (the rich-text toolbar needs inline
+ *     markup — lists, bold/italic/underline, <mark> highlights; the saved row is
+ *     the SANITIZED innerHTML, a strict allowlist in scratchpaper.js);
+ *   · the ruling still paints on the element's OWN background (same box as the
+ *     text, so wrap/scroll cannot drift);
+ *   · NO settings button and NO own modal here — the Quick Notebook's ONE ⋯ on
+ *     the section head (quicknotes-helpers) opens the UNIFIED settings modal
+ *     (module visibility, paper color + pattern, sticky default color);
+ *   · the head keeps the title, the stamp, the save hint, and the Clear button
+ *     (the eraser glyph — Hibana's one clear vocabulary, the owner's ask).
+ *  The client (scratchpaper.js) owns every behavior; this markup is inert until
  *  then, so the htmx morph swap can rebuild it without losing state (the JS
  *  re-hydrates from the SAME element + localStorage).
  */
-export function scratchPaperHtml(s: ScratchStrings, palette: Record<string, string>, colorNames: readonly string[]): string {
-  const swatches = colorNames
-    .map(
-      (name) =>
-        `<button type="button" class="scratch-swatch" data-sp-color="${esc(name)}" style="background:${esc(palette[name] ?? '#FFF59D')}" aria-label="${esc(name)}" title="${esc(name)}"></button>`,
-    )
-    .join('')
-  return `<section class="scratch-wrap card" id="scratchpaper" aria-labelledby="scratch-title-h">
+export function scratchPaperHtml(s: ScratchStrings, palette: Record<string, string>, colorNames: readonly string[], hidden = false): string {
+  // The swatches + the pattern + the color live in the UNIFIED modal now — this
+  // builder only receives them so the call site keeps one shape; they ride the
+  // modal builder in quicknotes-helpers (notebookSettingsHtml).
+  void palette
+  void colorNames
+  return `<section ${hidden ? 'hidden ' : ''}class="scratch-wrap" id="scratchpaper" aria-labelledby="scratch-title-h">
   <div class="scratch-head">
     <h3 class="scratch-title" id="scratch-title-h">${esc(s.title)}</h3>
     <span class="scratch-updated small muted" data-sp-updated aria-live="polite">${esc(s.updatedAt)}</span>
     <span class="scratch-save small muted" data-sp-save hidden>${esc(s.saveIdle)}</span>
     <span class="scratch-head-acts">
-      <button type="button" class="ghost icon-btn scratch-settings" data-sp-settings aria-haspopup="dialog" aria-label="${esc(s.settings)}" title="${esc(s.settings)}">⋯</button>
-      <button type="button" class="ghost small scratch-clear" data-sp-clear disabled>${esc(s.clear)}</button>
+      <button type="button" class="ghost small scratch-clear" data-sp-clear disabled aria-label="${esc(s.clear)}" title="${esc(s.clear)}">${icon('eraser')}<span>${esc(s.clear)}</span></button>
     </span>
   </div>
-  <textarea class="scratch-paper" data-sp-paper dir="auto" rows="6" spellcheck="false" aria-label="${esc(s.title)}"></textarea>
-  <div class="scratch-modal" data-sp-modal hidden role="dialog" aria-modal="true" aria-labelledby="scratch-modal-h">
-    <div class="scratch-modal-card card">
-      <div class="scratch-modal-head">
-        <h4 id="scratch-modal-h">${esc(s.settingsTitle)}</h4>
-        <button type="button" class="ghost icon-btn" data-sp-modal-close" aria-label="${esc(s.clearDesc)}">✕</button>
-      </div>
-      <p class="small muted">${esc(s.colorLabel)}</p>
-      <div class="scratch-swatches" role="group" aria-label="${esc(s.colorLabel)}">${swatches}</div>
-    </div>
-  </div>
+  <div class="scratch-paper" data-sp-paper contenteditable="true" role="textbox" aria-multiline="true" aria-label="${esc(s.title)}" spellcheck="false" dir="auto" data-sp-pattern="lines"></div>
 </section>`
 }

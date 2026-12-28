@@ -83,8 +83,14 @@ export function quickNotesRoutes(cfg: Config) {
       .catch(() => [] as { id: string; url: string; domain: string; created_at: string }[])
     return { links, visible: user.link_dump_visible === 0 ? 0 : 1 }
   }
-  const widget = async (c: Ctx, notes: QuickNote[], composerMode?: 'note' | 'list', status?: ContentfulStatusCode) =>
-    c.html(notebookHtml(notes, localeOf(c), composerMode, await attachedTitles(cfg.db, c.get('user').id, notes), c.req.query('dashboard') === '1', await countNotes(c.get('user').id), await linkDumpData(c.get('user'))), status)
+  const widget = async (c: Ctx, notes: QuickNote[], composerMode?: 'note' | 'list', status?: ContentfulStatusCode) => {
+    const u = c.get('user')
+    return c.html(notebookHtml(notes, localeOf(c), composerMode, await attachedTitles(cfg.db, u.id, notes), c.req.query('dashboard') === '1', await countNotes(u.id), await linkDumpData(u),
+      // WEB-6: the widget re-render keeps the unified settings' prefs alive (the
+      // same bundle the dashboard's own render passes — every htmx swap preserves
+      // the modules' visibility + the sticky default color).
+      { scratch_visible: u.scratch_visible === 0 ? 0 : 1, notes_visible: u.notes_visible === 0 ? 0 : 1, sticky_default_color: u.sticky_default_color || 'yellow' }), status)
+  }
   // The composer keeps its Note/List mode across htmx swaps — the client echoes the current
   // mode back as ?mode= so a refresh after an action doesn't silently flip it to Note.
   const composerMode = (c: Ctx): 'note' | 'list' | undefined => {

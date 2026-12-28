@@ -1541,6 +1541,12 @@ window.__hibanaDictFA = {
       'sp.notSaved': 'هنوز ذخیره نشده',
       'sp.cleared': 'برگه خرج پاک شد',
       'sp.undo': 'بازگردانی',
+      // WEB-6: نوار ابزار متن + تنظیمات یکپارچه
+      'sp.textTools': 'ابزارهای متن',
+      'sp.bullets': 'فهرست نقطه‌ای', 'sp.numbered': 'فهرست شماره‌دار', 'sp.emoji': 'افزودن ایموجی',
+      'sp.bold': 'درشت', 'sp.italic': 'مورب', 'sp.underline': 'زیرخط', 'sp.highlight': 'هایلایت',
+      'nb.prefFailed': 'ذخیره نشد — دوباره تلاش کن',
+      'ld.seeMore': 'بیشتر',
       // WEB-3 (Quick Notebook Expansion): the Link Dump's client strings (the EN twin
       // lives in i18n-en.js — check-i18n-parity gates the pair).
       'ld.delete': 'حذف',

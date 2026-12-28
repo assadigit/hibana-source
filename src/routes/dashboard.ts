@@ -756,7 +756,10 @@ export function dashboardRoutes(cfg: Config) {
           ${tasksPanelHtml()}
           </div>
         </section>`,
-        notebook: (): SafeHtml => raw(notebookHtml(notes, lang, 'note', noteTitles, true, noteTotal[0]?.n, { links: linkDump, visible: user.link_dump_visible === 0 ? 0 : 1 })),
+        notebook: (): SafeHtml => raw(notebookHtml(notes, lang, 'note', noteTitles, true, noteTotal[0]?.n,
+          { links: linkDump, visible: user.link_dump_visible === 0 ? 0 : 1 },
+          // WEB-6 (migration 0083): the unified settings' account-level prefs.
+          { scratch_visible: user.scratch_visible === 0 ? 0 : 1, notes_visible: user.notes_visible === 0 ? 0 : 1, sticky_default_color: user.sticky_default_color || 'yellow' })),
         activity: (): SafeHtml => html`<section class="activity-section is-collapsed" id="dashboard-activity">
           <!-- S183 (depth audit — L2/L3): the activity head joins every other section —
            inside its own panel card (header strip + hairline, the list as the body).

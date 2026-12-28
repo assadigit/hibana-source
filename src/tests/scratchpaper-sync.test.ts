@@ -74,7 +74,8 @@ describe.each([['Node/SQLite', 'node'], ['D1-style', 'd1']] as const)('%s adapte
     try {
       const { status, body } = await getRow(h)
       expect(status).toBe(200)
-      expect(body).toEqual({ content: '', color: 'yellow', updated_at: null, revision: 0 })
+      // WEB-6: the honest defaults now carry pattern 'lines' (the ruling style).
+      expect(body).toEqual({ content: '', color: 'yellow', pattern: 'lines', updated_at: null, revision: 0 })
       // a READ never creates the row
       const rows = await h.db.query('SELECT user_id FROM scratch_papers WHERE user_id = ?', [h.userId])
       expect(rows).toHaveLength(0)

@@ -34,7 +34,10 @@
    --sp-paper from NOTE_COLOR_HEX by NAME — never hardcoded here); ink stays the
    theme's own --text so contrast never depends on the tint. */
 
-.scratch-wrap { padding: clamp(0.6rem, 1.2vw, 0.85rem) clamp(0.75rem, 1.5vw, 1rem) clamp(0.75rem, 1.5vw, 1rem); }
+/* WEB-6 (the owner's order): the wrap is a PLAIN module block — no card, no border,
+   no background (the Quick Notebook card owns the section chrome). The PAPER itself
+   is the bordered, rounded, shadowed container now (the "3d layered" ask). */
+.scratch-wrap { padding: 0; }
 .scratch-wrap + .note-compose { margin-block-start: 0.6rem; }
 
 /* ── Toolbar (compact, inside the paper head) ─────────────────────────────── */
@@ -97,19 +100,40 @@
 
   block-size: calc(var(--sp-rule-gap) * var(--sp-lines) + var(--sp-first-base) + 0.1875rem); /* 6 pitches + the first-baseline offset + a hair of bottom air (the fixed window; never grows) */
   padding-block: var(--sp-first-base) 0;
-  padding-inline: 1.25rem 1.25rem; /* WEB-5 (owner bug 1): real side air — the old 0.6rem hugged the edge with borders stacking at the card rim */
+  padding-inline: 1.5rem 1.5rem; /* WEB-6: real side air inside the bordered container */
   margin: 0;
-  border: 0;                    /* WEB-5 (owner bug 1): NO own border — the notebook CARD is the one border (the old card-border + textarea-border doubled at the edge) */
-  border-radius: var(--radius-sm);
+  /* WEB-6 (the owner's order): the rounded border moves ONTO the text container
+     itself — the paper reads as one layered sheet (the "a little 3d" ask) with a
+     soft two-layer shadow (a tight contact shadow + a wider lift). */
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow:
+    0 1px 2px rgb(23 22 20 / 0.06),
+    0 6px 18px -6px rgb(23 22 20 / 0.14);
 
   font-family: var(--font-sans); /* the Hibana text stack — NO handwriting font */
   font-size: 1rem;
   line-height: 1.75;                /* unitless === the rule pitch at this font size (28px — WEB-5 owner bug 2: slightly tighter rows) */
   color: var(--text);
+  overflow-wrap: anywhere;          /* WEB-6 (the SP-1c e2e's find): the contenteditable lost the
+                                       textarea's built-in anywhere-wrap — one 300-char word blew the
+                                       page to 2100px wide at 390px. A textarea wraps unbreakable
+                                       words by default; a div does NOT. */
+  word-break: break-word;          /* the legacy belt for engines without anywhere */
   background-color: color-mix(in srgb, var(--sp-paper) 55%, var(--card, #fff));
-  /* The RULING: one 2px line at the bottom of every period, shifted down by the ONE
-     calibration token so the line draws just under each baseline — the FAINT ink
-     above (owner bug 2). The gradient anchors to the padding box. */
+}
+/* WEB-6 (the owner's pattern ask) — THE THREE RULING STYLES. All three anchor to
+   the element's own background box (same box as the text: wrap/scroll never
+   drift). The INK tokens are THEME-FIXED rgba values, NOT color-mix(var(--text))
+   — WEB-5's color-mix(9%) computed to ~93% transparent and VANISHED in dark mode
+   over the deep tint (the owner's bug report); fixed rgba reads identically on
+   every engine and BOTH themes stay visibly ruled (the dark values below lift the
+   ink for the darker paper). */
+.scratch-paper { --sp-rule-ink: rgb(87 83 74 / 0.20); --sp-grid-ink: rgb(96 125 176 / 0.30); --sp-dot-ink: rgb(87 83 74 / 0.26); }
+
+/* LINES (the original): one 2px line at the bottom of every pitch period, shifted
+   by the ONE calibration token so each rule draws just under its baseline. */
+.scratch-paper[data-sp-pattern='lines'] {
   background-image: repeating-linear-gradient(
     to bottom,
     transparent 0,
@@ -120,57 +144,82 @@
   background-size: 100% var(--sp-rule-gap);
   background-position-y: calc(var(--sp-first-base) - var(--sp-rule-gap) + var(--sp-cal));
 }
+/* GRID (checkered, blue squares — the owner's ask): two crossing repeating
+   gradients at the same 1.75rem pitch; the horizontal rails keep the calibration
+   (text still sits on the lines), the vertical rails are pure paper geometry. */
+.scratch-paper[data-sp-pattern='grid'] {
+  background-image:
+    repeating-linear-gradient(
+      to bottom,
+      transparent 0,
+      transparent calc(var(--sp-rule-gap) - 1px),
+      var(--sp-grid-ink) calc(var(--sp-rule-gap) - 1px),
+      var(--sp-grid-ink) var(--sp-rule-gap)
+    ),
+    repeating-linear-gradient(
+      to right,
+      transparent 0,
+      transparent calc(var(--sp-rule-gap) - 1px),
+      var(--sp-grid-ink) calc(var(--sp-rule-gap) - 1px),
+      var(--sp-grid-ink) var(--sp-rule-gap)
+    );
+  background-size: 100% var(--sp-rule-gap), var(--sp-rule-gap) 100%;
+  background-position: 0 calc(var(--sp-first-base) - var(--sp-rule-gap) + var(--sp-cal)), 1.5rem 0;
+}
+/* DOTS (squared dots — wireframe paper, the owner's ask): a dot at every pitch
+   crossing; the rows keep the calibration so the dots sit at each baseline's foot. */
+.scratch-paper[data-sp-pattern='dots'] {
+  --sp-dot: 1.5px;
+  background-image: radial-gradient(circle at center, var(--sp-dot-ink) var(--sp-dot), transparent calc(var(--sp-dot) + 0.5px));
+  background-size: var(--sp-rule-gap) var(--sp-rule-gap);
+  background-position: calc(1.5rem - var(--sp-dot)) calc(var(--sp-first-base) - var(--sp-rule-gap) + var(--sp-cal) + var(--sp-rule-gap) - 2px);
+}
 .scratch-paper:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 1px;
 }
-/* WEB-5: dark keeps the same faint mix — the ink token carries the theme text. */
+/* WEB-6 (the owner's dark-mode bug): the dark paper keeps a WARM, readable tint
+   (never the near-black card) and theme-fixed ink values with enough lift to read
+   on it — the WEB-5 color-mix tokens vanished here (93% transparent ink over a
+   deep tint); these values are measured against the #2A2724 mix below. */
 [data-theme='claude-dark'] .scratch-paper,
 [data-theme='dark'] .scratch-paper {
-  --sp-rule-ink: color-mix(in srgb, var(--text) 12%, transparent);
+  --sp-rule-ink: rgb(214 209 197 / 0.17);
+  --sp-grid-ink: rgb(140 165 215 / 0.22);
+  --sp-dot-ink: rgb(214 209 197 / 0.22);
+  background-color: color-mix(in srgb, var(--sp-paper) 30%, #2A2724);
+  color: var(--text);
+  border-color: #3d3a35;
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 0.30),
+    0 6px 18px -6px rgb(0 0 0 / 0.45);
+}
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme='light']) .scratch-paper {
+    --sp-rule-ink: rgb(214 209 197 / 0.17);
+    --sp-grid-ink: rgb(140 165 215 / 0.22);
+    --sp-dot-ink: rgb(214 209 197 / 0.22);
+    background-color: color-mix(in srgb, var(--sp-paper) 30%, #2A2724);
+    border-color: #3d3a35;
+  }
 }
 /* WEB-5 (owner bug 1): NO placeholder — the paper opens blank (the aria-label names
    it for screen readers; the heading + the stamp carry the affordance visually). */
 .scratch-paper::-webkit-scrollbar { width: 0.5rem; }
 
-/* Dark theme: the pastel tint deepens (the sticky-note dark recipe from
-   quicknotes.css — color-mix against the dark card) while the INK flips to the
-   light text token; the ruling keeps the theme line token. */
-[data-theme='claude-dark'] .scratch-paper,
-[data-theme='dark'] .scratch-paper {
-  background-color: color-mix(in srgb, var(--sp-paper) 32%, #2A2724);
-  color: var(--text);
-}
-@media (prefers-color-scheme: dark) {
-  html:not([data-theme='light']) .scratch-paper {
-    background-color: color-mix(in srgb, var(--sp-paper) 32%, #2A2724);
-  }
-}
+/* ── WEB-6: the paper's rich-content grammar (the contenteditable surface) ────
+   The saved row is sanitized innerHTML (scratchpaper.js's allowlist); these are
+   the ONLY shapes the sanitizer lets through — the paper renders exactly what it
+   saves. Lists indent one pitch so wrapped list lines stay on the grid. */
+.scratch-paper ul, .scratch-paper ol { margin: 0; padding-inline-start: 1.75rem; }
+.scratch-paper li { line-height: inherit; }
+.scratch-paper mark { background: #FDE68A; border-radius: 2px; padding-inline: 0.1em; color: inherit; }
+.scratch-paper b, .scratch-paper strong { font-weight: 700; }
+.scratch-paper u { text-underline-offset: 3px; text-decoration-thickness: 1.5px; }
+[data-theme='claude-dark'] .scratch-paper mark,
+[data-theme='dark'] .scratch-paper mark { background: rgb(250 204 21 / 0.30); color: inherit; }
 
-/* ── The settings modal (colors live ONLY here — never toolbar swatches) ───── */
-.scratch-modal {
-  position: fixed;
-  inset: 0;
-  z-index: 70; /* under the top-layer <dialog>s, over the page (the confirm family rides 80) */
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: rgb(0 0 0 / 0.35);
-}
-.scratch-modal[hidden] { display: none; }
-.scratch-modal-card {
-  inline-size: min(20rem, calc(100vw - 2rem));
-  padding: 1rem 1.1rem;
-  display: grid;
-  gap: 0.6rem;
-}
-.scratch-modal-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-}
-.scratch-modal-head h4 { margin: 0; font-size: 1rem; }
+/* ── WEB-6: the color swatches (shared — the UNIFIED modal's paper + sticky rows) ── */
 .scratch-swatches {
   display: flex;
   gap: 0.6rem;
@@ -188,9 +237,148 @@
 .scratch-swatch:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .scratch-swatch.active { box-shadow: inset 0 0 0 2px var(--text); }
 
+/* ── WEB-6: the Clear button's eraser glyph + label ────────────────────────── */
+.scratch-clear { display: inline-flex; align-items: center; gap: 0.3rem; }
+.scratch-clear .icon { inline-size: 0.95rem; block-size: 0.95rem; }
+
+/* ── WEB-6 (the owner's ask): the FLOATING text toolbar ──────────────────────
+   Appears over the paper when text is selected (scratchpaper.js positions it at
+   the selection's rect). One compact pill: lists, emoji, B/I/U, highlight. */
+.sp-toolbar {
+  /* WEB-6 (the SP-1c e2e's own find): position:fixed — viewport coordinates. An
+     absolutely-positioned pill inside the wrap could stretch the wrap itself at
+     390px (the clamp measured an already-wide ancestor — a circular 2400px blowout).
+     Fixed never participates in the page's layout: it can never cause overflow. */
+  position: fixed;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  gap: 0.15rem;
+  padding: 0.25rem 0.35rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--card, #fff);
+  box-shadow: 0 4px 14px -4px rgb(23 22 20 / 0.25);
+}
+.sp-toolbar[hidden] { display: none; }
+.sp-toolbar .ghost.icon-btn { min-inline-size: 2rem; min-block-size: 2rem; position: relative; }
+.sp-toolbar .ghost.icon-btn::after { content: ""; position: absolute; inset: -0.3rem; }
+.sp-toolbar .ghost.icon-btn .icon { inline-size: 0.95rem; block-size: 0.95rem; }
+.sp-toolbar .sp-tb-sep { inline-size: 1px; block-size: 1.1rem; background: var(--line); margin-inline: 0.1rem; }
+/* the glyph buttons the sanitizer's own vocabulary wears */
+.sp-tb-bold b, .sp-tb-bold strong { font-weight: 800; }
+.sp-tb-italic i { font-style: italic; }
+.sp-tb-underline u { text-decoration: underline; }
+
+/* ── WEB-6: the emoji popover (the toolbar's smile opens it) ───────────────── */
+.sp-emoji-pop {
+  position: fixed;
+  z-index: 41;
+  display: grid;
+  grid-template-columns: repeat(8, auto);
+  gap: 0.1rem;
+  padding: 0.45rem;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card, #fff);
+  box-shadow: 0 6px 18px -6px rgb(23 22 20 / 0.28);
+  max-inline-size: min(19rem, calc(100vw - 2rem));
+}
+.sp-emoji-pop[hidden] { display: none; }
+.sp-emoji-pop button {
+  font-size: 1.05rem;
+  line-height: 1.4;
+  padding: 0.1rem 0.25rem;
+  border-radius: 6px;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.sp-emoji-pop button:hover { background: var(--bg-soft, #f0f0f0); }
+.sp-emoji-pop button:focus-visible { outline: 2px solid var(--accent); }
+
 /* Mobile: the toolbar keeps one row; the paper's height is intrinsic (rules), so
-   390px is only about width — the textarea is already inline-size:100%. */
+   390px is only about width — the paper is already inline-size:100%. */
 @media (max-width: 640px) {
   .scratch-head { gap: 0.4rem; }
   .scratch-save { min-inline-size: 0; }
+  .sp-toolbar { flex-wrap: wrap; border-radius: 14px; max-inline-size: calc(100vw - 2rem); }
 }
+
+/* ── WEB-6: the UNIFIED Quick Notebook settings modal ─────────────────────────
+   One modal for the whole module family (the owner's order): visibility toggles,
+   the paper's color + pattern, the sticky default color. Lives at #notebook's
+   end; notebook-settings.js owns open/close + the PATCHs. */
+.nb-settings-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 70; /* under the top-layer <dialog>s, over the page (the confirm family rides 80) */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgb(0 0 0 / 0.35);
+  padding: 1rem;
+}
+.nb-settings-modal[hidden] { display: none; }
+.nb-settings-card {
+  inline-size: min(23rem, 100%);
+  max-block-size: min(34rem, calc(100vh - 4rem));
+  overflow-y: auto;
+  padding: 1rem 1.1rem;
+  display: grid;
+  gap: 0.55rem;
+}
+.nb-settings-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.nb-settings-head h4 { margin: 0; font-size: 1rem; }
+.nb-settings-label { margin: 0.35rem 0 0; }
+.nb-toggles { display: grid; gap: 0.35rem; }
+.nb-toggle {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.3rem 0.15rem;
+  cursor: pointer;
+}
+.nb-toggle input { inline-size: 1.05rem; block-size: 1.05rem; accent-color: var(--accent); cursor: pointer; }
+.nb-patterns { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+.nb-pattern {
+  display: grid;
+  gap: 0.25rem;
+  justify-items: center;
+  padding: 0.4rem 0.5rem 0.3rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: none;
+  cursor: pointer;
+  font: inherit;
+  color: inherit;
+}
+.nb-pattern[aria-pressed='true'] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.nb-pattern:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.nb-pattern-label { font-size: var(--fs-sm, 0.8rem); }
+.nb-pattern-preview {
+  inline-size: 3.4rem;
+  block-size: 2.2rem;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+}
+/* the three preview faces mirror the paper's own patterns */
+.nb-pattern-preview.is-lines {
+  background-image: repeating-linear-gradient(to bottom, transparent 0, transparent 9px, var(--sp-rule-ink, rgb(87 83 74 / 0.2)) 9px, var(--sp-rule-ink, rgb(87 83 74 / 0.2)) 10px);
+}
+.nb-pattern-preview.is-grid {
+  background-image:
+    repeating-linear-gradient(to bottom, transparent 0, transparent 9px, var(--sp-grid-ink, rgb(96 125 176 / 0.3)) 9px, var(--sp-grid-ink, rgb(96 125 176 / 0.3)) 10px),
+    repeating-linear-gradient(to right, transparent 0, transparent 9px, var(--sp-grid-ink, rgb(96 125 176 / 0.3)) 9px, var(--sp-grid-ink, rgb(96 125 176 / 0.3)) 10px);
+}
+.nb-pattern-preview.is-dots {
+  background-image: radial-gradient(circle, var(--sp-dot-ink, rgb(87 83 74 / 0.26)) 1px, transparent 1.4px);
+  background-size: 10px 10px;
+}
+[data-theme='claude-dark'] .nb-pattern-preview,
+[data-theme='dark'] .nb-pattern-preview { border-color: #3d3a35; }

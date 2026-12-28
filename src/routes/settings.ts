@@ -38,6 +38,12 @@ const prefsSchema = z
     // WEB-3 (migration 0082): the Link Dump section's dashboard visibility — same
     // 0022 family shape (0 = hidden, 1 = shown; hiding never touches the rows).
     link_dump_visible: z.union([z.literal(0), z.literal(1)]).optional(),
+    // WEB-6 (migration 0083): the unified Quick Notebook settings — the module
+    // visibility toggles + the sticky notes' default color (one modal, the owner's
+    // order). Same family shape as the dash_show_* columns.
+    scratch_visible: z.union([z.literal(0), z.literal(1)]).optional(),
+    notes_visible: z.union([z.literal(0), z.literal(1)]).optional(),
+    sticky_default_color: z.enum(['yellow', 'green', 'pink', 'blue']).optional(),
     dash_order: z
       .string()
       .regex(/^[a-z]+(,[a-z]+)*$/)
@@ -133,6 +139,9 @@ export function settingsRoutes(cfg: Config) {
         dash_show_activity: u.dash_show_activity,
         dash_show_checkin: u.dash_show_checkin,
         link_dump_visible: u.link_dump_visible,
+        scratch_visible: u.scratch_visible,
+        notes_visible: u.notes_visible,
+        sticky_default_color: u.sticky_default_color,
         dash_order: u.dash_order,
       },
     })
@@ -167,6 +176,9 @@ export function settingsRoutes(cfg: Config) {
         dash_show_activity: user.dash_show_activity,
         dash_show_checkin: user.dash_show_checkin,
         link_dump_visible: user.link_dump_visible,
+        scratch_visible: user.scratch_visible,
+        notes_visible: user.notes_visible,
+        sticky_default_color: user.sticky_default_color,
         dash_order: user.dash_order,
       },
       // Same shape as GET /api/auth/me.

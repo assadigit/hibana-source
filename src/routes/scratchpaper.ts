@@ -30,16 +30,22 @@ import type { Config, UserRow } from '../types'
 // LWW race is the established resolution, not an error.
 
 const SP_COLORS = ['yellow', 'green', 'pink', 'blue'] as const
+// WEB-6 (the owner's pattern ask): the paper's ruling style — ruled lines (the
+// original), a blue-squared checkered grid, or squared dots (wireframe paper).
+// The pattern is part of the paper's OWN row (it paints with the content), not a
+// users pref — same shape as color.
+const SP_PATTERNS = ['lines', 'grid', 'dots'] as const
 
 const putSchema = z.object({
   content: z.string().max(20_000).optional(), // the quick_notes content cap, one spelling
   color: z.enum(SP_COLORS).optional(),
+  pattern: z.enum(SP_PATTERNS).optional(), // WEB-6: lines | grid | dots
   // The client's edit moment (the LWW key). Absent → the server stamps now (an online
   // debounced save), which is newer than any stored stamp and always applies.
   updated_at: z.iso.datetime({ offset: true }).optional(),
 })
 
-type PaperRow = { content: string; color: string; updated_at: string; revision: number }
+type PaperRow = { content: string; color: string; pattern: string; updated_at: string | null; revision: number }
 
 export function scratchPaperRoutes(cfg: Config) {
   const app = new Hono<{ Variables: { user: UserRow } }>()
@@ -47,7 +53,7 @@ export function scratchPaperRoutes(cfg: Config) {
 
   const readRow = async (userId: string): Promise<PaperRow | null> => {
     const rows = await cfg.db.query<PaperRow>(
-      'SELECT content, color, updated_at, revision FROM scratch_papers WHERE user_id = ?',
+      'SELECT content, color, pattern, updated_at, revision FROM scratch_papers WHERE user_id = ?',
       [userId],
     )
     return rows.length ? rows[0] : null
@@ -57,28 +63,33 @@ export function scratchPaperRoutes(cfg: Config) {
    *  only when the LWW stamp is strictly newer, bump revision on the applied write. */
   const writeRow = async (user: UserRow, body: z.infer<typeof putSchema>) => {
     const prev = await readRow(user.id)
-    if (body.content === undefined && body.color === undefined) {
+    const defaults: PaperRow = { content: '', color: 'yellow', pattern: 'lines', updated_at: null, revision: 0 }
+    if (body.content === undefined && body.color === undefined && body.pattern === undefined) {
       // A field-less body carries no edit — answer the stored truth untouched (a
       // "touch" write would bump the stamp and reorder the whole-set serve for nothing).
-      return { row: prev ?? { content: '', color: 'yellow', updated_at: null, revision: 0 }, applied: false }
+      return { row: prev ?? defaults, applied: false }
     }
     const incoming = body.updated_at ?? new Date().toISOString()
-    if (prev && incoming <= prev.updated_at) {
+    if (prev && prev.updated_at && incoming <= prev.updated_at) { // a NULL stamp (a pre-0083 NULL-pattern twin) always loses — the write applies
       // Older (a stale queued edit) or equal (a replay) — skip, answer the stored truth.
       return { row: prev, applied: false }
     }
+    // WEB-6: a pre-0083 row has pattern NULL (SQLite's ALTER ADD COLUMN wrote NULL
+    // before DEFAULT applied to it on D1's snapshot) — read it as the born 'lines'.
+    const prevPattern = !prev?.pattern ? 'lines' : prev.pattern
     const next: PaperRow = {
       content: body.content ?? prev?.content ?? '',
       color: body.color ?? prev?.color ?? 'yellow',
+      pattern: body.pattern ?? prevPattern,
       updated_at: incoming,
       revision: (prev?.revision ?? 0) + 1,
     }
     await cfg.db.execute(
-      `INSERT INTO scratch_papers (user_id, content, color, updated_at, revision) VALUES (?, ?, ?, ?, ?)
+      `INSERT INTO scratch_papers (user_id, content, color, pattern, updated_at, revision) VALUES (?, ?, ?, ?, ?, ?)
        ON CONFLICT(user_id) DO UPDATE SET
-         content = excluded.content, color = excluded.color,
+         content = excluded.content, color = excluded.color, pattern = excluded.pattern,
          updated_at = excluded.updated_at, revision = excluded.revision`,
-      [user.id, next.content, next.color, next.updated_at, next.revision],
+      [user.id, next.content, next.color, next.pattern, next.updated_at, next.revision],
     )
     return { row: next, applied: true }
   }
@@ -87,7 +98,8 @@ export function scratchPaperRoutes(cfg: Config) {
     const row = await readRow(c.get('user').id)
     // No row yet → the honest defaults, not a 404: WEB-1's localStorage hydration and
     // the desktop mirror both treat "never written" as a valid, empty paper.
-    return c.json(row ?? { content: '', color: 'yellow', updated_at: null, revision: 0 })
+    if (row && !row.pattern) row.pattern = 'lines' // the pre-0083 row's NULL (above)
+    return c.json(row ?? { content: '', color: 'yellow', pattern: 'lines', updated_at: null, revision: 0 })
   })
 
   app.put('/', async (c) => {

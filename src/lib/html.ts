@@ -105,6 +105,18 @@ export function icon(name: string, cls = 'icon'): string {
       case 'flame': return '<path d="M12 2.5s5.5 4.2 5.5 9.5a5.5 5.5 0 0 1-11 0c0-2 1-3.8 2.2-5.4.4 1.5 1.3 2.4 2.3 2.9-.4-2.5.2-5 1-7Z"/>'
       case 'pencil': return '<path d="M4 20l4.5-1L19.5 8a2 2 0 0 0-2.8-2.8L6.5 15.5 4 20Z"/><path d="M13.5 6.5l3.5 3.5"/>'
       case 'trash': return '<path d="M4 7h16M9 7V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V7M6.5 7l1 12.5A1.5 1.5 0 0 0 9 21h6a1.5 1.5 0 0 0 1.5-1.5L17.5 7"/><path d="M10 11v6M14 11v6"/>'
+      // WEB-6 (the owner's unified-notebook round): the one CLEAR glyph — every
+      // clear/empty button across Hibana wears the eraser (the scratch paper's Clear,
+      // the Read-later Clear all — one vocabulary, the owner's ask).
+      case 'eraser': return '<path d="M8.5 19.5H5l-2-2a1.4 1.4 0 0 1 0-2l9-9a1.4 1.4 0 0 1 2 0l6 6a1.4 1.4 0 0 1 0 2l-7 7a1.4 1.4 0 0 1-1 .4H8.5Z"/><path d="m9.5 8.5 6 6"/>'
+      // WEB-6: the floating text toolbar's glyphs (the paper's own rich editor).
+      case 'list': return '<path d="M9 6.5h11M9 12h11M9 17.5h11"/><path d="M4 6.5h.01M4 12h.01M4 17.5h.01"/>'
+      case 'list-ordered': return '<path d="M9 6.5h11M9 12h11M9 17.5h11"/><path d="M4 5.5 5.5 4.5v3.5M3.5 11c0-.6.4-1 .9-1 .4 0 .7.2.9.6.1.3.1.6 0 .9L3.5 14h2.4M3.6 16.5c.2-.4.6-.6 1-.5.5 0 .9.4.9.9 0 .3-.1.5-.4.8l-1.6 1.4h2.2"/>'
+      case 'smile': return '<circle cx="12" cy="12" r="8.5"/><path d="M8.5 14.5s1.2 1.8 3.5 1.8 3.5-1.8 3.5-1.8"/><path d="M9 9.5h.01M15 9.5h.01"/>'
+      case 'highlighter': return '<path d="m12 3.5 5 5L9 16.5H6.5L4 14l8-10.5Z"/><path d="M4.5 20.5h15"/>'
+      case 'bold': return '<path d="M7 4.5h6a3.5 3.5 0 0 1 0 7H7v-7Zm0 7h7a3.5 3.5 0 0 1 0 7H7v-7Z"/>'
+      case 'italic': return '<path d="M10 4.5h8M6 19.5h8M14.5 4.5l-5 15"/>'
+      case 'underline': return '<path d="M7 4.5v6.5a5 5 0 0 0 10 0V4.5M5.5 20.5h13"/>'
       case 'clipboard': return '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3.5A.5.5 0 0 1 9.5 3h5a.5.5 0 0 1 .5.5V4M9 9.5h6M9 13.5h6M9 17.5h4"/>'
       case 'bug': return '<path d="M8 7a4 4 0 1 1 8 0v6a4 4 0 0 1-8 0V7Z"/><path d="M8 10H4.5M8 14H4.5M8 18H4.5M16 10h3.5M16 14h3.5M16 18h3.5M12 7v12"/>'
       case 'list-check': return '<path d="M3.5 6h2M3.5 12h2M3.5 18h2"/><path d="M9 6h11M9 12h11M9 18h7"/>'

@@ -427,6 +427,62 @@ export async function attachedTitles(db: Db, userId: string, notes: QuickNote[])
   return new Map(rows.map((r) => [r.id, r.title]))
 }
 
+/** WEB-6 (the owner's unified round): the ONE settings modal for the whole Quick
+ *  Notebook — rendered as the LAST child of the dashboard fragment (inside
+ *  #notebook, so every htmx morph swap keeps it). Everything the owner ordered:
+ *    · the three module visibility toggles (Scratch paper / Sticky notes / Read
+ *      later) — checkboxes that PATCH /api/settings instantly and apply the
+ *      section's hidden class client-side (notebook-settings.js), so the modal
+ *      never closes and never re-renders under the user's cursor;
+ *    · the paper's COLOR (the sticky palette) + the PATTERN (the three ruling
+ *      styles: ruled Lines / blue-squared Grid / wireframe Dots) — these PATCH
+ *      the paper's own row through /api/scratchpaper (color+pattern ride the
+ *      paper, not the users prefs — the same row the content saves through);
+ *    · the sticky notes' DEFAULT COLOR (the palette name NEW notes take);
+ *  The modal ships HIDDEN; notebook-settings.js owns the open/close, the focus
+ *  trap, and every PATCH. Data attributes carry the CURRENT state so the client
+ *  paints the initial pressed states without a fetch.
+ */
+export function notebookSettingsHtml(lang: Locale, prefs: { scratch_visible: 0 | 1; notes_visible: 0 | 1; sticky_default_color: string }, ldVisible: 0 | 1): string {
+  const t = (en: string, fa?: string) => trL(lang, en, fa)
+  const swatch = (name: string, hex: string, kind: 'paper' | 'sticky') =>
+    `<button type="button" class="scratch-swatch" data-nb-color-${kind}="${esc(name)}" style="background:${esc(hex)}" aria-label="${esc(name)}" title="${esc(name)}"></button>`
+  const paperSwatches = NOTE_COLORS.map((n) => swatch(n, NOTE_COLOR_HEX[n], 'paper')).join('')
+  const stickySwatches = NOTE_COLORS.map((n) => swatch(n, NOTE_COLOR_HEX[n], 'sticky')).join('')
+  const pattern = (id: 'lines' | 'grid' | 'dots', label: string, fa: string, cls: string) =>
+    `<button type="button" class="nb-pattern ${cls}" data-nb-pattern="${id}" aria-label="${t(label, fa)}" title="${t(label, fa)}"><span class="nb-pattern-preview ${cls}" aria-hidden="true"></span><span class="nb-pattern-label">${t(label, fa)}</span></button>`
+  const toggle = (id: string, label: string, fa: string, checked: boolean) =>
+    `<label class="nb-toggle"><input type="checkbox" data-nb-vis="${id}" ${checked ? 'checked' : ''}><span>${t(label, fa)}</span></label>`
+  return `<div class="nb-settings-modal" data-nb-modal hidden role="dialog" aria-modal="true" aria-labelledby="nb-settings-h"
+  data-nb-state-scratch="${prefs.scratch_visible}" data-nb-state-notes="${prefs.notes_visible}" data-nb-state-ld="${ldVisible}"
+  data-nb-state-sticky-color="${esc(prefs.sticky_default_color)}">
+  <div class="nb-settings-card card">
+    <div class="nb-settings-head">
+      <h4 id="nb-settings-h">${t('Quick Notebook settings', 'تنظیمات یادداشت سریع')}</h4>
+      <button type="button" class="ghost icon-btn" data-nb-close aria-label="${t('Close', 'بستن')}">${icon('x')}</button>
+    </div>
+    <div class="nb-settings-body">
+      <p class="small muted nb-settings-label">${t('Show modules', 'نمایش بخش‌ها')}</p>
+      <div class="nb-toggles" role="group" aria-label="${t('Show modules', 'نمایش بخش‌ها')}">
+        ${toggle('scratch', 'Scratch paper', 'برگه خرج', prefs.scratch_visible === 1)}
+        ${toggle('notes', 'Sticky notes', 'یادداشت‌های چسبان', prefs.notes_visible === 1)}
+        ${toggle('ld', 'Read later', 'برای بعد', ldVisible === 1)}
+      </div>
+      <p class="small muted nb-settings-label">${t('Paper color', 'رنگ کاغذ')}</p>
+      <div class="scratch-swatches" role="group" aria-label="${t('Paper color', 'رنگ کاغذ')}" data-nb-paper-swatches>${paperSwatches}</div>
+      <p class="small muted nb-settings-label">${t('Line pattern', 'الگوی خطوط')}</p>
+      <div class="nb-patterns" role="group" aria-label="${t('Line pattern', 'الگوی خطوط')}">
+        ${pattern('lines', 'Ruled lines', 'خط‌کشی معمولی', 'is-lines')}
+        ${pattern('grid', 'Checkered grid', 'شطرنجی (آبی)', 'is-grid')}
+        ${pattern('dots', 'Dot grid', 'نقطه‌چین', 'is-dots')}
+      </div>
+      <p class="small muted nb-settings-label">${t('Default sticky color', 'رنگ پیش‌فرض یادداشت')}</p>
+      <div class="scratch-swatches" role="group" aria-label="${t('Default sticky color', 'رنگ پیش‌فرض یادداشت')}" data-nb-sticky-swatches>${stickySwatches}</div>
+    </div>
+  </div>
+</div>`
+}
+
 /** The whole notebook widget (card + composer + note list). htmx swaps this on every action.
  *  The view (list / sticky) is a client preference applied via CSS — the server renders both
  *  note layouts from the same cards; sticky adds a carousel nav when there are more than 4.
@@ -436,7 +492,7 @@ export async function attachedTitles(db: Db, userId: string, notes: QuickNote[])
  *  notes become a WRAPPING ROW of the 5 most recent compact stickies with the "View all (N)"
  *  archive link at the heading row's inline-end. #notebook wraps heading + card together so
  *  every htmx swap (outerHTML) keeps the count fresh. */
-export function notebookHtml(notes: QuickNote[], lang: Locale, composerMode: 'note' | 'list' = 'note', titles: Map<string, string> = new Map(), dashboard = false, total?: number, linkDump?: { links: { id: string; url: string; domain: string; created_at: string }[]; visible: 0 | 1 }): string {
+export function notebookHtml(notes: QuickNote[], lang: Locale, composerMode: 'note' | 'list' = 'note', titles: Map<string, string> = new Map(), dashboard = false, total?: number, linkDump?: { links: { id: string; url: string; domain: string; created_at: string }[]; visible: 0 | 1 }, prefs: { scratch_visible: 0 | 1; notes_visible: 0 | 1; sticky_default_color: string } = { scratch_visible: 1, notes_visible: 1, sticky_default_color: 'yellow' }): string {
   const t = (en: string, fa?: string) => trL(lang, en, fa)
   if (dashboard) {
     // block 9: the 5 MOST RECENT — the row is a glance, not the archive (N rides the
@@ -453,13 +509,11 @@ export function notebookHtml(notes: QuickNote[], lang: Locale, composerMode: 'no
     // (EN/FA); the palette values are the sticky NOTE_COLOR_HEX themselves (never
     // duplicated here); behavior is scratchpaper.js's. Local-only this session: the
     // server renders the empty editor + the client hydrates from localStorage.
+    // WEB-6: the paper's own settings strings (settings/settingsTitle/colorLabel/
+    // clearDesc) moved to the UNIFIED modal — this bundle is the paper's face only.
     const sp: ScratchStrings = {
       title: t('Scratch paper', 'برگه خرج'),
-      settings: t('Scratch paper settings', 'تنظیمات برگه خرج'),
-      settingsTitle: t('Scratch paper settings', 'تنظیمات برگه خرج'),
-      colorLabel: t('Paper color', 'رنگ کاغذ'),
       clear: t('Clear', 'پاک کردن'),
-      clearDesc: t('Close', 'بستن'),
       saveIdle: t('Not saved yet', 'هنوز ذخیره نشده'),
       saved: t('Saved', 'ذخیره شد'),
       saving: t('Saving…', 'در حال ذخیره…'),
@@ -467,7 +521,7 @@ export function notebookHtml(notes: QuickNote[], lang: Locale, composerMode: 'no
       undo: t('Undo', 'بازگردانی'),
       cleared: t('Scratch paper cleared', 'برگه خرج پاک شد'),
     }
-    const scratch = scratchPaperHtml(sp, NOTE_COLOR_HEX, NOTE_COLORS)
+    const scratch = scratchPaperHtml(sp, NOTE_COLOR_HEX, NOTE_COLORS, prefs.scratch_visible === 0)
     // WEB-3 (the Link Dump): the strings + the section render LAST inside the
     // dashboard variant — below the sticky carousel row (SPEC §3's fixed order).
     // The link rows ride the caller's fetch (dashboard.ts / quicknotes.ts pass the
@@ -483,11 +537,10 @@ export function notebookHtml(notes: QuickNote[], lang: Locale, composerMode: 'no
       urlLabel: t('Read later', 'برای بعد'),
       empty: t('Nothing saved yet — paste a link above.', 'هنوز چیزی اینجا نیست — پیوندی از بالا بچسبان.'),
       clearAll: t('Clear all', 'پاک کردن همه'),
-      hide: t('Hide Read later', 'پنهان کردن برای بعد'),
+      seeMore: t('See more', 'بیشتر'),
       deleted: t('Link deleted', 'پیوند حذف شد'),
       undo: t('Undo', 'بازگردانی'),
       cleared: t('Read later cleared', 'برای بعد پاک شد'),
-      showLinkDump: t('Show Read later', 'نمایش برای بعد'),
       invalidUrl: t('Enter a valid web address (https://…)', 'یک نشانی وب معتبر وارد کن (https://…)'),
       dupUrl: t('Already in your list', 'از قبل در فهرست است'),
     }
@@ -496,33 +549,39 @@ export function notebookHtml(notes: QuickNote[], lang: Locale, composerMode: 'no
       <section class="card notebook notebook-dashboard">
       <div class="dash-notebook-head dash-sec-head">
         <h2 class="dash-sec-title" id="notebook-dash-h">${t('Quick Notebook', 'یادداشت سریع')}</h2>
-        <!-- S184 (the layout audit, item 4): the head carries the CARD-level link in
-             the one "Go to [page]" grammar. The quick notebook's own full surface is
-             the Notebook page (/whiteboard.html — nav.whiteboard: "Notebook" /
-             «برگه یادداشت»); the vault's /notes.html is a different feature, so the
-             link names its ACTUAL destination. The archive count button (the
-             column-level "View all" + count vocabulary) moved to the card's foot. -->
-        <span class="dash-sec-actions"><a class="dash-sec-link" href="/whiteboard.html">${t('Go to notebook', 'رفتن به برگه یادداشت')} ${icon('arrow-right', 'icon arrow')}</a></span>
+        <!-- WEB-6 (the owner's unified round): ONE ⋯ on the section head opens the
+             UNIFIED settings modal — every module's visibility + the paper's color +
+             pattern + the sticky default color. It lives on the HEAD (never inside a
+             module) so it stays reachable even when every module is hidden. -->
+        <span class="dash-sec-actions">
+          <button type="button" class="ghost icon-btn nb-settings" data-nb-settings aria-haspopup="dialog" aria-label="${t('Quick Notebook settings', 'تنظیمات یادداشت سریع')}" title="${t('Quick Notebook settings', 'تنظیمات یادداشت سریع')}">⋯</button>
+          <a class="dash-sec-link" href="/whiteboard.html">${t('Go to notebook', 'رفتن به برگه یادداشت')} ${icon('arrow-right', 'icon arrow')}</a>
+        </span>
       </div>
         ${scratch}
-        <h3 class="sticky-notes-title" id="sticky-notes-h">${t('Sticky notes', 'یادداشت‌های چسبان')}</h3>
-        <form class="row note-compose" hx-post="/api/notes?dashboard=1" hx-target="#notebook" hx-swap="morph" data-note-compose>
-          <label class="note-compose-label" for="note-compose-box">${t('Quick note', 'یادداشت جدید')}</label>
+        <h3 ${prefs.notes_visible === 0 ? 'hidden ' : ''}class="sticky-notes-title" id="sticky-notes-h">${t('Sticky notes', 'یادداشت‌های چسبان')}</h3>
+        <form ${prefs.notes_visible === 0 ? 'hidden ' : ''}class="row note-compose" hx-post="/api/notes?dashboard=1" hx-target="#notebook" hx-swap="morph" data-note-compose>
+          <!-- WEB-6 (the owner's ask): the "Quick note" label is GONE — the module's
+               own h3 ("Sticky notes") above IS the label; the textarea keeps its
+               placeholder. The visually-hidden input label stays for a11y ONLY when
+               the h3 is absent is not the case here — the h3 names the group. -->
           <div class="seg" role="group" aria-label="${t('Note mode', 'حالت یادداشت')}">
             <button type="button" class="seg-btn ${composerMode === 'note' ? 'active' : ''}" data-note-mode="note" aria-pressed="${composerMode === 'note'}">${t('Note', 'یادداشت')}</button>
             <button type="button" class="seg-btn ${composerMode === 'list' ? 'active' : ''}" data-note-mode="list" aria-pressed="${composerMode === 'list'}">${t('List', 'فهرست')}</button>
           </div>
           <input type="hidden" name="kind" value="${composerMode}">
           <input type="hidden" name="dashboard" value="1">
-          <textarea class="note-compose-text" id="note-compose-box" name="content" rows="1" dir="${lang === 'fa' ? 'rtl' : 'auto'}" placeholder="${t(composerMode === 'note' ? 'Type a note and press Enter…' : 'Type a task and press Enter…', composerMode === 'note' ? 'یادداشت را تایپ کن و اینتر را بزن' : 'وظیفه را تایپ کن و اینتر را بزن')}" maxlength="20000" autocomplete="off"></textarea>
+          <input type="hidden" name="color" value="${esc(prefs.sticky_default_color)}">
+          <textarea class="note-compose-text" id="note-compose-box" name="content" rows="1" dir="${lang === 'fa' ? 'rtl' : 'auto'}" aria-label="${t('Sticky notes', 'یادداشت‌های چسبان')}" placeholder="${t(composerMode === 'note' ? 'Type a note and press Enter…' : 'Type a task and press Enter…', composerMode === 'note' ? 'یادداشت را تایپ کن و اینتر را بزن' : 'وظیفه را تایپ کن و اینتر را بزن')}" maxlength="20000" autocomplete="off"></textarea>
           <button type="submit" class="qa-btn" aria-label="${t('Add', 'افزودن')}" title="${t('Add', 'افزودن')}">${icon('plus')}</button>
           <ul class="note-draft" hidden></ul>
         </form>
-        <div class="note-list dash-note-row">
+        <div ${prefs.notes_visible === 0 ? 'hidden ' : ''}class="note-list dash-note-row">
           ${recent.map((n) => dashNoteCard(n, lang, titles)).join('')}
         </div>
         ${viewAll ? `<div class="dash-note-foot">${viewAll}</div>` : ''}
         ${dump}
+        ${notebookSettingsHtml(lang, prefs, linkDump?.visible ?? 1)}
       </section>
     </section>`
   }

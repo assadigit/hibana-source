@@ -204,3 +204,38 @@ html[data-theme='claude-dark'] .ld-input[aria-invalid='true'] { border-color: #f
   .ld-head { gap: 0.35rem; }
   .ld-head-acts { margin-inline-start: 0; }
 }
+
+/* ── WEB-6 (the owner's order): the see-more fold — 5 rows show, the rest sit
+   under a faded overlay + one quiet button. The rows ALL render (progressive
+   disclosure): CSS hides the tail, the button unfolds; a No-JS boot still shows
+   the first five. */
+.ld-rows-wrap { position: relative; }
+.ld-rows-wrap[data-ld-has-fold='1'] .ld-rows {
+  max-height: 11.2rem; /* exactly ~5 compact rows */
+  overflow: hidden;    /* the tail is unreachable until unfolded (the overlay explains it) */
+}
+.ld-rows-wrap[data-ld-has-fold='1'][data-ld-open='1'] .ld-rows {
+  max-height: 13.5rem; /* the normal bounded scroll, full collection reachable */
+  overflow-y: auto;
+}
+.ld-fold-overlay {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 2rem; /* above the button */
+  block-size: 3.2rem;
+  background: linear-gradient(to bottom, transparent, var(--card, #fff) 85%);
+  pointer-events: none; /* purely visual — the button beneath owns the click */
+}
+.ld-rows-wrap[data-ld-open='1'] .ld-fold-overlay { display: none; }
+.ld-see-more {
+  display: block;
+  inline-size: 100%;
+  margin-top: 0.35rem;
+  text-align: center;
+}
+/* WEB-6: the eraser joins the Clear-all label */
+.ld-clear { display: inline-flex; align-items: center; gap: 0.3rem; }
+.ld-clear .icon { inline-size: 0.95rem; block-size: 0.95rem; }
+/* dark: the fade paints over the dark card */
+[data-theme='claude-dark'] .ld-fold-overlay,
+[data-theme='dark'] .ld-fold-overlay { background: linear-gradient(to bottom, transparent, var(--card, #1f1e1c) 85%); }

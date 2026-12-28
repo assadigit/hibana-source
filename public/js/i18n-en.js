@@ -1554,6 +1554,12 @@ window.__hibanaDictEN = {
       'sp.notSaved': 'Not saved yet',
       'sp.cleared': 'Scratch paper cleared',
       'sp.undo': 'Undo',
+      // WEB-6: the floating text toolbar + the unified settings modal
+      'sp.textTools': 'Text tools',
+      'sp.bullets': 'Bullet list', 'sp.numbered': 'Numbered list', 'sp.emoji': 'Add emoji',
+      'sp.bold': 'Bold', 'sp.italic': 'Italic', 'sp.underline': 'Underline', 'sp.highlight': 'Highlight',
+      'nb.prefFailed': 'Could not save that — try again',
+      'ld.seeMore': 'See more',
       // WEB-3 (Quick Notebook Expansion): the Link Dump's client strings (the JS-built
       // ones: the delete/clear toasts, the undo label, the capture notices).
       'ld.delete': 'Delete',

@@ -42,8 +42,9 @@ export const SP_TOKENS = {
   lineHeight: 1.75, // unitless — textarea line-height (=== rulePitch / 1rem; 28px at 1rem)
   firstBaseline: 0.5, // rem — top padding = first baseline offset into rule 1
   visibleLines: 6, // fixed height: this many rules are visible
-  cal: 1.05, // rem — ONE centralized calibration offset: derived LIVE for the 1.75rem
-  // pitch (e2e/derive-cal.spec.ts, 2026-12-27; SP-1a deviation ≤0.5px per line)
+  cal: 1.4, // rem — ONE centralized calibration offset: re-derived by the WEB-7
+  // pixel probe (the real General Sans baseline is 20px into the 28px line box —
+  // the old 1.05rem was fitted to an assumed 0.8em ascent and struck the glyphs)
 } as const
 
 export type ScratchStrings = {
@@ -55,6 +56,7 @@ export type ScratchStrings = {
   updatedAt: string
   undo: string
   cleared: string
+  tools: string // WEB-7: the head's show-toolbar toggle (the owner's "a button icon so user can see toolbar by clicking too")
 }
 
 /** The Scratch Paper section — rendered as the FIRST child of the dashboard
@@ -85,6 +87,7 @@ export function scratchPaperHtml(s: ScratchStrings, palette: Record<string, stri
     <span class="scratch-updated small muted" data-sp-updated aria-live="polite">${esc(s.updatedAt)}</span>
     <span class="scratch-save small muted" data-sp-save hidden>${esc(s.saveIdle)}</span>
     <span class="scratch-head-acts">
+      <button type="button" class="ghost icon-btn scratch-tools" data-sp-tools aria-pressed="false" aria-label="${esc(s.tools)}" title="${esc(s.tools)}"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7V5h16v2"/><path d="M12 5v14"/><path d="M9 19h6"/></svg></button>
       <button type="button" class="ghost small scratch-clear" data-sp-clear disabled aria-label="${esc(s.clear)}" title="${esc(s.clear)}">${icon('eraser')}<span>${esc(s.clear)}</span></button>
     </span>
   </div>

@@ -214,6 +214,24 @@ async function measureBaselines(page: Page): Promise<{ deviations: number[]; pit
       const r = mirror.getClientRects()[0]
       if (r) rowTops.push(r.top)
     }
+    // WEB-7 (the owner's line.png): the REAL ascent, measured — a zero-height
+    // inline-block span planted at the mirror's first glyph sits ON the baseline
+    // (its top IS the baseline y). The old fs*0.8 guess was the reason cal 1.05
+    // ever shipped: the assumption undershot General Sans's real first baseline
+    // (20px into the 28px box) by 7px, so the "≤2.5px deviation" validated a rule
+    // that struck the glyphs on the real screen.
+    let ascent = fs * 0.8
+    if (textNode && rowTops.length > 0) {
+      const probe = document.createElement('span')
+      probe.contentEditable = 'false'
+      probe.style.cssText = 'display:inline-block;width:0;height:0;vertical-align:baseline'
+      const pr = document.createRange()
+      pr.setStart(textNode, 0)
+      pr.collapse(true)
+      pr.insertNode(probe)
+      ascent = probe.getBoundingClientRect().top - rowTops[0]
+      probe.remove()
+    }
     mirror.remove()
     // Rule k's y (viewport coords): the paper's border-box top + border +
     // bgPos + k*pitch + (pitch − 1px) — the 2px rule line occupies the END of
@@ -223,7 +241,7 @@ async function measureBaselines(page: Page): Promise<{ deviations: number[]; pit
     for (let k = 0; k < 40; k++) rules.push(box.top + border + bgPos + k * pitch + pitch - 1)
     const deviations: number[] = []
     for (const top of rowTops) {
-      const baseline = top + fs * 0.8 // General Sans/Vazir ascent ≈ 0.8em
+      const baseline = top + ascent // the measured ascent (same font + line-height on every row)
       let best = Infinity
       for (const r of rules) best = Math.min(best, Math.abs(baseline - r))
       deviations.push(Math.round(best * 100) / 100)
@@ -830,5 +848,158 @@ test.describe("WEB-6: the paper's floating text toolbar", () => {
     expect(out.attr).toBe('<span>word</span>')
     expect(out.ok).toBe('<b>bold</b> <mark>hl</mark> <ul><li>one</li></ul>')
     expect(out.img).toBe('caption')
+    // WEB-7: the widened vocabulary — each addition's own guard
+    const w = await page.evaluate(() => {
+      const sanitize = window.hibanaScratch?.sanitizeRich
+      if (!sanitize) throw new Error('no api')
+      return {
+        linkOk: sanitize('<a href="https://hibana.ir/x">go</a>'),
+        linkJs: sanitize('<a href="javascript:alert(1)">evil</a>'),
+        linkBare: sanitize('<a href="example.com/p">word</a>'),
+        linkAttr: sanitize('<a href="https://x.y" onclick="steal()" target="_self" rel="opener">t</a>'),
+        chk: sanitize('<ul class="sp-chk"><li class="on">done</li><li>open</li></ul>'),
+        chkEvil: sanitize('<ul class="sp-chk evil"><li class="on x">a</li></ul>'),
+        heads: sanitize('<h2>a</h2><h3>b</h3><h4>c</h4><h5>d</h5>'),
+        hAttr: sanitize('<h2 style="x:1" onclick="y">a</h2>'),
+      }
+    })
+    expect(w.linkOk).toBe('<a href="https://hibana.ir/x" target="_blank" rel="noopener noreferrer">go</a>')
+    expect(w.linkJs).toBe('<a>evil</a>') // the scheme dies; the words survive
+    expect(w.linkBare).toBe('<a href="https://example.com/p" target="_blank" rel="noopener noreferrer">word</a>')
+    expect(w.linkAttr).toBe('<a href="https://x.y/" target="_blank" rel="noopener noreferrer">t</a>') // only the wall's own literals
+    expect(w.chk).toBe('<ul class="sp-chk"><li class="on">done</li><li>open</li></ul>')
+    expect(w.chkEvil).toBe('<ul><li>a</li></ul>') // an EXACT-match guard: any extra in the class kills the whole class (stricter + safer)
+    expect(w.heads).toBe('<h2>a</h2><h3>b</h3><h4>c</h4><h5>d</h5>')
+    expect(w.hAttr).toBe('<h2>a</h2>')
+  })
+
+  test('SP-T4 WEB-7 links: apply through the popover, hostile hrefs die, Ctrl+click opens', async ({ page }) => {
+    const errors = trackErrors(page)
+    await openDashboard(page)
+    await fillPaper(page, 'the docs site')
+    // select "docs"
+    await page.evaluate(() => {
+      const p = document.querySelector('[data-sp-paper]') as HTMLElement
+      const w = document.createTreeWalker(p, NodeFilter.SHOW_TEXT)
+      let n = w.nextNode()
+      while (n) { const i = n.nodeValue.indexOf('docs'); if (i >= 0) { const r = document.createRange(); r.setStart(n, i); r.setEnd(n, i + 4); const s = window.getSelection(); s.removeAllRanges(); s.addRange(r); break } n = w.nextNode() }
+    })
+    await page.waitForTimeout(150)
+    await page.locator('.sp-toolbar .sp-tb-link').click()
+    await expect(page.locator('.sp-link-pop')).toBeVisible()
+    await page.locator('.sp-link-pop input').fill('hibana.ir/docs')
+    await page.locator('.sp-link-pop button').click()
+    await expect.poll(async () => (await paperHtml(page))).toContain('<a href="https://hibana.ir/docs"')
+    await expect(page.locator('[data-sp-save]')).toHaveText('Saved', { timeout: 4_000 })
+    const row = await page.evaluate(() => fetch('/api/scratchpaper').then((r) => r.json()))
+    expect(row.content).toContain('target="_blank"')
+    expect(row.content).toContain('rel="noopener noreferrer"')
+    // a javascript: URL never lands (the popover rejects it)
+    await page.evaluate(() => {
+      const p = document.querySelector('[data-sp-paper]') as HTMLElement
+      const r = document.createRange()
+      r.selectNodeContents(p)
+      const s = window.getSelection(); s.removeAllRanges(); s.addRange(r)
+    })
+    await page.waitForTimeout(150)
+    await page.locator('.sp-toolbar .sp-tb-link').click()
+    await page.locator('.sp-link-pop input').fill('javascript:alert(1)')
+    await page.locator('.sp-link-pop button').click()
+    await page.waitForTimeout(400)
+    const row2 = await page.evaluate(() => fetch('/api/scratchpaper').then((r) => r.json()))
+    expect(row2.content).not.toContain('javascript:')
+    expect(errors).toEqual([])
+  })
+
+  test('SP-T5 WEB-7 checklist: the gutter click ticks, the tick persists through the sanitizer', async ({ page }) => {
+    const errors = trackErrors(page)
+    await openDashboard(page)
+    await fillPaper(page, 'buy milk')
+    // make it a checklist through the pill
+    await page.evaluate(() => {
+      const p = document.querySelector('[data-sp-paper]') as HTMLElement
+      p.focus()
+      const r = document.createRange(); r.selectNodeContents(p)
+      const s = window.getSelection(); s.removeAllRanges(); s.addRange(r)
+    })
+    await page.waitForTimeout(150)
+    await page.locator('.sp-toolbar .sp-tb-chk').click()
+    await expect.poll(async () => (await paperHtml(page))).toContain('sp-chk')
+    // click the checkbox gutter (the li's inline-start zone)
+    const li = page.locator('.scratch-paper ul.sp-chk > li').first()
+    const box = await li.boundingBox()
+    await page.mouse.click(box!.x + 10, box!.y + box!.height / 2)
+    await expect.poll(async () => (await paperHtml(page))).toContain('class="on"')
+    await expect(page.locator('[data-sp-save]')).toHaveText('Saved', { timeout: 4_000 })
+    const row = await page.evaluate(() => fetch('/api/scratchpaper').then((r) => r.json()))
+    expect(row.content).toBe('<ul class="sp-chk"><li class="on">buy milk</li></ul>')
+    expect(errors).toEqual([])
+  })
+
+  test('SP-T6 WEB-7 stacked headings + emoji liberation + clear-format + the tools toggle', async ({ page }) => {
+    const errors = trackErrors(page)
+    await openDashboard(page)
+    await fillPaper(page, 'Big title')
+    // a heading through the pill's select
+    await page.evaluate(() => {
+      const p = document.querySelector('[data-sp-paper]') as HTMLElement
+      p.focus()
+      const r = document.createRange(); r.selectNodeContents(p)
+      const s = window.getSelection(); s.removeAllRanges(); s.addRange(r)
+    })
+    await page.waitForTimeout(150)
+    await page.locator('.sp-toolbar .sp-tb-heading').selectOption('h2')
+    await expect.poll(async () => (await paperHtml(page))).toMatch(/<h2[^>]*>Big title<\/h2>|<h2>Big title<\/h2>/)
+    // emoji + bold: the emoji NEVER wears the wrap (the owner's #2)
+    await fillPaper(page, 'word 🔥🔥 word')
+    await page.evaluate(() => {
+      const p = document.querySelector('[data-sp-paper]') as HTMLElement
+      p.focus()
+      const r = document.createRange(); r.selectNodeContents(p)
+      const s = window.getSelection(); s.removeAllRanges(); s.addRange(r)
+    })
+    await page.waitForTimeout(150)
+    await page.locator('.sp-toolbar .sp-tb-bold').click()
+    const htmlBold = await paperHtml(page)
+    // the emoji sit BETWEEN the wraps, free (the words keep the bold, in order):
+    expect(htmlBold).toMatch(/<b>word\s*<\/b>🔥🔥<b>\s*word<\/b>/)
+    expect(htmlBold).not.toMatch(/<b>[^<]*🔥/)
+    // highlight then de-highlight (the owner's #3/#4)
+    await page.evaluate(() => {
+      const p = document.querySelector('[data-sp-paper]') as HTMLElement
+      p.focus()
+      const r = document.createRange(); r.selectNodeContents(p)
+      const s = window.getSelection(); s.removeAllRanges(); s.addRange(r)
+    })
+    await page.locator('.sp-toolbar .sp-tb-hilite').click()
+    await expect.poll(async () => (await paperHtml(page))).toContain('<mark>')
+    await page.evaluate(() => {
+      const p = document.querySelector('[data-sp-paper]') as HTMLElement
+      p.focus()
+      const r = document.createRange(); r.selectNodeContents(p)
+      const s = window.getSelection(); s.removeAllRanges(); s.addRange(r)
+    })
+    await page.locator('.sp-toolbar .sp-tb-unmark').click()
+    await expect.poll(async () => (await paperHtml(page))).not.toContain('<mark>')
+    // clear-formatting: bold + heading both die
+    await fillPaper(page, 'styled words')
+    await page.evaluate(() => {
+      const p = document.querySelector('[data-sp-paper]') as HTMLElement
+      p.focus()
+      const r = document.createRange(); r.selectNodeContents(p)
+      const s = window.getSelection(); s.removeAllRanges(); s.addRange(r)
+    })
+    await page.locator('.sp-toolbar .sp-tb-bold').click()
+    await expect.poll(async () => (await paperHtml(page))).toContain('<b>')
+    await page.locator('.sp-toolbar .sp-tb-clearfmt').click()
+    const cleared = await paperHtml(page)
+    expect(cleared).not.toContain('<b>')
+    expect(cleared).toContain('styled words')
+    // the tools toggle: click → the toolbar DOCKS (visible without a selection)
+    await page.locator('[data-sp-tools]').click()
+    await expect(page.locator('.sp-toolbar.is-pinned')).toBeVisible()
+    await page.locator('[data-sp-tools]').click()
+    await expect(page.locator('.sp-toolbar.is-pinned')).toHaveCount(0)
+    expect(errors).toEqual([])
   })
 })

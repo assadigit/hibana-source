@@ -1558,6 +1558,12 @@ window.__hibanaDictEN = {
       'sp.textTools': 'Text tools',
       'sp.bullets': 'Bullet list', 'sp.numbered': 'Numbered list', 'sp.emoji': 'Add emoji',
       'sp.bold': 'Bold', 'sp.italic': 'Italic', 'sp.underline': 'Underline', 'sp.highlight': 'Highlight',
+      // WEB-7 (the owner's 13-item round): the widened toolbar
+      'sp.heading': 'Heading', 'sp.bodyText': 'Body text',
+      'sp.hXL': 'Very large', 'sp.hL': 'Large', 'sp.hM': 'Medium', 'sp.hS': 'Small',
+      'sp.checklist': 'Checklist', 'sp.clearFormat': 'Clear formatting', 'sp.unhighlight': 'Remove highlight',
+      'sp.link': 'Link', 'sp.linkUrl': 'Web address (https://…)', 'sp.linkApply': 'Apply',
+      'sp.linkInvalid': 'Enter a valid web address (https://…)',
       'nb.prefFailed': 'Could not save that — try again',
       'ld.seeMore': 'See more',
       // WEB-3 (Quick Notebook Expansion): the Link Dump's client strings (the JS-built

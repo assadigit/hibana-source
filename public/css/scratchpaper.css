@@ -79,14 +79,49 @@
 }
 .scratch-settings::after { content: ""; position: absolute; inset: -0.35rem; }
 
+/* WEB-7 (the owner's #1 — ff.png): the UNIFIED ⋯ on the Quick Notebook head gets the
+   SAME compact circle — the base .icon-btn's 2.75rem (44px) floor read GIGANTIC next
+   to the 0.95rem section title (the owner: "the circle ... button of setting is
+   gigantic"). 2rem circle + the ringed hit zone: one grammar with every quiet
+   settings affordance on the dashboard. */
+.nb-settings {
+  min-inline-size: 2rem;
+  min-block-size: 2rem;
+  inline-size: 2rem;
+  block-size: 2rem;
+  font-size: 0.95rem;
+  line-height: 1;
+  position: relative;
+}
+.nb-settings::after { content: ""; position: absolute; inset: -0.35rem; }
+
+/* WEB-7 (the owner's #9): the head's show-toolbar toggle — the paper's text tools
+   are reachable BY CLICK too (not only on selection): the compact type-glyph icon
+   button beside Clear, aria-pressed when the toolbar is pinned open. */
+.scratch-tools {
+  min-inline-size: 2rem;
+  min-block-size: 2rem;
+  inline-size: 2rem;
+  block-size: 2rem;
+  position: relative;
+}
+.scratch-tools::after { content: ""; position: absolute; inset: -0.35rem; }
+.scratch-tools[aria-pressed='true'] { background: var(--bg-soft); border-color: var(--line-strong); }
+.scratch-tools .icon { inline-size: 0.95rem; block-size: 0.95rem; }
+
 /* ── The ruled paper (the <textarea> itself carries the rules) ─────────────── */
 .scratch-paper {
   /* THE GEOMETRY — see the sheet header; do not touch one number alone. */
   --sp-rule-gap: 1.75rem;
   --sp-first-base: 0.5rem;
-  --sp-cal: 1.05rem; /* the ONE calibration offset — derived LIVE for the 1.75rem pitch
-     (e2e/derive-cal.spec.ts, 2026-12-27: signed baseline−rule = +11px at cal 0.425 →
-     +10px puts the rule ~1px UNDER the baseline; SP-1a deviation ≤0.5px) */
+  --sp-cal: 1.4rem; /* the ONE calibration offset — RE-DERIVED by the WEB-7 pixel probe
+     (the owner's line.png: "the text is not exactly on line"). The old 1.05rem was
+     derived against the e2e's ASSUMED 0.8em ascent — but General Sans's real first
+     baseline sits 20px into the 28px line box (zero-height inline-block probe,
+     2026-12-28), so the rule painted at content-y 14.8–16.8 — ~4px THROUGH the
+     glyph bottoms. cal 1.4rem lands the ink at box-y 29.4–31.4: 0.4–2.4px UNDER
+     the real baseline (the notepad feel), and ~1–3px under for the fallback
+     stacks too (Segoe ≈19.25, Vazir ≈21 — one calibration holds them all). */
   --sp-lines: 6;
   --sp-paper: #FFF59D; /* scratchpaper.js sets this by NAME from NOTE_COLOR_HEX */
   --sp-rule-ink: color-mix(in srgb, var(--text) 9%, transparent); /* WEB-5 (owner bug 2): a FAINT ruled line — the old var(--line) 1px solid read too heavy */
@@ -219,6 +254,69 @@
 [data-theme='claude-dark'] .scratch-paper mark,
 [data-theme='dark'] .scratch-paper mark { background: rgb(250 204 21 / 0.30); color: inherit; }
 
+/* ── WEB-7 (the owner's #11): THE STACKED HEADINGS — a hierarchy the user can build
+   on the paper. CRITICAL GEOMETRY: every heading's line-height is an EXACT MULTIPLE
+   of the rule pitch (--sp-rule-gap, 28px) so the grid SURVIVES the heading — the
+   text after it lands back on the lines (a 1.45rem font in a bare 1.75 unitless
+   line-height = 50.75px, off-grid forever; the explicit px multiples pin it).
+   margin is ZERO everywhere — a heading margin would shift every line below it. */
+.scratch-paper h2, .scratch-paper h3, .scratch-paper h4, .scratch-paper h5 {
+  margin: 0;
+  font-weight: 700;
+  line-height: calc(2 * var(--sp-rule-gap)); /* two pitches — the air a heading needs, still on-grid */
+  overflow-wrap: anywhere;
+}
+.scratch-paper h2 { font-size: 1.7rem; } /* "Very large" */
+.scratch-paper h3 { font-size: 1.4rem; } /* "Large" */
+.scratch-paper h4 { font-size: 1.15rem; line-height: var(--sp-rule-gap); } /* "Medium" — one pitch is room enough */
+.scratch-paper h5 { font-size: 1rem; line-height: var(--sp-rule-gap); text-decoration: underline; text-underline-offset: 3px; } /* "Small" — the underlined sub-line */
+
+/* ── WEB-7 (the owner's #10): LINKS on the paper — the app's link ink, always
+   underlined (a link in a notepad must read as one), sanitizer-safe target/rel
+   are forced at sanitize time. */
+.scratch-paper a { color: var(--link, var(--accent)); text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1.5px; overflow-wrap: anywhere; }
+.scratch-paper a:hover { color: var(--text); }
+
+/* ── WEB-7 (the owner's #12): THE CHECKLIST — ul.sp-chk renders each li with a
+   paper-ink checkbox at the inline-start (list-style dies, the padding shrinks);
+   li.on = ticked (the accent fill + the check glyph, both CSS-generated — never in
+   the DOM, the sanitizer's vocabulary stays clean) + the strike-through text.
+   The line-height stays the inherited pitch — wrapped checklist lines stay on the
+   grid. */
+.scratch-paper ul.sp-chk { list-style: none; padding-inline-start: 0.4rem; }
+.scratch-paper ul.sp-chk > li {
+  position: relative;
+  padding-inline-start: 1.55rem;
+  cursor: pointer;
+}
+.scratch-paper ul.sp-chk > li::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: 0;
+  top: calc((var(--sp-rule-gap) - 1em) / 2 + 0.06em); /* vertically centered in the 28px row */
+  inline-size: 1em;
+  block-size: 1em;
+  border: 1.5px solid currentColor;
+  border-radius: 3px;
+  background: transparent;
+}
+.scratch-paper ul.sp-chk > li.on::before {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+.scratch-paper ul.sp-chk > li.on::after {
+  content: "✓";
+  position: absolute;
+  inset-inline-start: 0.14em;
+  top: calc((var(--sp-rule-gap) - 1em) / 2 - 0.02em);
+  font-size: 0.82em;
+  font-weight: 700;
+  color: #fff;
+  line-height: 1;
+  pointer-events: none;
+}
+.scratch-paper ul.sp-chk > li.on { text-decoration: line-through; text-decoration-thickness: 1px; opacity: 0.62; }
+
 /* ── WEB-6: the color swatches (shared — the UNIFIED modal's paper + sticky rows) ── */
 .scratch-swatches {
   display: flex;
@@ -261,6 +359,10 @@
   box-shadow: 0 4px 14px -4px rgb(23 22 20 / 0.25);
 }
 .sp-toolbar[hidden] { display: none; }
+/* WEB-7 #9: the DOCKED state — the head's tools toggle parks the pill as a static
+   row between the paper's head and the paper (never position:fixed there: a docked
+   tool row must scroll with its module). */
+.sp-toolbar.is-pinned { position: static; margin-block-end: 0.45rem; }
 .sp-toolbar .ghost.icon-btn { min-inline-size: 2rem; min-block-size: 2rem; position: relative; }
 .sp-toolbar .ghost.icon-btn::after { content: ""; position: absolute; inset: -0.3rem; }
 .sp-toolbar .ghost.icon-btn .icon { inline-size: 0.95rem; block-size: 0.95rem; }
@@ -269,6 +371,62 @@
 .sp-tb-bold b, .sp-tb-bold strong { font-weight: 800; }
 .sp-tb-italic i { font-style: italic; }
 .sp-tb-underline u { text-decoration: underline; }
+
+/* WEB-7 (the owner's #11): the heading menu — a compact native <select> in the pill
+   (one control, five rungs: body / very large / large / medium / small). Native =
+   keyboard + screen-reader correct, no popover plumbing. */
+.sp-toolbar .sp-tb-heading {
+  font: inherit;
+  font-size: 0.8rem;
+  color: var(--text);
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 0.25rem 0.45rem;
+  min-block-size: 2rem;
+  cursor: pointer;
+}
+.sp-toolbar .sp-tb-heading:focus-visible { outline: 2px solid var(--accent); }
+
+/* WEB-7 (the owner's #10): the LINK popover — one input + Apply, the same grammar
+   as the emoji pop (fixed-positioned, the saved selection restored on click). */
+.sp-link-pop {
+  position: fixed;
+  z-index: 41;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.45rem 0.55rem;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card, #fff);
+  box-shadow: 0 6px 18px -6px rgb(23 22 20 / 0.28);
+  max-inline-size: min(24rem, calc(100vw - 2rem));
+}
+.sp-link-pop[hidden] { display: none; }
+.sp-link-pop input {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  font: inherit;
+  font-size: 0.85rem;
+  padding: 0.3rem 0.5rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  background: var(--bg, #fff);
+  color: var(--text);
+}
+.sp-link-pop input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.sp-link-pop button {
+  font: inherit;
+  font-size: 0.8rem;
+  padding: 0.35rem 0.7rem;
+  border-radius: 6px;
+  border: 1px solid var(--accent);
+  background: var(--accent);
+  color: #fff;
+  cursor: pointer;
+}
+.sp-link-pop button:hover { filter: brightness(1.05); }
 
 /* ── WEB-6: the emoji popover (the toolbar's smile opens it) ───────────────── */
 .sp-emoji-pop {

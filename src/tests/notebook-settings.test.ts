@@ -89,7 +89,7 @@ describe('notebookHtml (dashboard) — the WEB-6 module gating', () => {
   it('hidden modules RENDER with the hidden attribute (never absent — the LD-6 rearchitecture: the modal toggle is instant both ways)', () => {
     const html = notebookHtml(notes, 'en', 'note', new Map(), true, 0, { links: [], visible: 0 }, { scratch_visible: 0, notes_visible: 0, sticky_default_color: 'yellow' })
     expect(html).toContain('<section hidden class="scratch-wrap" id="scratchpaper"')
-    expect(html).toMatch(/<h3 hidden class="sticky-notes-title"/)
+    expect(html).toMatch(/<div hidden class="dash-note-headrow">\s*<h3 class="sticky-notes-title"/) // WEB-7 (#7): the hidden attr rides the headrow (the h3 + View-all line)
     expect(html).toMatch(/<form hidden class="row note-compose"/)
     expect(html).toContain('data-ld-section') // present, hidden
     expect(html).toMatch(/<section hidden class="ld-wrap"/)
@@ -172,10 +172,10 @@ describe('the dashboard page wires the new carriers', () => {
     for (const f of ['dashboard.html', 'whiteboard.html']) {
       const html = readFileSync(join(process.cwd(), 'public', f), 'utf8')
       expect(html).toContain('/js/notebook-settings.js?v=1')
-      expect(html).toContain('/js/scratchpaper.js?v=6')
+      expect(html).toContain('/js/scratchpaper.js?v=7')
       expect(html).toContain('/js/linkdump.js?v=3')
-      expect(html).toContain('/css/scratchpaper.css?v=6')
-      expect(html).toContain('/css/linkdump.css?v=4')
+      expect(html).toContain('/css/scratchpaper.css?v=7')
+      expect(html).toContain('/css/linkdump.css?v=5')
     }
   })
 })

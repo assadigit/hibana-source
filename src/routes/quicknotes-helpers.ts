@@ -520,6 +520,7 @@ export function notebookHtml(notes: QuickNote[], lang: Locale, composerMode: 'no
       updatedAt: t('Not saved yet', 'هنوز ذخیره نشده'),
       undo: t('Undo', 'بازگردانی'),
       cleared: t('Scratch paper cleared', 'برگه خرج پاک شد'),
+      tools: t('Text tools', 'ابزارهای متن'),
     }
     const scratch = scratchPaperHtml(sp, NOTE_COLOR_HEX, NOTE_COLORS, prefs.scratch_visible === 0)
     // WEB-3 (the Link Dump): the strings + the section render LAST inside the
@@ -559,7 +560,14 @@ export function notebookHtml(notes: QuickNote[], lang: Locale, composerMode: 'no
         </span>
       </div>
         ${scratch}
-        <h3 ${prefs.notes_visible === 0 ? 'hidden ' : ''}class="sticky-notes-title" id="sticky-notes-h">${t('Sticky notes', 'یادداشت‌های چسبان')}</h3>
+        <!-- WEB-7 (the owner's ask): the sticky h3's line IS the module head — the
+             "View all" archive affordance rides the SAME row, inline-end, with the
+             title inline-start (the dead foot rung below the cards is gone; one
+             less row also tightens the sticky→read-later beat, the owner's #8). -->
+        <div ${prefs.notes_visible === 0 ? 'hidden ' : ''}class="dash-note-headrow">
+          <h3 class="sticky-notes-title" id="sticky-notes-h">${t('Sticky notes', 'یادداشت‌های چسبان')}</h3>
+          ${viewAll}
+        </div>
         <form ${prefs.notes_visible === 0 ? 'hidden ' : ''}class="row note-compose" hx-post="/api/notes?dashboard=1" hx-target="#notebook" hx-swap="morph" data-note-compose>
           <!-- WEB-6 (the owner's ask): the "Quick note" label is GONE — the module's
                own h3 ("Sticky notes") above IS the label; the textarea keeps its
@@ -579,7 +587,6 @@ export function notebookHtml(notes: QuickNote[], lang: Locale, composerMode: 'no
         <div ${prefs.notes_visible === 0 ? 'hidden ' : ''}class="note-list dash-note-row">
           ${recent.map((n) => dashNoteCard(n, lang, titles)).join('')}
         </div>
-        ${viewAll ? `<div class="dash-note-foot">${viewAll}</div>` : ''}
         ${dump}
         ${notebookSettingsHtml(lang, prefs, linkDump?.visible ?? 1)}
       </section>

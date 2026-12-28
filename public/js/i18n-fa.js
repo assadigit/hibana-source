@@ -1545,6 +1545,12 @@ window.__hibanaDictFA = {
       'sp.textTools': 'ابزارهای متن',
       'sp.bullets': 'فهرست نقطه‌ای', 'sp.numbered': 'فهرست شماره‌دار', 'sp.emoji': 'افزودن ایموجی',
       'sp.bold': 'درشت', 'sp.italic': 'مورب', 'sp.underline': 'زیرخط', 'sp.highlight': 'هایلایت',
+      // WEB-7 (دورهٔ ۱۳ موردی مالک): نوار ابزار گسترده‌شده
+      'sp.heading': 'تیتر', 'sp.bodyText': 'متن معمولی',
+      'sp.hXL': 'بسیار بزرگ', 'sp.hL': 'بزرگ', 'sp.hM': 'متوسط', 'sp.hS': 'کوچک',
+      'sp.checklist': 'چک‌لیست', 'sp.clearFormat': 'پاک کردن قالب', 'sp.unhighlight': 'حذف هایلایت',
+      'sp.link': 'پیوند', 'sp.linkUrl': 'نشانی وب (https://…)', 'sp.linkApply': 'اعمال',
+      'sp.linkInvalid': 'یک نشانی وب معتبر وارد کن (https://…)',
       'nb.prefFailed': 'ذخیره نشد — دوباره تلاش کن',
       'ld.seeMore': 'بیشتر',
       // WEB-3 (Quick Notebook Expansion): the Link Dump's client strings (the EN twin

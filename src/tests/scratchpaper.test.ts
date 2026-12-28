@@ -15,7 +15,7 @@ import { NOTE_COLORS, NOTE_COLOR_HEX } from '../routes/quicknotes-helpers'
 const en: ScratchStrings = {
   title: 'Scratch paper', clear: 'Clear', saveIdle: 'Not saved yet',
   saved: 'Saved', saving: 'Saving…', updatedAt: 'Not saved yet',
-  undo: 'Undo', cleared: 'Scratch paper cleared',
+  undo: 'Undo', cleared: 'Scratch paper cleared', tools: 'Text tools',
 }
 
 describe('scratchpaper geometry tokens (the ONE system)', () => {
@@ -58,6 +58,11 @@ describe('scratchPaperHtml fragment', () => {
     expect(html).toContain('class="ghost small scratch-clear"') // WEB-6: the eraser glyph + label (icon('eraser') renders the one clear vocabulary)
     const head = html.slice(html.indexOf('scratch-head'), html.indexOf('scratch-paper'))
     expect(head).not.toContain('⋯') // the ⋯ lives on the QUICK NOTEBOOK head, never the paper's
+    // WEB-7 (the owner's #9): the TOOLS toggle — the toolbar is reachable BY CLICK
+    // (docked under the head), not only by selecting text.
+    expect(html).toContain('data-sp-tools')
+    expect(html).toContain('aria-pressed="false"')
+    expect(html).toContain('class="ghost icon-btn scratch-tools"')
   })
 
   it('WEB-6: the paper is a CONTENTEDITABLE div (the rich toolbar needs inline markup), dir=auto, spellcheck off, NO placeholder', () => {

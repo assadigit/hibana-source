@@ -1781,15 +1781,10 @@ body.pd-detail-lock { overflow: hidden; }
 .note-view-all:hover { text-decoration: underline; text-underline-offset: 3px; color: var(--text); }
 .note-view-all:focus-visible { outline: 2px solid var(--focus-ring, var(--accent)); outline-offset: 1px; }
 
-/* S184: the archive "View all (N)" affordance moved from the head actions to the
-   card's FOOT — the head carries the CARD-level "Go to notebook" link (one
-   grammar with every section head); "View all" is column-level vocabulary and
-   lives inside the card, at the end of the row it extends. The card's own grid
-   gap (0.55rem) owns the row→foot separation. */
-.dash-note-foot {
-  display: flex;
-  justify-content: flex-end;
-}
+/* WEB-7 (the owner's #7): the "View all (N)" archive affordance moved from the
+   card's FOOT to the sticky h3's OWN line (.dash-note-headrow above) — the owner
+   wants [heading ... view all] on one row. The dead foot rung (and its reserved
+   row of card-gap air — the owner's #8) is gone entirely. */
 
 /* The wrapping row of stickies (S180 block 3): display:flex + flex-wrap + a
    moderate gap; every paper rides at the same ~180px inline size; the row starts
@@ -1811,14 +1806,18 @@ body.pd-detail-lock { overflow: hidden; }
 .notebook-dashboard .note-card-dash {
   flex: 0 0 11.25rem;
   max-inline-size: 11.25rem;
+  /* WEB-7 (the owner's #6 — vv.png): SQUARE — the real sticky-note shape (the
+     180×~120 rectangle read as a bar). aspect-ratio 1/1 pins the height to the
+     width at every wrap; the content rows (render + footer) share the freed
+     vertical air (the strip's reservation is gone — the acts overlay below). */
+  aspect-ratio: 1 / 1;
   display: grid;
-  /* M42/G01 (D-204, the safe-space law): the hover-revealed acts cluster owns THE
-     RESERVED FIRST TRACK — the cluster NEVER overlays the render/text again (the
-     picture-1 collision class). Track order: the acts strip (auto) + the content
-     (1fr) + the footer — the same grammar as the notebook card's headbar strip. */
-  grid-template-rows: auto minmax(0, 1fr) auto;
+  /* WEB-7 (the owner's #13 — hh.png/hover.png): the RESERVED first track is
+     RETIRED — the acts cluster is an absolute overlay now (see .dash-note-acts
+     below), so the card's rows are just content + footer. */
+  grid-template-rows: minmax(0, 1fr) auto;
   gap: 0.2rem;
-  padding: 0.4rem 0.6rem 0.5rem;
+  padding: 0.45rem 0.6rem 0.5rem;
   background: var(--note-color, #FFF59D); /* the PAPER — the sticky yellows stay the only tinted surfaces */
   color: #4D440A; /* S180 block 1: the paper's own dark-brown ink (8.76:1 on #FFF59D) */
   border: 1px solid rgb(0 0 0 / 0.10);
@@ -1833,6 +1832,19 @@ body.pd-detail-lock { overflow: hidden; }
    the brown family — #6B5B10 measures 6.01:1 on the yellow, ≥4.5:1 on every
    paper of the palette (green 5.54 / pink 4.86 / blue 4.72). */
 .notebook-dashboard .note-card-dash[data-kind='note'] .note-render { font-size: var(--fs-md); line-height: 1.5; }
+/* WEB-7 (the owner's #7): the sticky module's head line — the h3 inline-start,
+   the "View all" archive link inline-end on the SAME row (it lived at the card
+   row's foot; the owner wants it on the heading line). The h3 keeps its id + its
+   own margins collapsed by the row's grid. */
+.dash-note-headrow {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  margin: 0.65rem 0 0.1rem; /* WEB-7 (the owner's #8 companion): the air-above is the module beat — trimmed from 0.9rem */
+}
+.dash-note-headrow .sticky-notes-title { margin: 0; }
+.dash-note-headrow .note-view-all { margin-inline-start: auto; }
+
 /* WEB-5 (owner bug 4): the sticky-notes module gets its own VISIBLE h3 — the exact
    .scratch-title grammar (0.95rem/600) so the notebook reads as three named
    modules (Scratch paper → Sticky notes → Read later), not one titled island over
@@ -1900,22 +1912,36 @@ body.pd-detail-lock { overflow: hidden; }
      164px — inside the 170px the paper's insets allow — so the reader-hop surface
      below it stays clickable, the S179 design's own read path). */
 .notebook-dashboard .dash-note-acts {
-  /* M42/G01 (D-204): the RETIRED absolute overlay (inset 0.3rem over the render —
-     the cluster sat ON the content) becomes the RESERVED STRIP: a static flex row
-     at the card's top track, hover-revealed by opacity but ALWAYS occupying its own
-     space — the reveal can never collide with the note text. */
+  /* WEB-7 (the owner's #13 — hh.png/hover.png): the RESERVED STRIP (D-204) is
+     RETIRED by the owner's own order — the permanent top margin read as ugly dead
+     space ("practical but ugly"). The cluster becomes an ABSOLUTE overlay pinned
+     to the card's top, revealed on hover with a PAPER-COLORED SCRIM behind it (a
+     gradient from the note's own --note-color fading down) so the controls stay
+     legible over the first text line — the space only exists when it's needed.
+     pointer-events: none on the strip / auto on the buttons: clicks pass through
+     the scrim to the text under it; only the controls themselves are live. This
+     amends D-204's reservation — legibility now rides the scrim, not dead space. */
+  position: absolute;
+  top: 0.1rem;
+  inset-inline: 0.3rem;
+  z-index: 2;
   display: flex;
   justify-content: flex-end;
   align-items: center;
   gap: 0.2rem;
   min-block-size: 1.6rem;
+  padding: 0.1rem 0.2rem 0.5rem;
+  background: linear-gradient(to bottom, var(--note-color, #FFF59D) 55%, transparent);
+  border-start-start-radius: 4px;
+  border-start-end-radius: 4px;
   opacity: 0;
+  pointer-events: none;
   transition: opacity 0.15s ease;
 }
 .notebook-dashboard .note-card-dash:hover .dash-note-acts,
 .notebook-dashboard .note-card-dash:focus-within .dash-note-acts,
-.notebook-dashboard .dash-note-acts:focus-within { opacity: 1; }
-@media (hover: none) { .notebook-dashboard .dash-note-acts { opacity: 1; } }
+.notebook-dashboard .dash-note-acts:focus-within { opacity: 1; pointer-events: auto; }
+@media (hover: none) { .notebook-dashboard .dash-note-acts { opacity: 1; pointer-events: auto; } }
 .notebook-dashboard .dash-note-acts button,
 .notebook-dashboard .dash-note-acts summary {
   display: inline-grid;

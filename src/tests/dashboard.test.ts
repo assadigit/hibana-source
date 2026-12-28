@@ -382,8 +382,8 @@ describe('dashboard to-do preview', () => {
       expect(html).toMatch(/<section class="card notebook notebook-dashboard">\s*<div class="dash-notebook-head dash-sec-head">/)
       // S184: the notebook's card-level head link — "Go to notebook" onto its own full
       // surface (/whiteboard.html, the page the app itself names "Notebook"); the
-      // archive "View all (N)" button rides the card's .dash-note-foot (column-level
-      // vocabulary) — pinned with its own counts in quicknotes.test.ts.
+      // archive "View all (N)" button rides the sticky heading's own line
+      // (.dash-note-headrow, WEB-7) — pinned with its own counts in quicknotes.test.ts.
       expect(html).toContain('<a class="dash-sec-link" href="/whiteboard.html">')
       expect(html).toContain('Go to notebook')
       // S182 (owner: "same height… the rest gets scroll"): the S106 frost pill + the

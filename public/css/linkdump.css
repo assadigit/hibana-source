@@ -6,8 +6,12 @@
    devboard.css overlap — the D-W2-6 lesson). */
 
 .ld-wrap {
-  margin-top: 1rem;
-  padding-top: 0.75rem;
+  /* WEB-7 (the owner's #8 — space.png): the sticky→read-later beat trimmed — the
+     card's own grid gap owns the module separation now (the old 1rem margin ADDED
+     to it: ~37px of dead air); the hairline + a half-line of padding still read as
+     a module boundary. */
+  margin-top: 0;
+  padding-top: 0.55rem;
   border-top: 1px solid var(--line, #e5e7eb);
 }
 

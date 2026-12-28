@@ -742,3 +742,41 @@ finalizing it, we will do the desktop version"). The WEB-6 surface is now final 
 the last CI landing): the desktop port is the next session's first task.
 
 credentials used, not stored.
+
+## 2026-12-28 (final) — the sticky-gap saga closes: the (0,2,1) TIE, the :not() fix, 41/41
+
+The d21c515d specificity fix (`.notebook-dashboard form.note-compose`, (0,2,1)) deployed
+— and STILL lost. The definitive live diagnostic (an override test: forcing
+margin-block-start:0 inline collapsed the gap 23px→11px, proving the target; then a
+recursive rule-walk) found the TRUE champion: not `.card h3 + form` (0,1,2) as
+analyzed, but the FIRST selector in the same notifications.css list — **`.card h3 +
+.row` (0,2,1)** — because the composer is `form.row.note-compose`. A specificity TIE
+with my override, and ties resolve by sheet order — notifications.css loads later.
+
+**The real fix (`d1078d2c`), at the source:** notifications.css's card-wide heading
+rhythm now exempts the composer — `:not(.note-compose)` on both matching selectors.
+Page-independent, wrapper-independent (covers the whiteboard too), self-documenting.
+Carriers: notifications.css v12→v13 (20 pages) + sw v497→v498 (a dozen ladder pins
+followed) + fresh per-page bundles.
+
+**The visual-regression gate then earned its keep (`9cda169a`):** the dashboard
+snapshot failed on the nose — expected 1280×1931, received **1280×1919, exactly the
+12px of dead space removed**. The baseline regenerated (--update-snapshots), all 4
+screenshot tests green against the new truth.
+
+**FINAL STATE — CI green on 9cda169a, CD deployed DEV+PROD+zone purged, and the live
+sweep passes 41/41** (`node scripts/verify-web6-live.mjs`): every WEB-6 ask verified
+against hibana.ir with the QA account — the paper's new look (border/radius/2-layer
+shadow/1.5rem padding, de-carded wrap), dark-mode ruling on all three patterns, the
+unified ⋯ modal (3 visibility toggles instant both ways, paper color, sticky default
+color, 3 patterns — all persisting on the account via the 0083 columns), the retired
+eye, the see-more fold (5+N with overlay + unfold), the eraser clear glyphs, the
+floating toolbar (bold + highlight live-confirmed), the tightened sticky gap, zero
+console errors. Migration 0083 applied to both live D1s (schema 83 both; bookmarks
+dev 00001cdf… / prod 00003bb7…).
+
+**Desktop: still untouched** — the owner's sequencing stands (web finalized first).
+The WEB-6 surface is now COMPLETE and live-verified; the desktop mirror is the next
+session's opening task.
+
+credentials used, not stored.

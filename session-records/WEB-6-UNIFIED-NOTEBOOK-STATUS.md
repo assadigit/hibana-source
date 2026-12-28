@@ -11,10 +11,16 @@
   PROD + zone purged.**
 - `f49a68bd` → `5308bde5`: the gap fix (below) bumped quicknotes.css v59; the dist-wiring
   gate caught the stale per-page bundles; regenerated → **CI green → CD deployed.**
-- `d21c515d` (+`3ea07e9a` chore): the REAL gap winner fix (notifications.css's card-wide
-  `.card h3 + form` rhythm) — v60 + bundles regenerated preemptively. CI was still
-  running at the final cutoff (three greens in a row before it; watch it land, CD
-  auto-deploys).
+- `d21c515d` (+`3ea07e9a` chore): the first specificity attempt — deployed, still lost.
+  The diagnostic found why: the composer ALSO matched `.card h3 + .row` (0,2,1) — a TIE
+  won by the later-loading notifications sheet.
+- `d1078d2c`: **the real fix** — notifications.css's card rhythm exempts the composer
+  (`:not(.note-compose)`, both matching selectors). notifications v13 (20 pages) +
+  sw v498. The visual gate then caught the (correct) 12px-shorter dashboard →
+  `9cda169a` regenerated the snapshot baseline. **CI green → CD deployed DEV+PROD.**
+- **FINAL: the live sweep passes 41/41** (`node scripts/verify-web6-live.mjs`) — every
+  WEB-6 ask verified against hibana.ir, sticky gap 23px→11px, zero console errors.
+  Migration 0083 live on both D1s (schema 83). **The WEB-6 round is COMPLETE.**
 
 **Migration 0083: APPLIED to both live D1s** (the WEB-3 ritual): bookmarks dev
 `00001cdf-…` / prod `00003bb7-…` → the runner → **both /api/health answer schema 83**.

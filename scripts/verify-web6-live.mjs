@@ -38,7 +38,7 @@ try {
     const r = await fetch('/sw.js').then((x) => x.text())
     return r.match(/hibana-v(\d+)/)?.[1]
   })
-  check('sw.js serves v497', sw === '497', 'v' + sw)
+  check('sw.js serves v498 (the WEB-6 tail: notifications v13 composer exemption)', sw === '498', 'v' + sw)
   const nbSettings = await page.evaluate(async () => (await fetch('/js/notebook-settings.js?v=1')).status)
   const spJs = await page.evaluate(async () => (await fetch('/js/scratchpaper.js?v=6')).status)
   const spCss = await page.evaluate(async () => (await fetch('/css/scratchpaper.css?v=6')).status)

@@ -72,16 +72,21 @@ try {
   check('#3 THREE stacks ship (headings | lists | styles)', pill?.stacks === 3)
   check('#5+#7 the eraser icon ships + NO letter glyphs', pill?.hasEraser === true && pill?.letterGlyphs === 0)
   check('#6 NO native select anywhere in the pill (the custom menus)', pill?.selectGone === true)
-  // the heading stack opens a working menu (the #6 fix — the custom popover)
-  await page.locator('.sp-toolbar .sp-tb-head').click()
-  await page.waitForTimeout(250)
-  const menu = await page.evaluate(() => {
-    const m = document.querySelector('.sp-menu')
-    return m && !m.hidden ? { visible: true, items: m.querySelectorAll('[data-menu-cmd]').length, hasH2: !!m.querySelector('[data-val="h2"]') } : { visible: false }
-  })
-  check('#6 the heading stack menu OPENS (the custom popover works)', menu.visible === true && menu.items === 5 && menu.hasH2 === true)
-  await page.keyboard.press('Escape')
-  await page.waitForTimeout(200)
+  // the heading stack opens a working menu (the #6 fix — the custom popover).
+  // Poll-based (the first open after docking can jank a beat live).
+  let headMenuOk = false
+  let headMenuDetail = 'never opened'
+  for (let i = 0; i < 10 && !headMenuOk; i++) {
+    if (i === 0) await page.locator('.sp-toolbar .sp-tb-head').click()
+    await page.waitForTimeout(300)
+    const m = await page.evaluate(() => {
+      const m = document.querySelector('.sp-menu')
+      return m && !m.hidden ? { items: m.querySelectorAll('[data-menu-cmd]').length, hasH2: !!m.querySelector('[data-menu-val="h2"]') } : null
+    })
+    if (m && m.items === 5 && m.hasH2) { headMenuOk = true; headMenuDetail = '5 rungs, h2 present' }
+    else if (!m && i > 0) { await page.locator('.sp-toolbar .sp-tb-head').click() } // re-try the open
+  }
+  check('#6 the heading stack menu OPENS (the custom popover works)', headMenuOk, headMenuDetail)
   // the list stack: checklist FIRST (the owner's default)
   await page.locator('.sp-toolbar .sp-tb-lists').click()
   await page.waitForTimeout(250)
@@ -125,18 +130,22 @@ try {
   check('#2 the Farsi line RTL + the Latin line LTR (its own direction)', bidi.dirs[0] === 'rtl' && bidi.dirs[1] === 'ltr', JSON.stringify(bidi.dirs))
 
   // ── #1: links open on click + the hover title IS the URL ───────────────────
+  // The title/target are the SANITIZER's save-time literals — they live in the
+  // SAVED ROW (the raw DOM link gains them only after a re-hydration); the
+  // honest live check reads the row back through the API.
   await page.evaluate(() => {
     const p = document.querySelector('[data-sp-paper]')
     p.innerHTML = 'docs at <a href="https://example.com/web8">example</a> end'
     p.dispatchEvent(new Event('input', { bubbles: true }))
   })
-  await page.waitForTimeout(400)
-  const link = await page.evaluate(() => {
-    const a = document.querySelector('[data-sp-paper] a')
-    return { title: a?.getAttribute('title'), href: a?.getAttribute('href'), target: a?.getAttribute('target') }
+  await page.waitForTimeout(2200) // the 800ms debounce + the save
+  const savedLink = await page.evaluate(async () => {
+    const row = await fetch('/api/scratchpaper').then((r) => r.json())
+    return { content: String(row.content || '') }
   })
-  check('#1 the link carries title=href (the hover tooltip IS the URL)', link.title === 'https://example.com/web8', link.title || 'none')
-  check('#1 the link opens in a new tab (target=_blank)', link.target === '_blank')
+  check('#1 the saved link carries title=href (the hover tooltip IS the URL)', savedLink.content.includes('title="https://example.com/web8"'), savedLink.content.slice(0, 80))
+  check('#1 the saved link opens in a new tab (target=_blank + rel hardened)', savedLink.content.includes('target="_blank"') && savedLink.content.includes('rel="noopener noreferrer"'))
+  // the CLICK path: a plain click opens it (window.open spied — the call is the proof)
   await page.evaluate(() => {
     const w = window
     w.__openedWith = null

@@ -262,17 +262,29 @@ test('S184-3: ONE header link grammar — every head link .dash-sec-link, "Go to
     expect(l.weight).toBe(first.weight)
   }
   expect(first.weight).toBe('500')
-  // "View all" stays COLUMN-level: the stat boxes' hop + the notebook's foot
-  // archive button (moved out of the head in S184).
+  // "View all" stays COLUMN-level (never a .dash-sec-link head link): the stat
+  // boxes' hop + the notebook's sticky-head line (WEB-7: the archive button rides
+  // the .dash-note-headrow — [Sticky notes ... View all] — the S184 foot rung and
+  // its reserved row of card-gap air are gone, the owner's #7/#8).
   const colLevel = await page.evaluate(() => ({
     statViewalls: document.querySelectorAll('.stat-carousel .stat-viewall').length,
-    footBtn: document.querySelector('.dash-note-foot .note-view-all'),
-    footText: (document.querySelector('.dash-note-foot .note-view-all')?.textContent || '').trim(),
+    headrowBtn: document.querySelector('.dash-note-headrow .note-view-all'),
+    headrowText: (document.querySelector('.dash-note-headrow .note-view-all')?.textContent || '').trim(),
+    headrowOnTitleLine: (() => {
+      const h3 = document.querySelector('.dash-note-headrow .sticky-notes-title')
+      const btn = document.querySelector('.dash-note-headrow .note-view-all')
+      if (!h3 || !btn) return false
+      const a = h3.getBoundingClientRect(); const b = btn.getBoundingClientRect()
+      return Math.abs(a.top - b.top) < 4 // the SAME visual line
+    })(),
+    footGone: !document.querySelector('.dash-note-foot'),
     headBtnGone: !document.querySelector('.dash-notebook-head .note-view-all'),
   }))
   expect(colLevel.statViewalls).toBe(6) // S08/F4: six view-all hops now — the archived box carries its own
-  expect(colLevel.footBtn).toBeTruthy()
-  expect(colLevel.footText).toBe('View all (6)')
+  expect(colLevel.headrowBtn).toBeTruthy()
+  expect(colLevel.headrowText).toBe('View all (6)')
+  expect(colLevel.headrowOnTitleLine).toBe(true)
+  expect(colLevel.footGone).toBe(true)
   expect(colLevel.headBtnGone).toBe(true)
 })
 

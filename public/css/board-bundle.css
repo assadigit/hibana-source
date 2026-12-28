@@ -9348,13 +9348,23 @@ body.pd-detail-lock { overflow: hidden; }
   border-start-start-radius: 4px;
   border-start-end-radius: 4px;
   opacity: 0;
-  pointer-events: none;
+  pointer-events: none; /* the SCRIM shell never blocks the text under it */
   transition: opacity 0.15s ease;
 }
+/* THE CONTROLS are hit-testable even while invisible (opacity:0 ≠ unclickable —
+   the pre-WEB-7 grammar the e2e clicks ride): pointer-events:auto on the
+   cluster's focusables ALWAYS. Hovering a control = hovering the card → the
+   reveal fires through .note-card-dash:hover; the scrim's non-button area stays
+   click-through. This kills the pointer-events chicken-and-egg the m45 CI catch
+   exposed (an atomic single-jump click lands on the locked strip's point, the
+   hit test races the hover flush, and the click never converges). */
+.notebook-dashboard .dash-note-acts button,
+.notebook-dashboard .dash-note-acts summary,
+.notebook-dashboard .dash-note-acts [tabindex] { pointer-events: auto; }
 .notebook-dashboard .note-card-dash:hover .dash-note-acts,
 .notebook-dashboard .note-card-dash:focus-within .dash-note-acts,
-.notebook-dashboard .dash-note-acts:focus-within { opacity: 1; pointer-events: auto; }
-@media (hover: none) { .notebook-dashboard .dash-note-acts { opacity: 1; pointer-events: auto; } }
+.notebook-dashboard .dash-note-acts:focus-within { opacity: 1; }
+@media (hover: none) { .notebook-dashboard .dash-note-acts { opacity: 1; } }
 .notebook-dashboard .dash-note-acts button,
 .notebook-dashboard .dash-note-acts summary {
   display: inline-grid;

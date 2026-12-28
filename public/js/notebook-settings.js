@@ -28,11 +28,15 @@
     notes: () => document.querySelector('#notebook .sticky-notes-title') ? scopeNotes() : null,
     ld: () => document.querySelector('[data-ld-section]'),
   }
-  // The Sticky notes module = the h3 + the composer + the cards row + the foot
-  // (contiguous siblings inside the card) — wrap-free, toggle each node.
+  // The Sticky notes module = the head row (the h3 + View all — WEB-7 wrapped
+  // them) + the composer + the cards row (contiguous siblings inside the card)
+  // — wrap-free below the head, toggle each node.
   function scopeNotes() {
-    const start = document.querySelector('#notebook .sticky-notes-title')
-    if (!start) return null
+    const h3 = document.querySelector('#notebook .sticky-notes-title')
+    if (!h3) return null
+    // WEB-7: the h3 rides the .dash-note-headrow (with View all at its inline-end)
+    // — the module's first node is the HEADROW; the walk starts after it.
+    const start = h3.closest('.dash-note-headrow') || h3
     const nodes = [start]
     let n = start.nextElementSibling
     while (n && !n.matches('.ld-wrap, .nb-settings-modal, [data-ld-hidden]')) {

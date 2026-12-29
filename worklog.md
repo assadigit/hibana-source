@@ -906,3 +906,86 @@ differential lane at the new SYNC_REF needs the twin byte-exact, which is why th
 re-pin did NOT merge to full-port yet.
 
 credentials used, not stored.
+
+## 2026-12-29 — WEB-9: THE OWNER'S SECOND POLISH ROUND (the 13 items + the swap-death find)
+
+**The owner's list (with the three screenshots):** (1) the read-later compose ONE LINE
+`[ url ] [ note ] [ + ]` + more roundedness; (2) the to-do rows roomier/premium; (3) the
+notebook settings modal without vertical scroll + the close button smaller/better placed;
+(4) a more readable + heavier handwriting font ("cooler than comic sans… it's too
+light"); (5) an always-show rich-text-editor option in the settings + NO stacking when
+full-width; (6) the floating editor's edges breathe; (7) the link popover must SHOW the
+existing hyperlink state with the URL; (8) the emoji container smaller without
+horizontal scroll; (9) **the calendar: "even though the setting is set for jalali
+calender, the scratch paper and sticky papers and read later show gregorian dates"**;
+(10) "previously when you select a text on scratch paper, floating rich editor text was
+shown, but currently it doesnt even"; (11) a warm paper-white color with blue lines;
+(12) the checkered squares smaller; (13) more top padding for the sticky text.
+
+**The three finds of the round:**
+- **THE READ-LATER ROOT CAUSE (#1):** `.ld-input { grid-column: 1 }` also hit the NOTE
+  input → it was forced into column 1 OF A SECOND ROW — the WEB-8 stacking the owner's
+  screenshot flagged. Its own `grid-column: 2` seat + the phone's wrap override retired
+  = one line at every width (measured: 603px + 446px + 35px on one row; 131px + 114px +
+  35px at 390px).
+- **THE SWAP DEATH (#10):** the notebook's morph swap orphans the toolbar's popover
+  family — bind() now re-homes the pill + menuPop + emojiPop + linkPop into the live
+  wrap on EVERY bind (the fresh===paper early return re-homes too), verified live: the
+  family survives a real note-create swap. Plus the mouseup belt for engines where
+  selectionchange lags.
+- **THE 0081 CHECK WALL (#11):** the scratch_papers table's CHECK constraint rejected
+  the new 'paper' color (every save 500'd, caught by the live verification) — migration
+  0085 REBUILDS the table with the five-name CHECK (the rename-and-copy recipe, every
+  column + row carried).
+
+**The calendar architecture (#9):** the user's calendar choice is the CLIENT's
+hibana.calSys state (the settings Calendar row + the calendar page switcher — M46/J2);
+the server cannot read it, so the server keeps rendering the language-derived face and
+the NEW nb-dates.js re-renders the hooks ([data-nb-stamp/long/short/ymd]) through
+i18n.js's NEW fmtDayTime/fmtLongDay/fmtShortDay/fmtYMD (ensureJalali lazily injects the
+shared jalali.js — same rung as the sadhana/reports pages). An English UI on a Jalali
+calendar reads **"Tuesday 8 Dey 03:57"** — verified live on dev + prod with the QA
+account (the scratch stamp, the sticky stamps, the to-do header "Tuesday, 8 Dey 1405",
+the read-later rows' NEW quiet date chip). The [data-date] converter rides the same
+formatters (a latent bug closed: shamsi users' [data-date] nodes stayed Gregorian on
+pages without the jalaali vendor). The settings Calendar hint now says dates follow.
+
+**The rest:** KALAM BOLD replaces Caveat (22KB latin woff2 — smaller AND heavier; the
+paper at 1.08rem/700, the stickies at 1.02em/700, line-height 1.5); the settings modal
+re-grouped into SEVEN .nb-set-grp blocks in a two-column no-scroll body (545px, desktop)
+with the compact 2rem ringed close; the toolbar pref users.sp_toolbar ('auto'|
+'always', migration 0085) with the settings segment + the head's tools toggle writing
+the SAME column, and DOCKED = FLAT (15 one-per-command buttons, the stacks hide); the
+floating pill's padding 0.45/0.6rem + 0.3rem gaps (the menus + the link popover too);
+the link popover's EDIT state (pre-filled href + Update + Remove link + the button's
+aria-pressed, held while the popover's input owns the focus); the emoji picker 328→272px
++ 2.4→2rem cells + the WRAPPED category strip (the horizontal scroll dies) +
+emoji-picker.js v5 joins the WHITEBOARD (the 33-glyph fallback retires there); the to-do
+rows 0.05rem→0.5/0.45rem padding + var(--radius) + the 0.5rem list gap with the fixed
+window grown (--dash-todo-row 2.81→3.32rem); the paper's fifth color 'paper' (#FBF8F0,
+82% mix) with BLUE rules (rgb(96 137 196/0.34)); the grid's vertical rails at half the
+text pitch (14px); the stickies' top air (the dash card 0.45→0.78rem block-start, the
+sticky/grid view 0.5rem).
+
+**PROOF:** vitest 1705/1705 (the new arms: the paper-color wall round-trip, the
+toolbar segment + attr + PATCH wall, the ld date chip, the carrier ladder) + SP/LD/
+notebook/screenshots/a11y e2e 55/55 (NEW SP-T11 the docked-flat dock + SP-T12 the
+link EDIT state; SP-T4's selector re-scoped past the new Remove button; SP-T10's
+Kalam pin) + the dashboard baseline re-pinned (1938→1968: the roomier to-do rows) +
+all gates (tsc, eslint 0, escape-lint 253, cache-bust, css-bundles, precache
+2450/2453, parity 2015/2015, fn-shape, bundle baseline +i18n formatters, portability,
+boundaries) + the LIVE visual battery on dev + prod (login → every item measured in
+the browser: the one-line compose, the pill radius, the jalali stamps, the modal
+geometry, the Kalam computed font, the paper's blue rule ink, the 272px picker, the
+dock, the swap survival, the link editor's prefill). **D1:** the §9 bookmarks (dev +
+prod) + 0085 applied on both + the rebuilt CHECK + the sp_toolbar defaults verified
+(9 users).
+
+**Desktop:** the island re-pin LANDED ON THE SAME BRANCH (web8-island-repin @ 30fb713):
+the pin 91cb9a42→174a4ac3, the ?v= anchors re-recorded, the FONT SWAP
+(Caveat→Kalam-Bold.woff2) + nb-dates.js v1 NEW (135→136 files), the DT-1 twins moved
+(WEB_REF/WEB_VERSION/SYNC_REF), sync --check OK + the Go battery green (vet + windows
+build + 16 packages + race). The TWIN PORT (the Go notebook-fragment twin + the
+desktop mirror's tables/prefs/scopes — now scoped to BOTH WEB-8 and WEB-9) remains the
+branch's one objective (NEXT-SESSION-PROMPT.md re-scoped); the desktop's notebook rides
+ONLINE through the gateway so the web round is already live there.

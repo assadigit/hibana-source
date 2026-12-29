@@ -274,6 +274,8 @@ export function createApp(cfg: Config) {
   // fall through to their routes (and /api/* likewise) instead of hitting the branded 404 page.
   const WORKER_PAGE_ROUTES = new Set([
     '/app',
+    '/whiteboard', // WEB-11: the retired notebook page — the redirect below owns it (the assets 404 must not win)
+    '/whiteboard.html',
     '/register',
     '/register.html',
     '/verify',
@@ -359,6 +361,12 @@ export function createApp(cfg: Config) {
   app.get('/register.html', (c) => c.redirect('/signup', 301))
   app.get('/verify', (c) => c.redirect('/confirm', 301))
   app.get('/verify.html', (c) => c.redirect('/confirm', 301))
+  // WEB-11 (#11 — the owner's "obsolete this page completely, since we have canvas"):
+  // the Fabric NOTEBOOK page (/whiteboard.html) is retired — public/whiteboard.html and
+  // whiteboard.js are gone from the tree. Old bookmarks and any stale link land on the
+  // dashboard (the Quick Notebook lives there; the canvas owns the free-form boards).
+  app.get('/whiteboard', (c) => c.redirect('/dashboard.html', 301))
+  app.get('/whiteboard.html', (c) => c.redirect('/dashboard.html', 301))
   // Canonical pages at their exact file names (the assets-first middleware above already
   // serves the .html files; these routes cover extensionless URLs wherever the assets
   // layer doesn't map them — e.g. the Node path, which has no extensionless redirect).

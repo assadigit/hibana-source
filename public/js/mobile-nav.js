@@ -33,7 +33,6 @@ const escN = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', 
     { href: '/kanban', i18n: 'nav.kanban', label: 'Kanban', icon: '<rect x="3.5" y="4" width="4.5" height="16" rx="1.2"/><rect x="9.75" y="4" width="4.5" height="10" rx="1.2"/><rect x="16" y="4" width="4.5" height="13" rx="1.2"/>' },
     { href: '/canvas.html', i18n: 'nav.canvas', label: 'Canvas', icon: '<path d="M4 20l4.5-1L19.5 8a2 2 0 0 0-2.8-2.8L6.5 15.5 4 20Z"/><path d="M13.5 6.5l3.5 3.5"/>' },
     // Phase 6 item 4: Notebook sits next to Canvas in the mobile sheet too.
-    { href: '/whiteboard.html', i18n: 'nav.whiteboard', label: 'Notebook', icon: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/>' },
     { href: '/calendar.html', i18n: 'nav.calendar', label: 'Calendar', icon: '<rect x="3.5" y="5" width="17" height="16" rx="2"/><path d="M3.5 9.5h17M8 3v4M16 3v4"/>' },
     // S192: notif:true marks the row for paintNotifCount — a stable hook that
     // survives the smart deep-link rewriting the href (#urgent etc.).

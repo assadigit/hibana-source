@@ -453,7 +453,7 @@ test.describe('WEB-1: Scratch Paper', () => {
     await page.locator('[data-nb-settings]').click()
     await page.locator('[data-nb-color-paper="green"]').click()
     // WEB-6: the unified modal STAYS OPEN after a pick (the instant-apply grammar).
-    await page.locator('[data-nb-close]').click()
+    await page.locator('.nb-settings-close[data-nb-close]').click()
     await expect(page.locator('[data-nb-modal]')).toBeHidden()
     // Applied immediately: the custom property + aria-pressed.
     const applied = await page.evaluate(() => {
@@ -532,7 +532,7 @@ test.describe('WEB-1: Scratch Paper', () => {
     await fillPaper(page, 'console silence\nsecond')
     await page.locator('[data-nb-settings]').click()
     await page.locator('[data-nb-color-paper="pink"]').click()
-    await page.locator('[data-nb-close]').click()
+    await page.locator('.nb-settings-close[data-nb-close]').click()
     await page.waitForTimeout(1_200)
     await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'claude-dark'))
     await page.waitForTimeout(300)
@@ -552,7 +552,7 @@ test.describe('WEB-2: Scratch Paper account sync', () => {
     // The color rides the row too — pick green and let its own debounced save land.
     await page.locator('[data-nb-settings]').click()
     await page.locator('[data-nb-color-paper="green"]').click()
-    await page.locator('[data-nb-close]').click()
+    await page.locator('.nb-settings-close[data-nb-close]').click()
     await expect(page.locator('[data-sp-save]')).toHaveText('Saved', { timeout: 4_000 })
 
     // WIPE localStorage — the account row must alone rehydrate the paper.

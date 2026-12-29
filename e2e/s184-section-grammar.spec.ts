@@ -242,19 +242,19 @@ test('S184-3: ONE header link grammar — every head link .dash-sec-link, "Go to
       }
     }),
   )
-  // The five card-level links (todo, projects, overview, notebook, activity).
-  expect(links.length).toBe(5)
+  // The four card-level links (todo, projects, overview, activity) — WEB-11 retired
+  // the notebook's "Go to notebook" (its whiteboard page is gone).
+  expect(links.length).toBe(4)
   const byHref: Record<string, (typeof links)[number]> = {}
   for (const l of links) byHref[l.href] = l
   expect(byHref['/to-do-list'].text).toContain('Go to to-do list')
   expect(byHref['/projects.html'].text).toContain('Go to projects')
   expect(byHref['/tasks.html'].text).toContain('Go to tasks')
-  expect(byHref['/whiteboard.html'].text).toContain('Go to notebook')
   for (const l of links) {
     expect(l.text.startsWith('Go to')).toBe(true)
     expect(l.hasArrow, `link ${l.href} lost its trailing arrow`).toBe(true)
   }
-  // ONE computed grammar across all five.
+  // ONE computed grammar across all four.
   const first = links[0]
   for (const l of links) {
     expect(l.color).toBe(first.color)

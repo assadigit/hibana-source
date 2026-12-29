@@ -319,22 +319,6 @@ test('F17 (fa): the sadhana quadrant title reads ≥15px on desktop', async ({ p
   expect(parseFloat(String(size!)), `the q-title must read ≥15px, saw ${size}`).toBeGreaterThanOrEqual(15)
 })
 
-// ── F19 — the whiteboard's dot grid ─────────────────────────────────────────
-test('F19 (en): the notebook sheet carries the quieter wider dot grid', async ({ page }) => {
-  await login(page, USERS.en)
-  await page.goto('/whiteboard.html')
-  await page.waitForTimeout(1200)
-  const bg = await page.evaluate(() => {
-    const el = document.querySelector('.notebook-page')
-    if (!el) return null
-    const cs = getComputedStyle(el)
-    return { img: cs.backgroundImage, size: cs.backgroundSize }
-  })
-  expect(bg, 'the sheet renders').toBeTruthy()
-  expect(bg!.img).toContain('radial-gradient')
-  expect(bg!.size).toBe('36px 36px')
-})
-
 // ── F08 — the gallery placeholder (the failed-image path) ───────────────────
 test('F08: the placeholder asset exists + the tile error path swaps to it', async ({ page }) => {
   await login(page, USERS.en)

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { readFileSync } from 'node:fs'
+import { readFileSync, existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { makeTestDb, makeUser } from './helpers'
 import { createSession } from '../auth/sessions'
@@ -26,7 +26,6 @@ import type { Db } from '../db/types'
 //     pane's own section wrapper. These arms pin the page's markup + the
 //     carriers' tag bumps.
 
-const readPublic = (rel: string) => readFileSync(join(process.cwd(), 'public', rel), 'utf8')
 
 function makeConfig(db: Db): Config {
   return { db, isProd: false, github: { owner: 'x', repo: 'y', token: '' } }
@@ -118,51 +117,13 @@ describe('M36 — the composer two-faces law (the three client arms server contr
 })
 
 describe('M36 — the dormant full-card family revived on the Notebook page (D-180=A)', () => {
-  it('whiteboard.html carries the quick-notes pane below the fabric sheet: the section + the unflagged hx-get mount', () => {
-    const html = readPublic('whiteboard.html')
-    // the pane's own section (the a11y heading + the aria link)
-    expect(html).toContain('<section class="wb-notes-pane" id="wb-notes-pane" aria-labelledby="wb-notes-h">')
-    expect(html).toContain('data-i18n="wb.notesTitle"')
-    // the mount: the UNFLAGGED widget GET — the full face's own grammar (the two-faces
-    // law verbatim: the pane's #notebook is the plain .notebook card)
-    expect(html).toContain('<div hx-get="/api/notes" hx-trigger="load" hx-target="this" hx-swap="outerHTML">')
-    // the pane rides BELOW the fabric sheet (after #nb-page, inside the main landmark)
-    const sheetAt = html.indexOf('<div id="nb-page" class="notebook-page">')
-    const paneAt = html.indexOf('<section class="wb-notes-pane"')
-    expect(sheetAt).toBeGreaterThan(-1)
-    expect(paneAt).toBeGreaterThan(sheetAt)
-    // the fabric sheet's own grammar is untouched
-    expect(html).toContain('<canvas id="nb-board"></canvas>')
-    expect(html).toContain('data-sticky-palette')
-    // the carriers re-bumped on this page
-    expect(html).toContain('/js/app.js?v=237') // WEB-3 moved the ladder (app v237 — the queue.js?v=4 injector)
-    expect(html).toContain('/css/quicknotes.css?v=64') // WEB-6 (live-verify fix ×2): v59→v60, the notifications.css rhythm override
-  })
-
-  it('app.js carries the face-aware compose builder + all three client arms use it (the unflagged literals are gone)', () => {
-    const js = readPublic('js/app.js')
-    // the builder: notesWidgetUrl()'s POST twin (the mode echo + the face flag)
-    expect(js).toContain('const notesComposeUrl = (base) => {')
-    expect(js).toMatch(/notesComposeUrl = \(base\) => \{[\s\S]*?params\.set\('mode', mode\)[\s\S]*?params\.set\('dashboard', '1'\)[\s\S]*?return `\$\{base\}\$\{qs \? '\?' \+ qs : ''\}`/)
-    // (1) the note-mode Enter rides the builder
-    expect(js).toContain("htmx.ajax('POST', notesComposeUrl('/api/notes')")
-    // (2)+(3) the list-mode fresh create + the append ride the builder
-    expect(js).toContain("notesComposeUrl(id ? `/api/notes/list/${id}` : '/api/notes')")
-    // the unflagged literals are RETIRED (the audit's live find — the three arms)
-    expect(js).not.toContain("'/api/notes?mode=note'")
-    expect(js).not.toContain("'/api/notes?mode=list'")
-    expect(js).not.toContain('`/api/notes/list/${id}?mode=list`')
-  })
-
-  it('the pane carries its own i18n pairs (EN + FA — the parity law) + the pane styles ride the sheet', () => {
-    const en = readPublic('js/i18n-en.js')
-    const fa = readPublic('js/i18n-fa.js')
-    expect(en).toContain("'wb.notesTitle': 'Quick notes'")
-    expect(fa).toContain("'wb.notesTitle': 'یادداشت‌های سریع'")
-    expect(en).toContain("'wb.notesSub':")
-    expect(fa).toContain("'wb.notesSub':")
-    const css = readPublic('css/quicknotes.css')
-    expect(css).toContain('.wb-notes-pane {')
-    expect(css).toContain('.wb-notes-title {')
+  it('WEB-11 (#11): the whiteboard page is RETIRED — the canvas owns the boards now', () => {
+    // The owner obsoleted /whiteboard.html completely ("since we have canvas"); the
+    // quick-notes pane it carried lives on the DASHBOARD fragment (notebookHtml's
+    // full face — still unit-tested by the notebook-settings + quicknotes suites).
+    expect(existsSync(join(process.cwd(), 'public', 'whiteboard.html'))).toBe(false)
+    expect(existsSync(join(process.cwd(), 'public', 'js', 'whiteboard.js'))).toBe(false)
+    const sw = readFileSync(join(process.cwd(), 'public', 'sw.js'), 'utf8')
+    expect(sw).not.toContain("'/whiteboard.html'")
   })
 })

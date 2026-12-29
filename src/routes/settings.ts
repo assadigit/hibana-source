@@ -58,6 +58,10 @@ const prefsSchema = z
     // WEB-10 (migration 0086): the notebook's writing weight — 'regular' (the 400
     // base, the bold-toggle fix) | 'bold' (600 on the paper + stickies + composer).
     nb_weight: z.enum(['regular', 'bold']).optional(),
+    // WEB-11 (migration 0087): the scratch paper's window height — 's' (4 ruled
+    // rows) | 'm' (the 6-row default) | 'l' (10 rows). The CSS keys off the
+    // #notebook[data-nb-sp-height] attr (scratchpaper.css owns the counts).
+    sp_height: z.enum(['s', 'm', 'l']).optional(),
     dash_order: z
       .string()
       .regex(/^[a-z]+(,[a-z]+)*$/)
@@ -160,6 +164,7 @@ export function settingsRoutes(cfg: Config) {
         sticky_font_size: u.sticky_font_size,
         sp_toolbar: u.sp_toolbar,
         nb_weight: u.nb_weight,
+        sp_height: u.sp_height,
         dash_order: u.dash_order,
       },
     })
@@ -201,6 +206,7 @@ export function settingsRoutes(cfg: Config) {
         sticky_font_size: user.sticky_font_size,
         sp_toolbar: user.sp_toolbar,
         nb_weight: user.nb_weight,
+        sp_height: user.sp_height,
         dash_order: user.dash_order,
       },
       // Same shape as GET /api/auth/me.

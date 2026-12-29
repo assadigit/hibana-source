@@ -526,7 +526,7 @@ test.describe('S65: archive reader Copy as Markdown + keyboard nav', () => {
 // compact face survives every swap where it used to be replaced by the FULL
 // notebook) + THE DORMANT FULL-CARD FAMILY REVIVED on the whiteboard page's own
 // notes pane (the unflagged hx-get mounts the full family below the fabric sheet).
-test.describe('M36: the composer two-faces law + the whiteboard notes pane', () => {
+test.describe('M36: the composer two-faces law + the retired whiteboard page', () => {
   test.beforeEach(async ({ page }) => {
     await login(page, TEST_EMAIL)
   })
@@ -584,37 +584,9 @@ test.describe('M36: the composer two-faces law + the whiteboard notes pane', () 
     }
   })
 
-  test('the whiteboard page mounts the full-card family below the fabric sheet (the revival, D-180=A)', async ({ page }) => {
-    const ids: string[] = []
-    try {
-      const listId = await mkQuickNote(page, 'revival toggle item', 'list', 'M36 revival list')
-      ids.push(listId)
-      await page.goto('/whiteboard.html')
-      // the fabric sheet still owns the page's head
-      await expect(page.locator('#nb-board')).toBeVisible()
-      // the pane mounts the full family: the #notebook card + the view radios + the composer
-      await expect(page.locator('#wb-notes-pane')).toBeVisible()
-      await expect(page.locator('#notebook.notebook-dash-wrap')).toHaveCount(0) // the FULL face, never the compact one
-      const nb = page.locator('#notebook')
-      await expect(nb.locator('.note-view-radio')).toHaveCount(3, { timeout: 10_000 })
-      await expect(nb.locator('form[data-note-compose]')).toHaveCount(1)
-      // the list card carries the FULL family's own grammar: the title input + the
-      // item toggles + the inline add form (the compact face renders none of these)
-      const listCard = page.locator(`#note-${listId}`)
-      await expect(listCard.locator('.note-title')).toHaveCount(1)
-      await expect(listCard.locator('.hurdle .toggle')).toHaveCount(1)
-      await expect(listCard.locator('form.note-add')).toHaveCount(1)
-      // THE ITEM TOGGLE WORKS: click the list item's check button — the done state
-      // flips + the row re-renders (the server answer is the full-face htmx swap)
-      await listCard.locator('.hurdle .toggle').first().click()
-      await expect(listCard.locator('.hurdle.done')).toHaveCount(1, { timeout: 8_000 })
-      // the inline add form appends an item (the full family's own arm)
-      await listCard.locator('form.note-add input[name="text"]').fill('revival added task')
-      await listCard.locator('form.note-add button').click()
-      await expect(listCard.locator('.hurdle')).toHaveCount(2, { timeout: 8_000 })
-      await expect(listCard).toContainText('revival added task')
-    } finally {
-      for (const nid of ids) await page.evaluate(async (id) => { await fetch(`/api/notes/${id}`, { method: 'DELETE' }) }, nid)
-    }
+  test('WEB-11 (#11): the whiteboard page is RETIRED — /whiteboard.html redirects to the dashboard', async ({ page }) => {
+    const res = await page.goto('/whiteboard.html')
+    expect(res?.status()).toBeLessThan(400) // a redirect, never a 404
+    await page.waitForURL(/\/dashboard\.html/, { timeout: 10_000 })
   })
 })

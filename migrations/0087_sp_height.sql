@@ -1,0 +1,22 @@
+-- 0087 (WEB-11 — the owner's fourth polish round): one additive, zero-backfill
+-- change in the 0083/0084/0085/0086 family shape (TEXT NOT NULL with a DEFAULT,
+-- PATCHed through /api/settings).
+--
+--   users.sp_height TEXT NOT NULL DEFAULT 'm'  — 's' | 'm' | 'l'
+--
+-- The SCRATCH PAPER'S WINDOW HEIGHT (the owner's ask: "add an option in notebook
+-- setting to change scratch paper height. the current size is normal, make a
+-- smaller height available, plus large height which has more height"):
+--   's'  four ruled rows — the compact capture strip;
+--   'm'  the six-row default (the window the product has always shipped);
+--   'l'  ten ruled rows — the long-form sheet.
+-- #notebook carries data-nb-sp-height so both faces render the state
+-- server-side; scratchpaper.css owns the counts (--sp-lines: 4 / 6 / 10 — the
+-- block-size formula, the rules and the scroll contract all follow that one
+-- number, so nothing else in the paper's geometry moves).
+--
+-- Additive + reversible (ALTER TABLE ... DROP COLUMN). NOT applied to any live
+-- D1 in the file itself: per AGENTS.md §6 the pre-migration bookmark ritual
+-- (Changelogs §4/§9) governs the live apply.
+
+ALTER TABLE users ADD COLUMN sp_height TEXT NOT NULL DEFAULT 'm';

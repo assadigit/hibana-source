@@ -28,8 +28,9 @@ export type NotebookPrefs = {
   sticky_font_size: 's' | 'm' | 'l' // WEB-8 #10: the sticky text size (note bodies + list rows — WEB-10 #15)
   sp_toolbar: 'auto' | 'always' // WEB-9: 'always' docks the toolbar full-width (FLAT) on every load
   nb_weight: 'regular' | 'bold' // WEB-10 #5: the writing weight (the paper + the stickies + the composer)
+  sp_height: 's' | 'm' | 'l' // WEB-11 #3: the paper's window height (4 / 6 / 10 ruled rows)
 }
-export function notebookPrefsOf(u: { scratch_visible?: number | null; notes_visible?: number | null; sticky_default_color?: string | null; nb_font?: string | null; sticky_font_size?: string | null; sp_toolbar?: string | null; nb_weight?: string | null }): NotebookPrefs {
+export function notebookPrefsOf(u: { scratch_visible?: number | null; notes_visible?: number | null; sticky_default_color?: string | null; nb_font?: string | null; sticky_font_size?: string | null; sp_toolbar?: string | null; nb_weight?: string | null; sp_height?: string | null }): NotebookPrefs {
   const fontRaw = u.nb_font || 'default'
   const font: NbFontSlug = fontRaw === 'handwriting' ? 'kalam' : (NB_FONT_SLUGS as readonly string[]).includes(fontRaw) ? (fontRaw as NbFontSlug) : 'default'
   return {
@@ -40,6 +41,7 @@ export function notebookPrefsOf(u: { scratch_visible?: number | null; notes_visi
     sticky_font_size: u.sticky_font_size === 's' || u.sticky_font_size === 'l' ? u.sticky_font_size : 'm',
     sp_toolbar: u.sp_toolbar === 'always' ? 'always' : 'auto',
     nb_weight: u.nb_weight === 'bold' ? 'bold' : 'regular',
+    sp_height: u.sp_height === 's' || u.sp_height === 'l' ? u.sp_height : 'm',
   }
 }
 
@@ -433,10 +435,10 @@ export function dashNoteCard(n: QuickNote, lang: Locale, titles: Map<string, str
   const openN = items.filter((it) => !it.d).length
   return `<div class="note-card note-card-dash${n.done === 1 ? ' is-note-done' : ''}" id="note-${n.id}" data-kind="list" ${colorAttr}${rawAttr} style="${color}">
     ${acts}
-    <a class="dash-note-listlink" href="/whiteboard.html" title="${t('Open the notebook', 'باز کردن دفترچه')}">
+    <button type="button" class="dash-note-listlink" data-note-edit="${n.id}" title="${t('Edit list', 'ویرایش فهرست')}">
       <strong class="dash-note-title" dir="auto">${esc(n.title || t('List', 'فهرست'))}</strong>
       <span class="note-render">${items.slice(0, 2).map((it) => esc(it.t)).join('<br>')}</span>
-    </a>
+    </button>
     <div class="note-footer"><span class="small note-meta">${trL(lang, '{n} tasks', '{n} کار', { n: lang === 'fa' ? faDigits(String(openN)) : String(openN) })} · ${dateChipHtml(n, lang)}${stampHtml}</span>${attached ? `<a class="dash-note-link" href="/project.html?id=${n.project_id}" title="${esc(titles.get(n.project_id!) || '')}">${icon('link')}</a>` : ''}</div>
     <div class="note-attach" id="attach-${n.id}">${attached ? attachWidget(n, titles, lang, true) : ''}</div>
   </div>`
@@ -543,24 +545,29 @@ export function notebookSettingsHtml(lang: Locale, prefs: NotebookPrefs, ldVisib
     return `<button type="button" class="nb-seg-btn nb-font-btn" data-nb-font="${slug}" aria-pressed="${on ? 'true' : 'false'}"${style}>${label}</button>`
   }
   const body =
-    nbGroupHtml(t('Show modules', 'نمایش بخش‌ها'), `<div class="nb-toggles" role="group" aria-label="${t('Show modules', 'نمایش بخش‌ها')}">${toggle('scratch', 'Scratch paper', 'برگه خرج', prefs.scratch_visible === 1)}${toggle('notes', 'Sticky notes', 'یادداشت‌های چسبان', prefs.notes_visible === 1)}${toggle('ld', 'Read later', 'برای بعد', ldVisible === 1)}</div>`) +
+    nbGroupHtml(t('Show modules', 'نمایش بخش‌ها'), `<div class="nb-toggles" role="group" aria-label="${t('Show modules', 'نمایش بخش‌ها')}">${toggle('scratch', 'Scratch paper', 'کاغذ یادداشت', prefs.scratch_visible === 1)}${toggle('notes', 'Sticky notes', 'یادداشت‌های چسبان', prefs.notes_visible === 1)}${toggle('ld', 'Read later', 'برای بعد', ldVisible === 1)}</div>`) +
     nbGroupHtml(t('Writing font', 'قلم نوشتن'), `<div class="nb-seg nb-font-row" role="group" aria-label="${t('Writing font', 'قلم نوشتن')}">${fontChip('default')}${NB_FONT_SLUGS.map((s) => fontChip(s)).join('')}</div>`) +
     nbGroupHtml(t('Writing weight', 'وزن نوشتن'), `<div class="nb-seg" role="group" aria-label="${t('Writing weight', 'وزن نوشتن')}">${seg('data-nb-weight', 'regular', 'Regular', 'معمولی', prefs.nb_weight === 'regular')}${seg('data-nb-weight', 'bold', 'Bold', 'درشت', prefs.nb_weight === 'bold')}</div>`) +
     nbGroupHtml(t('Sticky note text size', 'اندازه متن یادداشت'), `<div class="nb-seg" role="group" aria-label="${t('Sticky note text size', 'اندازه متن یادداشت')}">${seg('data-nb-sticky-size', 's', 'Small', 'کوچک', prefs.sticky_font_size === 's')}${seg('data-nb-sticky-size', 'm', 'Medium', 'متوسط', prefs.sticky_font_size === 'm')}${seg('data-nb-sticky-size', 'l', 'Large', 'بزرگ', prefs.sticky_font_size === 'l')}</div>`) +
     nbGroupHtml(t('Paper color', 'رنگ کاغذ'), `<div class="scratch-swatches" role="group" aria-label="${t('Paper color', 'رنگ کاغذ')}" data-nb-paper-swatches>${paperSwatches}</div>`) +
     nbGroupHtml(t('Default sticky color', 'رنگ پیش‌فرض یادداشت'), `<div class="scratch-swatches" role="group" aria-label="${t('Default sticky color', 'رنگ پیش‌فرض یادداشت')}" data-nb-sticky-swatches>${stickySwatches}</div>`) +
     nbGroupHtml(t('Line pattern', 'الگوی خطوط'), `<div class="nb-patterns" role="group" aria-label="${t('Line pattern', 'الگوی خطوط')}">${pattern('lines', 'Ruled lines', 'خط‌کشی معمولی', 'is-lines')}${pattern('grid', 'Checkered grid', 'شطرنجی (آبی)', 'is-grid')}${pattern('dots', 'Dot grid', 'نقطه‌چین', 'is-dots')}</div>`) +
-    nbGroupHtml(t('Scratch paper toolbar', 'نوار ابزار برگه'), `<div class="nb-seg" role="group" aria-label="${t('Scratch paper toolbar', 'نوار ابزار برگه')}">${seg('data-nb-toolbar', 'auto', 'On selection', 'هنگام انتخاب', prefs.sp_toolbar === 'auto')}${seg('data-nb-toolbar', 'always', 'Always show', 'همیشه نمایش', prefs.sp_toolbar === 'always')}</div>`)
+    nbGroupHtml(t('Scratch paper toolbar', 'نوار ابزار کاغذ یادداشت'), `<div class="nb-seg" role="group" aria-label="${t('Scratch paper toolbar', 'نوار ابزار کاغذ یادداشت')}">${seg('data-nb-toolbar', 'auto', 'On selection', 'هنگام انتخاب', prefs.sp_toolbar === 'auto')}${seg('data-nb-toolbar', 'always', 'Always show', 'همیشه نمایش', prefs.sp_toolbar === 'always')}</div>`) +
+    nbGroupHtml(t('Scratch paper height', 'ارتفاع کاغذ یادداشت'), `<div class="nb-seg" role="group" aria-label="${t('Scratch paper height', 'ارتفاع کاغذ یادداشت')}">${seg('data-nb-sp-height', 's', 'Small', 'کوتاه', prefs.sp_height === 's')}${seg('data-nb-sp-height', 'm', 'Normal', 'معمولی', prefs.sp_height === 'm')}${seg('data-nb-sp-height', 'l', 'Tall', 'بلند', prefs.sp_height === 'l')}</div>`)
   return `<div class="nb-settings-modal" data-nb-modal hidden role="dialog" aria-modal="true" aria-labelledby="nb-settings-h"
   data-nb-state-scratch="${prefs.scratch_visible}" data-nb-state-notes="${prefs.notes_visible}" data-nb-state-ld="${ldVisible}"
   data-nb-state-sticky-color="${esc(prefs.sticky_default_color)}"
-  data-nb-state-font="${prefs.nb_font}" data-nb-state-sticky-size="${prefs.sticky_font_size}" data-nb-state-toolbar="${prefs.sp_toolbar}" data-nb-state-weight="${prefs.nb_weight}">
+  data-nb-state-font="${prefs.nb_font}" data-nb-state-sticky-size="${prefs.sticky_font_size}" data-nb-state-toolbar="${prefs.sp_toolbar}" data-nb-state-weight="${prefs.nb_weight}" data-nb-state-sp-height="${prefs.sp_height}">
   <div class="nb-settings-card card">
     <div class="nb-settings-head">
       <h4 id="nb-settings-h">${t('Quick Notebook settings', 'تنظیمات یادداشت سریع')}</h4>
       <button type="button" class="ghost icon-btn nb-settings-close" data-nb-close aria-label="${t('Close', 'بستن')}">${icon('x')}</button>
     </div>
     <div class="nb-settings-body">${body}</div>
+    <div class="nb-settings-foot">
+      <button type="button" class="ghost nb-foot-close" data-nb-close>${t('Close', 'بستن')}</button>
+      <button type="button" class="nb-foot-save" data-nb-save>${t('Save', 'ذخیره')}</button>
+    </div>
   </div>
 </div>`
 }
@@ -574,7 +581,7 @@ export function notebookSettingsHtml(lang: Locale, prefs: NotebookPrefs, ldVisib
  *  notes become a WRAPPING ROW of the 5 most recent compact stickies with the "View all (N)"
  *  archive link at the heading row's inline-end. #notebook wraps heading + card together so
  *  every htmx swap (outerHTML) keeps the count fresh. */
-export function notebookHtml(notes: QuickNote[], lang: Locale, composerMode: 'note' | 'list' = 'note', titles: Map<string, string> = new Map(), dashboard = false, total?: number, linkDump?: { links: { id: string; url: string; domain: string; note?: string | null; created_at: string }[]; visible: 0 | 1 }, prefs: NotebookPrefs = { scratch_visible: 1, notes_visible: 1, sticky_default_color: 'yellow', nb_font: 'default', sticky_font_size: 'm', sp_toolbar: 'auto', nb_weight: 'regular' }): string {
+export function notebookHtml(notes: QuickNote[], lang: Locale, composerMode: 'note' | 'list' = 'note', titles: Map<string, string> = new Map(), dashboard = false, total?: number, linkDump?: { links: { id: string; url: string; domain: string; note?: string | null; created_at: string }[]; visible: 0 | 1 }, prefs: NotebookPrefs = { scratch_visible: 1, notes_visible: 1, sticky_default_color: 'yellow', nb_font: 'default', sticky_font_size: 'm', sp_toolbar: 'auto', nb_weight: 'regular', sp_height: 'm' }): string {
   const t = (en: string, fa?: string) => trL(lang, en, fa)
   if (dashboard) {
     // block 9: the 5 MOST RECENT — the row is a glance, not the archive (N rides the
@@ -594,14 +601,14 @@ export function notebookHtml(notes: QuickNote[], lang: Locale, composerMode: 'no
     // WEB-6: the paper's own settings strings (settings/settingsTitle/colorLabel/
     // clearDesc) moved to the UNIFIED modal — this bundle is the paper's face only.
     const sp: ScratchStrings = {
-      title: t('Scratch paper', 'برگه خرج'),
+      title: t('Scratch paper', 'کاغذ یادداشت'),
       clear: t('Clear', 'پاک کردن'),
       saveIdle: t('Not saved yet', 'هنوز ذخیره نشده'),
       saved: t('Saved', 'ذخیره شد'),
       saving: t('Saving…', 'در حال ذخیره…'),
       updatedAt: t('Not saved yet', 'هنوز ذخیره نشده'),
       undo: t('Undo', 'بازگردانی'),
-      cleared: t('Scratch paper cleared', 'برگه خرج پاک شد'),
+      cleared: t('Scratch paper cleared', 'کاغذ یادداشت پاک شد'),
       tools: t('Text tools', 'ابزارهای متن'),
     }
     const scratch = scratchPaperHtml(sp, PAPER_COLOR_HEX, PAPER_COLORS, prefs.scratch_visible === 0)
@@ -630,7 +637,7 @@ export function notebookHtml(notes: QuickNote[], lang: Locale, composerMode: 'no
       dupUrl: t('Already in your list', 'از قبل در فهرست است'),
     }
     const dump = linkDumpHtml(linkDump?.links ?? [], lang, ld, linkDump?.visible ?? 1)
-    return `<section class="notebook-dash-wrap" id="notebook" aria-labelledby="notebook-dash-h" data-nb-font="${prefs.nb_font}" data-nb-sticky-size="${prefs.sticky_font_size}" data-nb-toolbar="${prefs.sp_toolbar}" data-nb-weight="${prefs.nb_weight}">
+    return `<section class="notebook-dash-wrap" id="notebook" aria-labelledby="notebook-dash-h" data-nb-font="${prefs.nb_font}" data-nb-sticky-size="${prefs.sticky_font_size}" data-nb-toolbar="${prefs.sp_toolbar}" data-nb-weight="${prefs.nb_weight}" data-nb-sp-height="${prefs.sp_height}">
       <section class="card notebook notebook-dashboard">
       <div class="dash-notebook-head dash-sec-head">
         <h2 class="dash-sec-title" id="notebook-dash-h">${t('Quick Notebook', 'یادداشت سریع')}</h2>
@@ -640,7 +647,6 @@ export function notebookHtml(notes: QuickNote[], lang: Locale, composerMode: 'no
              module) so it stays reachable even when every module is hidden. -->
         <span class="dash-sec-actions">
           <button type="button" class="ghost icon-btn nb-settings" data-nb-settings aria-haspopup="dialog" aria-label="${t('Quick Notebook settings', 'تنظیمات یادداشت سریع')}" title="${t('Quick Notebook settings', 'تنظیمات یادداشت سریع')}">⋯</button>
-          <a class="dash-sec-link" href="/whiteboard.html">${t('Go to notebook', 'رفتن به برگه یادداشت')} ${icon('arrow-right', 'icon arrow')}</a>
         </span>
       </div>
         ${scratch}
@@ -714,7 +720,7 @@ export function notebookHtml(notes: QuickNote[], lang: Locale, composerMode: 'no
     </details>`
   const composeRows = 2
   const dashboardVal = ''
-  return `<section class="card notebook" id="notebook" data-nb-font="${prefs.nb_font}" data-nb-sticky-size="${prefs.sticky_font_size}" data-nb-toolbar="${prefs.sp_toolbar}" data-nb-weight="${prefs.nb_weight}">
+  return `<section class="card notebook" id="notebook" data-nb-font="${prefs.nb_font}" data-nb-sticky-size="${prefs.sticky_font_size}" data-nb-toolbar="${prefs.sp_toolbar}" data-nb-weight="${prefs.nb_weight}" data-nb-sp-height="${prefs.sp_height}">
     <!-- View toggle is PURE CSS (radios + sibling selectors, 2026-08-25): works even if the
          cached app.js predates the feature — no JS needed to switch list ⇄ carousel ⇄ grid.
          a11y (S51-A): the radios are visually hidden and their <label for> twins live inside

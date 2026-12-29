@@ -732,7 +732,15 @@ dialog.adm-modal::backdrop { background: rgb(0 0 0 / 0.55); }
 .emoji-pop-backdrop.open { display: block; }
 .emoji-pop {
   position: fixed; z-index: 701;
-  inline-size: 17rem; /* WEB-9 (the owner's "smaller box with smaller emoji"): 328px → 272px — 8 columns of 2rem cells + padding */
+  /* WEB-9 (the owner's "smaller box with smaller emoji"): 328px → 272px.
+     WEB-11 (#4 — "remove horizental scrolling, increase the width instead"): the
+     17rem box was ~4px NARROWER than its own grid's minimum (8 × 2rem cells + the
+     7 hairline gaps + the 0.6rem padding) — the grid overflowed and drew a
+     horizontal scrollbar. The box widens to 18.5rem so the same eight columns fit
+     with air, and the grid's tracks may now shrink (minmax(0,1fr)) so no content
+     can ever force a horizontal scroll again. The JS anchoring constant tracks
+     this width (emoji-picker.js's W). */
+  inline-size: 18.5rem;
   max-inline-size: calc(100vw - 1rem);
   background: var(--card); color: var(--text);
   border: 1px solid var(--line-strong); border-radius: var(--radius);
@@ -765,11 +773,15 @@ dialog.adm-modal::backdrop { background: rgb(0 0 0 / 0.55); }
 .emoji-pop-cat:hover { background: var(--bg-soft); }
 .emoji-pop-cat.active { background: var(--accent-soft); }
 .emoji-pop-grid {
-  display: grid; grid-template-columns: repeat(8, 1fr); gap: 1px;
-  padding: 0.3rem; overflow-y: auto; max-block-size: 12rem;
+  /* WEB-11 (#4): minmax(0, 1fr) tracks + overflow-x hidden — the eight columns share
+     the box's width instead of demanding their own minimum (the old `1fr` tracks
+     resolved to a 2rem floor each, which overflowed the 17rem box by ~4px and drew
+     the horizontal scrollbar the owner flagged). */
+  display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 1px;
+  padding: 0.3rem; overflow-y: auto; overflow-x: hidden; max-block-size: 12rem;
   overscroll-behavior: contain; scrollbar-width: thin;
 }
-.emoji-pop-rec { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(8, 1fr); gap: 1px; }
+.emoji-pop-rec { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 1px; }
 .emoji-pop-sep { grid-column: 1 / -1; block-size: 1px; background: var(--line); margin-block: 0.25rem 0.1rem; }
 .emoji-pop-em {
   min-inline-size: 2rem; min-block-size: 2rem; padding: 0;

@@ -98,7 +98,7 @@ try {
   if (cachedLang === 'fa') {
     const CRITICAL_FA = {
       'nav.dashboard': 'پیشخوان', 'nav.sadhana': 'لیست کارها', 'nav.projects': 'پروژه‌ها',
-      'nav.sparks': 'ایده‌ها', 'nav.canvas': 'بوم', 'nav.whiteboard': 'برگه یادداشت',
+      'nav.sparks': 'ایده‌ها', 'nav.canvas': 'بوم',
       'nav.calendar': 'تقویم', 'nav.notifications': 'اعلان‌ها', 'nav.reports': 'گزارش‌ها',
       'nav.archive': 'بایگانی', 'nav.settings': 'تنظیمات', 'nav.clients': 'مشتریان',
       'nav.admin': 'مدیریت', 'common.save': 'ذخیره', 'common.cancel': 'انصراف',

@@ -10,7 +10,7 @@
 // Usage: node scripts/check-cache-bust.mjs
 // Exit 0 = pass, exit 1 = fail (with a list of files that need a ?v= bump)
 import { execFileSync } from 'node:child_process'
-import { readFileSync, readdirSync, statSync } from 'node:fs'
+import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs'
 import { join, basename, extname } from 'node:path'
 
 const PUBLIC_DIR = join(process.cwd(), 'public')
@@ -21,7 +21,16 @@ const CSS_DIR = join(PUBLIC_DIR, 'css')
 function getModifiedFiles(dir, ext) {
   try {
     const output = execFileSync('git', ['diff', '--name-only', 'HEAD', '--', dir], { encoding: 'utf8' })
-    return output.trim().split('\n').filter((f) => f && f.endsWith(ext)).map((f) => basename(f))
+    return output
+      .trim()
+      .split('\n')
+      .filter((f) => f && f.endsWith(ext))
+      // WEB-11 (#11 — the whiteboard retirement): a DELETED file has no cache entry to
+      // bust and no HTML tag left to carry a ?v= — `git diff --name-only` lists removals
+      // too, and the old shape failed the gate on the deletion itself. Only files that
+      // still exist on disk can need a bump.
+      .filter((f) => existsSync(join(dir, basename(f))))
+      .map((f) => basename(f))
   } catch {
     return [] // not a git repo, or no changes — pass
   }

@@ -380,12 +380,13 @@ describe('dashboard to-do preview', () => {
       expect(html).not.toContain('<a class="small" href="/projects.html">')
       // The notebook's head joins the same grammar (quicknotes-helpers.ts).
       expect(html).toMatch(/<section class="card notebook notebook-dashboard">\s*<div class="dash-notebook-head dash-sec-head">/)
-      // S184: the notebook's card-level head link — "Go to notebook" onto its own full
-      // surface (/whiteboard.html, the page the app itself names "Notebook"); the
-      // archive "View all (N)" button rides the sticky heading's own line
-      // (.dash-note-headrow, WEB-7) — pinned with its own counts in quicknotes.test.ts.
-      expect(html).toContain('<a class="dash-sec-link" href="/whiteboard.html">')
-      expect(html).toContain('Go to notebook')
+      // WEB-11 (#12): "Go to notebook" RETIRES from the Quick Notebook head (the
+      // whiteboard page it pointed at is gone — the canvas owns the boards). The head
+      // keeps the ⋯ settings button alone; the archive "View all (N)" button still
+      // rides the sticky heading's own line (.dash-note-headrow, WEB-7).
+      expect(html).not.toContain('Go to notebook')
+      expect(html).not.toContain('href="/whiteboard.html"')
+      expect(html).toContain('data-nb-settings')
       // S182 (owner: "same height… the rest gets scroll"): the S106 frost pill + the
       // hidden-row shipping RETIRE — no reveal button ships, and every rendered row
       // is visible in the DOM (the fixed 3-row window + the list's scroll own the

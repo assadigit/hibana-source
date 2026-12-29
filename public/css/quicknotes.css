@@ -2320,3 +2320,30 @@ body > .dash-note-move-pop {
   color: #fff;
 }
 .nb-seg-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* ── WEB-11 (#10): the sticky EDITOR MODAL — compact, with a real head ──────────
+   The owner: "the modal of editing sticky paper is too big, it lacks proper
+   heading". The editor used the 46rem dialog-wide capture register (a new-idea
+   form's size) with a bare, unstyled <h3>. Its own register now: 30rem wide, a
+   styled head (the verb + the note's own first line as the quiet subtitle, over a
+   hairline), and a 7rem textarea floor so the box hugs a sticky note's size. */
+dialog.dialog-note {
+  inline-size: min(30rem, 94vw);
+  max-inline-size: min(30rem, 94vw);
+  max-block-size: min(88vh, 40rem);
+}
+#note-editor .modal { padding: 1.1rem 1.2rem 1.15rem; gap: 0.7rem; }
+#note-editor .ne-head {
+  display: grid;
+  gap: 0.12rem;
+  padding-block-end: 0.55rem;
+  border-block-end: 1px solid var(--line);
+}
+#note-editor .ne-head h3 { margin: 0; font-size: 1.02rem; font-weight: 600; line-height: 1.3; }
+#note-editor .ne-sub { margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#note-editor .ne-content { min-block-size: 7rem; }
+#note-editor .modal label { font-size: var(--fs-sm); }
+@media (max-width: 640px) {
+  #note-editor .modal { padding: 0.9rem 0.9rem 1rem; }
+  #note-editor .ne-content { min-block-size: 5.5rem; }
+}

@@ -421,8 +421,13 @@ section#dashboard-activity.is-collapsed .dash-activity-panel > *:not(.dash-sec-h
      WEB-10 (the owner's #16, 6.png): the grey wrapper SOFTENS — a 55% cut of
      --statcard-bg into the card's own surface ("just slightly reduce the
      opacity/tint of the grey color… very slightly"); the row keeps its
-     distinction from the card while reading a shade quieter. */
-  background: color-mix(in srgb, var(--statcard-bg) 55%, var(--card, #fff));
+     distinction from the card while reading a shade quieter.
+     WEB-11 (#14, 66.png): ANOTHER step down — 55% → 30%. The owner sent the to-do
+     panel's screenshot again ("reduce the grey fill color of notebook containers"):
+     the 55% mix still read as a grey box inside the white card. At 30% the row is a
+     whisper of tint — the hairline border carries the separation now, and the panel
+     reads as one white surface. */
+  background: color-mix(in srgb, var(--statcard-bg) 30%, var(--card, #fff));
   border: 1px solid var(--line); border-radius: var(--radius);
   padding: 0.5rem 0.65rem 0.45rem;
   position: relative; /* Phase 7 item 3: the ⋯ menu anchors to the row's top-end corner */

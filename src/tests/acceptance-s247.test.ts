@@ -705,9 +705,9 @@ describe('S247 — §24-6 the same instant both ways (dueDayLabel)', () => {
 // s245/s246 pins re-pinned in place with citations).
 // ---------------------------------------------------------------------------
 describe('S247 — the public/ hygiene (the cache-bust ladder moved with the fix)', () => {
-  it(`devboard.css is at v52 on all 20 carrier pages (0076 /recover.html joins the set — it ships reset.html's full sheet ladder; the S256 FE-5 head swap moved board/sprint/projects/project onto the per-page bundles; S265 bumped the sheet for the §5.1 empty-group viewport pin; M29/S1 bumped it for the lane fold + the head; M30/S2 bumped it for the smFoot belt) and sw.js is at hibana-v502 with the M40/S1 carrier note (the identity caching + page-width round’s web half moved the ladder — hib-init.js v14 + settings-page.js v22; the pin intent is preserved, the ladder moved with the carriers; M36/S1 had moved it before) (M36/S1the quick-notes\u2019 edit + recolor round moved the ladder — app.js v224 + quicknotes.css v52; the M30/S2 pin intent is preserved, M30/S2 had moved it before) (the delete-sweep + activity-de-chip round moved the ladder — app.js v223 + devboard.js v42 + base.css v15 + layout.css v68 + devboard.css v50; the S247 pin intent is preserved; M29/S1 had moved it before`, () => {
+  it(`devboard.css is at v52 on all 19 carrier pages (WEB-11 retired whiteboard.html — 19 now; 0076 /recover.html joins the set — it ships reset.html's full sheet ladder; the S256 FE-5 head swap moved board/sprint/projects/project onto the per-page bundles; S265 bumped the sheet for the §5.1 empty-group viewport pin; M29/S1 bumped it for the lane fold + the head; M30/S2 bumped it for the smFoot belt) and sw.js is at hibana-v503 with the M40/S1 carrier note (the identity caching + page-width round’s web half moved the ladder — hib-init.js v14 + settings-page.js v22; the pin intent is preserved, the ladder moved with the carriers; M36/S1 had moved it before) (M36/S1the quick-notes\u2019 edit + recolor round moved the ladder — app.js v224 + quicknotes.css v52; the M30/S2 pin intent is preserved, M30/S2 had moved it before) (the delete-sweep + activity-de-chip round moved the ladder — app.js v223 + devboard.js v42 + base.css v15 + layout.css v68 + devboard.css v50; the S247 pin intent is preserved; M29/S1 had moved it before`, () => {
     const sw = readPublic('sw.js')
-    expect(sw.includes('const VERSION = "hibana-v502"')).toBe(true)
+    expect(sw.includes('const VERSION = "hibana-v503"')).toBe(true)
     expect(sw).toContain('PREVIOUS: v480 (M36/S1')
     expect(sw.includes('// v468 (S267/M1 — the invites polish round)')).toBe(true)
     // the AA fix values are the shipped ones (the a11y e2e pins the rendered ratios)
@@ -717,13 +717,14 @@ describe('S247 — the public/ hygiene (the cache-bust ladder moved with the fix
     expect(css).toContain('.db-dep-badge.st-blocked { color: #8a6428;')
     expect(css).toContain('.db-dep-badge.st-ready { color: #4d6b4d;')
     // S256 (FE-5): the individual-sheet carriers are the pages OUTSIDE the Projects
-    // section's bundle set — 20 pages carry devboard.css?v=48 (23 before the swap; S265
-    // moved it v47→v48; 0076's /recover.html joined with reset.html's sheet ladder);
+    // section's bundle set — 19 pages carry devboard.css?v=52 (23 before the S256 swap;
+    // S265 moved it v47→v48; 0076's /recover.html joined with reset.html's sheet ladder;
+    // WEB-11 retired whiteboard.html — the set is 19 now);
     // the four bundle pages carry it INSIDE board-bundle/
     // projects-bundle (guarded by check-css-bundles).
     const dir = join(process.cwd(), 'public')
     const pages = readdirSync(dir).filter((f) => f.endsWith('.html') && !['board.html', 'sprint.html', 'projects.html', 'project.html'].includes(f))
     const carriers = pages.filter((p) => readFileSync(join(dir, p), 'utf8').includes('/css/devboard.css?v=52'))
-    expect(carriers.length).toBe(20)
+    expect(carriers.length).toBe(19)
   })
 })

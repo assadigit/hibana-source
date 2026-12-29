@@ -258,7 +258,7 @@ test.describe('the navigation rail (Material navigation-rail pattern, S89 labele
     expect(Math.round(anyBtn!.height)).toBeGreaterThanOrEqual(44)
   })
 
-  test('Canvas is a rail destination again; only Notebook stays an ACCOUNT-menu item (S132)', async ({ page }) => {
+  test('Canvas is a rail destination again; the retired Notebook page is gone everywhere (S132 + WEB-11)', async ({ page }) => {
     await login(page)
     // S132 (owner): Canvas is a rail button (below Calendar) — and the account menu
     // stops duplicating it (the S90 one-home rule). Notebook is NOT a rail button —

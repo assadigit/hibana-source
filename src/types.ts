@@ -170,6 +170,9 @@ export interface UserRow {
   // WEB-10 (migration 0086): the notebook's writing weight — 'regular' | 'bold'
   // (600 on the paper + the stickies + the composer when bold).
   nb_weight: string
+  // WEB-11 (migration 0087): the scratch paper's window height — 's' (4 ruled
+  // rows) | 'm' (the 6-row default) | 'l' (10 rows).
+  sp_height: string
   dash_order: string
   sadhana_quadrant_order: string
   created_at: string

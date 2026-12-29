@@ -68,57 +68,51 @@ const noConsoleErrors = (page: Page) => {
   return errors
 }
 
-// ── G01 — the sticky hover cluster's RESERVED STRIP (D-204) ─────────────────
-test('G01 (fa+en): the hover cluster lives in the reserved headbar strip — no content collision at s/m/l', async ({ page }) => {
+// ── G01 — the sticky hover cluster (D-204, re-scoped by WEB-11) ──────────────
+// The owner RETIRED the whiteboard page (WEB-11 #11), so the full-card family this
+// probe exercised (the .note-headbar reserved strip) no longer exists anywhere. The
+// invariant that still ships is re-scoped to the DASHBOARD's compact sticky: the
+// hover cluster (.dash-note-acts) is the card's own overlay — it must exist on every
+// card, sit inside the card's box, and never push the content rows out of place
+// (the reveal is an opacity fade over a scrim, never a layout shift).
+test('G01 (fa+en): the compact sticky\'s hover cluster exists, stays inside the card, and never shifts the content', async ({ page }) => {
   test.setTimeout(90_000)
   for (const email of [USERS.fa, USERS.en]) {
     await login(page, email)
     const errors = noConsoleErrors(page)
-    // seed a list-kind note + a note-kind note (both card families) — the FULL
-    // notebook face (view + size controls) lives on /whiteboard.html's quick-notes
-    // pane (the dashboard's #notebook is the compact face, no view radios)
+    // seed a list-kind note + a note-kind note (both compact card families)
     await page.evaluate(async () => {
       await fetch('/api/notes', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kind: 'note', content: 'گروه ایمنی یادداشت — reserved strip probe' }) })
       await fetch('/api/notes', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kind: 'list', content: '- [ ] کار یک\n- [ ] کار دو', title: 'فهرست' }) })
     })
-    await page.goto('/whiteboard.html')
-    await page.waitForSelector('#notebook .note-card', { timeout: 10_000 })
-    // the sticky view
-    await page.evaluate(() => { (document.querySelector('#nv-sticky') as HTMLInputElement).click() })
-    await page.waitForTimeout(150)
-    for (const size of ['ns-s', 'ns-m', 'ns-l']) {
-      await page.evaluate((s) => { (document.querySelector('#' + s) as HTMLInputElement).click() }, size)
-      await page.waitForTimeout(120)
-      for (const card of await page.locator('#notebook .note-card').all()) {
-        // the cluster's members ALL live inside the reserved headbar strip
-        const inStrip = await card.evaluate((el) => {
-          const bar = el.querySelector('.note-headbar') as HTMLElement | null
-          if (!bar) return { ok: false, why: 'no headbar' }
-          const dots = el.querySelector('.note-color-picker')
-          const del = el.querySelector('[data-note-delete]')
-          const done = el.querySelector('[data-note-done]')
-          return {
-            ok: !!dots && bar.contains(dots) && !!del && bar.contains(del) && (!done || bar.contains(done)) && !el.querySelector('.note-footer-right') && !el.querySelector('.note-head-right'),
-            why: 'cluster placement',
-          }
-        })
-        expect(inStrip.ok, `G01 ${email} ${size}: the cluster rides the headbar strip`).toBe(true)
-        // on hover the revealed cluster never intersects the content rows
-        await card.hover()
-        await page.waitForTimeout(160)
-        const geom = await card.evaluate((el) => {
-          const bar = el.querySelector('.note-headbar') as HTMLElement
-          const content = (el.querySelector('.note-render') || el.querySelector('.note-text') || el.querySelector('.note-items')) as HTMLElement
-          const dots = el.querySelector('.note-color-picker') as HTMLElement
-          const b = bar.getBoundingClientRect()
-          const c = content.getBoundingClientRect()
-          const d = dots.getBoundingClientRect()
-          return { barBottom: b.bottom, contentTop: c.top, dotsVisible: getComputedStyle(dots).display !== 'none', dotsBottom: d.bottom, gap: c.top - b.bottom }
-        })
-        expect(geom.gap).toBeGreaterThanOrEqual(0)
-        expect(geom.dotsVisible).toBe(true) // the reveal works in the strip
-        expect(geom.dotsBottom).toBeLessThanOrEqual(geom.barBottom + 1)
-      }
+    await page.goto('/app')
+    await page.waitForSelector('#notebook .note-card-dash', { timeout: 10_000 })
+    for (const card of await page.locator('#notebook .note-card-dash').all()) {
+      const geo = await card.evaluate((el) => {
+        const acts = el.querySelector('.dash-note-acts') as HTMLElement | null
+        const content = (el.querySelector('.note-render') || el.querySelector('.dash-note-title')) as HTMLElement | null
+        if (!acts || !content) return null
+        const a = acts.getBoundingClientRect()
+        const c = el.getBoundingClientRect()
+        return { inside: a.left >= c.left - 1 && a.right <= c.right + 1 && a.top >= c.top - 1 }
+      })
+      expect(geo, `G01 ${email}: the cluster + the content row both render`).toBeTruthy()
+      expect(geo!.inside, `G01 ${email}: the cluster stays inside the card's box`).toBe(true)
+      // the reveal is an opacity fade over a scrim — never a layout shift (the
+      // card's own height + the content row's offset are the same before/after)
+      // bring the card into the viewport FIRST — hover() auto-scrolls, and a scroll
+      // between the two measurements would read as a layout shift (viewport-relative
+      // coordinates move with the scroll port; the card itself never does).
+      await card.scrollIntoViewIfNeeded()
+      await page.waitForTimeout(80)
+      const boxBefore = await card.boundingBox()
+      await card.hover()
+      await page.waitForTimeout(180)
+      const revealed = await card.evaluate((el) => parseFloat(getComputedStyle(el.querySelector('.dash-note-acts') as HTMLElement).opacity))
+      expect(revealed, `G01 ${email}: hovering reveals the cluster`).toBeGreaterThan(0.5)
+      const boxAfter = await card.boundingBox()
+      expect(Math.abs(boxAfter!.height - boxBefore!.height)).toBeLessThan(1)
+      expect(Math.abs(boxAfter!.y - boxBefore!.y)).toBeLessThan(1)
     }
     expect(errors.filter((e) => /alpine/i.test(e))).toEqual([]) // no Alpine hydration warnings
     await page.context().clearCookies()

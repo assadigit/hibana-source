@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { readFileSync } from 'node:fs'
+import { readFileSync, existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { notebookHtml, notebookSettingsHtml, notebookPrefsOf } from '../routes/quicknotes-helpers'
 import { linkDumpHtml, type LinkDumpStrings } from '../routes/linkdump-helpers'
@@ -39,7 +39,7 @@ const mkLinks = (n: number) => Array.from({ length: n }, (_, i) => ({
 // WEB-8 + WEB-9 + WEB-10: the full prefs bundle (every call site's default shape)
 const mkPrefs = (over: Partial<Parameters<typeof notebookSettingsHtml>[1]> = {}) => ({
   scratch_visible: 1 as const, notes_visible: 1 as const, sticky_default_color: 'yellow',
-  nb_font: 'default' as const, sticky_font_size: 'm' as const, sp_toolbar: 'auto' as const, nb_weight: 'regular' as const,
+  nb_font: 'default' as const, sticky_font_size: 'm' as const, sp_toolbar: 'auto' as const, nb_weight: 'regular' as const, sp_height: 'm' as const,
   ...over,
 })
 
@@ -118,6 +118,25 @@ describe('notebookSettingsHtml — the UNIFIED Quick Notebook settings modal', (
     expect(bold).toMatch(/data-nb-weight="bold"[^>]*aria-pressed="true"/)
   })
 
+  it("WEB-11 (#3): the SCRATCH PAPER HEIGHT segment (Small | Normal | Tall) renders with the current state + rides the modal's state mirror", () => {
+    expect(on).toContain('data-nb-sp-height="s"')
+    expect(on).toContain('data-nb-sp-height="m"')
+    expect(on).toContain('data-nb-sp-height="l"')
+    expect(on).toContain('data-nb-state-sp-height="m"')
+    expect(on).toMatch(/data-nb-sp-height="m"[^>]*aria-pressed="true"/)
+    expect(on).toMatch(/data-nb-sp-height="l"[^>]*aria-pressed="false"/)
+    const tall = notebookSettingsHtml('en', mkPrefs({ sp_height: 'l' }), 1)
+    expect(tall).toContain('data-nb-state-sp-height="l"')
+    expect(tall).toMatch(/data-nb-sp-height="l"[^>]*aria-pressed="true"/)
+  })
+
+  it("WEB-11 (#13): the modal carries the Save foot (Close | Save) — the closing acknowledgment", () => {
+    expect(on).toContain('nb-settings-foot')
+    expect(on).toContain('data-nb-save')
+    expect(on).toMatch(/<div class="nb-settings-foot">[\s\S]*data-nb-save/)
+    expect(on).toContain('Save')
+  })
+
   it("WEB-9: the SCRATCH PAPER TOOLBAR segment (On selection | Always show) renders with the current state + the compact close + the grouped two-column body", () => {
     expect(on).toContain('data-nb-toolbar="auto"')
     expect(on).toContain('data-nb-toolbar="always"')
@@ -128,9 +147,10 @@ describe('notebookSettingsHtml — the UNIFIED Quick Notebook settings modal', (
     expect(docked).toContain('data-nb-state-toolbar="always"')
     expect(docked).toMatch(/data-nb-toolbar="always"[^>]*aria-pressed="true"/)
     // the compact close joins the ringed family; the body groups into .nb-set-grp
-    // (WEB-10: EIGHT groups — the weight segment joined, the two color pickers pair)
+    // (WEB-10: EIGHT groups — the weight segment joined, the two color pickers pair;
+    // WEB-11: NINE — the paper-height segment joined)
     expect(on).toContain('nb-settings-close')
-    expect(on.match(/class="nb-set-grp"/g)?.length).toBe(8)
+    expect(on.match(/class="nb-set-grp"/g)?.length).toBe(9)
     expect(on).toContain('nb-settings-body')
   })
 })
@@ -148,6 +168,11 @@ describe('notebookPrefsOf — WEB-10: the font slug vocabulary + the legacy norm
     expect(notebookPrefsOf({ ...base, nb_weight: 'bold' }).nb_weight).toBe('bold')
     expect(notebookPrefsOf({ ...base, nb_weight: 'heavy' }).nb_weight).toBe('regular')
     expect(notebookPrefsOf({ ...base, nb_weight: null }).nb_weight).toBe('regular')
+    // WEB-11 (#3): the paper's window height — s | m | l, anything else falls to 'm'
+    expect(notebookPrefsOf({ ...base, sp_height: 's' }).sp_height).toBe('s')
+    expect(notebookPrefsOf({ ...base, sp_height: 'l' }).sp_height).toBe('l')
+    expect(notebookPrefsOf({ ...base, sp_height: 'giant' }).sp_height).toBe('m')
+    expect(notebookPrefsOf({ ...base, sp_height: null }).sp_height).toBe('m')
   })
 })
 
@@ -295,25 +320,34 @@ describe('PATCH /api/settings — the WEB-6 + WEB-8 + WEB-9 prefs (both adapters
       expect(await patch({ sticky_font_size: 'xl' })).toBe(400)
       expect(await patch({ sp_toolbar: 'sometimes' })).toBe(400)
       expect(await patch({ nb_weight: 'heavy' })).toBe(400)
+      expect(await patch({ sp_height: 'giant' })).toBe(400)
+      expect(await patch({ sp_height: 'l' })).toBe(200)
       // restore
-      expect(await patch({ scratch_visible: 1, notes_visible: 1, sticky_default_color: 'yellow', nb_font: 'default', sticky_font_size: 'm', sp_toolbar: 'auto', nb_weight: 'regular' })).toBe(200)
+      expect(await patch({ scratch_visible: 1, notes_visible: 1, sticky_default_color: 'yellow', nb_font: 'default', sticky_font_size: 'm', sp_toolbar: 'auto', nb_weight: 'regular', sp_height: 'm' })).toBe(200)
       t.close()
     })
   }
 })
 
 describe('the dashboard page wires the new carriers', () => {
-  it('dashboard.html + whiteboard.html carry the WEB-10 carriers (notebook-settings v4 + scratchpaper v10 + linkdump v5 + nb-dates v1 + the whiteboard\'s emoji-picker)', () => {
-    for (const f of ['dashboard.html', 'whiteboard.html']) {
-      const html = readFileSync(join(process.cwd(), 'public', f), 'utf8')
-      expect(html).toContain('/js/notebook-settings.js?v=4')
-      expect(html).toContain('/js/scratchpaper.js?v=10')
-      expect(html).toContain('/js/linkdump.js?v=5')
-      expect(html).toContain('/js/nb-dates.js?v=1')
-      expect(html).toContain('/css/scratchpaper.css?v=10')
-      expect(html).toContain('/css/linkdump.css?v=8')
-      expect(html).toContain('/css/quicknotes.css?v=64')
-      expect(html).toContain('/js/emoji-picker.js?v=5') // WEB-9: the whiteboard's paper joins the full picker
-    }
+  it('dashboard.html carries the WEB-11 carriers (notebook-settings v5 + scratchpaper v11 + linkdump v6 + nb-dates v1 + emoji-picker v6)', () => {
+    // WEB-11 (#11): the whiteboard page is RETIRED — dashboard.html is the one carrier.
+    const html = readFileSync(join(process.cwd(), 'public', 'dashboard.html'), 'utf8')
+    expect(html).toContain('/js/notebook-settings.js?v=5')
+    expect(html).toContain('/js/scratchpaper.js?v=11')
+    expect(html).toContain('/js/linkdump.js?v=6')
+    expect(html).toContain('/js/nb-dates.js?v=1')
+    expect(html).toContain('/css/scratchpaper.css?v=11')
+    expect(html).toContain('/css/linkdump.css?v=9')
+    expect(html).toContain('/css/quicknotes.css?v=65')
+    expect(html).toContain('/js/emoji-picker.js?v=6')
+    expect(html).not.toContain('/whiteboard.html') // the retired page is precached/linked NOWHERE
+  })
+  it('WEB-11 (#11): the whiteboard page is GONE from the tree and the SW precache', () => {
+    expect(existsSync(join(process.cwd(), 'public', 'whiteboard.html'))).toBe(false)
+    expect(existsSync(join(process.cwd(), 'public', 'js', 'whiteboard.js'))).toBe(false)
+    const sw = readFileSync(join(process.cwd(), 'public', 'sw.js'), 'utf8')
+    expect(sw).not.toContain("'/whiteboard.html'")
+    expect(sw).toContain('hibana-v503')
   })
 })

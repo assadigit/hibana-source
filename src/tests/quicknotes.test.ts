@@ -822,8 +822,11 @@ describe('dashboard compact sticky (S180)', () => {
     // WEB-7 (the owner's #7): the archive "View all (N)" button rides the STICKY
     // HEADING'S OWN LINE (.dash-note-headrow: [Sticky notes ... View all]) — the
     // dead foot rung below the cards is gone (the owner's #8, the gap).
-    expect(html).toContain('<a class="dash-sec-link" href="/whiteboard.html">')
-    expect(html).toContain('Go to notebook')
+    // WEB-11 (#12): "Go to notebook" is RETIRED (the whiteboard page is gone — the
+    // canvas owns the boards); the head keeps the ⋯ settings button alone.
+    expect(html).not.toContain('Go to notebook')
+    expect(html).not.toContain('href="/whiteboard.html"')
+    expect(html).toContain('data-nb-settings')
     expect(html).toMatch(/<div class="dash-note-headrow">\s*<h3 class="sticky-notes-title"[^>]*>Sticky notes<\/h3>\s*<button type="button" class="note-view-all small" data-note-archive/)
     expect(html).not.toContain('dash-note-foot')
     // at/below the cap the count hides (the plain form stays); with zero notes

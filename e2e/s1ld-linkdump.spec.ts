@@ -239,7 +239,7 @@ test.describe('WEB-3: Link Dump', () => {
     await page.locator('[data-nb-settings]').click()
     await page.locator('[data-nb-vis="ld"]').uncheck()
     await expect(page.locator('[data-ld-section]')).toBeHidden()
-    await page.locator('[data-nb-close]').click()
+    await page.locator('.nb-settings-close[data-nb-close]').click()
     // The pref is ACCOUNT-level: a reload ships the section with the hidden
     // attribute (the WEB-6 rearchitecture — the node ALWAYS exists so the modal's
     // toggle is instant in both directions; the server's own fragment bytes carry
@@ -250,7 +250,7 @@ test.describe('WEB-3: Link Dump', () => {
     await page.locator('[data-nb-settings]').click()
     await page.locator('[data-nb-vis="ld"]').check()
     await expect(page.locator('[data-ld-section]')).toBeVisible()
-    await page.locator('[data-nb-close]').click()
+    await page.locator('.nb-settings-close[data-nb-close]').click()
     await expect(page.locator('[data-ld-rows] .ld-row')).toHaveCount(1)
     await expect(page.locator('[data-ld-rows] .ld-row .ld-domain')).toHaveText('survives.org')
     expect(errors).toEqual([])
@@ -408,7 +408,7 @@ test.describe('WEB-6: unified Quick Notebook settings', () => {
     await page.locator('[data-nb-color-sticky="pink"]').click()
     const colorVal = await page.locator('form[data-note-compose] input[name="color"]').inputValue()
     expect(colorVal).toBe('pink')
-    await page.locator('[data-nb-close]').click()
+    await page.locator('.nb-settings-close[data-nb-close]').click()
     // The pattern persisted on the scratch row (the debounced PUT landed).
     await expect.poll(async () => {
       const row = await page.evaluate(() => fetch('/api/scratchpaper').then((r) => r.json()))

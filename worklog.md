@@ -1103,3 +1103,14 @@ credentials used, not stored.
   Redeploys: dev 1a05f695 + prod (v31 carriers, schema 86).
 
 credentials used, not stored.
+
+### WEB-10 CI tail, step 2 (the precache budget)
+
+- **the precache gate (+1 KB over):** WEB-10's own carriers grew the install set past the
+  2453 KB pin (qn.css v64's six @font-faces + picker hooks +0.9 KB, sp.js v10's bidi-safe
+  wrap + derived-dir normalize +0.8 KB, sp.css v10's per-font faces +0.6 KB, sw.js v502's
+  note +0.5 KB — the five NEW handwriting woff2s are NOT in the set: /fonts/*.woff2 rides
+  the runtime SWR cache, never the install). BUDGET_BYTES re-pinned 2453 → 2456 KB with the
+  written reason; headroom ~2 KB (PASS).
+
+credentials used, not stored.

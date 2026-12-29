@@ -162,11 +162,14 @@ export interface UserRow {
   // WEB-8 (migration 0084): the notebook's font prefs — the handwriting face (the
   // scratch paper + the sticky notes) + the sticky text size, both settings-modal
   // members PATCHed through /api/settings (the 0083 family shape).
-  nb_font: string // 'default' | 'handwriting' (default 'default')
+  nb_font: string // WEB-10: 'default' | 'kalam' | 'patrick-hand' | 'indie-flower' | 'gloria' | 'shadows' (legacy 'handwriting' → 'kalam'; default 'default')
   sticky_font_size: string // 's' | 'm' | 'l' (default 'm')
   // WEB-9 (migration 0085): the scratch paper's toolbar reachability — 'auto'
   // (the floating selection pill) | 'always' (docked full-width, FLAT).
   sp_toolbar: string
+  // WEB-10 (migration 0086): the notebook's writing weight — 'regular' | 'bold'
+  // (600 on the paper + the stickies + the composer when bold).
+  nb_weight: string
   dash_order: string
   sadhana_quadrant_order: string
   created_at: string

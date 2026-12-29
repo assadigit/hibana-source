@@ -411,8 +411,12 @@ section#dashboard-activity.is-collapsed .dash-activity-panel > *:not(.dash-sec-h
      WEB-9 (the owner's round — SUPERSEDES S183's ultra-tight 1.5px paddings):
      the row breathes again — real padding on every side + the roomier radius
      ("more spacious and premium"); the fixed card window grew with it
-     (--dash-todo-row above) so the 3-rows-then-scroll contract still holds. */
-  background: var(--statcard-bg);
+     (--dash-todo-row above) so the 3-rows-then-scroll contract still holds.
+     WEB-10 (the owner's #16, 6.png): the grey wrapper SOFTENS — a 55% cut of
+     --statcard-bg into the card's own surface ("just slightly reduce the
+     opacity/tint of the grey color… very slightly"); the row keeps its
+     distinction from the card while reading a shade quieter. */
+  background: color-mix(in srgb, var(--statcard-bg) 55%, var(--card, #fff));
   border: 1px solid var(--line); border-radius: var(--radius);
   padding: 0.5rem 0.65rem 0.45rem;
   position: relative; /* Phase 7 item 3: the ⋯ menu anchors to the row's top-end corner */

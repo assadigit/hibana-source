@@ -304,7 +304,7 @@ test.describe('WEB-1: Scratch Paper', () => {
     await fillPaper(page, 'a single line')
     await page.waitForTimeout(60)
     let m = await measureBaselines(page)
-    expect(m.pitch).toBeGreaterThan(26) // 28px pitch @16px root font (WEB-5: 1.75rem, was 32px)
+    expect(m.pitch).toBeGreaterThan(24) // 25.6px pitch @16px root font (WEB-10: 1.6rem, was 28px)
     expect(m.deviations.length).toBe(1)
     for (const d of m.deviations) expect(d).toBeLessThan(2.5)
 
@@ -368,7 +368,7 @@ test.describe('WEB-1: Scratch Paper', () => {
     await fillPaper(page, 'mobile dark grid\nsecond line\nthird\n' + 'x'.repeat(300))
     await page.waitForTimeout(80)
     const m = await measureBaselines(page)
-    expect(m.pitch).toBeGreaterThan(26) // WEB-5: the 28px pitch
+    expect(m.pitch).toBeGreaterThan(24) // WEB-10: the 25.6px pitch
     // KNOWN 390px FINDING (recorded in the WEB-1 session record): every row deviates
     // a UNIFORM 4.2px at this width (background-position-y computes 0px vs -3px at
     // desktop — the calc's fractional-rem rounding) — the grid stays locked (all
@@ -746,7 +746,7 @@ test.describe("WEB-6: the paper's floating text toolbar", () => {
     const listMenu = page.locator('.sp-menu')
     await expect(listMenu).toBeVisible()
     await listMenu.locator('[data-menu-cmd="insertUnorderedList"]').click()
-    await expect.poll(async () => (await paperHtml(page))).toContain('<ul>')
+    await expect.poll(async () => (await paperHtml(page))).toContain('<ul dir="ltr">') // WEB-10 #8: the English list carries its DERIVED direction
     // HIGHLIGHT: select the word "make" through the paper's text walker (the
     // contenteditable's text nodes may sit inside b/li — a Range over the element
     // walk finds it wherever it lives), then the manual <mark> wrap.
@@ -804,7 +804,7 @@ test.describe("WEB-6: the paper's floating text toolbar", () => {
     const row = await page.evaluate(() => fetch('/api/scratchpaper').then((r) => r.json())
       .then((r2) => r2))
     expect(row.content).toContain('<b>bold</b>') // the bold round-tripped
-    expect(row.content).toContain('<ul>') // the list round-tripped
+    expect(row.content).toContain('<ul dir="ltr">') // the list round-tripped (WEB-10 #8: with its derived direction)
     expect(row.content).toContain('<mark>make</mark>') // the highlight round-tripped
     expect(row.content).toContain('😀') // the emoji round-tripped
     // NO horizontal overflow ever (the fixed toolbar participates in no layout).
@@ -854,7 +854,10 @@ test.describe("WEB-6: the paper's floating text toolbar", () => {
     })
     expect(out.script).toBe('hello')
     expect(out.attr).toBe('<span>word</span>')
-    expect(out.ok).toBe('<b>bold</b> <mark>hl</mark> <ul><li>one</li></ul>')
+    // WEB-10 #8: the list's direction is a sanitizer-DERIVED literal — an English
+    // list rides dir="ltr" (numbers LEFT with the words, whatever the paper's own
+    // direction); a Farsi list would ride dir="rtl"; a neutral-only list inherits.
+    expect(out.ok).toBe('<b>bold</b> <mark>hl</mark> <ul dir="ltr"><li>one</li></ul>')
     expect(out.img).toBe('caption')
     // WEB-7: the widened vocabulary — each addition's own guard
     const w = await page.evaluate(() => {
@@ -869,16 +872,24 @@ test.describe("WEB-6: the paper's floating text toolbar", () => {
         chkEvil: sanitize('<ul class="sp-chk evil"><li class="on x">a</li></ul>'),
         heads: sanitize('<h2>a</h2><h3>b</h3><h4>c</h4><h5>d</h5>'),
         hAttr: sanitize('<h2 style="x:1" onclick="y">a</h2>'),
+        // WEB-10 #8: the DERIVED direction — Farsi → rtl, English → ltr, neutral → none;
+        // a user-supplied dir NEVER round-trips (the wall re-derives its own literal)
+        faList: sanitize('<ol><li>یک دو سه</li></ol>'),
+        neutralList: sanitize('<ol><li>123 456</li></ol>'),
+        dirSpoof: sanitize('<ul dir="rtl" onmouseover="x"><li>plain english</li></ul>'),
       }
     })
     expect(w.linkOk).toBe('<a href="https://hibana.ir/x" target="_blank" rel="noopener noreferrer" title="https://hibana.ir/x">go</a>') // WEB-8 #1: the hover title IS the URL
     expect(w.linkJs).toBe('<a>evil</a>') // the scheme dies; the words survive
     expect(w.linkBare).toBe('<a href="https://example.com/p" target="_blank" rel="noopener noreferrer" title="https://example.com/p">word</a>')
     expect(w.linkAttr).toBe('<a href="https://x.y/" target="_blank" rel="noopener noreferrer" title="https://x.y/">t</a>') // only the wall's own literals
-    expect(w.chk).toBe('<ul class="sp-chk"><li class="on">done</li><li>open</li></ul>')
-    expect(w.chkEvil).toBe('<ul><li>a</li></ul>') // an EXACT-match guard: any extra in the class kills the whole class (stricter + safer)
+    expect(w.chk).toBe('<ul class="sp-chk" dir="ltr"><li class="on">done</li><li>open</li></ul>')
+    expect(w.chkEvil).toBe('<ul dir="ltr"><li>a</li></ul>') // an EXACT-match guard: any extra in the class kills the whole class (stricter + safer)
     expect(w.heads).toBe('<h2>a</h2><h3>b</h3><h4>c</h4><h5>d</h5>')
     expect(w.hAttr).toBe('<h2>a</h2>')
+    expect(w.faList).toBe('<ol dir="rtl"><li>یک دو سه</li></ol>') // WEB-10 #8: the Farsi list keeps its numbers RIGHT
+    expect(w.neutralList).toBe('<ol><li>123 456</li></ol>') // no strong char → inherit (never a forced dir)
+    expect(w.dirSpoof).toBe('<ul dir="ltr"><li>plain english</li></ul>') // the wall's OWN literal — a spoofed dir dies, the content-derived one stands
   })
 
   test('SP-T4 WEB-7 links: apply through the popover, hostile hrefs die; WEB-8: a plain CLICK OPENS the link', async ({ page }) => {
@@ -962,7 +973,7 @@ test.describe("WEB-6: the paper's floating text toolbar", () => {
     await expect.poll(async () => (await paperHtml(page))).toContain('class="on"')
     await expect(page.locator('[data-sp-save]')).toHaveText('Saved', { timeout: 4_000 })
     const row = await page.evaluate(() => fetch('/api/scratchpaper').then((r) => r.json()))
-    expect(row.content).toBe('<ul class="sp-chk"><li class="on">buy milk</li></ul>')
+    expect(row.content).toBe('<ul class="sp-chk" dir="ltr"><li class="on">buy milk</li></ul>') // WEB-10 #8: the derived direction rides the saved row
     expect(errors).toEqual([])
   })
 
@@ -1086,7 +1097,7 @@ test.describe("WEB-6: the paper's floating text toolbar", () => {
     const html2 = await paperHtml(page)
     expect(html2).toContain('done thing') // the words survive
     // the untouched sibling keeps its list shape (item-precise surgery)
-    expect(html2).toMatch(/<ul class="sp-chk"><li>later thing<\/li><\/ul>/)
+    expect(html2).toMatch(/<ul class="sp-chk" dir="ltr"><li>later thing<\/li><\/ul>/) // WEB-10 #8: the derived direction rides the surviving run
     await expect(page.locator('[data-sp-save]')).toHaveText('Saved', { timeout: 4_000 })
     expect(errors).toEqual([])
   })
@@ -1167,23 +1178,37 @@ test.describe("WEB-6: the paper's floating text toolbar", () => {
     expect(errors).toEqual([])
   })
 
-  test('SP-T10 WEB-8 #8+#10 the settings: the HANDWRITING font + the sticky text size apply live + persist', async ({ page }) => {
+  test('SP-T10 WEB-8 #8+#10 + WEB-10 #12 the settings: the HANDWRITING font picker + the sticky text size apply live + persist', async ({ page }) => {
     const errors = trackErrors(page)
     await openDashboard(page)
     // open the unified settings modal
     await page.locator('[data-nb-settings]').click()
     const modal = page.locator('[data-nb-modal]')
     await expect(modal).toBeVisible()
-    // the two new segments ship
-    await expect(modal.locator('[data-nb-font="handwriting"]')).toBeVisible()
+    // WEB-10 #12: the FIVE-face picker ships (every chip a real button, the legacy
+    // Default|Handwriting pair is gone)
+    for (const slug of ['default', 'kalam', 'patrick-hand', 'indie-flower', 'gloria', 'shadows']) {
+      await expect(modal.locator(`[data-nb-font="${slug}"]`)).toBeVisible()
+    }
+    await expect(modal.locator('[data-nb-font="handwriting"]')).toHaveCount(0)
     for (const s of ['s', 'm', 'l']) await expect(modal.locator(`[data-nb-sticky-size="${s}"]`)).toBeVisible()
-    // #8: pick HANDWRITING — the paper's font family changes LIVE
-    await modal.locator('[data-nb-font="handwriting"]').click()
+    // #8: pick KALAM — the paper's font family changes LIVE
+    await modal.locator('[data-nb-font="kalam"]').click()
     await expect.poll(async () =>
       (await page.evaluate(() => {
         const p = document.querySelector('[data-sp-paper]') as HTMLElement
         return getComputedStyle(p).fontFamily
-      }))).toContain('Kalam') // WEB-9: Kalam Bold replaced Caveat (the owner's "too light" order)
+      }))).toContain('Kalam')
+    // WEB-10 #6: the handwriting base is REGULAR 400 — the B toggle has room to climb
+    await expect.poll(async () =>
+      (await page.evaluate(() => parseFloat(getComputedStyle(document.querySelector('[data-sp-paper]')).fontWeight)))).toBe(400)
+    // WEB-10 #12: ANOTHER face swaps live too (the picker is five real choices)
+    await modal.locator('[data-nb-font="gloria"]').click()
+    await expect.poll(async () =>
+      (await page.evaluate(() => getComputedStyle(document.querySelector('[data-sp-paper]')).fontFamily))).toContain('Gloria Hallelujah')
+    await modal.locator('[data-nb-font="kalam"]').click()
+    await expect.poll(async () =>
+      (await page.evaluate(() => getComputedStyle(document.querySelector('[data-sp-paper]')).fontFamily))).toContain('Kalam')
     // #10: pick L — the sticky cards' text grows LIVE (a sticky must exist: make one)
     const before = await page.evaluate(() => {
       const card = document.querySelector('#notebook .note-card-dash .note-render') as HTMLElement | null
@@ -1198,15 +1223,15 @@ test.describe("WEB-6: the paper's floating text toolbar", () => {
     await page.waitForLoadState('domcontentloaded')
     // the reloaded page carries the prefs server-side (the #notebook attrs)
     await expect.poll(async () =>
-      (await page.evaluate(() => document.getElementById('notebook')?.getAttribute('data-nb-font')))).toBe('handwriting')
+      (await page.evaluate(() => document.getElementById('notebook')?.getAttribute('data-nb-font')))).toBe('kalam')
     await expect.poll(async () =>
       (await page.evaluate(() => document.getElementById('notebook')?.getAttribute('data-nb-sticky-size')))).toBe('l')
-    // the paper still writes in Caveat after the reload
+    // the paper still writes in Kalam after the reload
     await expect.poll(async () =>
       (await page.evaluate(() => {
         const p = document.querySelector('[data-sp-paper]') as HTMLElement
         return getComputedStyle(p).fontFamily
-      }))).toContain('Kalam') // WEB-9: Kalam Bold replaced Caveat (the owner's "too light" order)
+      }))).toContain('Kalam')
     if (before !== null) {
       const after = await page.evaluate(() => {
         const card = document.querySelector('#notebook .note-card-dash .note-render') as HTMLElement | null

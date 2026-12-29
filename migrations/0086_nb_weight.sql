@@ -1,0 +1,26 @@
+-- 0086 (WEB-10 — the owner's third polish round): one additive, zero-backfill
+-- change in the 0083/0084/0085 family shape (TEXT NOT NULL with a DEFAULT,
+-- PATCHed through /api/settings).
+--
+--   users.nb_weight TEXT NOT NULL DEFAULT 'regular'  — 'regular' | 'bold'
+--
+-- The notebook's WRITING WEIGHT pref (the owner's ask: "add this new option in
+-- note setting: content be bold or regular for scratch paper and sticky"):
+--   'regular' the writing surfaces' base weight — 400 (the WEB-10 fix for the
+--             owner's #6: the forced-700 handwriting face made everything bold
+--             and the B toggle a no-op; <b>/<strong> climbs to 700 on top);
+--   'bold'    the base ink thickens to 600 on the scratch paper, the sticky
+--             note bodies and the composer (list rows ride 700 — the owner's
+--             "list items must be bold by default" law).
+-- #notebook carries data-nb-weight so both faces (dashboard + whiteboard)
+-- render the state server-side; nb_font itself widens in the SAME round from
+-- the Default|Handwriting pair to the five-face picker (kalam, patrick-hand,
+-- indie-flower, gloria, shadows) — an ENUM change only (no column change: the
+-- stored slug just gains more legal values, 'handwriting' normalizes to
+-- 'kalam' at render time so existing rows keep their face).
+--
+-- Additive + reversible (ALTER TABLE ... DROP COLUMN). NOT applied to any live
+-- D1 in the file itself: per AGENTS.md §6 the pre-migration bookmark ritual
+-- (Changelogs §4/§9) governs the live apply.
+
+ALTER TABLE users ADD COLUMN nb_weight TEXT NOT NULL DEFAULT 'regular';

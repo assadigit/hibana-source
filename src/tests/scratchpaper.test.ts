@@ -20,9 +20,10 @@ const en: ScratchStrings = {
 
 describe('scratchpaper geometry tokens (the ONE system)', () => {
   it('line-height equals the rule pitch exactly — every wrapped/scrolled line stays on the grid', () => {
-    // WEB-5: 2/2 → 1.75/1.75 (the owner's tighter-rows ask); the identity survives.
+    // WEB-5: 2/2 → 1.75/1.75; WEB-10: 1.75/1.75 → 1.6/1.6 (the owner's
+    // "slightly reduce the space between line-heights" ask); the identity survives.
     expect(SP_TOKENS.rulePitch).toBe(SP_TOKENS.lineHeight)
-    expect(SP_TOKENS.lineHeight).toBe(1.75) // unitless line-height at the 1rem font size (28px)
+    expect(SP_TOKENS.lineHeight).toBe(1.6) // unitless line-height at the 1rem font size (25.6px)
   })
 
   it('the visible-lines budget is the fixed ≈6–7 rule window the pack demands', () => {

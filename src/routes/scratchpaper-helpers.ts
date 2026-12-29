@@ -38,13 +38,16 @@ import { icon } from '../lib/html'
  *    deviation 0.2px — no scattered magic numbers).
  */
 export const SP_TOKENS = {
-  rulePitch: 1.75, // rem — distance between two rules (WEB-5: 2 → 1.75, the owner's tighter-rows ask)
-  lineHeight: 1.75, // unitless — textarea line-height (=== rulePitch / 1rem; 28px at 1rem)
+  rulePitch: 1.6, // rem — distance between two rules (WEB-5: 2 → 1.75; WEB-10: 1.75 → 1.6, the owner's "slightly reduce the line spacing" ask)
+  lineHeight: 1.6, // unitless — textarea line-height (=== rulePitch / 1rem; 25.6px at 1rem)
   firstBaseline: 0.5, // rem — top padding = first baseline offset into rule 1
   visibleLines: 6, // fixed height: this many rules are visible
-  cal: 1.4, // rem — ONE centralized calibration offset: re-derived by the WEB-7
+  cal: 1.15, // rem — ONE centralized calibration offset: re-derived by the WEB-7
   // pixel probe (the real General Sans baseline is 20px into the 28px line box —
-  // the old 1.05rem was fitted to an assumed 0.8em ascent and struck the glyphs)
+  // the old 1.05rem was fitted to an assumed 0.8em ascent and struck the glyphs);
+  // WEB-10 re-fit it for the 1.6rem pitch, measured live: the first baseline
+  // sits 26px from the paper top (16px into the 25.6px box) and the 1.15rem cal
+  // lands the ink ~1.4px under it
 } as const
 
 export type ScratchStrings = {

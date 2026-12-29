@@ -174,7 +174,7 @@ describe('M29 — the i18n pair + the carriers', () => {
   it('board.html carries the bumped carriers (board-page v42, i18n-en v128, i18n.js v182) (S08 — the five-orders round moved the ladder — board-page v42 + i18n-en v128 + i18n.js v182 [the lazy i18n-fa.js?v=122 injector]; the pin intent is preserved, the ladder moved with the carriers)', () => {
     const html = readPublic('board.html')
     expect(html.includes('/js/board-page.js?v=42')).toBe(true)
-    expect(html.includes('href="/css/board-bundle.css?v=14"')).toBe(true)
+    expect(html.includes('href="/css/board-bundle.css?v=15"')).toBe(true)
     expect(html.includes('chip-render.js?v=15')).toBe(true)
     expect(html.includes('/js/i18n-en.js?v=135')).toBe(true) // WEB-5 moved the ladder (i18n-en v128→130→131)
     expect(html.includes('/js/i18n.js?v=189')).toBe(true) // WEB-5 moved the ladder (i18n.js v182→184→185)
@@ -199,9 +199,9 @@ describe('M29 — the i18n pair + the carriers', () => {
     expect(readPublic('js/i18n.js').includes('/js/i18n-fa.js?v=127')).toBe(true) // S08 moved the ladder (i18n-fa v122)
   })
 
-  it('sw.js is at hibana-v501 with the M40/S1 carrier note (the identity caching + page-width round’s web half moved the ladder — hib-init.js v14 + settings-page.js v22; the pin intent is preserved, the ladder moved with the carriers; M36/S1 had moved it before) (M36/S1the owner\u2019s all-candidates order\u2019s web half moved the ladder — app.js v225 + quicknotes.css v53; the M34/S1 pin intent is preserved, M34/S1 had moved it before; the PREVIOUS chain now keeps v479) (M36/S1 — the owner’s all-candidates order’s web half moved the ladder — app.js v225 + quicknotes.css v53 + i18n-en v121 + i18n.js v174 [the lazy i18n-fa.js?v=115 injector] + whiteboard.html’s notes pane; the pin intent is preserved, the ladder moved with the carriers)',  () => {
+  it('sw.js is at hibana-v502 with the M40/S1 carrier note (the identity caching + page-width round’s web half moved the ladder — hib-init.js v14 + settings-page.js v22; the pin intent is preserved, the ladder moved with the carriers; M36/S1 had moved it before) (M36/S1the owner\u2019s all-candidates order\u2019s web half moved the ladder — app.js v225 + quicknotes.css v53; the M34/S1 pin intent is preserved, M34/S1 had moved it before; the PREVIOUS chain now keeps v479) (M36/S1 — the owner’s all-candidates order’s web half moved the ladder — app.js v225 + quicknotes.css v53 + i18n-en v121 + i18n.js v174 [the lazy i18n-fa.js?v=115 injector] + whiteboard.html’s notes pane; the pin intent is preserved, the ladder moved with the carriers)',  () => {
     const sw = readPublic('sw.js')
-    expect(sw.includes('const VERSION = "hibana-v501"')).toBe(true)
+    expect(sw.includes('const VERSION = "hibana-v502"')).toBe(true) // WEB-10 moved the ladder (quicknotes v64 + scratchpaper v10 + linkdump v8 + dashboard-todo v30 + scratchpaper.js v10 + notebook-settings v4 + the bundles v15)
     expect(sw).toContain('PREVIOUS: v480 (M36/S1')    // the M30 note rides the chain now (the v479 line's PREVIOUS segment — the
     // standalone '// v478 (' spelling retired when M34/S1 moved the head)
     expect(sw.includes('PREVIOUS: v479 (M34/S1 \u2014 THE QUICK-NOTES\u2019 EDIT + RECOLOR ROUND')).toBe(true)

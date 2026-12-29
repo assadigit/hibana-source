@@ -989,3 +989,97 @@ build + 16 packages + race). The TWIN PORT (the Go notebook-fragment twin + the
 desktop mirror's tables/prefs/scopes — now scoped to BOTH WEB-8 and WEB-9) remains the
 branch's one objective (NEXT-SESSION-PROMPT.md re-scoped); the desktop's notebook rides
 ONLINE through the gateway so the web round is already live there.
+
+## 2026-12-29 — WEB-10: THE OWNER'S THIRD POLISH ROUND (the 16 items + the four measured finds)
+
+**The owner's list (with the six screenshots):** (1) the notebook settings modal's
+alignment — the vast dead white space between the two color pickers, the pickers
+smaller; (2) "why is the sticky note paper font text brown? make it almost black, but
+not full black"; (3) a more weighted border around the scratch paper's text area;
+(4) "slightly reduce the space between line-heights in scratch paper, it's gigantic";
+(5) a NEW setting: content bold or regular for scratch paper and sticky; (6) "the
+bold/unbold option doesnt work in scratch paper (Everything is bold)"; (7) a highlight
+moved the text "almost one line down"; (8) the numbered list's numbers on the right
+while the words sat left + items 2/3 off the paper lines (2.png); (9) the heading menu's
+items must run big→small ("currently they're randomly positions"); (10) a mixed
+Farsi+Latin paper highlighted the Farsi but was "unable to highlight latin"; (11) the
+floating editor needs padding "specially on the left and right side" (3.png); (12) "I
+dont like the choosen handwriting font, pick another… find like 5 free fonts, which are
+readable and popular (see dafont for example) and give option to user to choose it
+themselves"; (13) "the chequered pattern aren't square they're rectangle, but they must
+be perfect squares" (4.png); (14) the read-later inputs "must only have borders without
+having a fill color inside" (5.png); (15) list items bold by default + a small/normal/
+large size setting + the checkbox "approx the size of X next to it" (111111111.png);
+(16) the to-do row's grey wrapper tint "very slightly" reduced (6.png).
+
+**The four finds of the round (all measured before the fix):**
+- **THE GRID-GAP LI (#8):** `layout.css:1048 .card li { margin-block-end: 0.5rem }`
+  reaches INTO the paper — every list item sat 8px below its rule (li tops measured
+  9/45/81 against the 28px pitch). `.scratch-paper li { margin: 0 }` pins every item
+  back on the grid.
+- **THE LIST'S DIRECTION (#8):** the markers + the inline-start padding follow the
+  OL's COMPUTED direction (inherited from the paper), not its content — CSS
+  `unicode-bidi: plaintext` re-resolves inline content but never the box, so an
+  English list in a Farsi paper kept its numbers RIGHT while the li's own plaintext
+  pulled the words LEFT (the 2.png split). Only the `dir` attribute derives direction
+  from content: the sanitizer now WRITES a derived `dir="ltr|rtl"` literal on every
+  UL/OL (first strong character of the list's text, spoofed dirs die at the wall) +
+  `normalizeLists()` sets it on the live DOM inside afterEdit (setAttribute — the
+  caret survives; the sanitizer then agrees and never rebuilds the tree).
+- **THE EXTRACT-DEATH HIGHLIGHT (#7 + #10):** `wrapSelectionMark` rode
+  `Range.extractContents` — a selection crossing a line break ripped PARTIAL `<div>`s
+  into the mark (an inline element wrapping blocks re-flowed every line below:
+  measured 2 divs → 4, "the text moved almost one line down"), and mixed-script
+  runs could die silently inside Chromium's bidi-aware extraction (the catch
+  swallowed the whole highlight). The rewrite walks the range's TEXT nodes and wraps
+  each intersecting slice in its own mark via splitText — in-place surgery, no
+  extraction, no reordering, both scripts, any selection shape. The mark also
+  carries ZERO padding (the old 0.1em pair added ~3.4px and re-wrapped a full line:
+  1 rect → 3 rects measured).
+- **THE FORCED-700 HANDWRITING (#6):** `#notebook[data-nb-font='handwriting']
+  .scratch-paper { font-weight: 700 }` made the whole paper Kalam Bold — the B toggle
+  had no rung left to climb. The base drops to 400 (Kalam Regular joins the family),
+  `<b>` climbs to 700 on top, and the NEW nb_weight setting (migration 0086) moves
+  the base to 600 when the owner wants the heavy look back.
+
+**The rest of the round:** the settings modal pairs the two COLOR PICKERS on one row +
+`align-items: start` kills the stretch dead-band + 1.45rem swatches; the WRITING FONT
+becomes a six-chip picker (Default + Kalam + Patrick Hand + Indie Flower + Gloria
+Hallelujah + Shadows Into Light — all SIL OFL 1.1, latin woff2 16-24KB each,
+unicode-range lazy-loaded; each chip previews its own face; the WEB-8/9 stored value
+'handwriting' normalizes to 'kalam' server-side so no row changes face); the sticky ink
+retires its sepia (#4D440A → #2F2B21 "almost black", 12.6:1 on the yellow; the meta
+#6B5B10 → #554F2E); the paper's border doubles (2px --line-strong); the rule pitch
+eases 1.75 → 1.6rem with the cal re-derived LIVE (1.4rem → 1.15rem: the first baseline
+measured 26px from the paper top, the ink now rides 1.4px under it); the checkered grid
+goes PERFECT SQUARES (both rail periods at the full pitch — the WEB-9 half-pitch
+verticals drew 28×14 rectangles; pixel-measured: 41 vertical + 7 horizontal rails, both
+≈25.6px periods); the heading menu's ladder widens (0.8 → 1.45rem rungs, measured
+12.8/23.2/19.2/16/13.6px); the floating pill breathes wider (0.85rem horizontal
+padding); the read-later inputs are borders-only (transparent fill, light + dark); the
+list items read bold (600, 700 under the Bold weight) with the checkbox grown to the ✕'s
+scale (1.45rem icons) and the sticky-size rungs reaching the list rows; the to-do row's
+tint softens (--statcard-bg cut 55% into the card).
+
+**The battery:** vitest **1707/1707** (the sanitizer's derived-dir wall cases, the
+font-picker + weight segments, the legacy normalization, the PATCH walls, the 8-group
+modal, the carrier ladder ×11); Playwright SP suite **27/27** (SP-T3's wall pins moved
+to the derived-dir shapes, SP-T10 re-scoped to the five-face picker + the 400 base +
+the live face swaps, SP-1a/1b re-pitched to 25.6px); LD + notebook suites 22/22; tsc,
+escape-lint (253 sinks), cache-bust, css-bundles, i18n parity (2015/2015) all green.
+
+**The live sweep (prod, the QA account):** schema 86 on /api/health; the carriers live
+(scratchpaper css+js v10, notebook-settings v4); the pitch 25.6px + border 2px + cal
+1.15rem computed; the ld inputs rgba(0,0,0,0); the modal 8 groups, 6 font chips, 2
+weight buttons, no scroll; the weight 400→600 live apply + Patrick Hand face swap +
+restore; the latin highlight + the ol dir both verified in the live editor; all five
+font woff2s 200 on prod.
+
+## D1 + deploy (WEB-10)
+
+- The §9 bookmarks: dev `00001d26-…` + prod `00003c6b-…` (recorded in Changelogs.md).
+- 0086 applied on BOTH (pm-app-dev + pm-app-prod) — users.nb_weight TEXT NOT NULL
+  DEFAULT 'regular'; verified: schema 86 on both /api/health endpoints.
+- Deploys: dev 8e07b3a5 + prod 135cca79 on sw **hibana-v502**.
+
+credentials used, not stored.

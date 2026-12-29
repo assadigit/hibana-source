@@ -47,11 +47,17 @@ const prefsSchema = z
     // WEB-8 (migration 0084): the notebook's font prefs — the handwriting face for
     // the scratch paper + the sticky notes, and the sticky text size (the settings
     // modal's newest members, the 0083 family shape verbatim).
-    nb_font: z.enum(['default', 'handwriting']).optional(),
+    // WEB-10: nb_font widens to the FIVE-face picker (the owner's "give option to
+    // user to choose it themselves"); 'handwriting' stays legal (the WEB-8/9
+    // stored value — notebookPrefsOf normalizes it to 'kalam' at render).
+    nb_font: z.enum(['default', 'handwriting', 'kalam', 'patrick-hand', 'indie-flower', 'gloria', 'shadows']).optional(),
     sticky_font_size: z.enum(['s', 'm', 'l']).optional(),
     // WEB-9 (migration 0085): the scratch paper's toolbar reachability — 'auto'
     // (the floating selection pill alone) | 'always' (docked full-width + flat).
     sp_toolbar: z.enum(['auto', 'always']).optional(),
+    // WEB-10 (migration 0086): the notebook's writing weight — 'regular' (the 400
+    // base, the bold-toggle fix) | 'bold' (600 on the paper + stickies + composer).
+    nb_weight: z.enum(['regular', 'bold']).optional(),
     dash_order: z
       .string()
       .regex(/^[a-z]+(,[a-z]+)*$/)
@@ -153,6 +159,7 @@ export function settingsRoutes(cfg: Config) {
         nb_font: u.nb_font,
         sticky_font_size: u.sticky_font_size,
         sp_toolbar: u.sp_toolbar,
+        nb_weight: u.nb_weight,
         dash_order: u.dash_order,
       },
     })
@@ -193,6 +200,7 @@ export function settingsRoutes(cfg: Config) {
         nb_font: user.nb_font,
         sticky_font_size: user.sticky_font_size,
         sp_toolbar: user.sp_toolbar,
+        nb_weight: user.nb_weight,
         dash_order: user.dash_order,
       },
       // Same shape as GET /api/auth/me.

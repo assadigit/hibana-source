@@ -348,6 +348,6 @@ describe('the dashboard page wires the new carriers', () => {
     expect(existsSync(join(process.cwd(), 'public', 'js', 'whiteboard.js'))).toBe(false)
     const sw = readFileSync(join(process.cwd(), 'public', 'sw.js'), 'utf8')
     expect(sw).not.toContain("'/whiteboard.html'")
-    expect(sw).toContain('hibana-v503')
+    expect(sw).toContain('hibana-v504')
   })
 })

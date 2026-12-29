@@ -18,16 +18,18 @@ export type NotebookPrefs = {
   scratch_visible: 0 | 1
   notes_visible: 0 | 1
   sticky_default_color: string
-  nb_font: 'default' | 'handwriting' // WEB-8 #8: Caveat writes the paper + the stickies
+  nb_font: 'default' | 'handwriting' // WEB-8 #8: the handwriting face writes the paper + the stickies
   sticky_font_size: 's' | 'm' | 'l' // WEB-8 #10: the sticky text size
+  sp_toolbar: 'auto' | 'always' // WEB-9: 'always' docks the toolbar full-width (FLAT) on every load
 }
-export function notebookPrefsOf(u: { scratch_visible?: number | null; notes_visible?: number | null; sticky_default_color?: string | null; nb_font?: string | null; sticky_font_size?: string | null }): NotebookPrefs {
+export function notebookPrefsOf(u: { scratch_visible?: number | null; notes_visible?: number | null; sticky_default_color?: string | null; nb_font?: string | null; sticky_font_size?: string | null; sp_toolbar?: string | null }): NotebookPrefs {
   return {
     scratch_visible: u.scratch_visible === 0 ? 0 : 1,
     notes_visible: u.notes_visible === 0 ? 0 : 1,
     sticky_default_color: u.sticky_default_color || 'yellow',
     nb_font: u.nb_font === 'handwriting' ? 'handwriting' : 'default',
     sticky_font_size: u.sticky_font_size === 's' || u.sticky_font_size === 'l' ? u.sticky_font_size : 'm',
+    sp_toolbar: u.sp_toolbar === 'always' ? 'always' : 'auto',
   }
 }
 
@@ -53,6 +55,9 @@ export type QuickNote = {
 }
 
 // Sticky-note palette (2026-08-25): pastels that keep the dark ink legible; stored by name.
+// WEB-9: the SCRATCH PAPER's own palette adds a fifth member — 'paper', the warm-tinted
+// paper white with blue rules (the owner's ask: a white that reads slightly different
+// from the white card around it). The sticky notes keep the four pastels.
 export const NOTE_COLORS = ['yellow', 'green', 'pink', 'blue'] as const
 export type NoteColor = (typeof NOTE_COLORS)[number]
 export const NOTE_COLOR_HEX: Record<NoteColor, string> = {
@@ -60,6 +65,12 @@ export const NOTE_COLOR_HEX: Record<NoteColor, string> = {
   green: '#BBF7D0',
   pink: '#FBCFE8',
   blue: '#BFDBFE',
+}
+export const PAPER_COLORS = ['paper', 'yellow', 'green', 'pink', 'blue'] as const
+export type PaperColor = (typeof PAPER_COLORS)[number]
+export const PAPER_COLOR_HEX: Record<PaperColor, string> = {
+  ...NOTE_COLOR_HEX,
+  paper: '#FBF8F0', // warm paper white — a touch of cream so it sits apart from the card
 }
 
 export const createNoteSchema = z.object({
@@ -162,11 +173,13 @@ export function colorPickerHtml(n: QuickNote, lang: Locale): string {
  *  S70: the chip is now a LINK to that day on the calendar (?date=YYYY-MM-DD deep link,
  *  handled by calendar-page.js) — the tooltip has always promised "see it on the
  *  calendar", now the click delivers it. Storage stays ISO Gregorian (rule 3); the
- *  calendar converts to the active system at render time. */
+ *  calendar converts to the active system at render time.
+ *  WEB-9: the date text rides its own span[data-nb-ymd] so nb-dates.js can re-render
+ *  it in the user's CHOSEN calendar (the hibana.calSys override) without a re-fetch. */
 export function dateChipHtml(n: QuickNote, lang: Locale): string {
   if (!n.note_date) return ''
   const t = (en: string, fa: string) => trL(lang, en, fa)
-  return `<a class="note-date-chip" href="/calendar.html?date=${esc(n.note_date)}" title="${t('Pinned to a day — open it on the calendar', 'سنجاق‌شده به یک روز — در تقویم باز کنید')}">🗓 ${esc(formatDate(n.note_date, calendarFor(lang), lang))}</a>`
+  return `<a class="note-date-chip" href="/calendar.html?date=${esc(n.note_date)}" title="${t('Pinned to a day — open it on the calendar', 'سنجاق‌شده به یک روز — در تقویم باز کنید')}">🗓 <span data-nb-ymd="${esc(n.note_date)}">${esc(formatDate(n.note_date, calendarFor(lang), lang))}</span></a>`
 }
 
 /** S65: the quick-note ARCHIVE — every note the owner ever captured, browsable at last.
@@ -215,7 +228,7 @@ export function archiveHtml(notes: QuickNote[], lang: Locale, titles: Map<string
       <span class="qa-kind" title="${kindLabel}" aria-label="${kindLabel}">${icon(kindIcon)}</span>
       <span class="qa-main">
         <span class="qa-text" dir="auto">${esc(firstLine.slice(0, 140))}</span>
-        <span class="qa-meta small muted">${dateChipHtml(n, lang)}${esc(stamp)} ${esc(time)}${attached ? ' · <span class="qa-pin" title="' + t('Attached project', 'پروژهٔ متصل') + '">' + icon('pin') + '</span>' + esc(attached) : ''}</span>
+        <span class="qa-meta small muted">${dateChipHtml(n, lang)}<span data-nb-stamp="${esc(n.updated_at)}">${esc(stamp)} ${esc(time)}</span>${attached ? ' · <span class="qa-pin" title="' + t('Attached project', 'پروژهٔ متصل') + '">' + icon('pin') + '</span>' + esc(attached) : ''}</span>
       </span>
       ${done ? '<span class="qa-done" aria-hidden="true">' + icon('check') + '</span>' : ''}
       <span class="qa-render note-render markdown-body" hidden dir="auto">${rowRender(n)}</span>
@@ -304,7 +317,7 @@ export function noteCard(n: QuickNote, lang: Locale, titles: Map<string, string>
       <!-- M42/G01 (D-204): the footer carries ONLY the meta now — the cluster lives
            in the reserved headbar strip above. -->
       <div class="row spread note-footer">
-        <span class="small muted note-meta">${dateChipHtml(n, lang)}${formatNoteDay(n.updated_at, calendarFor(lang), lang)} ${new Date(n.updated_at).toLocaleTimeString(lang === 'fa' ? 'fa-IR' : 'en-GB', { hour: '2-digit', minute: '2-digit', hour12: false })}</span>
+        <span class="small muted note-meta">${dateChipHtml(n, lang)}<span data-nb-stamp="${esc(n.updated_at)}">${formatNoteDay(n.updated_at, calendarFor(lang), lang)} ${new Date(n.updated_at).toLocaleTimeString(lang === 'fa' ? 'fa-IR' : 'en-GB', { hour: '2-digit', minute: '2-digit', hour12: false })}</span></span>
       </div>
       <div class="note-attach" id="attach-${n.id}">${attach}</div>
     </div>`
@@ -366,9 +379,12 @@ export function dashNoteCard(n: QuickNote, lang: Locale, titles: Map<string, str
   const attached = n.project_id && titles.has(n.project_id)
   // S180 (owner block 1): the sticky's stamp speaks the CREATION moment again — the
   // day + the clock (the S179 compact card kept only the time, and from updated_at).
-  // Same recipe the full notebook's card line uses (formatNoteDay + HH:MM).
+  // Same recipe the full notebook's card line uses (formatNoteDay + HH:MM). WEB-9:
+  // the pair rides span[data-nb-stamp] so nb-dates.js re-renders it in the user's
+  // CHOSEN calendar (the hibana.calSys override) without a re-fetch.
   const day = formatNoteDay(n.created_at, calendarFor(lang), lang)
   const time = new Date(n.created_at).toLocaleTimeString(lang === 'fa' ? 'fa-IR' : 'en-GB', { hour: '2-digit', minute: '2-digit', hour12: false })
+  const stampHtml = `<span data-nb-stamp="${esc(n.created_at)}">${day} ${time}</span>`
   // M34: the compact card's own picker trigger is face-flagged (this card only ever
   // renders on the dashboard face — the picker then renders face-aware options).
   const pickerFlag = '&dashboard=1'
@@ -399,7 +415,7 @@ export function dashNoteCard(n: QuickNote, lang: Locale, titles: Map<string, str
     return `<div class="note-card note-card-dash${n.done === 1 ? ' is-note-done' : ''}" id="note-${n.id}" data-kind="note" ${colorAttr}${rawAttr} style="${color}">
       ${acts}
       <div class="note-render markdown-body" dir="auto" data-note-open="${n.id}" title="${t('Read the full note', 'خواندن کامل یادداشت')}" role="button" tabindex="0">${latinRuns(renderMarkdown(content))}</div>
-      <div class="note-footer"><span class="small note-meta">${dateChipHtml(n, lang)}${day} ${time}</span>${attached ? `<a class="dash-note-link" href="/project.html?id=${n.project_id}" title="${esc(titles.get(n.project_id!) || '')}">${icon('link')}</a>` : ''}</div>
+      <div class="note-footer"><span class="small note-meta">${dateChipHtml(n, lang)}${stampHtml}</span>${attached ? `<a class="dash-note-link" href="/project.html?id=${n.project_id}" title="${esc(titles.get(n.project_id!) || '')}">${icon('link')}</a>` : ''}</div>
       <div class="note-attach" id="attach-${n.id}">${attached ? attachWidget(n, titles, lang, true) : ''}</div>
     </div>`
   }
@@ -411,7 +427,7 @@ export function dashNoteCard(n: QuickNote, lang: Locale, titles: Map<string, str
       <strong class="dash-note-title" dir="auto">${esc(n.title || t('List', 'فهرست'))}</strong>
       <span class="note-render">${items.slice(0, 2).map((it) => esc(it.t)).join('<br>')}</span>
     </a>
-    <div class="note-footer"><span class="small note-meta">${trL(lang, '{n} tasks', '{n} کار', { n: lang === 'fa' ? faDigits(String(openN)) : String(openN) })} · ${dateChipHtml(n, lang)}${day} ${time}</span>${attached ? `<a class="dash-note-link" href="/project.html?id=${n.project_id}" title="${esc(titles.get(n.project_id!) || '')}">${icon('link')}</a>` : ''}</div>
+    <div class="note-footer"><span class="small note-meta">${trL(lang, '{n} tasks', '{n} کار', { n: lang === 'fa' ? faDigits(String(openN)) : String(openN) })} · ${dateChipHtml(n, lang)}${stampHtml}</span>${attached ? `<a class="dash-note-link" href="/project.html?id=${n.project_id}" title="${esc(titles.get(n.project_id!) || '')}">${icon('link')}</a>` : ''}</div>
     <div class="note-attach" id="attach-${n.id}">${attached ? attachWidget(n, titles, lang, true) : ''}</div>
   </div>`
 }
@@ -455,69 +471,56 @@ export async function attachedTitles(db: Db, userId: string, notes: QuickNote[])
  *      later) — checkboxes that PATCH /api/settings instantly and apply the
  *      section's hidden class client-side (notebook-settings.js), so the modal
  *      never closes and never re-renders under the user's cursor;
- *    · the paper's COLOR (the sticky palette) + the PATTERN (the three ruling
- *      styles: ruled Lines / blue-squared Grid / wireframe Dots) — these PATCH
- *      the paper's own row through /api/scratchpaper (color+pattern ride the
- *      paper, not the users prefs — the same row the content saves through);
+ *    · the paper's COLOR (the palette + WEB-9's warm paper white) + the PATTERN
+ *      (the three ruling styles) — these PATCH the paper's own row through
+ *      /api/scratchpaper (color+pattern ride the paper, not the users prefs);
  *    · the sticky notes' DEFAULT COLOR (the palette name NEW notes take);
+ *    · WEB-8: the WRITING FONT (Default | Handwriting) + the STICKY TEXT SIZE
+ *      (S | M | L) segments;
+ *    · WEB-9: the SCRATCH PAPER TOOLBAR segment (On selection | Always show) —
+ *      users.sp_toolbar; 'always' docks the toolbar full-width (and FLAT) on
+ *      every load.
+ *  WEB-9's compact round: every group rides its own .nb-set-grp so the body can
+ *  lay out in TWO columns (no vertical scroll on desktop); the close button joins
+ *  the compact 2rem ringed family (the base .icon-btn read gigantic and sat
+ *  oddly on the head — the owner's screenshot).
  *  The modal ships HIDDEN; notebook-settings.js owns the open/close, the focus
  *  trap, and every PATCH. Data attributes carry the CURRENT state so the client
  *  paints the initial pressed states without a fetch.
  */
+function nbGroupHtml(label: string, inner: string): string {
+  return `<div class="nb-set-grp"><p class="small muted nb-settings-label">${label}</p>${inner}</div>`
+}
 export function notebookSettingsHtml(lang: Locale, prefs: NotebookPrefs, ldVisible: 0 | 1): string {
   const t = (en: string, fa?: string) => trL(lang, en, fa)
   const swatch = (name: string, hex: string, kind: 'paper' | 'sticky') =>
     `<button type="button" class="scratch-swatch" data-nb-color-${kind}="${esc(name)}" style="background:${esc(hex)}" aria-label="${esc(name)}" title="${esc(name)}"></button>`
-  const paperSwatches = NOTE_COLORS.map((n) => swatch(n, NOTE_COLOR_HEX[n], 'paper')).join('')
+  const paperSwatches = PAPER_COLORS.map((n) => swatch(n, PAPER_COLOR_HEX[n], 'paper')).join('')
   const stickySwatches = NOTE_COLORS.map((n) => swatch(n, NOTE_COLOR_HEX[n], 'sticky')).join('')
   const pattern = (id: 'lines' | 'grid' | 'dots', label: string, fa: string, cls: string) =>
     `<button type="button" class="nb-pattern ${cls}" data-nb-pattern="${id}" aria-label="${t(label, fa)}" title="${t(label, fa)}"><span class="nb-pattern-preview ${cls}" aria-hidden="true"></span><span class="nb-pattern-label">${t(label, fa)}</span></button>`
   const toggle = (id: string, label: string, fa: string, checked: boolean) =>
     `<label class="nb-toggle"><input type="checkbox" data-nb-vis="${id}" ${checked ? 'checked' : ''}><span>${t(label, fa)}</span></label>`
-  // WEB-8 #8: the handwriting font — a two-button segment (Default | Handwriting)
-  const fontSeg = (val: 'default' | 'handwriting', label: string, fa: string) =>
-    `<button type="button" class="nb-seg-btn" data-nb-font="${val}" aria-pressed="${prefs.nb_font === val ? 'true' : 'false'}">${t(label, fa)}</button>`
-  // WEB-8 #10: the sticky text size — a three-button segment (S | M | L)
-  const sizeSeg = (val: 's' | 'm' | 'l', label: string, fa: string) =>
-    `<button type="button" class="nb-seg-btn" data-nb-sticky-size="${val}" aria-pressed="${prefs.sticky_font_size === val ? 'true' : 'false'}">${t(label, fa)}</button>`
+  const seg = (attr: string, val: string, label: string, fa: string, on: boolean) =>
+    `<button type="button" class="nb-seg-btn" ${attr}="${val}" aria-pressed="${on ? 'true' : 'false'}">${t(label, fa)}</button>`
+  const body =
+    nbGroupHtml(t('Show modules', 'نمایش بخش‌ها'), `<div class="nb-toggles" role="group" aria-label="${t('Show modules', 'نمایش بخش‌ها')}">${toggle('scratch', 'Scratch paper', 'برگه خرج', prefs.scratch_visible === 1)}${toggle('notes', 'Sticky notes', 'یادداشت‌های چسبان', prefs.notes_visible === 1)}${toggle('ld', 'Read later', 'برای بعد', ldVisible === 1)}</div>`) +
+    nbGroupHtml(t('Writing font', 'قلم نوشتن'), `<div class="nb-seg" role="group" aria-label="${t('Writing font', 'قلم نوشتن')}">${seg('data-nb-font', 'default', 'Default', 'معمولی', prefs.nb_font === 'default')}${seg('data-nb-font', 'handwriting', 'Handwriting', 'دست‌خط', prefs.nb_font === 'handwriting')}</div>`) +
+    nbGroupHtml(t('Sticky note text size', 'اندازه متن یادداشت'), `<div class="nb-seg" role="group" aria-label="${t('Sticky note text size', 'اندازه متن یادداشت')}">${seg('data-nb-sticky-size', 's', 'Small', 'کوچک', prefs.sticky_font_size === 's')}${seg('data-nb-sticky-size', 'm', 'Medium', 'متوسط', prefs.sticky_font_size === 'm')}${seg('data-nb-sticky-size', 'l', 'Large', 'بزرگ', prefs.sticky_font_size === 'l')}</div>`) +
+    nbGroupHtml(t('Scratch paper toolbar', 'نوار ابزار برگه'), `<div class="nb-seg" role="group" aria-label="${t('Scratch paper toolbar', 'نوار ابزار برگه')}">${seg('data-nb-toolbar', 'auto', 'On selection', 'هنگام انتخاب', prefs.sp_toolbar === 'auto')}${seg('data-nb-toolbar', 'always', 'Always show', 'همیشه نمایش', prefs.sp_toolbar === 'always')}</div>`) +
+    nbGroupHtml(t('Paper color', 'رنگ کاغذ'), `<div class="scratch-swatches" role="group" aria-label="${t('Paper color', 'رنگ کاغذ')}" data-nb-paper-swatches>${paperSwatches}</div>`) +
+    nbGroupHtml(t('Line pattern', 'الگوی خطوط'), `<div class="nb-patterns" role="group" aria-label="${t('Line pattern', 'الگوی خطوط')}">${pattern('lines', 'Ruled lines', 'خط‌کشی معمولی', 'is-lines')}${pattern('grid', 'Checkered grid', 'شطرنجی (آبی)', 'is-grid')}${pattern('dots', 'Dot grid', 'نقطه‌چین', 'is-dots')}</div>`) +
+    nbGroupHtml(t('Default sticky color', 'رنگ پیش‌فرض یادداشت'), `<div class="scratch-swatches" role="group" aria-label="${t('Default sticky color', 'رنگ پیش‌فرض یادداشت')}" data-nb-sticky-swatches>${stickySwatches}</div>`)
   return `<div class="nb-settings-modal" data-nb-modal hidden role="dialog" aria-modal="true" aria-labelledby="nb-settings-h"
   data-nb-state-scratch="${prefs.scratch_visible}" data-nb-state-notes="${prefs.notes_visible}" data-nb-state-ld="${ldVisible}"
   data-nb-state-sticky-color="${esc(prefs.sticky_default_color)}"
-  data-nb-state-font="${prefs.nb_font}" data-nb-state-sticky-size="${prefs.sticky_font_size}">
+  data-nb-state-font="${prefs.nb_font}" data-nb-state-sticky-size="${prefs.sticky_font_size}" data-nb-state-toolbar="${prefs.sp_toolbar}">
   <div class="nb-settings-card card">
     <div class="nb-settings-head">
       <h4 id="nb-settings-h">${t('Quick Notebook settings', 'تنظیمات یادداشت سریع')}</h4>
-      <button type="button" class="ghost icon-btn" data-nb-close aria-label="${t('Close', 'بستن')}">${icon('x')}</button>
+      <button type="button" class="ghost icon-btn nb-settings-close" data-nb-close aria-label="${t('Close', 'بستن')}">${icon('x')}</button>
     </div>
-    <div class="nb-settings-body">
-      <p class="small muted nb-settings-label">${t('Show modules', 'نمایش بخش‌ها')}</p>
-      <div class="nb-toggles" role="group" aria-label="${t('Show modules', 'نمایش بخش‌ها')}">
-        ${toggle('scratch', 'Scratch paper', 'برگه خرج', prefs.scratch_visible === 1)}
-        ${toggle('notes', 'Sticky notes', 'یادداشت‌های چسبان', prefs.notes_visible === 1)}
-        ${toggle('ld', 'Read later', 'برای بعد', ldVisible === 1)}
-      </div>
-      <p class="small muted nb-settings-label">${t('Writing font', 'قلم نوشتن')}</p>
-      <div class="nb-seg" role="group" aria-label="${t('Writing font', 'قلم نوشتن')}">
-        ${fontSeg('default', 'Default', 'معمولی')}
-        ${fontSeg('handwriting', 'Handwriting', 'دست‌خط')}
-      </div>
-      <p class="small muted nb-settings-label">${t('Sticky note text size', 'اندازه متن یادداشت')}</p>
-      <div class="nb-seg" role="group" aria-label="${t('Sticky note text size', 'اندازه متن یادداشت')}">
-        ${sizeSeg('s', 'Small', 'کوچک')}
-        ${sizeSeg('m', 'Medium', 'متوسط')}
-        ${sizeSeg('l', 'Large', 'بزرگ')}
-      </div>
-      <p class="small muted nb-settings-label">${t('Paper color', 'رنگ کاغذ')}</p>
-      <div class="scratch-swatches" role="group" aria-label="${t('Paper color', 'رنگ کاغذ')}" data-nb-paper-swatches>${paperSwatches}</div>
-      <p class="small muted nb-settings-label">${t('Line pattern', 'الگوی خطوط')}</p>
-      <div class="nb-patterns" role="group" aria-label="${t('Line pattern', 'الگوی خطوط')}">
-        ${pattern('lines', 'Ruled lines', 'خط‌کشی معمولی', 'is-lines')}
-        ${pattern('grid', 'Checkered grid', 'شطرنجی (آبی)', 'is-grid')}
-        ${pattern('dots', 'Dot grid', 'نقطه‌چین', 'is-dots')}
-      </div>
-      <p class="small muted nb-settings-label">${t('Default sticky color', 'رنگ پیش‌فرض یادداشت')}</p>
-      <div class="scratch-swatches" role="group" aria-label="${t('Default sticky color', 'رنگ پیش‌فرض یادداشت')}" data-nb-sticky-swatches>${stickySwatches}</div>
-    </div>
+    <div class="nb-settings-body">${body}</div>
   </div>
 </div>`
 }
@@ -531,7 +534,7 @@ export function notebookSettingsHtml(lang: Locale, prefs: NotebookPrefs, ldVisib
  *  notes become a WRAPPING ROW of the 5 most recent compact stickies with the "View all (N)"
  *  archive link at the heading row's inline-end. #notebook wraps heading + card together so
  *  every htmx swap (outerHTML) keeps the count fresh. */
-export function notebookHtml(notes: QuickNote[], lang: Locale, composerMode: 'note' | 'list' = 'note', titles: Map<string, string> = new Map(), dashboard = false, total?: number, linkDump?: { links: { id: string; url: string; domain: string; note?: string | null; created_at: string }[]; visible: 0 | 1 }, prefs: NotebookPrefs = { scratch_visible: 1, notes_visible: 1, sticky_default_color: 'yellow', nb_font: 'default', sticky_font_size: 'm' }): string {
+export function notebookHtml(notes: QuickNote[], lang: Locale, composerMode: 'note' | 'list' = 'note', titles: Map<string, string> = new Map(), dashboard = false, total?: number, linkDump?: { links: { id: string; url: string; domain: string; note?: string | null; created_at: string }[]; visible: 0 | 1 }, prefs: NotebookPrefs = { scratch_visible: 1, notes_visible: 1, sticky_default_color: 'yellow', nb_font: 'default', sticky_font_size: 'm', sp_toolbar: 'auto' }): string {
   const t = (en: string, fa?: string) => trL(lang, en, fa)
   if (dashboard) {
     // block 9: the 5 MOST RECENT — the row is a glance, not the archive (N rides the
@@ -561,7 +564,7 @@ export function notebookHtml(notes: QuickNote[], lang: Locale, composerMode: 'no
       cleared: t('Scratch paper cleared', 'برگه خرج پاک شد'),
       tools: t('Text tools', 'ابزارهای متن'),
     }
-    const scratch = scratchPaperHtml(sp, NOTE_COLOR_HEX, NOTE_COLORS, prefs.scratch_visible === 0)
+    const scratch = scratchPaperHtml(sp, PAPER_COLOR_HEX, PAPER_COLORS, prefs.scratch_visible === 0)
     // WEB-3 (the Link Dump): the strings + the section render LAST inside the
     // dashboard variant — below the sticky carousel row (SPEC §3's fixed order).
     // The link rows ride the caller's fetch (dashboard.ts / quicknotes.ts pass the
@@ -587,7 +590,7 @@ export function notebookHtml(notes: QuickNote[], lang: Locale, composerMode: 'no
       dupUrl: t('Already in your list', 'از قبل در فهرست است'),
     }
     const dump = linkDumpHtml(linkDump?.links ?? [], lang, ld, linkDump?.visible ?? 1)
-    return `<section class="notebook-dash-wrap" id="notebook" aria-labelledby="notebook-dash-h" data-nb-font="${prefs.nb_font}" data-nb-sticky-size="${prefs.sticky_font_size}">
+    return `<section class="notebook-dash-wrap" id="notebook" aria-labelledby="notebook-dash-h" data-nb-font="${prefs.nb_font}" data-nb-sticky-size="${prefs.sticky_font_size}" data-nb-toolbar="${prefs.sp_toolbar}">
       <section class="card notebook notebook-dashboard">
       <div class="dash-notebook-head dash-sec-head">
         <h2 class="dash-sec-title" id="notebook-dash-h">${t('Quick Notebook', 'یادداشت سریع')}</h2>
@@ -671,7 +674,7 @@ export function notebookHtml(notes: QuickNote[], lang: Locale, composerMode: 'no
     </details>`
   const composeRows = 2
   const dashboardVal = ''
-  return `<section class="card notebook" id="notebook" data-nb-font="${prefs.nb_font}" data-nb-sticky-size="${prefs.sticky_font_size}">
+  return `<section class="card notebook" id="notebook" data-nb-font="${prefs.nb_font}" data-nb-sticky-size="${prefs.sticky_font_size}" data-nb-toolbar="${prefs.sp_toolbar}">
     <!-- View toggle is PURE CSS (radios + sibling selectors, 2026-08-25): works even if the
          cached app.js predates the feature — no JS needed to switch list ⇄ carousel ⇄ grid.
          a11y (S51-A): the radios are visually hidden and their <label for> twins live inside

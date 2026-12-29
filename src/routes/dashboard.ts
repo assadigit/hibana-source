@@ -608,7 +608,7 @@ export function dashboardRoutes(cfg: Config) {
              keys off [data-dash-collapse] + the section id — untouched. -->
         <div class="dash-todo-panel card">
         <header class="dash-todo-head dash-sec-head">
-          <h2 class="dash-sec-title">${t('To-Do List', 'لیست کارها')} <time class="dash-todo-date" datetime="${todayIso}">${dateLabel}</time></h2>
+          <h2 class="dash-sec-title">${t('To-Do List', 'لیست کارها')} <time class="dash-todo-date" datetime="${todayIso}" data-nb-long="${todayIso}">${dateLabel}</time></h2>
           ${chips.length ? html`<div class="dash-today-strip" role="status">${chips}</div>` : ''}
           <span class="dash-sec-actions">
             <a class="dash-sec-link" href="/to-do-list">${t('Go to to-do list', 'رفتن به لیست کارها')} ${raw(icon('arrow-right', 'icon arrow'))}</a>

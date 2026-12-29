@@ -36,10 +36,10 @@ const mkLinks = (n: number) => Array.from({ length: n }, (_, i) => ({
   created_at: new Date(2026, 0, 1 + i).toISOString(),
 }))
 
-// WEB-8: the full prefs bundle (every call site's default shape)
+// WEB-8 + WEB-9: the full prefs bundle (every call site's default shape)
 const mkPrefs = (over: Partial<Parameters<typeof notebookSettingsHtml>[1]> = {}) => ({
   scratch_visible: 1 as const, notes_visible: 1 as const, sticky_default_color: 'yellow',
-  nb_font: 'default' as const, sticky_font_size: 'm' as const,
+  nb_font: 'default' as const, sticky_font_size: 'm' as const, sp_toolbar: 'auto' as const,
   ...over,
 })
 
@@ -59,9 +59,10 @@ describe('notebookSettingsHtml — the UNIFIED Quick Notebook settings modal', (
     expect(off).toContain('data-nb-state-sticky-color="blue"')
   })
 
-  it('the paper color + the sticky default color BOTH render the exact palette (8 swatches)', () => {
-    expect(on.match(/data-nb-color-paper="/g)?.length).toBe(4)
+  it('the paper color renders the FIVE-name paper palette (WEB-9: the warm paper white joins) + the sticky default keeps the four pastels', () => {
+    expect(on.match(/data-nb-color-paper="/g)?.length).toBe(5)
     expect(on.match(/data-nb-color-sticky="/g)?.length).toBe(4)
+    expect(on).toContain('data-nb-color-paper="paper"')
     for (const name of NOTE_COLORS) {
       expect(on).toContain(`data-nb-color-paper="${name}"`)
       expect(on).toContain(`data-nb-color-sticky="${name}"`)
@@ -97,6 +98,21 @@ describe('notebookSettingsHtml — the UNIFIED Quick Notebook settings modal', (
     expect(off).toContain('data-nb-state-sticky-size="l"')
     expect(off).toMatch(/data-nb-sticky-size="l"[^>]*aria-pressed="true"/)
   })
+
+  it("WEB-9: the SCRATCH PAPER TOOLBAR segment (On selection | Always show) renders with the current state + the compact close + the grouped two-column body", () => {
+    expect(on).toContain('data-nb-toolbar="auto"')
+    expect(on).toContain('data-nb-toolbar="always"')
+    expect(on).toContain('data-nb-state-toolbar="auto"')
+    expect(on).toMatch(/data-nb-toolbar="auto"[^>]*aria-pressed="true"/)
+    expect(on).toMatch(/data-nb-toolbar="always"[^>]*aria-pressed="false"/)
+    const docked = notebookSettingsHtml('en', mkPrefs({ sp_toolbar: 'always' }), 1)
+    expect(docked).toContain('data-nb-state-toolbar="always"')
+    expect(docked).toMatch(/data-nb-toolbar="always"[^>]*aria-pressed="true"/)
+    // the compact close joins the ringed family; the body groups into .nb-set-grp
+    expect(on).toContain('nb-settings-close')
+    expect(on.match(/class="nb-set-grp"/g)?.length).toBe(7)
+    expect(on).toContain('nb-settings-body')
+  })
 })
 
 describe('notebookHtml (dashboard) — the WEB-6 module gating', () => {
@@ -112,14 +128,19 @@ describe('notebookHtml (dashboard) — the WEB-6 module gating', () => {
     expect(html).toContain('data-nb-settings') // the head ⋯
   })
 
-  it("WEB-8: #notebook carries the font + sticky-size state (the CSS hooks)", () => {
+  it("WEB-8 + WEB-9: #notebook carries the font + sticky-size + toolbar state (the CSS hooks)", () => {
     const html = notebookHtml(notes, 'en', 'note', new Map(), true, 0, { links: [], visible: 1 }, base)
     expect(html).toContain('id="notebook"')
     expect(html).toContain('data-nb-font="default"')
     expect(html).toContain('data-nb-sticky-size="m"')
-    const hand = notebookHtml(notes, 'en', 'note', new Map(), true, 0, { links: [], visible: 1 }, mkPrefs({ nb_font: 'handwriting', sticky_font_size: 's' }))
+    expect(html).toContain('data-nb-toolbar="auto"')
+    const hand = notebookHtml(notes, 'en', 'note', new Map(), true, 0, { links: [], visible: 1 }, mkPrefs({ nb_font: 'handwriting', sticky_font_size: 's', sp_toolbar: 'always' }))
     expect(hand).toContain('data-nb-font="handwriting"')
     expect(hand).toContain('data-nb-sticky-size="s"')
+    expect(hand).toContain('data-nb-toolbar="always"')
+    // the whiteboard face carries the same hooks
+    const wb = notebookHtml(notes, 'en', 'note', new Map(), false, undefined, undefined, mkPrefs({ sp_toolbar: 'always' }))
+    expect(wb).toContain('data-nb-toolbar="always"')
   })
 
   it('hidden modules RENDER with the hidden attribute (never absent — the LD-6 rearchitecture: the modal toggle is instant both ways)', () => {
@@ -176,6 +197,13 @@ describe('linkDumpHtml — the WEB-6 see-more fold + the WEB-8 note', () => {
     expect(blankHtml).not.toContain('data-ld-note="')
   })
 
+  it("WEB-9: every row's first line carries the quiet DATE (the calendar-aware chip)", () => {
+    const html = linkDumpHtml(mkLinks(2), 'en', ldStrings(), 1)
+    expect(html.match(/data-nb-short="/g)?.length).toBe(2)
+    expect(html).toContain('class="ld-date small muted"')
+    expect(html).toContain('class="ld-line1"')
+  })
+
   it('>5 links: the first 5 render, the tail rides is-folded, the overlay + the button carry the count', () => {
     const html = linkDumpHtml(mkLinks(8), 'en', ldStrings(), 1)
     expect(html.match(/class="ld-row"/g)?.length).toBe(5)
@@ -198,10 +226,10 @@ describe('linkDumpHtml — the WEB-6 see-more fold + the WEB-8 note', () => {
   })
 })
 
-describe('PATCH /api/settings — the WEB-6 + WEB-8 prefs (both adapters)', () => {
+describe('PATCH /api/settings — the WEB-6 + WEB-8 + WEB-9 prefs (both adapters)', () => {
   const kinds = ['node', 'd1'] as const
   for (const kind of kinds) {
-    it(`${kind}: scratch_visible / notes_visible / sticky_default_color / nb_font / sticky_font_size round-trip; bad values die at the wall`, async () => {
+    it(`${kind}: scratch_visible / notes_visible / sticky_default_color / nb_font / sticky_font_size / sp_toolbar round-trip; bad values die at the wall`, async () => {
       const t = kind === 'node' ? makeTestDb() : makeTestD1Db()
       const cfg = { db: t.db, isProd: false, github: { owner: 'x', repo: 'y', token: '' } } as unknown as Config
       const app = createApp(cfg)
@@ -212,7 +240,7 @@ describe('PATCH /api/settings — the WEB-6 + WEB-8 prefs (both adapters)', () =
         const res = await app.fetch(new Request(`${ORIGIN}/api/settings`, { method: 'PATCH', headers, body: JSON.stringify(body) }))
         return res.status
       }
-      expect(await patch({ scratch_visible: 0, notes_visible: 0, sticky_default_color: 'pink', nb_font: 'handwriting', sticky_font_size: 'l' })).toBe(200)
+      expect(await patch({ scratch_visible: 0, notes_visible: 0, sticky_default_color: 'pink', nb_font: 'handwriting', sticky_font_size: 'l', sp_toolbar: 'always' })).toBe(200)
       const get = await app.fetch(new Request(`${ORIGIN}/api/settings`, { headers }))
       const prefs = ((await get.json()) as { prefs: Record<string, unknown> }).prefs
       expect(prefs.scratch_visible).toBe(0)
@@ -220,28 +248,32 @@ describe('PATCH /api/settings — the WEB-6 + WEB-8 prefs (both adapters)', () =
       expect(prefs.sticky_default_color).toBe('pink')
       expect(prefs.nb_font).toBe('handwriting')
       expect(prefs.sticky_font_size).toBe('l')
-      // the wall: a foreign color / a 2 / a foreign font / a foreign size never land
+      expect(prefs.sp_toolbar).toBe('always')
+      // the wall: a foreign color / a 2 / a foreign font / a foreign size / a foreign toolbar never land
       expect(await patch({ sticky_default_color: 'purple' })).toBe(400)
       expect(await patch({ scratch_visible: 2 })).toBe(400)
       expect(await patch({ nb_font: 'comic-sans' })).toBe(400)
       expect(await patch({ sticky_font_size: 'xl' })).toBe(400)
+      expect(await patch({ sp_toolbar: 'sometimes' })).toBe(400)
       // restore
-      expect(await patch({ scratch_visible: 1, notes_visible: 1, sticky_default_color: 'yellow', nb_font: 'default', sticky_font_size: 'm' })).toBe(200)
+      expect(await patch({ scratch_visible: 1, notes_visible: 1, sticky_default_color: 'yellow', nb_font: 'default', sticky_font_size: 'm', sp_toolbar: 'auto' })).toBe(200)
       t.close()
     })
   }
 })
 
 describe('the dashboard page wires the new carriers', () => {
-  it('dashboard.html + whiteboard.html carry the WEB-8 carriers (notebook-settings v2 + scratchpaper v8 + linkdump v4)', () => {
+  it('dashboard.html + whiteboard.html carry the WEB-9 carriers (notebook-settings v3 + scratchpaper v9 + linkdump v5 + nb-dates v1 + the whiteboard\'s emoji-picker)', () => {
     for (const f of ['dashboard.html', 'whiteboard.html']) {
       const html = readFileSync(join(process.cwd(), 'public', f), 'utf8')
-      expect(html).toContain('/js/notebook-settings.js?v=2')
-      expect(html).toContain('/js/scratchpaper.js?v=8')
-      expect(html).toContain('/js/linkdump.js?v=4')
-      expect(html).toContain('/css/scratchpaper.css?v=8')
-      expect(html).toContain('/css/linkdump.css?v=6')
-      expect(html).toContain('/css/quicknotes.css?v=62')
+      expect(html).toContain('/js/notebook-settings.js?v=3')
+      expect(html).toContain('/js/scratchpaper.js?v=9')
+      expect(html).toContain('/js/linkdump.js?v=5')
+      expect(html).toContain('/js/nb-dates.js?v=1')
+      expect(html).toContain('/css/scratchpaper.css?v=9')
+      expect(html).toContain('/css/linkdump.css?v=7')
+      expect(html).toContain('/css/quicknotes.css?v=63')
+      expect(html).toContain('/js/emoji-picker.js?v=5') // WEB-9: the whiteboard's paper joins the full picker
     }
   })
 })

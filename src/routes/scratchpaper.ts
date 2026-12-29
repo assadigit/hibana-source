@@ -4,6 +4,7 @@ import { requireAuth } from '../auth/middleware'
 import { jsonBody } from '../lib/http'
 import { errJson, ErrorCode } from '../lib/errors'
 import type { Config, UserRow } from '../types'
+import { PAPER_COLORS } from './quicknotes-helpers'
 
 // Scratch Paper routes (WEB-2 — the Quick Notebook Expansion pack, SPEC §4.6 + §7):
 // the account-level row behind WEB-1's surface. ONE row per account (user_id PK),
@@ -29,7 +30,10 @@ import type { Config, UserRow } from '../types'
 // stamp-only compare cannot. Never a 409: the queue's flush drops 4xx items, and a lost
 // LWW race is the established resolution, not an error.
 
-const SP_COLORS = ['yellow', 'green', 'pink', 'blue'] as const
+// WEB-9 (the owner's warm-paper ask): 'paper' joins the palette — the warm-tinted
+// paper white with blue rules. Single source: quicknotes-helpers' PAPER_COLORS
+// (the settings modal's swatches + the JS PALETTE read the same names).
+const SP_COLORS = PAPER_COLORS
 // WEB-6 (the owner's pattern ask): the paper's ruling style — ruled lines (the
 // original), a blue-squared checkered grid, or squared dots (wireframe paper).
 // The pattern is part of the paper's OWN row (it paints with the content), not a

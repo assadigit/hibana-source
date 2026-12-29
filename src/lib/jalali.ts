@@ -157,3 +157,17 @@ export function formatNoteDay(iso: string, cal: 'gregorian' | 'shamsi', _lang: '
   }
   return `${WEEKDAYS_EN[wd]} ${gd} ${G_MONTHS_EN_AB[gm - 1]}`
 }
+
+/** WEB-9 (the read-later row's quiet date): day + month only — '۲۱ شهریور' (fa/shamsi)
+ *  or '21 Sep' (en/gregorian). Reads the UTC date part (the row's stamp is a UTC ISO
+ *  string; the client's nb-dates pass re-renders it in local time per calSys). */
+export function formatDayMonth(iso: string, cal: 'gregorian' | 'shamsi', _lang: 'en' | 'fa'): string {
+  const gy = Number(iso.slice(0, 4))
+  const gm = Number(iso.slice(5, 7))
+  const gd = Number(iso.slice(8, 10))
+  if (cal === 'shamsi') {
+    const j = toJalali(gy, gm, gd)
+    return `${faDigits(String(j.jd))} ${J_MONTHS_FA[j.jm - 1]}`
+  }
+  return `${gd} ${G_MONTHS_EN_AB[gm - 1]}`
+}

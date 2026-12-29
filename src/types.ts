@@ -164,6 +164,9 @@ export interface UserRow {
   // members PATCHed through /api/settings (the 0083 family shape).
   nb_font: string // 'default' | 'handwriting' (default 'default')
   sticky_font_size: string // 's' | 'm' | 'l' (default 'm')
+  // WEB-9 (migration 0085): the scratch paper's toolbar reachability — 'auto'
+  // (the floating selection pill) | 'always' (docked full-width, FLAT).
+  sp_toolbar: string
   dash_order: string
   sadhana_quadrant_order: string
   created_at: string

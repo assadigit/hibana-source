@@ -49,6 +49,9 @@ const prefsSchema = z
     // modal's newest members, the 0083 family shape verbatim).
     nb_font: z.enum(['default', 'handwriting']).optional(),
     sticky_font_size: z.enum(['s', 'm', 'l']).optional(),
+    // WEB-9 (migration 0085): the scratch paper's toolbar reachability — 'auto'
+    // (the floating selection pill alone) | 'always' (docked full-width + flat).
+    sp_toolbar: z.enum(['auto', 'always']).optional(),
     dash_order: z
       .string()
       .regex(/^[a-z]+(,[a-z]+)*$/)
@@ -149,6 +152,7 @@ export function settingsRoutes(cfg: Config) {
         sticky_default_color: u.sticky_default_color,
         nb_font: u.nb_font,
         sticky_font_size: u.sticky_font_size,
+        sp_toolbar: u.sp_toolbar,
         dash_order: u.dash_order,
       },
     })
@@ -188,6 +192,7 @@ export function settingsRoutes(cfg: Config) {
         sticky_default_color: user.sticky_default_color,
         nb_font: user.nb_font,
         sticky_font_size: user.sticky_font_size,
+        sp_toolbar: user.sp_toolbar,
         dash_order: user.dash_order,
       },
       // Same shape as GET /api/auth/me.

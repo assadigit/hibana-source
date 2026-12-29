@@ -1,6 +1,7 @@
 import { esc } from '../lib/http'
 import { icon } from '../lib/html'
 import { trL, type Locale } from '../lib/i18n'
+import { calendarFor, formatDayMonth } from '../lib/jalali'
 
 // Link Dump (WEB-3 — the Quick Notebook Expansion pack): the full-width URL holding
 // area rendered as the LAST element of the dashboard's #notebook fragment (SPEC §3's
@@ -65,15 +66,23 @@ function captureFormHtml(s: LinkDumpStrings): string {
  *  remote reference and it is esc'd + rel-hardened (SPEC §6.4's untrusted-data law;
  *  the route's normalizer is the scheme wall). WEB-8 (the owner's ask): the NOTE —
  *  the optional "why I saved this" — renders as the row's own quiet third line
- *  (and rides the data-ld-note attr so the client's Undo paths can carry it). */
+ *  (and rides the data-ld-note attr so the client's Undo paths can carry it).
+ *  WEB-9 (the owner's calendar ask): the row's FIRST line carries its quiet DATE —
+ *  day + month at the inline end. The server renders the language-derived face;
+ *  span[data-nb-short] lets nb-dates.js re-render it in the user's CHOSEN calendar
+ *  (the hibana.calSys override) without a re-fetch. */
 export function linkRowHtml(link: { id: string; url: string; domain: string; note?: string | null; created_at: string }, lang: Locale, folded = false): string {
   const label = link.domain || link.url
   const title = trL(lang, 'Open link', 'باز کردن پیوند')
   const del = trL(lang, 'Delete', 'حذف')
   const note = typeof link.note === 'string' && link.note.trim() ? link.note.trim() : ''
+  const date = formatDayMonth(link.created_at, calendarFor(lang), lang)
   return `<li class="ld-row${folded ? ' is-folded' : ''}" id="ld-${esc(link.id)}" data-ld-row="${esc(link.id)}"${note ? ` data-ld-note="${esc(note)}"` : ''}>
   <a class="ld-link" href="${esc(link.url)}" target="_blank" rel="noopener noreferrer" title="${esc(title)}">
-    <span class="ld-domain" dir="ltr">${esc(label)}</span>
+    <span class="ld-line1">
+      <span class="ld-domain" dir="ltr">${esc(label)}</span>
+      <span class="ld-date small muted" data-nb-short="${esc(link.created_at)}" dir="ltr">${esc(date)}</span>
+    </span>
     <span class="ld-url small muted" dir="ltr">${esc(link.url)}</span>
     ${note ? `<span class="ld-note" dir="auto">${esc(note)}</span>` : ''}
   </a>

@@ -896,7 +896,7 @@ test.describe("WEB-6: the paper's floating text toolbar", () => {
     await page.locator('.sp-toolbar .sp-tb-link').click()
     await expect(page.locator('.sp-link-pop')).toBeVisible()
     await page.locator('.sp-link-pop input').fill('hibana.ir/docs')
-    await page.locator('.sp-link-pop button').click()
+    await page.locator('.sp-link-pop button:not(.sp-link-remove)').click() // WEB-9: the Remove button joined the popover
     await expect.poll(async () => (await paperHtml(page))).toContain('<a href="https://hibana.ir/docs"')
     // WEB-8 #1: the hover tooltip IS the URL (the sanitizer's own literal)
     await expect.poll(async () => (await paperHtml(page))).toContain('title="https://hibana.ir/docs"')
@@ -926,7 +926,7 @@ test.describe("WEB-6: the paper's floating text toolbar", () => {
     await page.waitForTimeout(150)
     await page.locator('.sp-toolbar .sp-tb-link').click()
     await page.locator('.sp-link-pop input').fill('javascript:alert(1)')
-    await page.locator('.sp-link-pop button').click()
+    await page.locator('.sp-link-pop button:not(.sp-link-remove)').click() // WEB-9: the Remove button joined the popover
     await page.waitForTimeout(400)
     const row2 = await page.evaluate(() => fetch('/api/scratchpaper').then((r) => r.json()))
     expect(row2.content).not.toContain('javascript:')
@@ -1183,7 +1183,7 @@ test.describe("WEB-6: the paper's floating text toolbar", () => {
       (await page.evaluate(() => {
         const p = document.querySelector('[data-sp-paper]') as HTMLElement
         return getComputedStyle(p).fontFamily
-      }))).toContain('Caveat')
+      }))).toContain('Kalam') // WEB-9: Kalam Bold replaced Caveat (the owner's "too light" order)
     // #10: pick L — the sticky cards' text grows LIVE (a sticky must exist: make one)
     const before = await page.evaluate(() => {
       const card = document.querySelector('#notebook .note-card-dash .note-render') as HTMLElement | null
@@ -1206,7 +1206,7 @@ test.describe("WEB-6: the paper's floating text toolbar", () => {
       (await page.evaluate(() => {
         const p = document.querySelector('[data-sp-paper]') as HTMLElement
         return getComputedStyle(p).fontFamily
-      }))).toContain('Caveat')
+      }))).toContain('Kalam') // WEB-9: Kalam Bold replaced Caveat (the owner's "too light" order)
     if (before !== null) {
       const after = await page.evaluate(() => {
         const card = document.querySelector('#notebook .note-card-dash .note-render') as HTMLElement | null
@@ -1219,6 +1219,107 @@ test.describe("WEB-6: the paper's floating text toolbar", () => {
     await page.locator('[data-nb-modal] [data-nb-font="default"]').click()
     await page.locator('[data-nb-modal] [data-nb-sticky-size="m"]').click()
     await page.waitForTimeout(600)
+    expect(errors).toEqual([])
+  })
+})
+
+// ── WEB-9 (the owner's second polish round) ──────────────────────────────────
+test.describe('WEB-9: the docked FLAT toolbar + the link EDIT state + the calendar stamp', () => {
+  test('SP-T11 the settings\' "Always show" docks the toolbar FLAT (one button per command, no stacks) + persists', async ({ page }) => {
+    const errors = trackErrors(page)
+    await login(page)
+    await openDashboard(page)
+    await fillPaper(page, 'docked toolbar test line')
+    // the pref: Always show
+    await page.locator('[data-nb-settings]').click()
+    await expect(page.locator('[data-nb-modal]')).toBeVisible()
+    await page.locator('[data-nb-modal] [data-nb-toolbar="always"]').click()
+    await page.waitForTimeout(500)
+    await page.keyboard.press('Escape')
+    // the dock: static, visible, FLAT — the stacks hide, the flat commands show
+    const docked = await page.evaluate(() => {
+      const tb = document.querySelector('.sp-toolbar') as HTMLElement | null
+      if (!tb) return null
+      const cs = getComputedStyle(tb)
+      return {
+        pinned: tb.classList.contains('is-pinned'),
+        hidden: tb.hidden,
+        position: cs.position,
+        flatBtns: tb.querySelectorAll('[data-flat-cmd]').length,
+        stacksVisible: [...tb.querySelectorAll('.sp-tb-stack')].some((b) => getComputedStyle(b).display !== 'none'),
+        ariaPressed: document.querySelector('[data-sp-tools]')?.getAttribute('aria-pressed'),
+      }
+    })
+    expect(docked).toBeTruthy()
+    expect(docked!.pinned).toBe(true)
+    expect(docked!.hidden).toBe(false)
+    expect(docked!.position).toBe('static')
+    expect(docked!.flatBtns).toBe(15) // B I U | hilite link emoji | Aa H2 H3 H4 H5 | chk ul ol | eraser
+    expect(docked!.stacksVisible).toBe(false)
+    expect(docked!.ariaPressed).toBe('true')
+    // a flat command works with NO selection: the checklist toggles on the caret line
+    await page.locator('.sp-toolbar [data-flat-cmd="checklist"]').click()
+    await expect.poll(async () => (await paperHtml(page))).toContain('sp-chk')
+    // the head's tools toggle un-docks AND writes the pref back to auto
+    await page.locator('[data-sp-tools]').click()
+    await expect.poll(async () =>
+      (await page.evaluate(() => document.getElementById('notebook')?.getAttribute('data-nb-toolbar')))).toBe('auto')
+    // persistence: the reload re-docks from the SERVER-rendered attr (pref restored to always first)
+    await page.locator('[data-sp-tools]').click() // dock again (writes 'always')
+    await page.waitForTimeout(500)
+    await page.reload()
+    await page.waitForLoadState('domcontentloaded')
+    await expect.poll(async () =>
+      (await page.evaluate(() => {
+        const tb = document.querySelector('.sp-toolbar') as HTMLElement | null
+        return tb ? tb.classList.contains('is-pinned') : false
+      }))).toBe(true)
+    // restore the default for the next sessions
+    await page.locator('[data-sp-tools]').click()
+    await page.waitForTimeout(500)
+    expect(errors).toEqual([])
+  })
+
+  test('SP-T12 the link popover EDIT state: selecting linked text opens it PRE-FILLED with the URL + Update + Remove; Remove unwraps', async ({ page }) => {
+    const errors = trackErrors(page)
+    await login(page)
+    await openDashboard(page)
+    await fillPaper(page, 'my favorite site is here')
+    // link the words through the popover
+    await page.evaluate(() => {
+      const p = document.querySelector('[data-sp-paper]') as HTMLElement
+      const range = document.createRange()
+      range.selectNodeContents(p.firstChild!)
+      const sel = window.getSelection()!
+      sel.removeAllRanges()
+      sel.addRange(range)
+    })
+    await page.locator('.sp-toolbar .sp-tb-link').click()
+    await expect(page.locator('.sp-link-pop')).toBeVisible()
+    await page.locator('.sp-link-pop input').fill('https://hibana.ir/docs')
+    await page.locator('.sp-link-pop button:not(.sp-link-remove)').click() // WEB-9: the Remove button joined the popover
+    await expect.poll(async () => (await paperHtml(page))).toContain('<a href="https://hibana.ir/docs"')
+    // the EDIT state: re-select the link's words — the popover shows the truth
+    await page.evaluate(() => {
+      const a = document.querySelector('[data-sp-paper] a') as HTMLAnchorElement
+      const range = document.createRange()
+      range.selectNodeContents(a.firstChild!)
+      const sel = window.getSelection()!
+      sel.removeAllRanges()
+      sel.addRange(range)
+    })
+    await page.locator('.sp-toolbar .sp-tb-link').click()
+    await expect(page.locator('.sp-link-pop')).toBeVisible()
+    await expect(page.locator('.sp-link-pop input')).toHaveValue('https://hibana.ir/docs')
+    await expect(page.locator('.sp-link-pop .sp-link-remove')).toBeVisible()
+    await expect(page.locator('.sp-link-pop button:not(.sp-link-remove)')).toHaveText(/Update|به‌روزرسانی/)
+    // the link button wears its pressed state while the selection sits in a link
+    await expect.poll(async () =>
+      (await page.evaluate(() => document.querySelector('.sp-tb-link')?.getAttribute('aria-pressed')))).toBe('true')
+    // Remove unwraps — the words survive, the anchor dies
+    await page.locator('.sp-link-pop .sp-link-remove').click()
+    await expect.poll(async () => (await paperHtml(page))).not.toContain('<a href')
+    await expect.poll(async () => (await paperHtml(page))).toContain('my favorite site is here')
     expect(errors).toEqual([])
   })
 })

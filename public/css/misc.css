@@ -732,7 +732,7 @@ dialog.adm-modal::backdrop { background: rgb(0 0 0 / 0.55); }
 .emoji-pop-backdrop.open { display: block; }
 .emoji-pop {
   position: fixed; z-index: 701;
-  inline-size: 20.5rem; /* 328px — 8 columns of 2.4rem cells + padding */
+  inline-size: 17rem; /* WEB-9 (the owner's "smaller box with smaller emoji"): 328px → 272px — 8 columns of 2rem cells + padding */
   max-inline-size: calc(100vw - 1rem);
   background: var(--card); color: var(--text);
   border: 1px solid var(--line-strong); border-radius: var(--radius);
@@ -741,37 +741,40 @@ dialog.adm-modal::backdrop { background: rgb(0 0 0 / 0.55); }
   font-family: inherit;
 }
 .emoji-pop.open { display: flex; }
-.emoji-pop-srch { padding: 0.5rem 0.6rem; border-block-end: 1px solid var(--line); }
+.emoji-pop-srch { padding: 0.4rem 0.5rem; border-block-end: 1px solid var(--line); }
 .emoji-pop-srch input {
-  inline-size: 100%; padding: 0.45rem 0.6rem;
+  inline-size: 100%; padding: 0.38rem 0.55rem;
   background: var(--bg-soft); color: var(--text);
   border: 1px solid var(--line); border-radius: var(--radius-sm);
-  font: inherit; font-size: 0.85rem; outline: none;
+  font: inherit; font-size: 0.8rem; outline: none;
 }
 .emoji-pop-srch input:focus { border-color: var(--line-strong); }
+/* WEB-9: the category strip WRAPS (flex-wrap) — the old single-line strip was the
+   picker's one horizontal scroll (the owner's "without horizental scroll"); the
+   tabs are one size smaller so all nine fit two tidy rows. */
 .emoji-pop-cats {
-  display: flex; gap: 2px; padding: 0.3rem 0.5rem;
-  border-block-end: 1px solid var(--line); overflow-x: auto; scrollbar-width: none;
+  display: flex; flex-wrap: wrap; justify-content: center; gap: 2px; padding: 0.25rem 0.4rem;
+  border-block-end: 1px solid var(--line); overflow-x: hidden; scrollbar-width: none;
 }
 .emoji-pop-cats::-webkit-scrollbar { display: none; }
 .emoji-pop-cat {
-  padding: 0.25rem 0.35rem; border: 0; border-radius: 0.4rem;
-  background: transparent; font-size: 1rem; cursor: pointer; line-height: 1.2;
+  padding: 0.15rem 0.3rem; border: 0; border-radius: 0.4rem;
+  background: transparent; font-size: 0.9rem; cursor: pointer; line-height: 1.2;
   transition: background 0.15s;
 }
 .emoji-pop-cat:hover { background: var(--bg-soft); }
 .emoji-pop-cat.active { background: var(--accent-soft); }
 .emoji-pop-grid {
   display: grid; grid-template-columns: repeat(8, 1fr); gap: 1px;
-  padding: 0.35rem; overflow-y: auto; max-block-size: 14.5rem;
+  padding: 0.3rem; overflow-y: auto; max-block-size: 12rem;
   overscroll-behavior: contain; scrollbar-width: thin;
 }
 .emoji-pop-rec { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(8, 1fr); gap: 1px; }
 .emoji-pop-sep { grid-column: 1 / -1; block-size: 1px; background: var(--line); margin-block: 0.25rem 0.1rem; }
 .emoji-pop-em {
-  min-inline-size: 2.4rem; min-block-size: 2.4rem; padding: 0;
+  min-inline-size: 2rem; min-block-size: 2rem; padding: 0;
   border: 0; border-radius: 0.4rem; background: transparent;
-  font-size: 1.25rem; line-height: 1; cursor: pointer;
+  font-size: 1.05rem; line-height: 1; cursor: pointer;
   display: grid; place-items: center;
   transition: background 0.1s;
 }
@@ -780,7 +783,7 @@ dialog.adm-modal::backdrop { background: rgb(0 0 0 / 0.55); }
   grid-column: 1 / -1; padding: 1rem 0.5rem; text-align: center;
   color: var(--muted); font-size: 0.85rem;
 }
-.emoji-pop-foot { padding: 0.35rem 0.6rem; border-block-start: 1px solid var(--line); }
+.emoji-pop-foot { padding: 0.3rem 0.55rem; border-block-start: 1px solid var(--line); }
 .emoji-pop-hint { color: var(--muted); font-size: var(--fs-xs); }
 /* Mobile: dock as a bottom sheet, ignore anchoring */
 @media (max-width: 39.9375rem) {
@@ -789,7 +792,7 @@ dialog.adm-modal::backdrop { background: rgb(0 0 0 / 0.55); }
     inline-size: 100%; max-inline-size: 100%;
     border-radius: var(--radius) var(--radius) 0 0;
   }
-  .emoji-pop-grid { max-block-size: 11rem; }
+  .emoji-pop-grid { max-block-size: 10rem; }
   .emoji-pop-backdrop.open { background: rgb(0 0 0 / 0.25); }
 }
 @media (prefers-reduced-motion: reduce) { .emoji-pop-cat, .emoji-pop-em { transition: none; } }

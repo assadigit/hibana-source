@@ -102,6 +102,21 @@ describe.each([['Node/SQLite', 'node'], ['D1-style', 'd1']] as const)('%s adapte
     } finally { h.close() }
   })
 
+  it("WEB-9: the WARM PAPER color ('paper') persists — migration 0085 widened the 0081 CHECK that rejected it (the live-verification catch)", async () => {
+    const h = await makeAuthedHarness(kind)
+    try {
+      const r = await put(h, { content: 'warm paper words', color: 'paper', pattern: 'lines' })
+      expect(r.status).toBe(200)
+      expect(r.body!.applied).toBe(true)
+      expect(r.body!.color).toBe('paper')
+      const g = await getRow(h)
+      expect(g.body).toMatchObject({ content: 'warm paper words', color: 'paper' })
+      // the wall still holds: a foreign color never lands
+      const bad = await put(h, { color: 'purple' })
+      expect(bad.status).toBe(400)
+    } finally { h.close() }
+  })
+
   it('the client stamp is the LWW key: the server stores the CLIENT\'s moment, not its own', async () => {
     const h = await makeAuthedHarness(kind)
     try {

@@ -9,10 +9,13 @@
 // entries — the owner read that as "the section was removed").
 //
 // These specs pin the S180 contracts:
-//   1. the sticky look — yellow paper (#FFF59D), dark-brown ink (#4D440A), soft
+//   1. the sticky look — yellow paper (#FFF59D), near-black warm ink (#2F2B21 —
+//      WEB-10: the owner's "why is the sticky text brown? make it almost black,
+//      but not full black"; the old #4D440A sepia retired), soft
 //      shadow, 4px radius, and the CREATION date + time on every note
-//   2. readable text — the note body at 14px; the 12px timestamp in the brown
-//      family (#6B5B10 — 6.01:1 on the yellow, over the 4.5:1 AA floor)
+//   2. readable text — the note body at 14px; the 12px timestamp in the ink's
+//      own quiet family (#554F2E — 7.4:1 on the yellow, over the 4.5:1 AA floor;
+//      WEB-10's retint of the old #6B5B10 brown)
 //   3. the compact layout — a WRAPPING row of equal-width (~180px) stickies,
 //      newest first from the inline-start edge; the panel height follows content
 //   4. the 5-cap + "View all (N)" with the count hidden at ≤5
@@ -105,7 +108,7 @@ async function login(page: Page) {
 
 /* ── 1. The sticky look restored ─────────────────────────────────────────────── */
 
-test('S180-1: the sticky paper — yellow surface, brown ink, soft shadow, 4px radius', async ({ page }) => {
+test('S180-1: the sticky paper — yellow surface, near-black ink, soft shadow, 4px radius', async ({ page }) => {
   await login(page)
   const card = page.locator('#notebook .note-card-dash').first()
   await expect(card).toBeVisible({ timeout: 10_000 })
@@ -114,7 +117,7 @@ test('S180-1: the sticky paper — yellow surface, brown ink, soft shadow, 4px r
     return { bg: cs.backgroundColor, ink: cs.color, radius: cs.borderRadius, shadow: cs.boxShadow !== 'none' }
   })
   expect(style.bg).toBe('rgb(255, 245, 157)') // #FFF59D — the owner's spec
-  expect(style.ink).toBe('rgb(77, 68, 10)') // #4D440A — the dark-brown ink
+  expect(style.ink).toBe('rgb(47, 43, 33)') // #2F2B21 — WEB-10's near-black warm ink ("almost black, not full black", 12.6:1; the #4D440A sepia retired by the owner's order)
   expect(style.radius).toBe('4px') // the small corner radius
   expect(style.shadow).toBe(true) // the soft drop shadow
 })
@@ -129,7 +132,7 @@ test('S180-1b: the creation date AND time stamp every sticky', async ({ page }) 
 
 /* ── 2. Readable text ────────────────────────────────────────────────────────── */
 
-test('S180-2: 14px note text; the 12px timestamp in the brown family (≥4.5:1)', async ({ page }) => {
+test('S180-2: 14px note text; the 12px timestamp in the ink\'s quiet family (≥4.5:1)', async ({ page }) => {
   await login(page)
   const card = page.locator('#notebook .note-card-dash').first()
   const style = await card.evaluate((el) => {
@@ -139,7 +142,7 @@ test('S180-2: 14px note text; the 12px timestamp in the brown family (≥4.5:1)'
   })
   expect(style.body).toBe('14px') // ≥13px — the owner's floor
   expect(style.meta).toBe('12px')
-  expect(style.metaColor).toBe('rgb(107, 91, 16)') // #6B5B10 — 6.01:1 on #FFF59D
+  expect(style.metaColor).toBe('rgb(85, 79, 46)') // #554F2E — 7.4:1 on #FFF59D (WEB-10's retint of the old #6B5B10 brown)
 })
 
 /* ── 3. The compact layout ───────────────────────────────────────────────────── */

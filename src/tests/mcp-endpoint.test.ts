@@ -112,7 +112,7 @@ async function setupUserWithToken(
   h: Harness,
   areas: Record<string, string>,
   opts: { scope?: 'all' | 'selected'; projectIds?: string[]; approval?: 'direct' | 'approval' } = {},
-): Promise<{ userId: string; secret: string; grantId: string }> {
+): Promise<{ userId: string; secret: string; grantId: string; tokenId: string }> {
   const userId = await makeUser(h.db)
   await setMcpEnabled(h.db, userId, true)
   const grantId = await createGrant(h.db, userId, {
@@ -120,7 +120,7 @@ async function setupUserWithToken(
     approval: opts.approval ?? 'direct', expiryDays: 0,
   })
   const created = await createToken(h.db, userId, grantId)
-  return { userId, secret: created!.secret, grantId }
+  return { userId, secret: created!.secret, grantId, tokenId: created!.tokenRowId }
 }
 
 describe('MCP /mcp endpoint (Phase 2)', () => {
@@ -271,18 +271,35 @@ describe('MCP /mcp endpoint (Phase 2)', () => {
     const h = makeApp(db)
     try {
       const t = await setupUserWithToken(h, { projects: 'read' })
-      // burn the window without the suite's own limiter interference
-      let last = 0
-      for (let i = 0; i < 125; i++) {
-        const res = await h.fetch(new Request(`${ORIGIN}/mcp`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', Accept: 'application/json, text/event-stream', Authorization: `Bearer ${t.secret}` },
-          body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' }),
-        }))
-        last = res.status
-        if (res.status === 429) break
+      // DETERMINISTIC (the CI flake's fix): the old loop burned 120 REAL requests
+      // against a FIXED 60s bucket — a slow runner could straddle a bucket boundary
+      // mid-loop (5 in one bucket, 120 in the next = the 429 lands past the loop's
+      // budget) and the assertion read 200. Seeding the limiter's own row at the
+      // limit for the CURRENT bucket makes the very next request the 121st — no
+      // timing dependence, the same wall the UPSERT enforces.
+      const call = () => h.fetch(new Request(`${ORIGIN}/mcp`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json, text/event-stream', Authorization: `Bearer ${t.secret}` },
+        body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' }),
+      }))
+      const seed = async () => {
+        const bucket = Math.floor(Math.floor(Date.now() / 1000) / 60) * 60
+        await db.execute(
+          `INSERT INTO rate_limits (key, window_start, count, updated_at) VALUES (?, ?, 120, ?)
+           ON CONFLICT(key) DO UPDATE SET count = 120, window_start = excluded.window_start, updated_at = excluded.updated_at`,
+          [`mcp:token:${t.tokenId.slice(0, 8)}`, bucket, new Date().toISOString()],
+        )
       }
-      expect(last).toBe(429)
+      await seed()
+      let res = await call()
+      if (res.status !== 429) {
+        // the bucket rolled between the seed and the call (a millisecond-class
+        // race) — re-seed in the fresh bucket and try once more
+        await seed()
+        res = await call()
+      }
+      expect(res.status).toBe(429)
+      expect((await res.json() as { error: string }).error).toBe('RATE_LIMITED')
     } finally {
       close()
     }

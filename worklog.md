@@ -1083,3 +1083,23 @@ font woff2s 200 on prod.
 - Deploys: dev 8e07b3a5 + prod 135cca79 on sw **hibana-v502**.
 
 credentials used, not stored.
+
+### WEB-10 CI tail (the three CI catches, same round)
+
+- **S180-1/S180-2 (the sticky ink pins):** the e2e pinned the retired sepia (#4D440A/#6B5B10)
+  — re-pinned to the near-black family (#2F2B21 / #554F2E, the owner's #2 ask).
+- **S182-2 + S183-5 (WEB-9's stale debt):** WEB-9 grew --dash-todo-row 2.81→3.32rem but left
+  the s182 band at the 2.81-era 225–235px (the real window: 259.36px) and sized the 3-row
+  window with ZERO slack — a rounding hair or a taller CI font metric flipped the third row
+  into "overflow" (the S183-5 can-scroll on a 3-task quadrant). The window gains +0.6rem of
+  slack (three rows FULLY inside at every metric; four still scroll) and the band moves to
+  the WEB-9 geometry (260–278px; dashboard-todo.css re-bumped v30→v31 ×20 pages).
+- **the mcp rate-limit flake (deterministic now):** the old test burned 120 REAL requests
+  against a FIXED 60s bucket — a slow runner straddling a bucket boundary mid-loop read 200.
+  The test now SEEDS the limiter's own row at the limit for the current bucket (the same wall
+  the UPSERT enforces) and asserts the very next request 429s — no timing dependence.
+- The dashboard screenshot baseline re-pinned (the near-black ink + the slack window).
+- Battery: vitest 1707/1707 · SP 27/27 · s180+s182+screenshots 18/18 · gates green.
+  Redeploys: dev 1a05f695 + prod (v31 carriers, schema 86).
+
+credentials used, not stored.

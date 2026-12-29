@@ -164,21 +164,23 @@ test('S182-2: all four quadrant boxes are the same fixed height (full, fitting, 
   for (const h of heights) expect(Math.abs(h - heights[0])).toBeLessThanOrEqual(1)
 
   // The computed block-size is the FIXED 3-item window (not min-height, not auto):
-  // paddings (0.85rem×2) + head (3.1rem) + gap (0.65rem) + 3 rows (3×2.81rem) +
-  // the 2 inter-row gaps (0.48rem) = 14.36rem = 229.76px (± rounding).
+  // paddings (0.85rem×2) + head (3.1rem) + gap (0.65rem) + 3 rows (3×3.32rem —
+  // WEB-9's roomier rows) + the 2 inter-row gaps (2×0.4rem) + WEB-10's 0.6rem
+  // rounding slack = 16.81rem ≈ 268.9px (± rounding; the 225–235 band was the
+  // WEB-6 2.81rem-row era — WEB-9 grew the rows, this pin moves with them).
   const cardCss = await cards.first().evaluate((el) => ({ bs: getComputedStyle(el).blockSize, minBs: getComputedStyle(el).minBlockSize }))
-  expect(parseFloat(cardCss.bs)).toBeGreaterThan(225)
-  expect(parseFloat(cardCss.bs)).toBeLessThan(235)
+  expect(parseFloat(cardCss.bs)).toBeGreaterThan(260)
+  expect(parseFloat(cardCss.bs)).toBeLessThan(278)
   expect(cardCss.minBs).toBe('0px')
 
   // The list window: Q1 (6 rows in the DOM) overflows and scrolls; the window is
-  // the 3-item register (~141px — the S182 derivation; the S183 compact rows ride
-  // inside it with slack, ~29px each at rest).
+  // the 3-item register (3×3.32rem + 2 gaps + WEB-10's slack ≈ 182px at the
+  // WEB-9 row geometry).
   const q1List = page.locator('.dash-todo-quadrant[data-dash-quadrant="1"] .dash-todo-list')
   const q1Geom = await q1List.evaluate((el) => ({ client: el.clientHeight, scroll: el.scrollHeight }))
   expect(q1Geom.scroll).toBeGreaterThan(q1Geom.client + 45) // 6 rows in a 3-row window
-  expect(q1Geom.client).toBeGreaterThan(90)
-  expect(q1Geom.client).toBeLessThan(180)
+  expect(q1Geom.client).toBeGreaterThan(150)
+  expect(q1Geom.client).toBeLessThan(200)
 
   // S183 (owner: "3 items fit fully inside the fixed card height without
   // scrolling"): Q2's THREE single-line tasks sit COMPLETELY inside the window —

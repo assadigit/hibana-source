@@ -119,29 +119,19 @@ export function linkDumpHtml(
   const LD_FOLD_CAP = 5
   const rows = links.map((l, i) => linkRowHtml(l, lang, i >= LD_FOLD_CAP)).join('')
   const extra = Math.max(0, links.length - LD_FOLD_CAP)
-  // WEB-11 (#5 — the owner's "show links to read later in grids… optional List
-  // (current) and grid/carousel view"): the VIEW segment rides the head's action
-  // cluster. The choice is a client preference (localStorage — the notebook's own
-  // view law), applied to the section's data-ld-view attr by linkdump.js on every
-  // swap; the server always renders the rows in ONE shape and the CSS re-lays them
-  // out (list = the hairline rows, grid = ~6 cards per row, carousel = a
-  // scroll-snap filmstrip). aria-pressed carries the active view; the buttons are
-  // server-rendered so a No-JS boot still shows the list.
-  const svg = (body: string) => `<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`
-  const VIEW_ICONS = {
-    list: svg('<path d="M9 6.5h11M9 12h11M9 17.5h11"/><path d="M4 6.5h.01M4 12h.01M4 17.5h.01"/>'),
-    grid: svg('<rect x="3.5" y="3.5" width="7" height="7" rx="1.2"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.2"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.2"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.2"/>'),
-    carousel: svg('<rect x="7" y="5" width="10" height="14" rx="1.6"/><path d="M3.5 8v8M20.5 8v8"/>'),
-  }
-  const viewBtn = (v: 'list' | 'grid' | 'carousel', label: string, fa: string) =>
-    `<button type="button" class="ld-view-btn" data-ld-view-btn="${v}" aria-pressed="${v === 'list'}" title="${trL(lang, label, fa)}">${VIEW_ICONS[v]}<span class="ld-view-lbl">${trL(lang, label, fa)}</span></button>`
-  const views = `<span class="ld-views" role="group" aria-label="${trL(lang, 'Read later view', 'نمای برای بعد')}">${viewBtn('list', 'List', 'فهرست')}${viewBtn('grid', 'Grid', 'شبکه')}${viewBtn('carousel', 'Carousel', 'اسلاید')}</span>`
+  // WEB-11 (#5) → WEB-12 (#1): the VIEW segment lived in this head's action
+  // cluster; the owner's fifth round moved it into the unified settings modal
+  // ("the read later view setting must only be accessible on the note primary
+  // setting page") — the head keeps ONLY the clear button. The choice stays a
+  // localStorage pref (hibana-ld-view — linkdump.js applies it to the section's
+  // data-ld-view attr on every swap); the server always renders the rows in ONE
+  // shape and the CSS re-lays them out (list = the hairline rows, grid = ~6
+  // cards per row, carousel = a scroll-snap filmstrip).
   return `<section ${hiddenAttr}class="ld-wrap" id="linkdump" aria-labelledby="ld-title-h" data-ld-section data-ld-view="list"${extra > 0 ? ' data-ld-folded="1"' : ''}>
   <div class="ld-head">
     <h3 class="ld-title" id="ld-title-h">${esc(s.title)}</h3>
     <span class="ld-sub small muted">${esc(s.subtitle)}</span>
     <span class="ld-head-acts">
-      ${views}
       <button type="button" class="ghost small ld-clear" data-ld-clear ${links.length === 0 ? 'disabled' : ''} aria-label="${esc(s.clearAll)}" title="${esc(s.clearAll)}">${icon('eraser')}<span>${esc(s.clearAll)}</span></button>
     </span>
   </div>

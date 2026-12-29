@@ -49,7 +49,7 @@ const CAROUSEL: ProjectStatus[] = [...PROJECT_STAGES_ALL]
 // Urgent (& Not Important)". The owner's pick "Nothing urgent right now." lands on THEIR
 // Urgent & Important box = Q4; the siblings avoid "urgent" in the not-urgent boxes
 // (the owner's rule) while still reading honestly on DEFAULT boards (Q1 Today · Q3
-// Urgent & High Value · Q2 Strategic · Q4 Personal & Sentimental): "waiting" fits a
+// Urgent · Q2 No deadline · Q4 Personal): "waiting" fits a
 // Today box, "scheduled ahead" fits tight-deadline strategy, "pressing" is urgency
 // without the word (an open horizon has none), and the personal box saying "nothing
 // urgent" stays true. Server + app.js's updateDashTaskEmpty share these lines (the

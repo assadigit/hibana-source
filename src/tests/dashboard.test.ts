@@ -502,8 +502,8 @@ describe('dashboard to-do preview', () => {
       expect(html).not.toContain('class="dash-todo-add-text"')
       // The S187 a11y pin: the header ＋ carries the quadrant's own name (Q1 is the
       // filled one here — its label names the DEFAULT title; the three empty ones
-      // name theirs).
-      expect(html).toContain('aria-label="Add task to Urgent &amp; High Value"')
+      // name theirs). WEB-12 (#4): the defaults are the four new titles.
+      expect(html).toContain('aria-label="Add task to Urgent"')
       // The strip rides INSIDE the quadrant's list.
       expect(html).toMatch(/<ul class="dash-todo-list">\s*<li class="dash-todo-empty">/)
       // S182: the empty-quadrant collapse hook RETIRED — every card ships the plain

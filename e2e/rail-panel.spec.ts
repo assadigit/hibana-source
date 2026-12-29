@@ -270,7 +270,10 @@ test.describe('the navigation rail (Material navigation-rail pattern, S89 labele
     const pop = page.locator('.rail-user .user-menu-pop')
     await expect(pop).toBeVisible()
     expect(await pop.locator('a[href="/canvas.html"]').count()).toBe(0)
-    await expect(pop.locator('a[href="/whiteboard.html"]')).toBeVisible()
+    // WEB-11's nav tail retired the account menu's Notebook row (it pointed at
+    // the retired /whiteboard.html) — the row's ABSENCE is the pin (the WEB-12
+    // run caught this test still asserting it VISIBLE at the committed head).
+    expect(await pop.locator('a[href="/whiteboard.html"]').count()).toBe(0)
     // S89: the language quick rows are gone from the account menu too — language
     // is a Settings → Preferences choice (the one place).
     expect(await pop.locator('[data-lang-toggle]').count()).toBe(0)
@@ -723,18 +726,18 @@ test.describe('the secondary panel (VS Code Activity Bar + Side Bar pattern)', (
     await page.click('.rail .rail-primary a[data-rail-panel="todo"]')
     await expect(page.locator('.rail-panel-title')).toHaveText('To-do list')
     // Group heads: the default quadrant labels in the user's order
-    // (1 Today, 3 Urgent, 2 Strategic, 4 Personal) — every item is a CHECKBOX row.
+    // (1 Today, 3 Urgent, 2 No deadline, 4 Personal) — every item is a CHECKBOX row.
     // (S99 flake hardening: these were one-shot allTextContents reads that raced
     // the async /api/rail fetch in warm full-suite runs — auto-retrying
     // visibility assertions now, the documented S94 "flaky-pass on retry" class.)
     await expect(page.locator('.rail-group-head', { hasText: 'Today' })).toBeVisible()
-    await expect(page.locator('.rail-group-head', { hasText: 'Urgent & High Value' })).toBeVisible()
+    await expect(page.locator('.rail-group-head', { hasText: 'Urgent' })).toBeVisible()
     // S113: the sidebar shows OPEN work only — the done task never rides the panel
     // and the Q4-only-done group folds away entirely.
     await expect(page.locator('.rail-group-head', { hasText: 'Personal & Sentimental' })).toHaveCount(0)
     await expect(page.locator('.rail-todo-item', { hasText: 'Rail finished task' })).toHaveCount(0)
     // The quadrant-3 task rides its quadrant group.
-    const q3 = page.locator('.rail-group', { hasText: 'Urgent & High Value' }).locator('.rail-todo-item')
+    const q3 = page.locator('.rail-group', { hasText: 'Urgent' }).locator('.rail-todo-item')
     await expect(q3).toHaveCount(1)
     await expect(q3).toContainText('Rail urgent task')
     // …and it carries a real checkbox (the owner can DIRECTLY tick it).
@@ -746,7 +749,7 @@ test.describe('the secondary panel (VS Code Activity Bar + Side Bar pattern)', (
     await box.check()
     await expect(page.locator('.rail-todo-item', { hasText: 'Rail urgent task' })).toHaveCount(0)
     // The emptied group folds away with its last row…
-    await expect(page.locator('.rail-group-head', { hasText: 'Urgent & High Value' })).toHaveCount(0)
+    await expect(page.locator('.rail-group-head', { hasText: 'Urgent' })).toHaveCount(0)
     // …while the OTHER groups' counts keep tracking their open rows (Today: 1).
     await expect(page.locator('.rail-group', { hasText: 'Today' }).locator('.rail-group-count')).toHaveText('1')
     // The toast announces the completion and its UNDO brings the task back (an
@@ -754,7 +757,7 @@ test.describe('the secondary panel (VS Code Activity Bar + Side Bar pattern)', (
     const undo = page.locator('#toast button', { hasText: 'Undo' })
     await expect(undo).toBeVisible()
     await undo.click()
-    await expect(page.locator('.rail-group', { hasText: 'Urgent & High Value' }).locator('.rail-todo-item')).toHaveCount(1)
+    await expect(page.locator('.rail-group', { hasText: 'Urgent' }).locator('.rail-todo-item')).toHaveCount(1)
     await expect(page.locator('.rail-todo-item', { hasText: 'Rail urgent task' })).toContainText('Rail urgent task')
   })
 

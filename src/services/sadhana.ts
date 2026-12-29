@@ -75,10 +75,10 @@ export const QUADRANTS: {
   subtitle: { en: string; fa: string }
   name: { en: string; fa: string }
 }[] = [
-  { id: 1, icon: '⚙️', glyph: 'gear', color: 'success', subtitle: { en: 'Must-do daily necessities', fa: 'کارهای روزانهٔ ضروری' }, name: { en: 'Today', fa: 'امروز' } },
-  { id: 3, icon: '🚨', glyph: 'bell', color: 'error', subtitle: { en: 'Strategic with tight deadlines', fa: 'استراتژیک با مهلت نزدیک' }, name: { en: 'Urgent & High Value', fa: 'فوری و باارزش' } },
-  { id: 2, icon: '🏔️', glyph: 'mountain', color: 'info', subtitle: { en: 'High value, open horizon', fa: 'باارزش، افق باز' }, name: { en: 'Strategic', fa: 'استراتژیک' } },
-  { id: 4, icon: '🍃', glyph: 'leaf', color: 'warning', subtitle: { en: 'Personal, heart matters', fa: 'شخصی، دغدغهٔ دل' } , name: { en: 'Personal & Sentimental', fa: 'شخصی و احساسی' } },
+  { id: 1, icon: '☀️', glyph: '☀️', color: 'success', subtitle: { en: 'Must-do daily necessities', fa: 'کارهای روزانهٔ ضروری' }, name: { en: 'Today', fa: 'امروز' } },
+  { id: 3, icon: '🔥', glyph: '🔥', color: 'error', subtitle: { en: 'Strategic with tight deadlines', fa: 'استراتژیک با مهلت نزدیک' }, name: { en: 'Urgent', fa: 'فوری' } },
+  { id: 2, icon: '♾️', glyph: '♾️', color: 'info', subtitle: { en: 'High value, open horizon', fa: 'باارزش، افق باز' }, name: { en: 'No deadline', fa: 'بدون ضرب‌الاجل' } },
+  { id: 4, icon: '👤', glyph: '👤', color: 'warning', subtitle: { en: 'Personal, heart matters', fa: 'شخصی، دغدغهٔ دل' } , name: { en: 'Personal', fa: 'شخصی' } },
 ]
 
 // 'YYYY-MM-DD' parses/compares as UTC so calendar arithmetic is pure string math.

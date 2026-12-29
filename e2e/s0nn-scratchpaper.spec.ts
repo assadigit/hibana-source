@@ -1178,22 +1178,34 @@ test.describe("WEB-6: the paper's floating text toolbar", () => {
     expect(errors).toEqual([])
   })
 
-  test('SP-T10 WEB-8 #8+#10 + WEB-10 #12 the settings: the HANDWRITING font picker + the sticky text size apply live + persist', async ({ page }) => {
+  test('SP-T10 WEB-8 #8+#10 + WEB-10 #12 + WEB-12 the settings: the HANDWRITING font PAIR (two dropdowns) + the sticky text size apply live + persist', async ({ page }) => {
     const errors = trackErrors(page)
     await openDashboard(page)
     // open the unified settings modal
     await page.locator('[data-nb-settings]').click()
     const modal = page.locator('[data-nb-modal]')
     await expect(modal).toBeVisible()
-    // WEB-10 #12: the FIVE-face picker ships (every chip a real button, the legacy
-    // Default|Handwriting pair is gone)
-    for (const slug of ['default', 'kalam', 'patrick-hand', 'indie-flower', 'gloria', 'shadows']) {
-      await expect(modal.locator(`[data-nb-font="${slug}"]`)).toBeVisible()
+    // WEB-12: the chip row retired into TWO DROPDOWNS — Latin (Default + the legacy
+    // five + the pack's 9) and Persian (Default + the pack's 6)
+    const latinSel = modal.locator('[data-nb-font-latin-select]')
+    const faSel = modal.locator('[data-nb-font-fa-select]')
+    await expect(latinSel).toBeVisible()
+    await expect(faSel).toBeVisible()
+    const latinOptions = await latinSel.locator('option').allTextContents()
+    for (const label of ['Kalam', 'Patrick Hand', 'Indie Flower', 'Gloria Hallelujah', 'Shadows Into Light', 'Adabelle Handwriting', 'April', 'Baby Doll', 'Daily Diary', 'Handwriting', 'More Sugar Thin', 'Orange Squishy', 'Stanly Bread', 'Tentang Nanti']) {
+      expect(latinOptions).toContain(label)
     }
-    await expect(modal.locator('[data-nb-font="handwriting"]')).toHaveCount(0)
+    const faOptions = await faSel.locator('option').allTextContents()
+    for (const label of ['Digi Anil', 'Digi Asra', 'Digi Ein-Ghaf', 'Digi Ghasedak', 'Digi Ravi', 'Paeez']) {
+      expect(faOptions).toContain(label)
+    }
+    await expect(modal.locator('[data-nb-font]')).toHaveCount(0) // the single-slug chip era is gone
+    // WEB-12 (#1): the read-later view segment lives in THIS modal now
+    for (const v of ['list', 'grid', 'carousel']) await expect(modal.locator(`[data-nb-ld-view="${v}"]`)).toBeVisible()
+    await expect(page.locator('.ld-views')).toHaveCount(0) // the section head's own segment retired
     for (const s of ['s', 'm', 'l']) await expect(modal.locator(`[data-nb-sticky-size="${s}"]`)).toBeVisible()
-    // #8: pick KALAM — the paper's font family changes LIVE
-    await modal.locator('[data-nb-font="kalam"]').click()
+    // #8: pick KALAM — the paper's font family changes LIVE (the composed stack speaks it)
+    await latinSel.selectOption('kalam')
     await expect.poll(async () =>
       (await page.evaluate(() => {
         const p = document.querySelector('[data-sp-paper]') as HTMLElement
@@ -1202,11 +1214,22 @@ test.describe("WEB-6: the paper's floating text toolbar", () => {
     // WEB-10 #6: the handwriting base is REGULAR 400 — the B toggle has room to climb
     await expect.poll(async () =>
       (await page.evaluate(() => parseFloat(getComputedStyle(document.querySelector('[data-sp-paper]')).fontWeight)))).toBe(400)
-    // WEB-10 #12: ANOTHER face swaps live too (the picker is five real choices)
-    await modal.locator('[data-nb-font="gloria"]').click()
+    // WEB-12 (#2 — the owner, fffffffffffffff.png): the composer's PLACEHOLDER keeps
+    // the APP face even while the surfaces speak the handwriting font
+    await expect.poll(async () =>
+      (await page.evaluate(() => getComputedStyle(document.querySelector('#notebook .note-compose-text'), '::placeholder').fontFamily))).not.toContain('Kalam')
+    // WEB-12: the PERSIAN dropdown composes into the SAME stack (Paeez answers the Arabic glyphs)
+    await faSel.selectOption('paeez')
+    await expect.poll(async () =>
+      (await page.evaluate(() => getComputedStyle(document.querySelector('[data-sp-paper]')).fontFamily))).toContain('Digi Paeez')
+    // the paper still speaks Kalam for Latin (both slots live in one stack)
+    await expect.poll(async () =>
+      (await page.evaluate(() => getComputedStyle(document.querySelector('[data-sp-paper]')).fontFamily))).toContain('Kalam')
+    // WEB-10 #12: ANOTHER Latin face swaps live too (the dropdown is 14 real choices)
+    await latinSel.selectOption('gloria')
     await expect.poll(async () =>
       (await page.evaluate(() => getComputedStyle(document.querySelector('[data-sp-paper]')).fontFamily))).toContain('Gloria Hallelujah')
-    await modal.locator('[data-nb-font="kalam"]').click()
+    await latinSel.selectOption('kalam')
     await expect.poll(async () =>
       (await page.evaluate(() => getComputedStyle(document.querySelector('[data-sp-paper]')).fontFamily))).toContain('Kalam')
     // #10: pick L — the sticky cards' text grows LIVE (a sticky must exist: make one)
@@ -1221,12 +1244,14 @@ test.describe("WEB-6: the paper's floating text toolbar", () => {
     await page.keyboard.press('Escape') // close the modal
     await page.reload()
     await page.waitForLoadState('domcontentloaded')
-    // the reloaded page carries the prefs server-side (the #notebook attrs)
+    // the reloaded page carries the prefs server-side (the #notebook attrs — presence law)
     await expect.poll(async () =>
-      (await page.evaluate(() => document.getElementById('notebook')?.getAttribute('data-nb-font')))).toBe('kalam')
+      (await page.evaluate(() => document.getElementById('notebook')?.getAttribute('data-nb-font-latin')))).toBe('kalam')
+    await expect.poll(async () =>
+      (await page.evaluate(() => document.getElementById('notebook')?.getAttribute('data-nb-font-fa')))).toBe('paeez')
     await expect.poll(async () =>
       (await page.evaluate(() => document.getElementById('notebook')?.getAttribute('data-nb-sticky-size')))).toBe('l')
-    // the paper still writes in Kalam after the reload
+    // the paper still writes in the composed stack after the reload
     await expect.poll(async () =>
       (await page.evaluate(() => {
         const p = document.querySelector('[data-sp-paper]') as HTMLElement
@@ -1239,10 +1264,15 @@ test.describe("WEB-6: the paper's floating text toolbar", () => {
       })
       expect(after!).toBeGreaterThan(before!) // the L rung grew the text
     }
-    // restore the defaults (the next session starts clean)
+    // restore the defaults (the next session starts clean) — 'default' REMOVES the attrs
     await page.locator('[data-nb-settings]').click()
-    await page.locator('[data-nb-modal] [data-nb-font="default"]').click()
+    await page.locator('[data-nb-modal] [data-nb-font-latin-select]').selectOption('default')
+    await page.locator('[data-nb-modal] [data-nb-font-fa-select]').selectOption('default')
     await page.locator('[data-nb-modal] [data-nb-sticky-size="m"]').click()
+    await expect.poll(async () =>
+      (await page.evaluate(() => document.getElementById('notebook')?.getAttribute('data-nb-font-latin')))).toBe(null)
+    await expect.poll(async () =>
+      (await page.evaluate(() => document.getElementById('notebook')?.getAttribute('data-nb-font-fa')))).toBe(null)
     await page.waitForTimeout(600)
     expect(errors).toEqual([])
   })

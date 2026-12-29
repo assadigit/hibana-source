@@ -417,6 +417,41 @@ test.describe('WEB-6: unified Quick Notebook settings', () => {
     expect(errors).toEqual([])
   })
 
+  test('WEB-12a the read-later VIEW setting lives in the unified modal ONLY (the head segment retired) + applies live', async ({ page }) => {
+    const errors = trackErrors(page)
+    await openDashboard(page)
+    // the head's own segment is GONE (the owner: "must only be accessible on the note primary setting page")
+    await expect(page.locator('.ld-views')).toHaveCount(0)
+    await expect(page.locator('[data-ld-view-btn]')).toHaveCount(0)
+    // open the unified settings modal — the segment lives there
+    await page.locator('[data-nb-settings]').click()
+    const modal = page.locator('[data-nb-modal]')
+    await expect(modal).toBeVisible()
+    // GRID: the section re-lays (display: grid) + the pref persists in localStorage
+    await modal.locator('[data-nb-ld-view="grid"]').click()
+    await expect(page.locator('[data-ld-section]')).toHaveAttribute('data-ld-view', 'grid')
+    await expect.poll(async () =>
+      (await page.evaluate(() => localStorage.getItem('hibana-ld-view')))).toBe('grid')
+    const gridDisplay = await page.evaluate(() => getComputedStyle(document.querySelector('[data-ld-rows]')).display)
+    expect(gridDisplay).toBe('grid')
+    // CAROUSEL: the filmstrip face (scroll-snap)
+    await modal.locator('[data-nb-ld-view="carousel"]').click()
+    await expect(page.locator('[data-ld-section]')).toHaveAttribute('data-ld-view', 'carousel')
+    const snap = await page.evaluate(() => {
+      // the filmstrip is the ROWS list itself (linkdump.css: .ld-rows carries the snap)
+      const rows = document.querySelector('[data-ld-rows]') as HTMLElement
+      return getComputedStyle(rows).scrollSnapType
+    })
+    expect(snap).toContain('x')
+    // LIST: back to the hairline rows
+    await modal.locator('[data-nb-ld-view="list"]').click()
+    await expect(page.locator('[data-ld-section]')).toHaveAttribute('data-ld-view', 'list')
+    // restore the default for the next session
+    await page.evaluate(() => localStorage.setItem('hibana-ld-view', 'list'))
+    await page.locator('.nb-settings-close[data-nb-close]').click()
+    expect(errors).toEqual([])
+  })
+
   test('WEB-6d the dark paper stays RULED (the WEB-5 regression the owner reported, never again)', async ({ page }) => {
     const errors = trackErrors(page)
     await openDashboard(page)
@@ -428,7 +463,7 @@ test.describe('WEB-6: unified Quick Notebook settings', () => {
       return { bg: cs.backgroundColor, img: cs.backgroundImage, ink: cs.getPropertyValue('--sp-rule-ink') }
     })
     // The theme-fixed dark ink token (never the vanished color-mix token).
-    expect(ink.ink.trim()).toBe('rgb(214 209 197 / 0.17)')
+    expect(ink.ink.trim()).toBe('rgb(214 209 197 / 0.14)') // WEB-12 (#6): the dark rule softened with the light one
     expect(ink.img).not.toBe('none') // the ruling paints in dark
     expect(errors).toEqual([])
   })

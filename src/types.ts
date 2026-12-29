@@ -163,6 +163,11 @@ export interface UserRow {
   // scratch paper + the sticky notes) + the sticky text size, both settings-modal
   // members PATCHed through /api/settings (the 0083 family shape).
   nb_font: string // WEB-10: 'default' | 'kalam' | 'patrick-hand' | 'indie-flower' | 'gloria' | 'shadows' (legacy 'handwriting' → 'kalam'; default 'default')
+  // WEB-12 (migration 0088 — the owner's font pack): the handwriting pair. ''
+  // (never written) → the effective Latin face falls to the legacy nb_font;
+  // 'default' is the explicit revert. nb_font_fa has no legacy face ('' → 'default').
+  nb_font_latin: string // '' | 'default' | a legacy/pack Latin slug
+  nb_font_fa: string // '' | 'default' | a pack Persian slug
   sticky_font_size: string // 's' | 'm' | 'l' (default 'm')
   // WEB-9 (migration 0085): the scratch paper's toolbar reachability — 'auto'
   // (the floating selection pill) | 'always' (docked full-width, FLAT).

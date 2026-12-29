@@ -10,6 +10,7 @@ import { githubClient, type GitHubConfig } from '../services/github'
 import { getRegistry } from '../services/ai-catalog'
 import { TELEGRAM_BOT } from './integrations/telegram-helpers'
 import { purgeShotBytes } from '../services/shotstore'
+import { NB_FONT_LATIN_CHOICES, NB_FONT_FA_CHOICES } from './quicknotes-helpers'
 import { clientIp, hitRateLimit, RATE_RULES } from '../services/ratelimit'
 import type { Config, UserRow, InviteRow } from '../types'
 import { errJson, ErrorCode } from '../lib/errors'
@@ -51,6 +52,13 @@ const prefsSchema = z
     // user to choose it themselves"); 'handwriting' stays legal (the WEB-8/9
     // stored value — notebookPrefsOf normalizes it to 'kalam' at render).
     nb_font: z.enum(['default', 'handwriting', 'kalam', 'patrick-hand', 'indie-flower', 'gloria', 'shadows']).optional(),
+    // WEB-12 (migration 0088 — the owner's font pack): the handwriting pair — a
+    // LATIN face and a PERSIAN face chosen independently (two dropdowns in the
+    // settings modal). '' (never written) falls to the legacy nb_font slug at
+    // render; an explicit 'default' overrides it. The Persian side has no legacy
+    // face — '' renders as 'default'.
+    nb_font_latin: z.enum(NB_FONT_LATIN_CHOICES).optional(),
+    nb_font_fa: z.enum(NB_FONT_FA_CHOICES).optional(),
     sticky_font_size: z.enum(['s', 'm', 'l']).optional(),
     // WEB-9 (migration 0085): the scratch paper's toolbar reachability — 'auto'
     // (the floating selection pill alone) | 'always' (docked full-width + flat).
@@ -161,6 +169,10 @@ export function settingsRoutes(cfg: Config) {
         notes_visible: u.notes_visible,
         sticky_default_color: u.sticky_default_color,
         nb_font: u.nb_font,
+        // WEB-12 (0088): the pair's RAW columns ('' = never written; the SSR's
+        // notebookPrefsOf owns the effective-slug fallback law).
+        nb_font_latin: u.nb_font_latin,
+        nb_font_fa: u.nb_font_fa,
         sticky_font_size: u.sticky_font_size,
         sp_toolbar: u.sp_toolbar,
         nb_weight: u.nb_weight,
@@ -203,6 +215,11 @@ export function settingsRoutes(cfg: Config) {
         notes_visible: user.notes_visible,
         sticky_default_color: user.sticky_default_color,
         nb_font: user.nb_font,
+        // WEB-12 (0088): the pair's RAW columns ('' = never written — the client
+        // only reads these for the settings page's own display; the SSR's
+        // notebookPrefsOf owns the effective-slug fallback law).
+        nb_font_latin: user.nb_font_latin,
+        nb_font_fa: user.nb_font_fa,
         sticky_font_size: user.sticky_font_size,
         sp_toolbar: user.sp_toolbar,
         nb_weight: user.nb_weight,

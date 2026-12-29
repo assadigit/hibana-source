@@ -1,0 +1,34 @@
+-- 0088 (WEB-12 — the owner's fifth polish round): the FONT PACK pair. The
+-- handwriting picker widens from one slug into TWO independent selections —
+-- a LATIN face and a PERSIAN face (the owner's uploaded pack: 9 English +
+-- 6 Persian faces), both PATCHed through /api/settings in the 0083 family
+-- shape (TEXT NOT NULL with a DEFAULT).
+--
+--   users.nb_font_latin TEXT NOT NULL DEFAULT ''  -- '' (never set) | 'default' | a slug
+--   users.nb_font_fa    TEXT NOT NULL DEFAULT ''  -- '' (never set) | 'default' | a slug
+--
+-- '' is NOT 'default': '' means the column was never written, so the
+-- effective LATIN face falls back to the legacy users.nb_font slug (the
+-- WEB-8/10 five-face picker — kalam, patrick-hand, indie-flower, gloria,
+-- shadows), keeping every existing user's chosen face. An explicit
+-- 'default' (the dropdown's Default option) OVERRIDES the legacy value.
+-- The Persian side has no legacy face — '' renders as 'default'.
+--
+-- Slugs (quicknotes-helpers.ts owns the dictionaries):
+--   latin: default | kalam | patrick-hand | indie-flower | gloria | shadows
+--          | adabelle | april | baby-doll | daily-diary | pen-script
+--          | more-sugar | orange-squishy | stanly-bread | tnanti
+--   fa:    default | digi-anil | digi-asra | digi-ein-ghaf | digi-ghasedak
+--          | digi-ravi | paeez
+--
+-- #notebook carries data-nb-font-latin / data-nb-font-fa (emitted only when
+-- a face is chosen) so both faces render server-side; quicknotes.css owns
+-- the two-slot stack (--nb-latin-face + --nb-fa-face, per-script
+-- unicode-range-gated @font-faces under /fonts/).
+--
+-- Additive + reversible (ALTER TABLE ... DROP COLUMN). NOT applied to any live
+-- D1 in the file itself: per AGENTS.md §6 the pre-migration bookmark ritual
+-- (Changelogs §4/§9) governs the live apply.
+
+ALTER TABLE users ADD COLUMN nb_font_latin TEXT NOT NULL DEFAULT '';
+ALTER TABLE users ADD COLUMN nb_font_fa TEXT NOT NULL DEFAULT '';

@@ -404,7 +404,7 @@ export async function buildObsidianVault(
   if (todoTasks.length) {
     stats.todoTasks = todoTasks.length
     const nameByQ = new Map(quadrantNames.map((q) => [q.quadrant, q.name]))
-    const defaultQ: Record<number, string> = { 1: 'Daily', 2: 'Strategic', 3: 'Urgent', 4: 'Personal' }
+    const defaultQ: Record<number, string> = { 1: 'Today', 2: 'No deadline', 3: 'Urgent', 4: 'Personal' }
     const byQ = new Map<number, SadhanaRow[]>()
     for (const t of todoTasks) {
       const list = byQ.get(t.quadrant)

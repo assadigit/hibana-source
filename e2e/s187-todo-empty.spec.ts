@@ -161,8 +161,8 @@ test('S187-1: dashboard — the empty quadrants speak their own centered lines; 
   await expect(q3.locator('.dash-todo-fab')).toHaveAttribute('aria-label', 'Add task to Urgent & Important')
   await expect(q3.locator('.dash-todo-fab')).toHaveAttribute('title', 'Add task to Urgent & Important')
   await expect(q1.locator('.dash-todo-fab')).toHaveAttribute('aria-label', 'Add task to Today')
-  await expect(q2.locator('.dash-todo-fab')).toHaveAttribute('aria-label', 'Add task to Strategic')
-  await expect(q4.locator('.dash-todo-fab')).toHaveAttribute('aria-label', 'Add task to Personal & Sentimental')
+  await expect(q2.locator('.dash-todo-fab')).toHaveAttribute('aria-label', 'Add task to No deadline')
+  await expect(q4.locator('.dash-todo-fab')).toHaveAttribute('aria-label', 'Add task to Personal') // WEB-12 (#4): the new default title
 })
 
 /* ── 2. THE ONE ADD PATH — the header ＋ still round-trips an empty quadrant ─ */
@@ -235,9 +235,9 @@ test('S187-3: board — the empty quadrant block centers in the card body; the h
   expect(g.footAtBottom, 'the ＋ footer stays pinned at the card bottom').toBe(true)
   expect(g.blockTop, 'the block no longer clings to the header').toBeGreaterThan(20)
 
-  // The footer ＋ carries the quadrant's name (defaults here — Q2 "Strategic";
+  // The footer ＋ carries the quadrant's name (defaults here — Q2 "No deadline";
   // Q3's custom name flows through the board's own quad payload too).
-  await expect(q2.locator('.q-fab')).toHaveAttribute('aria-label', 'Add task to Strategic')
+  await expect(q2.locator('.q-fab')).toHaveAttribute('aria-label', 'Add task to No deadline')
   await expect(page.locator('#Q3 .q-fab')).toHaveAttribute('aria-label', 'Add task to Urgent & Important')
 })
 
@@ -258,7 +258,7 @@ test('S187-4: board FA/RTL — the FA hint + the FA-named ＋ under dir=rtl', as
   await page.waitForFunction(() => document.querySelectorAll('#matGrid .q-body > .empty, #matGrid .q-body .task-card').length >= 4, null, { timeout: 10_000 })
 
   await expect(page.locator('#Q2 .q-body > .empty .et-hint')).toHaveText('برای افزودن، + را بزن')
-  await expect(page.locator('#Q2 .q-fab')).toHaveAttribute('aria-label', 'افزودن وظیفه به استراتژیک')
+  await expect(page.locator('#Q2 .q-fab')).toHaveAttribute('aria-label', 'افزودن وظیفه به بدون ضرب‌الاجل')
   await expect(page.locator('html')).toHaveAttribute('dir', 'rtl')
 
   // The centered geometry survives the RTL flip — same body-center contract.

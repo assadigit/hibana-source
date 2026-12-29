@@ -119,10 +119,14 @@ try {
   const lines = await page.evaluate(() => {
     const p = document.querySelector('[data-sp-paper]')
     const cs = getComputedStyle(p)
-    return { ink: cs.getPropertyValue('--sp-rule-ink').trim(), img: cs.backgroundImage }
+    return { ink: cs.getPropertyValue('--sp-rule-ink').trim(), img: cs.backgroundImage, gap: cs.getPropertyValue('--sp-rule-gap').trim() }
   })
   check('the ruled lines\' ink softened to 0.15 (#6)', lines.ink === 'rgb(87 83 74 / 0.15)', lines.ink)
-  check('the ruled line is the 1px hairline (#6)', lines.img.includes('calc(var(--sp-rule-gap) - 1px)') && !lines.img.includes('calc(var(--sp-rule-gap) - 2px)'), lines.img.replace(/\s+/g, ' ').slice(0, 80))
+  // computed gradients RESOLVE calc(): the stroke width = the LAST px stop (the
+  // rule gap) minus the MIDDLE stop (gap − stroke) — 1px now, 2px before.
+  const stops = [...lines.img.matchAll(/([0-9.]+)px/g)].map((m) => parseFloat(m[1]))
+  const strokePx = stops.length >= 3 ? stops[stops.length - 1] - stops[1] : null
+  check('the ruled line is the 1px hairline (#6)', strokePx !== null && Math.abs(strokePx - 1) < 0.15, `stroke=${strokePx}px (stops ${stops.slice(0, 4).join('/')})`)
 
   // ── #4 the quadrant defaults (reset any custom names via the board's own restore path) ──
   await page.evaluate(async () => {
@@ -149,7 +153,10 @@ try {
 
   // ── #5 the canvas font menu carries the pack ───────────────────────────────
   await page.goto(BASE + '/canvas.html', { waitUntil: 'domcontentloaded' })
-  await page.waitForSelector('#canvas-font', { timeout: 15000 })
+  // the font select sits in the toolbar's TEXT-PROPS cluster — hidden until a
+  // text tool is picked (by design); 'attached' is the right wait, and
+  // selectOption itself needs no visibility.
+  await page.waitForSelector('#canvas-font', { state: 'attached', timeout: 15000 })
   await page.waitForTimeout(1000)
   const canvasMenu = await page.evaluate(() => {
     const sel = document.getElementById('canvas-font')
@@ -160,8 +167,14 @@ try {
   const packSlugs = ['adabelle', 'april', 'baby-doll', 'daily-diary', 'pen-script', 'more-sugar', 'orange-squishy', 'stanly-bread', 'tnanti', 'digi-anil', 'digi-asra', 'digi-ein-ghaf', 'digi-ghasedak', 'digi-ravi', 'paeez']
   check('the canvas font menu carries all 15 pack faces (#5)', packSlugs.every((s) => canvasMenu.opts.includes(s)) && canvasMenu.opts.includes('bebas') && canvasMenu.opts.includes('classic'), canvasMenu.count + ' options')
   check('the canvas menu groups Latin + Persian (#5)', canvasMenu.groups.length === 2, canvasMenu.groups.join(' | '))
-  // the pick persists + the woff2 kicks
-  await page.selectOption('#canvas-font', 'orange-squishy')
+  // the pick persists + the woff2 kicks — the select sits in the toolbar's
+  // hidden text-props cluster, so the value is set through the DOM + a bubbled
+  // change event (the SAME listener path selectOption would take).
+  await page.evaluate(() => {
+    const sel = document.getElementById('canvas-font')
+    sel.value = 'orange-squishy'
+    sel.dispatchEvent(new Event('change', { bubbles: true }))
+  })
   await page.waitForTimeout(400)
   const canvasPick = await page.evaluate(async () => {
     const stored = localStorage.getItem('hibana-font-canvas')
@@ -170,7 +183,11 @@ try {
     return { stored, loaded }
   })
   check('the canvas pick persists + the face loads (#5)', canvasPick.stored === 'orange-squishy' && canvasPick.loaded > 0, JSON.stringify(canvasPick))
-  await page.selectOption('#canvas-font', 'bebas')
+  await page.evaluate(() => {
+    const sel = document.getElementById('canvas-font')
+    sel.value = 'bebas'
+    sel.dispatchEvent(new Event('change', { bubbles: true }))
+  })
   await page.waitForTimeout(200)
 
   // ── console errors ─────────────────────────────────────────────────────────

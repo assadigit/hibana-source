@@ -74,7 +74,27 @@ jobs:
 
           git config user.name "hibana-release-bot"
           git config user.email "195278966+hibana-release-bot@users.noreply.github.com"
-          printf '%s\n' "$NOTES" > RELEASE-NOTES.md
+
+          # ---- THE DOWNLOAD SECTION (the owner's picture — the Stremio-style
+          #      System | Download table): every release page OPENS with the
+          #      one-click downloads. Dark pill buttons (shields.io flat-square:
+          #      dark label segment + colored arch segment, exactly the picture's
+          #      button+badge shape) — green for the live web, blue for the
+          #      Windows desktop, orange for this tag's source archives. ----
+          SH="https://img.shields.io/badge"
+          SQ="style=flat-square&labelColor=30363d"
+          SRC="https://github.com/assadigit/hibana-source/archive/refs/tags/$TAG"
+          {
+            echo "## Download"
+            echo ""
+            echo "| System | Download |"
+            echo "|:-------|:---------|"
+            echo "| **Web** | [![Open hibana.ir]($SH/Open-hibana.ir-3fb950?$SQ)](https://hibana.ir) <br> [![Open projects.hibana.ir]($SH/Open-projects.hibana.ir-3fb950?$SQ)](https://projects.hibana.ir) <br> [![Open dev build]($SH/Open-dev_build-6e7681?$SQ)](https://hibana.aliassadi.workers.dev) |"
+            echo "| **Windows** | [![Desktop x64]($SH/Desktop-x64-388bfd?$SQ&logo=windows&logoColor=white)](https://github.com/assadigit/hibana-desktop/releases/latest) |"
+            echo "| **Source** | [![Source zip]($SH/Source-zip-f0883e?$SQ&logo=git&logoColor=white)]($SRC.zip) <br> [![Source tar.gz]($SH/Source-tar.gz-f0883e?$SQ&logo=git&logoColor=white)]($SRC.tar.gz) |"
+            echo ""
+          } > DOWNLOAD.md
+          { cat DOWNLOAD.md; printf '%s\n' "$NOTES"; } > RELEASE-NOTES.md
           git tag -a "$TAG" -m "Hibana web v$VERSION"
           git push origin "$TAG"
           gh release create "$TAG" --title "Hibana web v$VERSION" --notes-file RELEASE-NOTES.md

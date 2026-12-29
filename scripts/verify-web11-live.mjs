@@ -40,7 +40,7 @@ try {
     const r = await fetch('/sw.js').then((x) => x.text())
     return r.match(/hibana-v(\d+)/)?.[1]
   })
-  check('sw.js serves v503 (the WEB-11 round)', sw === '503', 'v' + sw)
+  check('sw.js serves v504 (the WEB-11 round + the nav-tail cache-bust catch)', sw === '504', 'v' + sw)
 
   // ── #4 the emoji picker anchors on its button + no horizontal scroll ───────
   // Dock the toolbar first (the tools toggle), then open the picker from the

@@ -1,6 +1,6 @@
 # WEB-11 — THE OWNER'S FOURTH POLISH ROUND (the 14-item list + the whiteboard retirement)
 
-**Session:** 2026-12-29 · **Deploy:** sw `hibana-v503` (dev `34e5a8e2` + prod `c2c9592b`) · **Migration:** 0087 (both D1s, schema 87) · **Carriers:** scratchpaper.css v12 · scratchpaper.js v11 · quicknotes.css v65 · linkdump.css v9 + linkdump.js v6 · misc.css v29 · dashboard-todo.css v32 · notebook-settings.js v5 · emoji-picker.js v6 · app.js v238 · i18n-en v136 + i18n-fa v127 + i18n v190 · the bundles v16
+**Session:** 2026-12-29 · **Deploy:** sw `hibana-v504` (dev `96c9f341` + prod `9f912bbb` — the v503 pair was `34e5a8e2`/`c2c9592b`, superseded by the nav tail) · **Migration:** 0087 (both D1s, schema 87) · **Carriers:** scratchpaper.css v12 · scratchpaper.js v11 · quicknotes.css v65 · linkdump.css v9 + linkdump.js v6 · misc.css v29 · dashboard-todo.css v32 · notebook-settings.js v5 · emoji-picker.js v6 · app.js v238 · i18n-en v136 + i18n-fa v127 + i18n v190 · the bundles v16
 
 ## The owner's 14 (with the five screenshots: 1.png the underlined Farsi, 2.png the top-left emoji box, 3.png the wasted read-later width, 4.png the oversized edit modal, 66.png the to-do grey)
 
@@ -32,12 +32,24 @@
 - vitest **1708/1708** — the sp_height pref + PATCH wall (giant/null fall to 'm'), the height + Save-foot modal renders, the view-segment render, the retired-page tree/SW checks, the carrier re-pins (19 devboard.css carriers, 24 hib-init, 20 misc.css), the Go-to-notebook retirement pins.
 - Playwright **SP 27/27 + LD 16/16** + the re-scoped arms (m42's G01 re-probed on the dashboard's compact cards; qn-archive's whiteboard arm became the redirect check; notebook.spec + m41-f18 deleted with the page).
 - Gates: tsc, eslint, escape-lint 251 sinks, cache-bust (deletion-aware), css-bundles, dist-wiring, precache budget (+45KB headroom), i18n parity **2021/2021** — all green.
-- Live (dev + prod, the QA account): **scripts/verify-web11-live.mjs — 27/27 on BOTH** (the carriers, the anchored emoji box with no horizontal scroll, the Farsi OL through the real toolbar path, the 4.8px underline drop, the height segment + the Tall apply, the grid/carousel re-lays, the link glyph, the compact editor with its head, the redirect, the gone Go-to-link, کاغذ یادداشت, the instant recolor, the 30% tint, the eraser's hue, zero console errors).
+- Live (dev + prod, the QA account, the FINAL sweep on v504): **scripts/verify-web11-live.mjs — 27/27 on BOTH** (the carriers, the anchored emoji box with no horizontal scroll, the Farsi OL through the real toolbar path, the 4.8px underline drop, the height segment + the Tall apply, the grid/carousel re-lays, the link glyph, the compact editor with its head, the redirect, the gone Go-to-link, کاغذ یادداشت, the instant recolor, the 30% tint, the eraser's hue, zero console errors).
+
+## The tail (two catches after the feature)
+
+1. **THE NAV TAIL** — the retirement's LAST link lived in `/api/nav`: the account menu's Notebook row (public/partials/nav.html:155) still pointed at `/whiteboard.html` (the sweep only walked the dashboard's own markup). The row is gone (S132's one-destination law now covers the boards: Canvas on the rail is the one board home), nav.js's `isBoardOrigin` regex dropped the whiteboard arm, and the dead `nav.whiteboard` i18n key left both dictionaries (parity 2021→2020).
+2. **THE NAV TAIL'S CACHE-BUST CATCH** — the tail changed nav.js + both i18n dictionaries WITHOUT bumping their `?v=` or the SW: returning users would have kept the old bytes forever (the v503 install had already cached nav.js?v=48 + i18n-en.js?v=136 + i18n-fa.js?v=127, and an unchanged sw.js never re-installs). nav.js v48→v49 + i18n-en v136→v137 + i18n-fa v127→v128 across all 26 pages + sw `hibana-v504` (the re-install refetches every moved URL). The 11 test ladders re-pinned; vitest 1708/1708 again.
 
 ## D1 + deploy
 
 - Bookmarks (Changelogs §9): dev `00001d43-00000000-00005150-8b94d9adc5318993659e82812078dfe8`, prod `00003cd4-00000000-00005150-ae53c98e2a6f0c76ba43a5fecf085212`.
 - 0087 applied on both (additive: `users.sp_height TEXT NOT NULL DEFAULT 'm'`); `/api/health` → `"schema_version":"87"` on dev + prod.
-- Deploys: dev `34e5a8e2`, prod `c2c9592b`, both on sw **hibana-v503** (the cascade-fix re-deploy rode both).
+- Deploys: v503 dev `34e5a8e2` + prod `c2c9592b` (the feature + the cascade fix) → superseded by v504 dev `96c9f341` + prod `9f912bbb` (the nav tail + its cache-bust catch).
 
 credentials used, not stored.
+
+## The desktop half (the island re-pin @ 7e19d4a6, v0.4.1.100)
+
+- The pin moved 72a28e75 → 7e19d4a6 (the feature + the cascade fix + the nav tail + its catch); the `?v=` anchors re-recorded (app v238, the i18n trio v137/v128/v190, scratchpaper css v12 + js v11, quicknotes v65, linkdump css v9 + js v6, misc v29, dashboard-todo v32, notebook-settings v5, emoji-picker v6, nav v49) + the regenerated board-bundle.
+- **THE WHITEBOARD EMBED RETIRED WITH THE PAGE**: whiteboard.html + js/whiteboard.js left the island (141→139 files — the sync script's generator + manifest seat + verification block removed) and the desktop's own machinery followed: the Lane A route pair (laneA.go), WhiteboardMiddleware (authinject.go), TestM17bWhiteboardProbe + scripts/probe-whiteboard.mjs, the CI probe lane + artifacts step, the loopback island-walk entries.
+- The Go twins mirror the web's SSR: detail_fragment.go routes EVERY board element to /canvas.html (the palette's route); quicknotes_widget_render.go loses "Go to notebook" + the list card's hop-link becomes the `data-note-edit` trigger.
+- Battery: `go vet ./...` + `GOOS=windows go build` + `go test -count=1 ./...` 16 packages ok + race (sync + localapi) ok; `sync --check OK` (139 files). The WEB-8..WEB-11 NOTEBOOK twin debt stays the web8-island-repin branch's scoped work (NEXT-SESSION-PROMPT.md).

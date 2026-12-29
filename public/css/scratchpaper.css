@@ -560,10 +560,16 @@
    button"): the eraser is a DESTRUCTIVE verb (it strips every style off the
    selection), so it carries the danger family's ink at a whisper — 45% of the
    danger red into the theme text, deepening on hover/focus. The pill's other
-   buttons stay neutral ink. */
-.sp-tb-clearfmt { color: color-mix(in srgb, var(--danger, #b42318) 45%, var(--text)); }
-.sp-tb-clearfmt:hover,
-.sp-tb-clearfmt:focus-visible { color: var(--danger, #b42318); background: color-mix(in srgb, var(--danger, #b42318) 8%, transparent); }
+   buttons stay neutral ink. THE CASCADE: scoped under .sp-toolbar (0,2,0) — the
+   base sheet's `button.ghost { color: var(--text) }` (0,1,1) would otherwise win
+   against a bare class selector and the hue would never paint. */
+.sp-toolbar .sp-tb-clearfmt { color: color-mix(in srgb, var(--danger, #b42318) 45%, var(--text)); }
+.sp-toolbar .sp-tb-clearfmt:hover,
+.sp-toolbar .sp-tb-clearfmt:focus-visible {
+  color: var(--danger, #b42318);
+  background: color-mix(in srgb, var(--danger, #b42318) 8%, transparent);
+  border-color: color-mix(in srgb, var(--danger, #b42318) 35%, var(--line));
+}
 
 /* WEB-8 (the owner's #3): THE STACKS — a stack button carries its glyph + a tiny
    caret (the ⌄ that says "more under me"); the chevron rides the icon's corner at

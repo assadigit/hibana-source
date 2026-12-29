@@ -778,3 +778,5 @@ must stay last). Restore is in-place and destructive: `npx wrangler d1 time-trav
 | 2026-12-29T04:22:10Z | pm-app-prod | 86 | — | WEB-10 apply: 0086_nb_weight applied via scripts/d1-migrate.mjs (the standing approval); verified: schema 86 on /api/health + the live QA pass (the font picker, the weight 400→600 apply, the pitch 25.6px, the transparent ld inputs), deploy prod 135cca79 on sw hibana-v502 |
 | 2026-12-29T16:25:12.607Z | pm-app-dev | 86 | 00001d43-00000000-00005150-8b94d9adc5318993659e82812078dfe8 | pre-0087 (WEB-11 sp_height) |
 | 2026-12-29T16:25:18.065Z | pm-app-prod | 86 | 00003cd4-00000000-00005150-ae53c98e2a6f0c76ba43a5fecf085212 | pre-0087 (WEB-11 sp_height) |
+| 2026-12-29T16:26:30Z | pm-app-dev | 87 | — | WEB-11 apply: 0087_sp_height applied via scripts/d1-migrate.mjs (the standing approval; additive: users.sp_height TEXT NOT NULL DEFAULT 'm'); verified: schema 87 on /api/health |
+| 2026-12-29T16:26:40Z | pm-app-prod | 87 | — | WEB-11 apply: 0087_sp_height applied via scripts/d1-migrate.mjs (the standing approval); verified: schema 87 on /api/health + the live QA sweep (scripts/verify-web11-live.mjs, 27/27 on prod) |

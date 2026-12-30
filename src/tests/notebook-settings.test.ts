@@ -486,7 +486,7 @@ describe('the dashboard page wires the new carriers', () => {
     expect(existsSync(join(process.cwd(), 'public', 'js', 'whiteboard.js'))).toBe(false)
     const sw = readFileSync(join(process.cwd(), 'public', 'sw.js'), 'utf8')
     expect(sw).not.toContain("'/whiteboard.html'")
-    expect(sw).toContain('hibana-v509')
+    expect(sw).toContain('hibana-v510')
   })
   it('WEB-13: THE CULL — 13 woff2 faces survive under /fonts/, the seven culled faces are GONE everywhere', () => {
     for (const f of ['AdabelleHandwriting-Regular', 'April-Medium', 'BabyDoll-Regular', 'DailyDiary-Regular', 'MoreSugar-Thin', 'OrangeSquishy-Regular', 'StanlyBread-Regular', 'TentangNanti-Regular', 'DigiAnil-Bold', 'DigiAsra-Bold', 'DigiGhasedak-Bold', 'DigiRavi-Regular', 'DigiPaeez-Regular']) {

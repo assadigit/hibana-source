@@ -63,6 +63,7 @@
     plays: { click: 0, delete: 0, enter: 0, space: 0 },
     synth: { click: 0, delete: 0, enter: 0, space: 0 },
     broken: [], // sound names whose MP3 failed to load — synth from then on
+    loadedFiles: 0, // sounds whose fetch landed + pool built (4 when all is well)
   }
 
   // --------------------------- the preference ---------------------------
@@ -218,35 +219,44 @@
 
   // --------------------------- the MP3 pools ---------------------------
 
-  // One Audio element per pool slot, preload="auto", built at module load (the
-  // module only loads when the pref is on — that IS the byte budget). A broken file
-  // (the error event) marks the whole sound broken; every later play goes to the
-  // synth so typing never goes dead.
+  // One Audio element per pool slot with the FILE url + preload="auto", built at
+  // module load (the module only loads when the pref is on — that IS the byte
+  // budget). The browser's HTTP cache serves every element after the first of
+  // each file — one wire download per sound, the plan's four-request contract
+  // (proven live: a logging server sees exactly one hit per file). Sharing one
+  // fetch through blob:/data: object URLs is NOT an option — Chromium's media URL
+  // safety check rejects both (verified live, MEDIA_ELEMENT_ERROR). A broken file
+  // (the error event — e.g. a 404) marks the whole sound broken; every later play
+  // goes to the synth so typing never goes dead.
   var pools = {}
   var poolIndex = {}
   var broken = {}
 
+  function markBroken(name) {
+    if (!broken[name]) {
+      broken[name] = true
+      stats.broken.push(name)
+    }
+  }
+
   function buildPools() {
     Object.keys(SOUND_URLS).forEach(function (name) {
       pools[name] = []
+      poolIndex[name] = 0
       var Ctor = W.Audio
-      if (typeof Ctor !== 'function') return // no Audio in this world — the synth owns it
+      if (typeof Ctor !== 'function') return markBroken(name) // no Audio in this world — the synth owns it
       for (var i = 0; i < (POOL_SIZES[name] || 1); i++) {
         try {
           var el = new Ctor(SOUND_URLS[name])
           el.preload = 'auto'
-          el.addEventListener('error', function () {
-            if (!broken[name]) {
-              broken[name] = true
-              stats.broken.push(name)
-            }
-          })
+          el.setAttribute('data-sound', name) // the element's own name tag (test recorders read it)
+          el.addEventListener('error', function () { markBroken(name) })
           pools[name].push(el)
         } catch {
           /* a world where `new Audio` throws — the synth owns this sound */
         }
       }
-      poolIndex[name] = 0
+      if (pools[name].length > 0) stats.loadedFiles++
     })
   }
 

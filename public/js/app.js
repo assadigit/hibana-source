@@ -4816,7 +4816,7 @@ window.hibanaTypingSoundEnsure = function () {
   if (pref !== 'notes' && pref !== 'everywhere') return Promise.resolve(null) // off — load nothing
   __hibanaTypingSoundLoader = new Promise((resolve) => {
     const s = document.createElement('script')
-    s.src = '/js/typing-sound.js?v=1' // versioned like the HTML refs — cache-bust discipline
+    s.src = '/js/typing-sound.js?v=2' // versioned like the HTML refs — cache-bust discipline
     s.onload = () => resolve(window.hibanaTypingSound || null)
     s.onerror = () => { __hibanaTypingSoundLoader = null; resolve(null) } // a later call may retry
     document.head.appendChild(s)

@@ -26,10 +26,16 @@ class FakeAudio {
   currentTime = 0
   playCount = 0
   rejectPlay = false
+  dataset: Record<string, string> = {}
   errorListeners: Array<() => void> = []
   constructor(src: string) {
     this.src = src
     world.audios.push(this)
+  }
+  setAttribute(k: string, v: string) {
+    // mirror the DOM's dataset mapping: data-sound="x" → dataset.sound
+    if (k.startsWith('data-')) this.dataset[k.slice(5).replace(/-([a-z])/g, (_m, c: string) => c.toUpperCase())] = v
+    else this.dataset[k] = v
   }
   addEventListener(_ev: string, fn: () => void) {
     this.errorListeners.push(fn)
@@ -266,25 +272,30 @@ describe('WEB-14 typing-sound — inScope (the two scopes + the kill switch)', (
 })
 
 describe('WEB-14 typing-sound — the engine (pools + synth fallback)', () => {
-  it('module load builds the round-robin pools: 4 click / 4 delete / 2 enter / 4 space, preload=auto', () => {
-    load()
+  it('the pools build at load with the FILE urls: 4 click / 4 delete / 2 enter / 4 space, preload=auto', () => {
+    const mod = load()
+    expect(mod.stats.loadedFiles).toBe(4)
     const byName: Record<string, FakeAudio[]> = {}
-    for (const a of world.audios) {
-      const name = a.src.split('/').pop()!.replace('.mp3', '')
-      ;(byName[name] ||= []).push(a)
-    }
+    for (const a of world.audios) (byName[a.dataset.sound] ||= []).push(a)
     expect(byName.click?.length).toBe(4)
     expect(byName.delete?.length).toBe(4)
     expect(byName.enter?.length).toBe(2)
     expect(byName.space?.length).toBe(4)
-    for (const a of world.audios) expect(a.preload, a.src).toBe('auto')
+    for (const a of world.audios) {
+      expect(a.preload, a.dataset.sound).toBe('auto')
+      expect(a.src, a.dataset.sound).toBe('/audio/' + a.dataset.sound + '.mp3')
+    }
+    // the wire contract (D-W14-2): one FILE url per sound — the browser's HTTP cache
+    // serves every element after the first of each file (one download per sound)
+    expect(new Set(byName.click!.map((a) => a.src)).size).toBe(1)
+    expect(new Set(byName.space!.map((a) => a.src)).size).toBe(1)
   })
   it('play() round-robins the pool and re-triggers from the start', () => {
     const mod = load()
     mod.play('enter')
     mod.play('enter')
     mod.play('enter')
-    const enter = world.audios.filter((a) => a.src === '/audio/enter.mp3')
+    const enter = world.audios.filter((a) => a.dataset.sound === 'enter')
     expect(enter.map((a) => a.playCount)).toEqual([2, 1]) // three plays over a two-element pool: A, B, A
     expect(mod.stats.plays.enter).toBe(3)
   })
@@ -309,7 +320,7 @@ describe('WEB-14 typing-sound — the engine (pools + synth fallback)', () => {
   })
   it('a broken file (the error event) sends every later play of that sound to the synth', () => {
     const mod = load()
-    for (const a of world.audios.filter((x) => x.src === '/audio/space.mp3')) a.fireError()
+    for (const a of world.audios.filter((x) => x.dataset.sound === 'space')) a.fireError()
     const played = mod.play('space')
     expect(played).toBe(true)
     expect(mod.stats.synth.space).toBe(1)
@@ -317,6 +328,19 @@ describe('WEB-14 typing-sound — the engine (pools + synth fallback)', () => {
     // other sounds keep their pools
     mod.play('click')
     expect(mod.stats.synth.click).toBe(0)
+  })
+  it('a world without Audio at all marks every sound synth-only (the synth owns typing)', () => {
+    const storage = new Map<string, string>()
+    const fakeWindow: any = {
+      localStorage: { getItem: (k: string) => storage.get(k) ?? null, setItem: (k: string, v: string) => storage.set(k, v) },
+      document: { addEventListener: () => {} },
+      // NO Audio, NO AudioContext — the most degraded world
+    }
+    new Function('window', readPublic('js/typing-sound.js'))(fakeWindow)
+    const mod = fakeWindow.hibanaTypingSound
+    expect(mod.stats.broken).toEqual(['click', 'delete', 'enter', 'space'])
+    expect(mod.stats.loadedFiles).toBe(0)
+    expect(mod.play('click')).toBe(true) // never throws — silently degrades
   })
   it('an unknown sound name is refused', () => {
     const mod = load()
@@ -480,7 +504,7 @@ describe('WEB-14 source pins — the lazy loader in app.js', () => {
   const app = readPublic('js/app.js')
   it('exposes window.hibanaTypingSoundEnsure with the versioned lazy literal', () => {
     expect(app).toContain('window.hibanaTypingSoundEnsure =')
-    expect(app).toContain(`s.src = '/js/typing-sound.js?v=1'`)
+    expect(app).toContain(`s.src = '/js/typing-sound.js?v=2'`)
     expect(app).toContain("localStorage.getItem('hibana-typing-sound')")
     expect(app).toContain("pref !== 'notes' && pref !== 'everywhere'") // the default-OFF gate
     expect(app).toContain('window.hibanaTypingSoundEnsure()') // the boot self-call
@@ -505,7 +529,7 @@ describe('WEB-14 source pins — the lazy loader in app.js', () => {
     let with241 = 0
     for (const f of pages) {
       const html = readPublic(f)
-      if (html.includes('/js/app.js?v=241"')) with241++
+      if (html.includes('/js/app.js?v=242"')) with241++
       expect(html, f).not.toContain('/js/app.js?v=240"')
     }
     expect(with241).toBe(24)
@@ -521,9 +545,9 @@ describe('WEB-14 source pins — registration + serving + the SW', () => {
     const wiring = readFileSync(join(process.cwd(), 'scripts', 'check-dist-wiring.mjs'), 'utf8')
     expect(wiring).toContain(`new Set(['emoji-data.js', 'i18n-fa.js', 'typing-sound.js'])`)
   })
-  it('the SW version is hibana-v509 and the manifest precache EXCLUDES typing-sound.js', () => {
+  it('the SW version is hibana-v510 and the manifest precache EXCLUDES typing-sound.js', () => {
     const sw = readPublic('sw.js')
-    expect(sw).toContain('const VERSION = "hibana-v509"')
+    expect(sw).toContain('const VERSION = "hibana-v510"')
     expect(sw).toContain(`k !== 'i18n-fa.js' && k !== 'typing-sound.js'`)
     expect(sw).toContain('woff2?|webmanifest|mp3)$') // |mp3 joins the staticish SWR class
     // the MP3s are never SHELL-precached
@@ -641,7 +665,7 @@ describe('WEB-14 M2 — the cache-bust carriers', () => {
     expect(enPages).toBe(26)
     expect(i18nPages).toBe(26)
   })
-  it('the SW version is hibana-v509 (M2 changed carriers after M1\'s v508)', () => {
-    expect(readPublic('sw.js')).toContain('const VERSION = "hibana-v509"')
+  it('the SW version is hibana-v510 (M3 — the engine fix moved the ladder after M2 v509)', () => {
+    expect(readPublic('sw.js')).toContain('const VERSION = "hibana-v510"')
   })
 })

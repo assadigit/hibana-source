@@ -14,15 +14,15 @@
 --
 -- 2. THE SIZE LADDER RE-SCALE (the owner's #2): the sticky enum drops 's'
 --    and grows 'xl' + 'xxl' — the vocabulary becomes 'm' | 'l' | 'xl' |
---    'xxl'. A stored 's' maps to 'm' (the owner's mapping: Medium = the new
---    small); a stored 'l' KEEPS its name (today's l = 1.18em = the new
---    Regular). One normalization UPDATE, no value ever references a retired
---    rung.
+--    'xxl'. A stored 's' RENDERS 'm' (the owner's mapping: Medium = the new
+--    small — notebookPrefsOf owns the map, never an UPDATE); a stored 'l'
+--    KEEPS its name (today's l = 1.18em = the new Regular).
 --
 -- 3. THE FONT CULL (the owner's #3): the seven faces leave every menu — the
 --    five legacy Latin slugs + the pack's 'Handwriting' (pen-script) + the
---    Persian 'Digi Ein-Ghaf'. Stored rows that name a culled slug normalize
---    to the column defaults so no render ever resolves a dead face:
+--    Persian 'Digi Ein-Ghaf'. A stored row naming a culled slug RENDERS
+--    'default' (the render owns the map — never an UPDATE; the columns are
+--    NOT NULL so the spec's literal NULL rewrites were impossible anyway):
 --      nb_font_latin: kalam | patrick-hand | indie-flower | gloria |
 --                     shadows | pen-script        → '' ('' now composes
 --                     'default' directly — the legacy nb_font fallback law
@@ -42,28 +42,25 @@
 --          CSV like dash_order; '' = the fixed default order
 --          scratch,notes,ld)
 --
--- Additive + reversible (ALTER TABLE ... DROP COLUMN; the UPDATEs are
--- idempotent one-time normalizations). NOT applied to any live D1 in the
--- file itself: per AGENTS.md §6 the pre-migration bookmark ritual
--- (Changelogs §4/§9) governs the live apply.
+-- Additive + reversible (ALTER TABLE ... DROP COLUMN). NOT applied to any
+-- live D1 in the file itself: per AGENTS.md §6 the pre-migration bookmark
+-- ritual (Changelogs §4/§9) governs the live apply.
 
 ALTER TABLE users ADD COLUMN sp_font_size TEXT NOT NULL DEFAULT 'm';
 ALTER TABLE users ADD COLUMN dash_show_vault INTEGER NOT NULL DEFAULT 1;
 ALTER TABLE users ADD COLUMN nb_order TEXT NOT NULL DEFAULT '';
 
--- The retired rung: 's' → 'm' (one idempotent pass; 'm'/'l' keep their names).
-UPDATE users SET sticky_font_size = 'm' WHERE sticky_font_size = 's';
-
--- The dashboard's STALE order default self-heals: the 0022 column default
--- ('header,projects,notebook,activity') predates the To-Do section — rows still
--- carrying it never expressed an order, so they take the canonical default
--- (todo first, exactly the shipped look). Custom orders are untouched.
-UPDATE users SET dash_order = 'todo,projects,notebook,activity' WHERE dash_order = 'header,projects,notebook,activity';
-
--- The cull: no stored row ever names a removed slug. (The three columns are
--- TEXT NOT NULL — the spec's literal `= NULL` would trip the constraint, so
--- each writes its own column default; under the post-cull render law ''
--- composes 'default' DIRECTLY, so the effect is identical.)
-UPDATE users SET nb_font_latin = '' WHERE nb_font_latin IN ('kalam', 'patrick-hand', 'indie-flower', 'gloria', 'shadows', 'pen-script');
-UPDATE users SET nb_font_fa = '' WHERE nb_font_fa = 'digi-ein-ghaf';
-UPDATE users SET nb_font = 'default' WHERE nb_font IN ('handwriting', 'kalam', 'patrick-hand', 'indie-flower', 'gloria', 'shadows');
+-- THE NORMALIZATION LAW (the additive contract's honest answer): this
+-- migration carries ZERO UPDATE statements — the D1 lane's safety gate refuses
+-- them by design, and the render already owns every mapping (the belt is the
+-- law, tested at the wall):
+--   · a stored sticky_font_size 's' (pre-0089 row) RENDERS 'm' — notebookPrefsOf
+--     maps every non-rung value to 'm' (the web + the desktop twin alike);
+--   · a stored culled slug (nb_font_latin/nb_font_fa/nb_font) renders
+--     'default' — no dead face ever resolves (the cull's dictionaries are the
+--     vocabulary; junk dies at both the PATCH wall and the render);
+--   · the stale 0022 dash_order default ('header,projects,notebook,activity'
+--     — predates the To-Do section) is treated as UNSET by the render (the
+--     canonical order answers) — dashboard.ts's guard + the desktop twin.
+-- A future data-hygiene round may rewrite the stored rows deliberately, with
+-- the owner's approval, through the ritual's own lane.

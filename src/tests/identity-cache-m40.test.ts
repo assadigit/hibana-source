@@ -139,7 +139,7 @@ describe('M40/S1: the width arm + the carrier ladder (A3)', () => {
     expect(miscCount).toBe(20) // misc.css v28→v29 (21 carrier pages — the P// misc.css v25→v26 (21 carrier pages — M43/H03's register ride)T corrective round's shared empty-state register; WEB-11 retired whiteboard.html — 20)
     expect(readFileSync(join(PUBLIC, 'settings.html'), 'utf8')).toContain('settings-page.js?v=27')
     const sw = readFileSync(join(PUBLIC, 'sw.js'), 'utf8')
-    expect(sw).toContain('const VERSION = "hibana-v506"')
+    expect(sw).toContain('const VERSION = "hibana-v507"')
     expect(sw).toContain('PREVIOUS: v481 (M40/S1')
     expect(sw).not.toContain('const VERSION = "hibana-v496"') // WEB-6: the previous rung is truly gone
   })

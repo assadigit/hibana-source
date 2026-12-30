@@ -471,7 +471,7 @@ describe('the dashboard page wires the new carriers', () => {
   it('dashboard.html carries the WEB-13 carriers (notebook-settings v7 + scratchpaper v12 + quicknotes v67 + scratchpaper.css v14)', () => {
     // WEB-11 (#11): the whiteboard page is RETIRED — dashboard.html is the one carrier.
     const html = readFileSync(join(process.cwd(), 'public', 'dashboard.html'), 'utf8')
-    expect(html).toContain('/js/notebook-settings.js?v=7')
+    expect(html).toContain('/js/notebook-settings.js?v=8')
     expect(html).toContain('/js/scratchpaper.js?v=12')
     expect(html).toContain('/js/linkdump.js?v=7')
     expect(html).toContain('/js/nb-dates.js?v=1')
@@ -486,7 +486,7 @@ describe('the dashboard page wires the new carriers', () => {
     expect(existsSync(join(process.cwd(), 'public', 'js', 'whiteboard.js'))).toBe(false)
     const sw = readFileSync(join(process.cwd(), 'public', 'sw.js'), 'utf8')
     expect(sw).not.toContain("'/whiteboard.html'")
-    expect(sw).toContain('hibana-v506')
+    expect(sw).toContain('hibana-v507')
   })
   it('WEB-13: THE CULL — 13 woff2 faces survive under /fonts/, the seven culled faces are GONE everywhere', () => {
     for (const f of ['AdabelleHandwriting-Regular', 'April-Medium', 'BabyDoll-Regular', 'DailyDiary-Regular', 'MoreSugar-Thin', 'OrangeSquishy-Regular', 'StanlyBread-Regular', 'TentangNanti-Regular', 'DigiAnil-Bold', 'DigiAsra-Bold', 'DigiGhasedak-Bold', 'DigiRavi-Regular', 'DigiPaeez-Regular']) {

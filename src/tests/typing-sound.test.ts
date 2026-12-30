@@ -521,9 +521,9 @@ describe('WEB-14 source pins — registration + serving + the SW', () => {
     const wiring = readFileSync(join(process.cwd(), 'scripts', 'check-dist-wiring.mjs'), 'utf8')
     expect(wiring).toContain(`new Set(['emoji-data.js', 'i18n-fa.js', 'typing-sound.js'])`)
   })
-  it('the SW version is hibana-v508 and the manifest precache EXCLUDES typing-sound.js', () => {
+  it('the SW version is hibana-v509 and the manifest precache EXCLUDES typing-sound.js', () => {
     const sw = readPublic('sw.js')
-    expect(sw).toContain('const VERSION = "hibana-v508"')
+    expect(sw).toContain('const VERSION = "hibana-v509"')
     expect(sw).toContain(`k !== 'i18n-fa.js' && k !== 'typing-sound.js'`)
     expect(sw).toContain('woff2?|webmanifest|mp3)$') // |mp3 joins the staticish SWR class
     // the MP3s are never SHELL-precached
@@ -543,5 +543,105 @@ describe('WEB-14 source pins — registration + serving + the SW', () => {
     const server = readFileSync(join(process.cwd(), 'src', 'server.ts'), 'utf8')
     expect(server).toContain(`'.mp3': 'audio/mpeg'`)
     expect(server).toContain(`rel.startsWith('audio/')`)
+  })
+})
+
+// ---------------------------------------------------------------------------
+// M2 — the Settings row, its wiring, the i18n keys, the carriers
+// ---------------------------------------------------------------------------
+
+describe('WEB-14 M2 — the Settings → Preferences row', () => {
+  const settings = readPublic('settings.html')
+  const focusIdx = settings.indexOf('id="db-focus-mode-toggle"')
+  const rowIdx = settings.indexOf('id="typing-sound-sel"')
+
+  it('sits DIRECTLY under the Focus mode row', () => {
+    expect(focusIdx).toBeGreaterThan(-1)
+    expect(rowIdx).toBeGreaterThan(focusIdx)
+    // the very next row: the S237 hint + </label> + this round's explanatory comment
+    // (~870 bytes) sit between the two ids — anything past 900 would be elsewhere.
+    expect(rowIdx).toBeLessThan(focusIdx + 900)
+  })
+  it('the select carries the three options with their data-i18n keys and the EN fallbacks', () => {
+    expect(settings).toContain('<select id="typing-sound-sel">')
+    expect(settings).toContain('<option value="off" data-i18n="settings.typingSoundOff">Off</option>')
+    expect(settings).toContain('<option value="notes" data-i18n="settings.typingSoundNotes">In notes only</option>')
+    expect(settings).toContain('<option value="everywhere" data-i18n="settings.typingSoundEverywhere">Everywhere I type</option>')
+  })
+  it('the label + hint + the ghost sample button (hidden until a scope is on)', () => {
+    expect(settings).toContain('<span data-i18n="settings.typingSound">Typing sounds</span>')
+    expect(settings).toContain('class="muted small" data-i18n="settings.typingSoundHint"')
+    expect(settings).toContain('<button type="button" id="typing-sound-test" class="ghost small" data-i18n="settings.typingSoundTest" hidden>Play a sample</button>')
+  })
+})
+
+describe('WEB-14 M2 — the settings-page.js wiring (plain id-based, the Focus-mode shape)', () => {
+  const sp = readPublic('js/settings-page.js')
+  it('reads the key on init and writes + toasts on change, calling the lazy loader on a turn-on', () => {
+    expect(sp).toContain("const TYPING_SOUND_KEY = 'hibana-typing-sound'")
+    expect(sp).toContain('function initTypingSoundRow()')
+    expect(sp).toContain("sel.addEventListener('change'")
+    expect(sp).toContain(`localStorage.setItem(TYPING_SOUND_KEY, v)`)
+    expect(sp).toContain('window.hibanaTypingSoundEnsure?.()')
+    expect(sp).toContain("window.hibana?.toast(window.hibanaI18n?.t('settings.prefsSaved') || 'Preferences saved', 'ok')")
+  })
+  it('the sample button plays click → space → enter; the re-run cannot double-bind', () => {
+    expect(sp).toContain("document.getElementById('typing-sound-test')")
+    expect(sp).toContain(`mod.play('click')`)
+    expect(sp).toContain(`mod.play('space')`)
+    expect(sp).toContain(`mod.play('enter')`)
+    expect(sp).toContain(`sel.dataset.wired !== '1'`)
+  })
+  it('NO new Alpine component rides the page — the wiring stays plain id-based', () => {
+    expect(sp).not.toContain(`Alpine.data('typingSound`)
+    expect(sp).not.toContain(`Alpine.data('typing-sound`)
+  })
+})
+
+describe('WEB-14 M2 — the i18n keys ship in BOTH dictionaries (parity is the CI gate)', () => {
+  it('i18n-en.js carries the six keys with the EN copy', () => {
+    const en = readPublic('js/i18n-en.js')
+    expect(en).toContain(`'settings.typingSound': 'Typing sounds',`)
+    expect(en).toContain(`'settings.typingSoundOff': 'Off',`)
+    expect(en).toContain(`'settings.typingSoundNotes': 'In notes only',`)
+    expect(en).toContain(`'settings.typingSoundEverywhere': 'Everywhere I type',`)
+    expect(en).toContain(`'settings.typingSoundTest': 'Play a sample',`)
+    expect(en).toContain(`'settings.typingSoundHint': 'Mechanical-keyboard feedback while you type. Off by default; the choice is remembered per device.',`)
+  })
+  it('i18n-fa.js carries the six keys with the Persian proposals (owner to confirm)', () => {
+    const fa = readPublic('js/i18n-fa.js')
+    expect(fa).toContain(`'settings.typingSound': 'صدای تایپ',`)
+    expect(fa).toContain(`'settings.typingSoundOff': 'خاموش',`)
+    expect(fa).toContain(`'settings.typingSoundNotes': 'فقط در یادداشت‌ها',`)
+    expect(fa).toContain(`'settings.typingSoundEverywhere': 'همه‌جا که تایپ می‌کنم',`)
+    expect(fa).toContain(`'settings.typingSoundTest': 'پخش نمونه',`)
+    expect(fa).toContain(`'settings.typingSoundHint': 'حس کیبورد مکانیکی هنگام تایپ. پیش‌فرض خاموش است؛ انتخاب برای هر دستگاه جداگانه ذخیره می‌شود.',`)
+  })
+})
+
+describe('WEB-14 M2 — the cache-bust carriers', () => {
+  it('the i18n.js injector literal rides i18n-fa.js v131', () => {
+    expect(readPublic('js/i18n.js')).toContain(`s.src = '/js/i18n-fa.js?v=131'`)
+  })
+  it('settings-page.js v28 + i18n-en.js v140 + i18n.js v192 on the settings page; i18n-en v140 + i18n v192 on every page that carries them', () => {
+    const settings = readPublic('settings.html')
+    expect(settings).toContain('/js/settings-page.js?v=28"')
+    expect(settings).toContain('/js/i18n-en.js?v=140"')
+    expect(settings).toContain('/js/i18n.js?v=192"')
+    const pages = readdirSync(join(process.cwd(), 'public')).filter((f) => f.endsWith('.html'))
+    let enPages = 0
+    let i18nPages = 0
+    for (const f of pages) {
+      const html = readPublic(f)
+      if (html.includes('/js/i18n-en.js?v=140"')) enPages++
+      if (html.includes('/js/i18n.js?v=192"')) i18nPages++
+      expect(html, f).not.toContain('/js/i18n-en.js?v=139"')
+      expect(html, f).not.toContain('/js/i18n.js?v=191"')
+    }
+    expect(enPages).toBe(26)
+    expect(i18nPages).toBe(26)
+  })
+  it('the SW version is hibana-v509 (M2 changed carriers after M1\'s v508)', () => {
+    expect(readPublic('sw.js')).toContain('const VERSION = "hibana-v509"')
   })
 })

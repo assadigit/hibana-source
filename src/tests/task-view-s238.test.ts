@@ -69,8 +69,8 @@ describe('S238 wiring — the DOM half (the island-style tripwires)', () => {
     expect(html.includes('/css/devboard.css?v=')).toBe(false)
     expect(html.includes('/css/polish-batch.css?v=')).toBe(false)
     expect(html.includes('/css/quicknotes.css?v=')).toBe(false)
-    expect(html.includes('/js/i18n-en.js?v=139')).toBe(true) // WEB-5 moved the ladder (i18n-en v127→130→131)
-    expect(html.includes('/js/i18n.js?v=191')).toBe(true) // WEB-5 moved the ladder (i18n.js v181→184→185)
+    expect(html.includes('/js/i18n-en.js?v=140')).toBe(true) // WEB-5 moved the ladder (i18n-en v127→130→131)
+    expect(html.includes('/js/i18n.js?v=192')).toBe(true) // WEB-5 moved the ladder (i18n.js v181→184→185)
     // S244: the shared date control joins (after the jalaali vendor, before devboard.js)
     expect(html.indexOf('/vendor/jalaali.min.js')).toBeGreaterThan(-1)
     expect(html.indexOf('/vendor/jalaali.min.js')).toBeLessThan(html.indexOf('/js/due-control.js?v=3'))
@@ -183,12 +183,12 @@ describe('S238 wiring — the DOM half (the island-style tripwires)', () => {
     // S276/MCP v2 Phase 4 first set v111, S266/MCP Phase 4 v110 — the write-surface round)
     // the lazy FA injector literal moved to v122 (S08 — the five-orders round re-bumped
     // the carriers; P&T packs S2+S5 had moved it to v121 before).
-    expect(readPublic('js/i18n.js').includes('/js/i18n-fa.js?v=130')).toBe(true)
+    expect(readPublic('js/i18n.js').includes('/js/i18n-fa.js?v=131')).toBe(true)
   })
 
-  it('sw.js is at hibana-v508 (WEB-14 — the typing-sounds round moved the ladder: app.js v241 carries the lazy loader) (the WEB-6 tail moved the ladder — notifications.css v13 [the composer exempted from the card rhythm] + quicknotes.css v60; the pin intent is preserved) and the round notes the carrier bumps (M40/S1 — the identity caching + page-width round’s web half: hib-init.js v14 + settings-page.js v22; the pin intent is preserved, the ladder moved with the carriers; M36/S1 had moved it before) (M36/S1 — the owner\u2019s all-candidates order\u2019s web half: app.js v225 + quicknotes.css v53 + i18n-en v121 + i18n.js v174; the S238 pin intent is preserved, the ladder moved with the carriers; M34/S1 had moved it before) (M36/S1 — the owner’s all-candidates order’s web half moved the ladder — app.js v225 + quicknotes.css v53 + i18n-en v121 + i18n.js v174 [the lazy i18n-fa.js?v=115 injector] + whiteboard.html’s notes pane; the pin intent is preserved, the ladder moved with the carriers)',  () => {
+  it('sw.js is at hibana-v509 (WEB-14 — the typing-sounds round moved the ladder twice: M1 app.js v241 loader, M2 settings row + wiring + i18n) (the WEB-6 tail moved the ladder — notifications.css v13 [the composer exempted from the card rhythm] + quicknotes.css v60; the pin intent is preserved) and the round notes the carrier bumps (M40/S1 — the identity caching + page-width round’s web half: hib-init.js v14 + settings-page.js v22; the pin intent is preserved, the ladder moved with the carriers; M36/S1 had moved it before) (M36/S1 — the owner\u2019s all-candidates order\u2019s web half: app.js v225 + quicknotes.css v53 + i18n-en v121 + i18n.js v174; the S238 pin intent is preserved, the ladder moved with the carriers; M34/S1 had moved it before) (M36/S1 — the owner’s all-candidates order’s web half moved the ladder — app.js v225 + quicknotes.css v53 + i18n-en v121 + i18n.js v174 [the lazy i18n-fa.js?v=115 injector] + whiteboard.html’s notes pane; the pin intent is preserved, the ladder moved with the carriers)',  () => {
     const sw = readPublic('sw.js')
-    expect(sw.includes('const VERSION = "hibana-v508"')).toBe(true) // WEB-10 moved the ladder (quicknotes v64 + scratchpaper v10 + linkdump v8 + dashboard-todo v30 + scratchpaper.js v10 + notebook-settings v4 + the bundles v15)
+    expect(sw.includes('const VERSION = "hibana-v509"')).toBe(true) // WEB-10 moved the ladder (quicknotes v64 + scratchpaper v10 + linkdump v8 + dashboard-todo v30 + scratchpaper.js v10 + notebook-settings v4 + the bundles v15)
     expect(sw).toContain('PREVIOUS: v481 (M40/S1')
     expect(sw.includes('// v468 (S267/M1 — the invites polish round)')).toBe(true)
     // the S238 note stays in the history block (the discipline: every prior entry

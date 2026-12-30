@@ -83,7 +83,7 @@ try {
 
   // ── the carrier + the SW ───────────────────────────────────────────────────
   const sw = await page.evaluate(async () => (await fetch('/sw.js').then((x) => x.text())).match(/hibana-v(\d+)/)?.[1])
-  check('sw.js serves v509 (the WEB-14 round)', sw === '509', 'v' + sw)
+  check('sw.js serves v510 (the WEB-14 round)', sw === '510', 'v' + sw)
 
   // ── OFF: nothing loads (the per-device pref starts clean in this context) ──
   await setPref(null)

@@ -732,8 +732,7 @@ export function notebookHtml(notes: QuickNote[], lang: Locale, composerMode: 'no
     // chosen order (users.nb_order, migration 0089 — the Settings → Dashboard
     // tab's nested drag list). The whiteboard face keeps its fixed shape (the
     // scratch paper + read later are dashboard-only modules).
-    const notesChild = `
-        <!-- WEB-7 (the owner's ask): the sticky h3's line IS the module head — the
+    const notesChild = `<!-- WEB-7 (the owner's ask): the sticky h3's line IS the module head — the
              "View all" archive affordance rides the SAME row, inline-end, with the
              title inline-start (the dead foot rung below the cards is gone; one
              less row also tightens the sticky→read-later beat, the owner's #8). -->

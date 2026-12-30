@@ -191,8 +191,11 @@ test('S08-4 (F5): the check-in toggle — off hides the WHOLE strip (not even th
   expect(await page.evaluate(() => !!document.querySelector('.checkin-wrap'))).toBe(true)
 
   // The Settings row exists in the views family's register (settings.html's own arm).
+  // WEB-13 (the owner's #12): the views section IS the Dashboard tab now
+  // (#settings-views → #settings-dashboard — every module + submodule row
+  // under one drag-order surface).
   await page.goto('/settings.html')
-  await page.waitForSelector('#settings-views', { timeout: 15_000 })
+  await page.waitForSelector('#settings-dashboard', { timeout: 15_000 })
   const settingsRow = await page.evaluate(() => {
     const row = document.querySelector('[data-view-feature="checkin"]') as HTMLElement | null
     return { present: !!row, label: row?.querySelector('.view-sort-name')?.textContent ?? '' }

@@ -24,7 +24,9 @@ const DIST_DIR = join(PUBLIC_DIR, 'dist')
 const MANIFEST_PATH = join(DIST_DIR, 'manifest.json')
 
 // Entries loaded dynamically by other JS (not linked from any HTML page).
-const DYNAMIC_INJECTED = new Set(['emoji-data.js', 'i18n-fa.js'])
+// WEB-14: typing-sound.js is injected by app.js's hibanaTypingSoundEnsure (lazy,
+// opt-in — its dist hash is referenced only from inside the app.js bundle).
+const DYNAMIC_INJECTED = new Set(['emoji-data.js', 'i18n-fa.js', 'typing-sound.js'])
 
 function fail(msgs) {
   console.error('FAIL: dist wiring check found issues:')

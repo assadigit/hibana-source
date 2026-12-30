@@ -34,6 +34,7 @@ const MIME: Record<string, string> = {
   '.jpeg': 'image/jpeg',
   '.webmanifest': 'application/manifest+json',
   '.ico': 'image/x-icon',
+  '.mp3': 'audio/mpeg', // WEB-14: the four typing-sound MP3s under /audio/
 }
 
 // Perf audit 2026-08-25: the node path served raw bytes with no Cache-Control — 3-4× the
@@ -52,8 +53,8 @@ function cacheControlFor(rel: string): string {
   if (rel === 'dist/manifest.json') return 'no-cache'
   if (rel.startsWith('dist/') && /\.[0-9a-f]{8}\.(?:js|css)$/.test(rel)) return 'public, max-age=31536000, immutable'
   if (rel === 'sw.js') return 'no-cache' // S69: SW updates must be detectable immediately (reg.update() honors max-age)
-  if (rel.startsWith('vendor/') || /\.(?:png|jpe?g|svg|webp|ico|woff2?|webmanifest)$/.test(rel))
-    return 'public, max-age=86400, stale-while-revalidate=604800'
+  if (rel.startsWith('vendor/') || rel.startsWith('audio/') || /\.(?:png|jpe?g|svg|webp|ico|woff2?|webmanifest)$/.test(rel))
+    return 'public, max-age=86400, stale-while-revalidate=604800' // WEB-14: /audio/* joins (the prod _headers rule's twin)
   return 'public, max-age=3600, stale-while-revalidate=86400' // app css/js
 }
 

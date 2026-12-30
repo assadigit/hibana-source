@@ -70,6 +70,11 @@ const ENTRY_POINTS = [
   // spark-page.js (spark.html), magic-wand.js (7 wand pages), image-crop.js
   // (spark.html + sparks.html), ai-autopolish.js (dashboard.html).
   'spark-page.js', 'magic-wand.js', 'image-crop.js', 'ai-autopolish.js',
+  // WEB-14 (typing sounds): the mechanical-keyboard module — RUNTIME-INJECTED by
+  // app.js's window.hibanaTypingSoundEnsure when the per-device pref is not 'off'
+  // (never a page <script> tag; rides DYNAMIC_INJECTED in check-dist-wiring.mjs,
+  // and the SW precache excludes it — the i18n-fa.js doctrine for opt-in bytes).
+  'typing-sound.js',
 ]
 
 // Page CSS files (all linked from HTML; all hashed + immutable via manifest).

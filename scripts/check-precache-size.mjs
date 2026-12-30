@@ -175,10 +175,11 @@ const manifestEntries = []
 for (const [logical, url] of Object.entries(manifest)) {
   // Mirror the SW's install logic EXACTLY (public/sw.js): it precaches manifest
   // entries whose value starts with 'dist/' — vendor/* values (public/vendor,
-  // runtime SWR), i18n-fa.js (FA-only lazy, S80) and the S256 per-page CSS bundles
-  // (install-synthesized from the sheets below, never network-precached) are
-  // deliberately OUT.
-  if (!url.startsWith('dist/') || logical === 'i18n-fa.js' || BUNDLE_KEYS.has(logical)) continue
+  // runtime SWR), i18n-fa.js (FA-only lazy, S80), typing-sound.js (WEB-14: opt-in
+  // lazy — default OFF, injected only for users who turned the pref on) and the
+  // S256 per-page CSS bundles (install-synthesized from the sheets below, never
+  // network-precached) are deliberately OUT.
+  if (!url.startsWith('dist/') || logical === 'i18n-fa.js' || logical === 'typing-sound.js' || BUNDLE_KEYS.has(logical)) continue
   const rel = url.slice('dist/'.length)
   const p = join(PUBLIC, 'dist', rel)
   if (!existsSync(p)) {

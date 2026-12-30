@@ -144,6 +144,13 @@
 /*.webmanifest
   Cache-Control: public, max-age=86400
 
+# WEB-14 (typing sounds): the four mechanical-keyboard MP3s under /audio/ —
+# byte-stable assets (SHA-256-pinned in src/tests/typing-sound.test.ts), only
+# fetched after the per-device pref is turned on. 1d + a week of SWR, matching the
+# other static imagery/fonts (and src/server.ts's cacheControlFor for local parity).
+/audio/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+
 # Content-hashed bundles (perf session 2026-09-10, wired by the dr-integrity session
 # 2026-09-12 — docs/dr-integrity-closeout.md §5): every file under /dist/*.js|css is
 # content-hashed by scripts/build.mjs (name.<hash>.ext) AND referenced by the DEPLOYED

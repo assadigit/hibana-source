@@ -100,7 +100,7 @@ test('reports page: hard load registers the report component (Snapshot + heatmap
   expect(errors, `console/page errors: ${errors.join(' | ')}`).toEqual([])
 })
 
-test('settings page: hard load registers all eight Alpine components', async ({ page }) => {
+test('settings page: hard load registers all eight Alpine components (WEB-13: the views section is the Dashboard tab now)', async ({ page }) => {
   const alpine = trackAlpineWarnings(page)
   const errors = trackErrors(page)
   await login(page)
@@ -109,7 +109,7 @@ test('settings page: hard load registers all eight Alpine components', async ({ 
   await expect(page.locator('#settings-account input[type="email"]')).toHaveValue(TEST_EMAIL, { timeout: 10_000 })
   // Alpine scope sanity via the reactive DOM: the views x-for renders its row list
   // (order.length ≥ 1 after load) — with a dead scope the rows never render.
-  await expect(page.locator('#settings-views .view-sort-row').first()).toBeVisible({ timeout: 10_000 })
+  await expect(page.locator('#settings-dashboard .view-sort-row').first()).toBeVisible({ timeout: 10_000 })
   expect(alpine, `Alpine expression warnings: ${alpine.join(' | ')}`).toEqual([])
   expect(errors, `console/page errors: ${errors.join(' | ')}`).toEqual([])
 })

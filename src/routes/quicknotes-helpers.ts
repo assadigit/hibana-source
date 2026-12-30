@@ -14,25 +14,20 @@ import { linkDumpHtml, type LinkDumpStrings } from './linkdump-helpers'
 // member is a users column PATCHed through /api/settings (the 0083 family shape).
 // ONE builder serves both call sites (dashboard.ts + quicknotes.ts) so every
 // render + every htmx re-render carries the same truth.
-// WEB-10: nb_font widens to the five-face picker (the owner's "find like 5 free
-// fonts… give option to user to choose it themselves"); the WEB-8/9 stored value
-// 'handwriting' NORMALIZES to 'kalam' so every existing row keeps its face under
-// the new slug vocabulary. nb_weight joins (migration 0086, the owner's #5).
-export const NB_FONT_SLUGS = ['kalam', 'patrick-hand', 'indie-flower', 'gloria', 'shadows'] as const
-export type NbFontSlug = 'default' | (typeof NB_FONT_SLUGS)[number]
-// WEB-12 (migration 0088 — the owner's font pack): the picker widens again into
-// TWO independent dropdowns — a LATIN face and a PERSIAN face. The pack's 9
-// English + 6 Persian faces join the five legacy Latin faces; every woff2 lives
-// in /fonts/ (unicode-range-gated @font-faces in quicknotes.css, so each face
-// downloads only when its slug is chosen — the WEB-8 lazy-load law). 'pen-script'
-// is the pack's "Handwriting-Regular.otf" (the slug deliberately avoids the
-// legacy users.nb_font value 'handwriting', which normalizes to 'kalam').
+// WEB-13 (migration 0089 — the owner's unified round): THE FONT CULL. The five
+// legacy Latin faces (kalam, patrick-hand, indie-flower, gloria, shadows — the
+// WEB-10 picker) + the pack's 'Handwriting' (pen-script) + the Persian
+// 'Digi Ein-Ghaf' leave every menu. NB_FONT_SLUGS dies with them, so the
+// WEB-12 attr-presence fallback law ('' → the legacy nb_font slug) dies too:
+// '' (never written) now composes 'default' DIRECTLY, and the old
+// 'handwriting'→'kalam' normalization is gone (migration 0089 already rewrote
+// every stored row that named a culled slug). The pack's EIGHT surviving Latin
+// faces + FIVE Persian faces are the whole vocabulary.
 export const NB_FONT_PACK_LATIN: Readonly<Record<string, { family: string; label: string }>> = {
   adabelle: { family: 'Adabelle Handwriting', label: 'Adabelle Handwriting' },
   april: { family: 'April', label: 'April' },
   'baby-doll': { family: 'Baby Doll', label: 'Baby Doll' },
   'daily-diary': { family: 'Daily Diary', label: 'Daily Diary' },
-  'pen-script': { family: 'Handwriting', label: 'Handwriting' },
   'more-sugar': { family: 'More Sugar', label: 'More Sugar Thin' },
   'orange-squishy': { family: 'Orange Squishy', label: 'Orange Squishy' },
   'stanly-bread': { family: 'Stanly Bread', label: 'Stanly Bread' },
@@ -41,56 +36,68 @@ export const NB_FONT_PACK_LATIN: Readonly<Record<string, { family: string; label
 export const NB_FONT_PACK_FA: Readonly<Record<string, { family: string; label: string }>> = {
   'digi-anil': { family: 'Digi Anil', label: 'Digi Anil' },
   'digi-asra': { family: 'Digi Asra', label: 'Digi Asra' },
-  'digi-ein-ghaf': { family: 'Digi Ein-Ghaf', label: 'Digi Ein-Ghaf' },
   'digi-ghasedak': { family: 'Digi Ghasedak', label: 'Digi Ghasedak' },
   'digi-ravi': { family: 'Digi Ravi', label: 'Digi Ravi' },
   paeez: { family: 'Digi Paeez', label: 'Paeez' },
 }
-/** The LEGACY five faces' CSS families (the pack Latin faces carry their own). */
-const NB_FONT_LEGACY_FAMILY: Readonly<Record<string, string>> = {
-  kalam: 'Kalam',
-  'patrick-hand': 'Patrick Hand',
-  'indie-flower': 'Indie Flower',
-  gloria: 'Gloria Hallelujah',
-  shadows: 'Shadows Into Light',
-}
-export const NB_FONT_LATIN_SLUGS: readonly string[] = [...NB_FONT_SLUGS, ...Object.keys(NB_FONT_PACK_LATIN)]
+export const NB_FONT_LATIN_SLUGS: readonly string[] = Object.keys(NB_FONT_PACK_LATIN)
 export const NB_FONT_FA_SLUGS: readonly string[] = Object.keys(NB_FONT_PACK_FA)
-/** The PATCH vocabulary (migration 0088) — zod enum tuples (settings.ts consumes). */
-export const NB_FONT_LATIN_CHOICES = ['default', ...NB_FONT_SLUGS, ...Object.keys(NB_FONT_PACK_LATIN)] as const
+/** The PATCH vocabulary (migration 0088, culled by 0089) — zod enum tuples (settings.ts consumes). */
+export const NB_FONT_LATIN_CHOICES = ['default', ...Object.keys(NB_FONT_PACK_LATIN)] as const
 export const NB_FONT_FA_CHOICES = ['default', ...Object.keys(NB_FONT_PACK_FA)] as const
+/** WEB-13 (the owner's #2 — the ladder re-scale): the FOUR-rung text-size
+ *  vocabulary both the sticky notes and (new this round, the owner's #1) the
+ *  scratch paper ride. 's' RETIRES (migration 0089 maps every stored 's' to
+ *  'm'); 'xl' + 'xxl' join. Display labels: Small (m) · Regular (l) · Large
+ *  (xl) · XX-Large (xxl). */
+export const NB_SIZE_RUNGS = ['m', 'l', 'xl', 'xxl'] as const
+export type NbSizeRung = (typeof NB_SIZE_RUNGS)[number]
+export const isNbSizeRung = (v: string | null | undefined): v is NbSizeRung => (NB_SIZE_RUNGS as readonly string[]).includes(String(v))
+/** WEB-13 (the owner's #12): the notebook's three child modules — the drag-order
+ *  vocabulary for users.nb_order (CSV, the dash_order grammar). */
+export const NB_MODULES = ['scratch', 'notes', 'ld'] as const
+export type NbModule = (typeof NB_MODULES)[number]
+export function nbOrderOf(raw: string | null | undefined): NbModule[] {
+  const ordered = String(raw ?? '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter((s, i, arr): s is NbModule => (NB_MODULES as readonly string[]).includes(s) && arr.indexOf(s) === i)
+  for (const m of NB_MODULES) if (!ordered.includes(m)) ordered.push(m)
+  return ordered
+}
 export type NotebookPrefs = {
   scratch_visible: 0 | 1
   notes_visible: 0 | 1
   sticky_default_color: string
-  nb_font: NbFontSlug // WEB-10: the five-face picker's slug ('handwriting' → 'kalam') — the LEGACY latin choice
-  nb_font_latin: string // WEB-12: the effective LATIN face ('default' | a legacy or pack slug; '' column → the legacy nb_font)
-  nb_font_fa: string // WEB-12: the effective PERSIAN face ('default' | a pack slug)
-  sticky_font_size: 's' | 'm' | 'l' // WEB-8 #10: the sticky text size (note bodies + list rows — WEB-10 #15)
+  nb_font_latin: string // WEB-12+13: the effective LATIN face ('default' | a pack slug; '' column → 'default' directly — the legacy fallback died with the cull)
+  nb_font_fa: string // WEB-12+13: the effective PERSIAN face ('default' | a pack slug)
+  sticky_font_size: NbSizeRung // WEB-13: the sticky text size — the four-rung ladder (m | l | xl | xxl)
+  sp_font_size: NbSizeRung // WEB-13 (the owner's #1): the paper's OWN text size — the same four-rung ladder
   sp_toolbar: 'auto' | 'always' // WEB-9: 'always' docks the toolbar full-width (FLAT) on every load
   nb_weight: 'regular' | 'bold' // WEB-10 #5: the writing weight (the paper + the stickies + the composer)
   sp_height: 's' | 'm' | 'l' // WEB-11 #3: the paper's window height (4 / 6 / 10 ruled rows)
+  nb_order: NbModule[] // WEB-13 (the owner's #12): the dashboard notebook's child-module order
 }
-export function notebookPrefsOf(u: { scratch_visible?: number | null; notes_visible?: number | null; sticky_default_color?: string | null; nb_font?: string | null; nb_font_latin?: string | null; nb_font_fa?: string | null; sticky_font_size?: string | null; sp_toolbar?: string | null; nb_weight?: string | null; sp_height?: string | null }): NotebookPrefs {
-  const fontRaw = u.nb_font || 'default'
-  const font: NbFontSlug = fontRaw === 'handwriting' ? 'kalam' : (NB_FONT_SLUGS as readonly string[]).includes(fontRaw) ? (fontRaw as NbFontSlug) : 'default'
-  // WEB-12: '' (the column default — never written) falls to the LEGACY slug so
-  // every existing user keeps their face; an explicit 'default' overrides it.
+export function notebookPrefsOf(u: { scratch_visible?: number | null; notes_visible?: number | null; sticky_default_color?: string | null; nb_font_latin?: string | null; nb_font_fa?: string | null; sticky_font_size?: string | null; sp_font_size?: string | null; sp_toolbar?: string | null; nb_weight?: string | null; sp_height?: string | null; nb_order?: string | null }): NotebookPrefs {
+  // WEB-13: '' (the column default — never written) composes 'default' DIRECTLY
+  // (the legacy nb_font fallback died with the cull; migration 0089 rewrote the
+  // rows that named a culled slug). A junk slug renders 'default' — never a dead face.
   const latinRaw = (u.nb_font_latin ?? '').trim()
-  const nb_font_latin = latinRaw === '' ? font : latinRaw === 'default' || NB_FONT_LATIN_SLUGS.includes(latinRaw) ? latinRaw : 'default'
+  const nb_font_latin = latinRaw === 'default' || NB_FONT_LATIN_SLUGS.includes(latinRaw) ? latinRaw : 'default'
   const faRaw = (u.nb_font_fa ?? '').trim()
   const nb_font_fa = faRaw !== '' && NB_FONT_FA_SLUGS.includes(faRaw) ? faRaw : 'default'
   return {
     scratch_visible: u.scratch_visible === 0 ? 0 : 1,
     notes_visible: u.notes_visible === 0 ? 0 : 1,
     sticky_default_color: u.sticky_default_color || 'yellow',
-    nb_font: font,
     nb_font_latin,
     nb_font_fa,
-    sticky_font_size: u.sticky_font_size === 's' || u.sticky_font_size === 'l' ? u.sticky_font_size : 'm',
+    sticky_font_size: isNbSizeRung(u.sticky_font_size) ? u.sticky_font_size : 'm',
+    sp_font_size: isNbSizeRung(u.sp_font_size) ? u.sp_font_size : 'm',
     sp_toolbar: u.sp_toolbar === 'always' ? 'always' : 'auto',
     nb_weight: u.nb_weight === 'bold' ? 'bold' : 'regular',
     sp_height: u.sp_height === 's' || u.sp_height === 'l' ? u.sp_height : 'm',
+    nb_order: nbOrderOf(u.nb_order),
   }
 }
 /** WEB-12: the section's font attrs — a face attr rides #notebook ONLY when a
@@ -567,12 +574,40 @@ export async function attachedTitles(db: Db, userId: string, notes: QuickNote[])
 function nbGroupHtml(label: string, inner: string): string {
   return `<div class="nb-set-grp"><p class="small muted nb-settings-label">${label}</p>${inner}</div>`
 }
-/** WEB-10→WEB-12: the writing-font picker's CSS family lookup — the legacy
- *  five + the pack's faces share one vocabulary (the option's inline preview
+/** WEB-13 (the owner's #1 + #2): the shared four-rung size group — the sticky
+ *  notes + the scratch paper ride the SAME ladder (m | l | xl | xxl), each on
+ *  its own attr + pref. */
+const NB_SIZE_LABELS: ReadonlyArray<readonly [string, string]> = [
+  ['Small', 'کوچک'], ['Regular', 'معمولی'], ['Large', 'بزرگ'], ['XX-Large', 'خیلی بزرگ'],
+]
+/** WEB-12 (the owner's pack) + WEB-13 (the owner's #3 + #7): ONE font dropdown —
+ *  a FLAT list (the optgroup headings retired with the culled legacy five),
+ *  Default + the surviving pack faces, every option previewing its own face. */
+function nbFontSelectHtml(which: 'latin' | 'fa', current: string, t: (en: string, f?: string) => string): string {
+  const fontOption = (slug: string) => {
+    const family = nbFontFamily(slug)
+    const label = slug === 'default' ? t('Default', 'معمولی') : nbFontLabel(slug)
+    const style = family ? ` style="font-family:'${family}', var(--font-sans)"` : ''
+    return `<option value="${slug}"${slug === current ? ' selected' : ''}${style}>${esc(label)}</option>`
+  }
+  const options = `<option value="default"${current === 'default' ? ' selected' : ''}>${t('Default', 'معمولی')}</option>` +
+    (which === 'latin' ? Object.keys(NB_FONT_PACK_LATIN) : Object.keys(NB_FONT_PACK_FA)).map(fontOption).join('')
+  const label = which === 'latin' ? t('Latin font', 'قلم لاتین') : t('Persian font', 'قلم فارسی')
+  const attr = which === 'latin' ? 'data-nb-font-latin-select' : 'data-nb-font-fa-select'
+  return `<div class="nb-font-row"><span class="nb-font-lbl small muted">${label}</span><select class="nb-select" ${attr} aria-label="${label}">${options}</select></div>`
+}
+
+function nbSizeGroupHtml(attr: string, current: NbSizeRung, label: string, fa: string, t: (en: string, f?: string) => string): string {
+  return `<div class="nb-seg" role="group" aria-label="${t(label, fa)}">` +
+    NB_SIZE_RUNGS.map((r, i) => `<button type="button" class="nb-seg-btn" ${attr}="${r}" aria-pressed="${current === r ? 'true' : 'false'}">${t(NB_SIZE_LABELS[i][0], NB_SIZE_LABELS[i][1])}</button>`).join('') +
+    `</div>`
+}
+/** WEB-10→WEB-13: the writing-font picker's CSS family lookup — the pack's
+ *  surviving faces are the whole vocabulary (the option's inline preview
  *  SPEAKS its own face; the Farsi labels fall back to the app stack, so the
  *  PREVIEW is the latin wordmark / the Persian face's own glyphs). */
-const nbFontFamily = (slug: string): string => NB_FONT_LEGACY_FAMILY[slug] ?? NB_FONT_PACK_LATIN[slug]?.family ?? NB_FONT_PACK_FA[slug]?.family ?? ''
-const nbFontLabel = (slug: string): string => NB_FONT_PACK_LATIN[slug]?.label ?? NB_FONT_PACK_FA[slug]?.label ?? NB_FONT_LEGACY_FAMILY[slug] ?? ''
+const nbFontFamily = (slug: string): string => NB_FONT_PACK_LATIN[slug]?.family ?? NB_FONT_PACK_FA[slug]?.family ?? ''
+const nbFontLabel = (slug: string): string => NB_FONT_PACK_LATIN[slug]?.label ?? NB_FONT_PACK_FA[slug]?.label ?? ''
 export function notebookSettingsHtml(lang: Locale, prefs: NotebookPrefs, ldVisible: 0 | 1): string {
   const t = (en: string, fa?: string) => trL(lang, en, fa)
   const swatch = (name: string, hex: string, kind: 'paper' | 'sticky') =>
@@ -585,35 +620,18 @@ export function notebookSettingsHtml(lang: Locale, prefs: NotebookPrefs, ldVisib
     `<label class="nb-toggle"><input type="checkbox" data-nb-vis="${id}" ${checked ? 'checked' : ''}><span>${t(label, fa)}</span></label>`
   const seg = (attr: string, val: string, label: string, fa: string, on: boolean) =>
     `<button type="button" class="nb-seg-btn" ${attr}="${val}" aria-pressed="${on ? 'true' : 'false'}">${t(label, fa)}</button>`
-  // WEB-12 (the owner's pack): the writing font is TWO DROPDOWNS — a Latin face
-  // and a Persian face, chosen independently (the stack composes per script:
-  // Latin glyphs speak the Latin face, Persian glyphs the Persian face). The
-  // legacy five WEB-10 faces stay in the Latin list so no user loses their pick;
-  // every option previews in its own face. The placeholder rule: 'default' is
-  // the page's own stack.
-  const fontOption = (slug: string, current: string) => {
-    const family = nbFontFamily(slug)
-    const label = slug === 'default' ? t('Default', 'معمولی') : nbFontLabel(slug)
-    const style = family ? ` style="font-family:'${family}', var(--font-sans)"` : ''
-    return `<option value="${slug}"${slug === current ? ' selected' : ''}${style}>${esc(label)}</option>`
-  }
-  const fontSelect = (which: 'latin' | 'fa') => {
-    const current = which === 'latin' ? prefs.nb_font_latin : prefs.nb_font_fa
-    const options = which === 'latin'
-      ? `<option value="default"${current === 'default' ? ' selected' : ''}>${t('Default', 'معمولی')}</option>` +
-        `<optgroup label="${t('Handwriting (web)', 'دست‌خط (وب)')}">` + NB_FONT_SLUGS.map((s) => fontOption(s, current)).join('') + `</optgroup>` +
-        `<optgroup label="${t('Handwriting (pack)', 'دست‌خط (بسته)')}">` + Object.keys(NB_FONT_PACK_LATIN).map((s) => fontOption(s, current)).join('') + `</optgroup>`
-      : `<option value="default"${current === 'default' ? ' selected' : ''}>${t('Default', 'معمولی')}</option>` +
-        `<optgroup label="${t('Persian handwriting', 'دست‌خط فارسی')}">` + Object.keys(NB_FONT_PACK_FA).map((s) => fontOption(s, current)).join('') + `</optgroup>`
-    const label = which === 'latin' ? t('Latin font', 'قلم لاتین') : t('Persian font', 'قلم فارسی')
-    const attr = which === 'latin' ? 'data-nb-font-latin-select' : 'data-nb-font-fa-select'
-    return `<div class="nb-font-row"><span class="nb-font-lbl small muted">${label}</span><select class="nb-select" ${attr} aria-label="${label}">${options}</select></div>`
-  }
   const body =
     nbGroupHtml(t('Show modules', 'نمایش بخش‌ها'), `<div class="nb-toggles" role="group" aria-label="${t('Show modules', 'نمایش بخش‌ها')}">${toggle('scratch', 'Scratch paper', 'کاغذ یادداشت', prefs.scratch_visible === 1)}${toggle('notes', 'Sticky notes', 'یادداشت‌های چسبان', prefs.notes_visible === 1)}${toggle('ld', 'Read later', 'برای بعد', ldVisible === 1)}</div>`) +
-    nbGroupHtml(t('Writing font', 'قلم نوشتن'), `<div class="nb-font-pick">${fontSelect('latin')}${fontSelect('fa')}</div>`) +
+    nbGroupHtml(t('Writing font', 'قلم نوشتن'), `<div class="nb-font-pick">${nbFontSelectHtml('latin', prefs.nb_font_latin, t)}${nbFontSelectHtml('fa', prefs.nb_font_fa, t)}</div>`) +
     nbGroupHtml(t('Writing weight', 'وزن نوشتن'), `<div class="nb-seg" role="group" aria-label="${t('Writing weight', 'وزن نوشتن')}">${seg('data-nb-weight', 'regular', 'Regular', 'معمولی', prefs.nb_weight === 'regular')}${seg('data-nb-weight', 'bold', 'Bold', 'درشت', prefs.nb_weight === 'bold')}</div>`) +
-    nbGroupHtml(t('Sticky note text size', 'اندازه متن یادداشت'), `<div class="nb-seg" role="group" aria-label="${t('Sticky note text size', 'اندازه متن یادداشت')}">${seg('data-nb-sticky-size', 's', 'Small', 'کوچک', prefs.sticky_font_size === 's')}${seg('data-nb-sticky-size', 'm', 'Medium', 'متوسط', prefs.sticky_font_size === 'm')}${seg('data-nb-sticky-size', 'l', 'Large', 'بزرگ', prefs.sticky_font_size === 'l')}</div>`) +
+    // WEB-13 (the owner's #2 — the re-scale): FOUR rungs, 's' retired — the
+    // labels follow the owner's mapping (Medium = the new Small … XX-Large).
+    // WEB-13 (the owner's #1): the paper gets its OWN group — the same ladder,
+    // its own pref (sp_font_size, migration 0089), its own live attr
+    // (#notebook[data-nb-paper-size] — scratchpaper.css scales the whole
+    // geometric system so the text stays on the rules at every rung).
+    nbGroupHtml(t('Sticky note text size', 'اندازه متن یادداشت'), nbSizeGroupHtml('data-nb-sticky-size', prefs.sticky_font_size, 'Sticky note text size', 'اندازه متن یادداشت', t)) +
+    nbGroupHtml(t('Scratch paper text size', 'اندازه متن کاغذ'), nbSizeGroupHtml('data-nb-paper-size', prefs.sp_font_size, 'Scratch paper text size', 'اندازه متن کاغذ', t)) +
     nbGroupHtml(t('Paper color', 'رنگ کاغذ'), `<div class="scratch-swatches" role="group" aria-label="${t('Paper color', 'رنگ کاغذ')}" data-nb-paper-swatches>${paperSwatches}</div>`) +
     nbGroupHtml(t('Default sticky color', 'رنگ پیش‌فرض یادداشت'), `<div class="scratch-swatches" role="group" aria-label="${t('Default sticky color', 'رنگ پیش‌فرض یادداشت')}" data-nb-sticky-swatches>${stickySwatches}</div>`) +
     nbGroupHtml(t('Line pattern', 'الگوی خطوط'), `<div class="nb-patterns" role="group" aria-label="${t('Line pattern', 'الگوی خطوط')}">${pattern('lines', 'Ruled lines', 'خط‌کشی معمولی', 'is-lines')}${pattern('grid', 'Checkered grid', 'شطرنجی (آبی)', 'is-grid')}${pattern('dots', 'Dot grid', 'نقطه‌چین', 'is-dots')}</div>`) +
@@ -629,7 +647,7 @@ export function notebookSettingsHtml(lang: Locale, prefs: NotebookPrefs, ldVisib
   return `<div class="nb-settings-modal" data-nb-modal hidden role="dialog" aria-modal="true" aria-labelledby="nb-settings-h"
   data-nb-state-scratch="${prefs.scratch_visible}" data-nb-state-notes="${prefs.notes_visible}" data-nb-state-ld="${ldVisible}"
   data-nb-state-sticky-color="${esc(prefs.sticky_default_color)}"
-  data-nb-state-font-latin="${prefs.nb_font_latin}" data-nb-state-font-fa="${prefs.nb_font_fa}" data-nb-state-sticky-size="${prefs.sticky_font_size}" data-nb-state-toolbar="${prefs.sp_toolbar}" data-nb-state-weight="${prefs.nb_weight}" data-nb-state-sp-height="${prefs.sp_height}">
+  data-nb-state-font-latin="${prefs.nb_font_latin}" data-nb-state-font-fa="${prefs.nb_font_fa}" data-nb-state-sticky-size="${prefs.sticky_font_size}" data-nb-state-paper-size="${prefs.sp_font_size}" data-nb-state-toolbar="${prefs.sp_toolbar}" data-nb-state-weight="${prefs.nb_weight}" data-nb-state-sp-height="${prefs.sp_height}">
   <div class="nb-settings-card card">
     <div class="nb-settings-head">
       <h4 id="nb-settings-h">${t('Quick Notebook settings', 'تنظیمات یادداشت سریع')}</h4>
@@ -653,7 +671,7 @@ export function notebookSettingsHtml(lang: Locale, prefs: NotebookPrefs, ldVisib
  *  notes become a WRAPPING ROW of the 5 most recent compact stickies with the "View all (N)"
  *  archive link at the heading row's inline-end. #notebook wraps heading + card together so
  *  every htmx swap (outerHTML) keeps the count fresh. */
-export function notebookHtml(notes: QuickNote[], lang: Locale, composerMode: 'note' | 'list' = 'note', titles: Map<string, string> = new Map(), dashboard = false, total?: number, linkDump?: { links: { id: string; url: string; domain: string; note?: string | null; created_at: string }[]; visible: 0 | 1 }, prefs: NotebookPrefs = { scratch_visible: 1, notes_visible: 1, sticky_default_color: 'yellow', nb_font: 'default', nb_font_latin: 'default', nb_font_fa: 'default', sticky_font_size: 'm', sp_toolbar: 'auto', nb_weight: 'regular', sp_height: 'm' }): string {
+export function notebookHtml(notes: QuickNote[], lang: Locale, composerMode: 'note' | 'list' = 'note', titles: Map<string, string> = new Map(), dashboard = false, total?: number, linkDump?: { links: { id: string; url: string; domain: string; note?: string | null; created_at: string }[]; visible: 0 | 1 }, prefs: NotebookPrefs = { scratch_visible: 1, notes_visible: 1, sticky_default_color: 'yellow', nb_font_latin: 'default', nb_font_fa: 'default', sticky_font_size: 'm', sp_font_size: 'm', sp_toolbar: 'auto', nb_weight: 'regular', sp_height: 'm', nb_order: ['scratch', 'notes', 'ld'] }): string {
   const t = (en: string, fa?: string) => trL(lang, en, fa)
   if (dashboard) {
     // block 9: the 5 MOST RECENT — the row is a glance, not the archive (N rides the
@@ -682,6 +700,7 @@ export function notebookHtml(notes: QuickNote[], lang: Locale, composerMode: 'no
       undo: t('Undo', 'بازگردانی'),
       cleared: t('Scratch paper cleared', 'کاغذ یادداشت پاک شد'),
       tools: t('Text tools', 'ابزارهای متن'),
+      pageFull: t('The page is full', 'صفحه پر شد'),
     }
     const scratch = scratchPaperHtml(sp, PAPER_COLOR_HEX, PAPER_COLORS, prefs.scratch_visible === 0)
     // WEB-3 (the Link Dump): the strings + the section render LAST inside the
@@ -709,19 +728,11 @@ export function notebookHtml(notes: QuickNote[], lang: Locale, composerMode: 'no
       dupUrl: t('Already in your list', 'از قبل در فهرست است'),
     }
     const dump = linkDumpHtml(linkDump?.links ?? [], lang, ld, linkDump?.visible ?? 1)
-    return `<section class="notebook-dash-wrap" id="notebook" aria-labelledby="notebook-dash-h"${nbFontAttrs(prefs)} data-nb-sticky-size="${prefs.sticky_font_size}" data-nb-toolbar="${prefs.sp_toolbar}" data-nb-weight="${prefs.nb_weight}" data-nb-sp-height="${prefs.sp_height}">
-      <section class="card notebook notebook-dashboard">
-      <div class="dash-notebook-head dash-sec-head">
-        <h2 class="dash-sec-title" id="notebook-dash-h">${t('Quick Notebook', 'یادداشت سریع')}</h2>
-        <!-- WEB-6 (the owner's unified round): ONE ⋯ on the section head opens the
-             UNIFIED settings modal — every module's visibility + the paper's color +
-             pattern + the sticky default color. It lives on the HEAD (never inside a
-             module) so it stays reachable even when every module is hidden. -->
-        <span class="dash-sec-actions">
-          <button type="button" class="ghost icon-btn nb-settings" data-nb-settings aria-haspopup="dialog" aria-label="${t('Quick Notebook settings', 'تنظیمات یادداشت سریع')}" title="${t('Quick Notebook settings', 'تنظیمات یادداشت سریع')}">⋯</button>
-        </span>
-      </div>
-        ${scratch}
+    // WEB-13 (the owner's #12): the three child modules compose in the owner's
+    // chosen order (users.nb_order, migration 0089 — the Settings → Dashboard
+    // tab's nested drag list). The whiteboard face keeps its fixed shape (the
+    // scratch paper + read later are dashboard-only modules).
+    const notesChild = `
         <!-- WEB-7 (the owner's ask): the sticky h3's line IS the module head — the
              "View all" archive affordance rides the SAME row, inline-end, with the
              title inline-start (the dead foot rung below the cards is gone; one
@@ -748,8 +759,21 @@ export function notebookHtml(notes: QuickNote[], lang: Locale, composerMode: 'no
         </form>
         <div ${prefs.notes_visible === 0 ? 'hidden ' : ''}class="note-list dash-note-row">
           ${recent.map((n) => dashNoteCard(n, lang, titles)).join('')}
-        </div>
-        ${dump}
+        </div>`
+    const children: Record<NbModule, string> = { scratch, notes: notesChild, ld: dump }
+    return `<section class="notebook-dash-wrap" id="notebook" aria-labelledby="notebook-dash-h"${nbFontAttrs(prefs)} data-nb-sticky-size="${prefs.sticky_font_size}" data-nb-paper-size="${prefs.sp_font_size}" data-nb-toolbar="${prefs.sp_toolbar}" data-nb-weight="${prefs.nb_weight}" data-nb-sp-height="${prefs.sp_height}">
+      <section class="card notebook notebook-dashboard">
+      <div class="dash-notebook-head dash-sec-head">
+        <h2 class="dash-sec-title" id="notebook-dash-h">${t('Quick Notebook', 'یادداشت سریع')}</h2>
+        <!-- WEB-6 (the owner's unified round): ONE ⋯ on the section head opens the
+             UNIFIED settings modal — every module's visibility + the paper's color +
+             pattern + the sticky default color. It lives on the HEAD (never inside a
+             module) so it stays reachable even when every module is hidden. -->
+        <span class="dash-sec-actions">
+          <button type="button" class="ghost icon-btn nb-settings" data-nb-settings aria-haspopup="dialog" aria-label="${t('Quick Notebook settings', 'تنظیمات یادداشت سریع')}" title="${t('Quick Notebook settings', 'تنظیمات یادداشت سریع')}">⋯</button>
+        </span>
+      </div>
+        ${prefs.nb_order.map((m) => children[m]).join('\n        ')}
         ${notebookSettingsHtml(lang, prefs, linkDump?.visible ?? 1)}
       </section>
     </section>`
@@ -783,28 +807,33 @@ export function notebookHtml(notes: QuickNote[], lang: Locale, composerMode: 'no
         <span class="note-ctrl-group">
           <span class="note-ctrl-cap">${t('Note size', 'اندازه')}</span>
           <span class="note-size-seg" role="radiogroup" aria-label="${t('Note size', 'اندازه')}">
-            <label for="ns-s">${t('Small', 'کوچک')}</label>
-            <label for="ns-m">${t('Medium', 'متوسط')}</label>
-            <label for="ns-l">${t('Large', 'بزرگ')}</label>
+            <label for="ns-m">${t('Small', 'کوچک')}</label>
+            <label for="ns-l">${t('Regular', 'معمولی')}</label>
+            <label for="ns-xl">${t('Large', 'بزرگ')}</label>
+            <label for="ns-xxl">${t('XX-Large', 'خیلی بزرگ')}</label>
           </span>
         </span>
       </span>
     </details>`
   const composeRows = 2
   const dashboardVal = ''
-  return `<section class="card notebook" id="notebook"${nbFontAttrs(prefs)} data-nb-sticky-size="${prefs.sticky_font_size}" data-nb-toolbar="${prefs.sp_toolbar}" data-nb-weight="${prefs.nb_weight}" data-nb-sp-height="${prefs.sp_height}">
+  return `<section class="card notebook" id="notebook"${nbFontAttrs(prefs)} data-nb-sticky-size="${prefs.sticky_font_size}" data-nb-paper-size="${prefs.sp_font_size}" data-nb-toolbar="${prefs.sp_toolbar}" data-nb-weight="${prefs.nb_weight}" data-nb-sp-height="${prefs.sp_height}">
     <!-- View toggle is PURE CSS (radios + sibling selectors, 2026-08-25): works even if the
          cached app.js predates the feature — no JS needed to switch list ⇄ carousel ⇄ grid.
          a11y (S51-A): the radios are visually hidden and their <label for> twins live inside
          the CLOSED <details> toggle — the accessible-name computation finds nothing
          perceivable there (axe: "form elements must have labels"), so each radio carries its
-         own localized aria-label. The labels stay for the mouse path (:checked CSS). -->
+         own localized aria-label. The labels stay for the mouse path (:checked CSS).
+         WEB-13 (the owner's #2 — the re-scale): the size radios ride the FOUR-rung ladder
+         (ns-m/ns-l/ns-xl/ns-xxl — 's' retired); the default checked rung is REGULAR (ns-l,
+         today's Medium 1.2rem — the same visual default under the new names). -->
     <input type="radio" class="note-view-radio" name="note-view" id="nv-list" value="list" aria-label="${t('List', 'فهرست')}" checked>
     <input type="radio" class="note-view-radio" name="note-view" id="nv-sticky" value="sticky" aria-label="${t('Sticky', 'چسبان')}">
     <input type="radio" class="note-view-radio" name="note-view" id="nv-grid" value="grid" aria-label="${t('Grid', 'شبکه')}">
-    <input type="radio" class="note-size-radio" name="note-size" id="ns-s" value="s" aria-label="${t('Small', 'کوچک')}">
-    <input type="radio" class="note-size-radio" name="note-size" id="ns-m" value="m" aria-label="${t('Medium', 'متوسط')}" checked>
-    <input type="radio" class="note-size-radio" name="note-size" id="ns-l" value="l" aria-label="${t('Large', 'بزرگ')}">
+    <input type="radio" class="note-size-radio" name="note-size" id="ns-m" value="m" aria-label="${t('Small', 'کوچک')}">
+    <input type="radio" class="note-size-radio" name="note-size" id="ns-l" value="l" aria-label="${t('Regular', 'معمولی')}" checked>
+    <input type="radio" class="note-size-radio" name="note-size" id="ns-xl" value="xl" aria-label="${t('Large', 'بزرگ')}">
+    <input type="radio" class="note-size-radio" name="note-size" id="ns-xxl" value="xxl" aria-label="${t('XX-Large', 'خیلی بزرگ')}">
     <div class="row note-head">
       ${controlsHtml}
       <h3 class="note-heading">${t('Quick Notebook', 'یادداشت سریع')}</h3>

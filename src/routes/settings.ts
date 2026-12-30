@@ -10,7 +10,7 @@ import { githubClient, type GitHubConfig } from '../services/github'
 import { getRegistry } from '../services/ai-catalog'
 import { TELEGRAM_BOT } from './integrations/telegram-helpers'
 import { purgeShotBytes } from '../services/shotstore'
-import { NB_FONT_LATIN_CHOICES, NB_FONT_FA_CHOICES } from './quicknotes-helpers'
+import { NB_FONT_LATIN_CHOICES, NB_FONT_FA_CHOICES, NB_SIZE_RUNGS } from './quicknotes-helpers'
 import { clientIp, hitRateLimit, RATE_RULES } from '../services/ratelimit'
 import type { Config, UserRow, InviteRow } from '../types'
 import { errJson, ErrorCode } from '../lib/errors'
@@ -48,18 +48,22 @@ const prefsSchema = z
     // WEB-8 (migration 0084): the notebook's font prefs — the handwriting face for
     // the scratch paper + the sticky notes, and the sticky text size (the settings
     // modal's newest members, the 0083 family shape verbatim).
-    // WEB-10: nb_font widens to the FIVE-face picker (the owner's "give option to
-    // user to choose it themselves"); 'handwriting' stays legal (the WEB-8/9
-    // stored value — notebookPrefsOf normalizes it to 'kalam' at render).
-    nb_font: z.enum(['default', 'handwriting', 'kalam', 'patrick-hand', 'indie-flower', 'gloria', 'shadows']).optional(),
+    // WEB-13 (migration 0089 — the cull + the re-scale): nb_font RETIRES from the
+    // PATCH vocabulary (its whole slug family left the menus; migration 0089
+    // rewrote the stored rows — the column stays, read-only truth). The sticky
+    // size ladder becomes the FOUR-rung vocabulary (m | l | xl | xxl — 's'
+    // retired, junk dies at 400) and the PAPER gains its own rung family.
     // WEB-12 (migration 0088 — the owner's font pack): the handwriting pair — a
     // LATIN face and a PERSIAN face chosen independently (two dropdowns in the
-    // settings modal). '' (never written) falls to the legacy nb_font slug at
-    // render; an explicit 'default' overrides it. The Persian side has no legacy
-    // face — '' renders as 'default'.
+    // settings modal). WEB-13: '' (never written) composes 'default' directly
+    // (the legacy nb_font fallback died with the cull).
     nb_font_latin: z.enum(NB_FONT_LATIN_CHOICES).optional(),
     nb_font_fa: z.enum(NB_FONT_FA_CHOICES).optional(),
-    sticky_font_size: z.enum(['s', 'm', 'l']).optional(),
+    sticky_font_size: z.enum(NB_SIZE_RUNGS).optional(),
+    // WEB-13 (the owner's #1): the scratch paper's OWN text size — the same
+    // four-rung ladder (migration 0089; the CSS keys off
+    // #notebook[data-nb-paper-size], scratchpaper.css scales the geometry).
+    sp_font_size: z.enum(NB_SIZE_RUNGS).optional(),
     // WEB-9 (migration 0085): the scratch paper's toolbar reachability — 'auto'
     // (the floating selection pill alone) | 'always' (docked full-width + flat).
     sp_toolbar: z.enum(['auto', 'always']).optional(),
@@ -70,6 +74,16 @@ const prefsSchema = z
     // rows) | 'm' (the 6-row default) | 'l' (10 rows). The CSS keys off the
     // #notebook[data-nb-sp-height] attr (scratchpaper.css owns the counts).
     sp_height: z.enum(['s', 'm', 'l']).optional(),
+    // WEB-13 (the owner's #12): the vault banner's own row (migration 0089,
+    // default 1 — the render keys off it INSTEAD of vaultCount-only) + the
+    // notebook's child-module order (scratch | notes | ld CSV, the dash_order
+    // grammar — '' = the default scratch,notes,ld).
+    dash_show_vault: z.union([z.literal(0), z.literal(1)]).optional(),
+    nb_order: z
+      .string()
+      .regex(/^(scratch|notes|ld)(,(scratch|notes|ld)){0,2}$/)
+      .max(20)
+      .optional(),
     dash_order: z
       .string()
       .regex(/^[a-z]+(,[a-z]+)*$/)
@@ -129,6 +143,42 @@ async function collectTrashItems(cfg: Config, userId: string): Promise<{ id: str
   return items.slice(0, 100)
 }
 
+/** WEB-13: the ONE prefs echo — GET / and GET /overview answer the same shape
+ *  (the S75 overview law: every slice keeps its standalone endpoint's exact
+ *  response). One builder so the two arms can never drift. */
+function prefsEcho(u: UserRow) {
+  return {
+    language_pref: u.language_pref,
+    calendar_pref: calendarFor(u.language_pref),
+    timezone: u.timezone,
+    dash_show_header: u.dash_show_header,
+    dash_show_projects: u.dash_show_projects,
+    dash_show_todo: u.dash_show_todo,
+    dash_show_notebook: u.dash_show_notebook,
+    dash_show_activity: u.dash_show_activity,
+    dash_show_checkin: u.dash_show_checkin,
+    dash_show_vault: u.dash_show_vault,
+    link_dump_visible: u.link_dump_visible,
+    scratch_visible: u.scratch_visible,
+    notes_visible: u.notes_visible,
+    sticky_default_color: u.sticky_default_color,
+    nb_font: u.nb_font,
+    // WEB-12 (0088): the pair's RAW columns ('' = never written; the SSR's
+    // notebookPrefsOf owns the effective-slug fallback law).
+    nb_font_latin: u.nb_font_latin,
+    nb_font_fa: u.nb_font_fa,
+    sticky_font_size: u.sticky_font_size,
+    // WEB-13 (migration 0089): the paper's own size rung + the notebook's
+    // child-module order (the Dashboard tab's truths).
+    sp_font_size: u.sp_font_size,
+    sp_toolbar: u.sp_toolbar,
+    nb_weight: u.nb_weight,
+    sp_height: u.sp_height,
+    nb_order: u.nb_order,
+    dash_order: u.dash_order,
+  }
+}
+
 export function settingsRoutes(cfg: Config) {
   const app = new Hono<{ Variables: { user: UserRow } }>()
   app.use('*', requireAuth(cfg))
@@ -153,33 +203,7 @@ export function settingsRoutes(cfg: Config) {
 
   app.get('/', async (c) => {
     const u = c.get('user')
-    return c.json({
-      prefs: {
-        language_pref: u.language_pref,
-        calendar_pref: calendarFor(u.language_pref),
-        timezone: u.timezone,
-        dash_show_header: u.dash_show_header,
-        dash_show_projects: u.dash_show_projects,
-        dash_show_todo: u.dash_show_todo,
-        dash_show_notebook: u.dash_show_notebook,
-        dash_show_activity: u.dash_show_activity,
-        dash_show_checkin: u.dash_show_checkin,
-        link_dump_visible: u.link_dump_visible,
-        scratch_visible: u.scratch_visible,
-        notes_visible: u.notes_visible,
-        sticky_default_color: u.sticky_default_color,
-        nb_font: u.nb_font,
-        // WEB-12 (0088): the pair's RAW columns ('' = never written; the SSR's
-        // notebookPrefsOf owns the effective-slug fallback law).
-        nb_font_latin: u.nb_font_latin,
-        nb_font_fa: u.nb_font_fa,
-        sticky_font_size: u.sticky_font_size,
-        sp_toolbar: u.sp_toolbar,
-        nb_weight: u.nb_weight,
-        sp_height: u.sp_height,
-        dash_order: u.dash_order,
-      },
-    })
+    return c.json({ prefs: prefsEcho(u) })
   })
 
   // S75 (§10-F4, the named perf candidate): the settings OVERVIEW — one request
@@ -200,32 +224,7 @@ export function settingsRoutes(cfg: Config) {
         : cfg.db.query<InviteRow>('SELECT * FROM invites WHERE created_by = ? ORDER BY created_at DESC', [user.id]),
     ])
     return c.json({
-      prefs: {
-        language_pref: user.language_pref,
-        calendar_pref: calendarFor(user.language_pref),
-        timezone: user.timezone,
-        dash_show_header: user.dash_show_header,
-        dash_show_projects: user.dash_show_projects,
-        dash_show_todo: user.dash_show_todo,
-        dash_show_notebook: user.dash_show_notebook,
-        dash_show_activity: user.dash_show_activity,
-        dash_show_checkin: user.dash_show_checkin,
-        link_dump_visible: user.link_dump_visible,
-        scratch_visible: user.scratch_visible,
-        notes_visible: user.notes_visible,
-        sticky_default_color: user.sticky_default_color,
-        nb_font: user.nb_font,
-        // WEB-12 (0088): the pair's RAW columns ('' = never written — the client
-        // only reads these for the settings page's own display; the SSR's
-        // notebookPrefsOf owns the effective-slug fallback law).
-        nb_font_latin: user.nb_font_latin,
-        nb_font_fa: user.nb_font_fa,
-        sticky_font_size: user.sticky_font_size,
-        sp_toolbar: user.sp_toolbar,
-        nb_weight: user.nb_weight,
-        sp_height: user.sp_height,
-        dash_order: user.dash_order,
-      },
+      prefs: prefsEcho(user),
       // Same shape as GET /api/auth/me.
       me: {
         user: {

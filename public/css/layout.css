@@ -1036,6 +1036,13 @@ body.rail-icons-only .rail-collapse .icon { transform: rotate(180deg); }
 .view-sort-copy .view-sort-name { flex: none; }
 .view-feature-hint { overflow-wrap: anywhere; }
 .view-sort-row--feature .view-sort-handle { cursor: default; }
+/* WEB-13 (the owner's #12 — the Dashboard tab): the chrome rows' static handle
+   (header/vault/checkin never reorder — the muted twin of the drag dots), and
+   the notebook's nested CHILD list (indented under its parent row). */
+.view-sort-handle--static { opacity: 0.45; }
+.view-sort--children { margin-block-start: 0.35rem; padding-inline-start: 1.1rem; border-inline-start: 2px solid var(--line); }
+.view-sort-row--child { background: var(--bg-soft); border-radius: var(--radius-sm); padding-inline: 0.5rem; }
+.view-children-hint { margin: 0 0 0.15rem; }
 
 .card {
   background: var(--card);

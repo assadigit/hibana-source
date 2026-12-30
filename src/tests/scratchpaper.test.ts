@@ -16,6 +16,7 @@ const en: ScratchStrings = {
   title: 'Scratch paper', clear: 'Clear', saveIdle: 'Not saved yet',
   saved: 'Saved', saving: 'Saving…', updatedAt: 'Not saved yet',
   undo: 'Undo', cleared: 'Scratch paper cleared', tools: 'Text tools',
+  pageFull: 'The page is full', // WEB-13 (the owner's #6): the bounded paper's quiet hint
 }
 
 describe('scratchpaper geometry tokens (the ONE system)', () => {

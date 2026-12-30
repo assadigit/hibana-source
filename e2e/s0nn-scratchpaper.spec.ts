@@ -1178,60 +1178,81 @@ test.describe("WEB-6: the paper's floating text toolbar", () => {
     expect(errors).toEqual([])
   })
 
-  test('SP-T10 WEB-8 #8+#10 + WEB-10 #12 + WEB-12 the settings: the HANDWRITING font PAIR (two dropdowns) + the sticky text size apply live + persist', async ({ page }) => {
+  test('SP-T10 WEB-8 #8+#10 + WEB-10 #12 + WEB-12 + WEB-13 the settings: the font PAIR (the culled flat lists) + the FOUR-rung sizes apply live + persist', async ({ page }) => {
     const errors = trackErrors(page)
     await openDashboard(page)
     // open the unified settings modal
     await page.locator('[data-nb-settings]').click()
     const modal = page.locator('[data-nb-modal]')
     await expect(modal).toBeVisible()
-    // WEB-12: the chip row retired into TWO DROPDOWNS — Latin (Default + the legacy
-    // five + the pack's 9) and Persian (Default + the pack's 6)
+    // WEB-12: the chip row retired into TWO DROPDOWNS; WEB-13 (the cull): the lists
+    // are FLAT (no optgroups) and carry ONLY the surviving pack faces
     const latinSel = modal.locator('[data-nb-font-latin-select]')
     const faSel = modal.locator('[data-nb-font-fa-select]')
     await expect(latinSel).toBeVisible()
     await expect(faSel).toBeVisible()
+    await expect(modal.locator('optgroup')).toHaveCount(0) // WEB-13 (the owner's #7): bare names only
     const latinOptions = await latinSel.locator('option').allTextContents()
-    for (const label of ['Kalam', 'Patrick Hand', 'Indie Flower', 'Gloria Hallelujah', 'Shadows Into Light', 'Adabelle Handwriting', 'April', 'Baby Doll', 'Daily Diary', 'Handwriting', 'More Sugar Thin', 'Orange Squishy', 'Stanly Bread', 'Tentang Nanti']) {
+    for (const label of ['Adabelle Handwriting', 'April', 'Baby Doll', 'Daily Diary', 'More Sugar Thin', 'Orange Squishy', 'Stanly Bread', 'Tentang Nanti']) {
       expect(latinOptions).toContain(label)
     }
+    // the culled faces are GONE from every list
+    for (const gone of ['Kalam', 'Patrick Hand', 'Indie Flower', 'Gloria Hallelujah', 'Shadows Into Light', 'Handwriting']) {
+      expect(latinOptions).not.toContain(gone)
+    }
     const faOptions = await faSel.locator('option').allTextContents()
-    for (const label of ['Digi Anil', 'Digi Asra', 'Digi Ein-Ghaf', 'Digi Ghasedak', 'Digi Ravi', 'Paeez']) {
+    for (const label of ['Digi Anil', 'Digi Asra', 'Digi Ghasedak', 'Digi Ravi', 'Paeez']) {
       expect(faOptions).toContain(label)
     }
+    expect(faOptions).not.toContain('Digi Ein-Ghaf')
     await expect(modal.locator('[data-nb-font]')).toHaveCount(0) // the single-slug chip era is gone
     // WEB-12 (#1): the read-later view segment lives in THIS modal now
     for (const v of ['list', 'grid', 'carousel']) await expect(modal.locator(`[data-nb-ld-view="${v}"]`)).toBeVisible()
     await expect(page.locator('.ld-views')).toHaveCount(0) // the section head's own segment retired
-    for (const s of ['s', 'm', 'l']) await expect(modal.locator(`[data-nb-sticky-size="${s}"]`)).toBeVisible()
-    // #8: pick KALAM — the paper's font family changes LIVE (the composed stack speaks it)
-    await latinSel.selectOption('kalam')
+    // WEB-13 (the owner's #2): the sticky size segment — FOUR rungs, 's' retired
+    for (const r of ['m', 'l', 'xl', 'xxl']) await expect(modal.locator(`[data-nb-sticky-size="${r}"]`)).toBeVisible()
+    await expect(modal.locator('[data-nb-sticky-size="s"]')).toHaveCount(0)
+    // WEB-13 (the owner's #1): the paper's OWN size group — the same four rungs
+    for (const r of ['m', 'l', 'xl', 'xxl']) await expect(modal.locator(`[data-nb-paper-size="${r}"]`)).toBeVisible()
+    // #8: pick ADABELLE — the paper's font family changes LIVE (the composed stack speaks it)
+    await latinSel.selectOption('adabelle')
     await expect.poll(async () =>
       (await page.evaluate(() => {
         const p = document.querySelector('[data-sp-paper]') as HTMLElement
         return getComputedStyle(p).fontFamily
-      }))).toContain('Kalam')
+      }))).toContain('Adabelle Handwriting')
     // WEB-10 #6: the handwriting base is REGULAR 400 — the B toggle has room to climb
     await expect.poll(async () =>
       (await page.evaluate(() => parseFloat(getComputedStyle(document.querySelector('[data-sp-paper]')).fontWeight)))).toBe(400)
-    // WEB-12 (#2 — the owner, fffffffffffffff.png): the composer's PLACEHOLDER keeps
-    // the APP face even while the surfaces speak the handwriting font
+    // WEB-13 (the owner's #5, 333-compose-field-font.png): the COMPOSER keeps the APP
+    // face while the paper speaks the handwriting font — the chosen face renders ONLY
+    // on the paper (the cards + the list links), never the input field
     await expect.poll(async () =>
-      (await page.evaluate(() => getComputedStyle(document.querySelector('#notebook .note-compose-text'), '::placeholder').fontFamily))).not.toContain('Kalam')
+      (await page.evaluate(() => getComputedStyle(document.querySelector('#notebook .note-compose-text')).fontFamily))).not.toContain('Adabelle')
+    // WEB-12 (#2): the composer's PLACEHOLDER keeps the APP face too
+    await expect.poll(async () =>
+      (await page.evaluate(() => getComputedStyle(document.querySelector('#notebook .note-compose-text'), '::placeholder').fontFamily))).not.toContain('Adabelle')
     // WEB-12: the PERSIAN dropdown composes into the SAME stack (Paeez answers the Arabic glyphs)
     await faSel.selectOption('paeez')
     await expect.poll(async () =>
       (await page.evaluate(() => getComputedStyle(document.querySelector('[data-sp-paper]')).fontFamily))).toContain('Digi Paeez')
-    // the paper still speaks Kalam for Latin (both slots live in one stack)
+    // the paper still speaks the Latin face for Latin glyphs (both slots live in one stack)
     await expect.poll(async () =>
-      (await page.evaluate(() => getComputedStyle(document.querySelector('[data-sp-paper]')).fontFamily))).toContain('Kalam')
-    // WEB-10 #12: ANOTHER Latin face swaps live too (the dropdown is 14 real choices)
-    await latinSel.selectOption('gloria')
-    await expect.poll(async () =>
-      (await page.evaluate(() => getComputedStyle(document.querySelector('[data-sp-paper]')).fontFamily))).toContain('Gloria Hallelujah')
-    await latinSel.selectOption('kalam')
-    await expect.poll(async () =>
-      (await page.evaluate(() => getComputedStyle(document.querySelector('[data-sp-paper]')).fontFamily))).toContain('Kalam')
+      (await page.evaluate(() => getComputedStyle(document.querySelector('[data-sp-paper]')).fontFamily))).toContain('Adabelle Handwriting')
+    // WEB-13 (the owner's #1): the PAPER'S OWN SIZE — the XX-Large rung scales the
+    // paper's font LIVE (the geometry scales with it: the pitch follows the font)
+    const paperFsBefore = await page.evaluate(() => parseFloat(getComputedStyle(document.querySelector('[data-sp-paper]')).fontSize))
+    await modal.locator('[data-nb-paper-size="xxl"]').click()
+    await page.waitForTimeout(200)
+    const paperFsAfter = await page.evaluate(() => parseFloat(getComputedStyle(document.querySelector('[data-sp-paper]')).fontSize))
+    expect(paperFsAfter).toBeGreaterThan(paperFsBefore) // the xxl rung grew the paper's font
+    // the rule pitch follows (the text stays ON the rules — one geometric system)
+    const pitch = await page.evaluate(() => {
+      const p = document.querySelector('[data-sp-paper]') as HTMLElement
+      const cs = getComputedStyle(p)
+      return parseFloat(cs.fontSize) * parseFloat(cs.lineHeight)
+    })
+    expect(pitch).toBeGreaterThan(33) // 1.6rem × 1.6 ≈ 41px at the xxl rung (25.6px at m)
     // #10: pick L — the sticky cards' text grows LIVE (a sticky must exist: make one)
     const before = await page.evaluate(() => {
       const card = document.querySelector('#notebook .note-card-dash .note-render') as HTMLElement | null
@@ -1246,17 +1267,19 @@ test.describe("WEB-6: the paper's floating text toolbar", () => {
     await page.waitForLoadState('domcontentloaded')
     // the reloaded page carries the prefs server-side (the #notebook attrs — presence law)
     await expect.poll(async () =>
-      (await page.evaluate(() => document.getElementById('notebook')?.getAttribute('data-nb-font-latin')))).toBe('kalam')
+      (await page.evaluate(() => document.getElementById('notebook')?.getAttribute('data-nb-font-latin')))).toBe('adabelle')
     await expect.poll(async () =>
       (await page.evaluate(() => document.getElementById('notebook')?.getAttribute('data-nb-font-fa')))).toBe('paeez')
     await expect.poll(async () =>
       (await page.evaluate(() => document.getElementById('notebook')?.getAttribute('data-nb-sticky-size')))).toBe('l')
+    await expect.poll(async () =>
+      (await page.evaluate(() => document.getElementById('notebook')?.getAttribute('data-nb-paper-size')))).toBe('xxl')
     // the paper still writes in the composed stack after the reload
     await expect.poll(async () =>
       (await page.evaluate(() => {
         const p = document.querySelector('[data-sp-paper]') as HTMLElement
         return getComputedStyle(p).fontFamily
-      }))).toContain('Kalam')
+      }))).toContain('Adabelle Handwriting')
     if (before !== null) {
       const after = await page.evaluate(() => {
         const card = document.querySelector('#notebook .note-card-dash .note-render') as HTMLElement | null
@@ -1269,11 +1292,97 @@ test.describe("WEB-6: the paper's floating text toolbar", () => {
     await page.locator('[data-nb-modal] [data-nb-font-latin-select]').selectOption('default')
     await page.locator('[data-nb-modal] [data-nb-font-fa-select]').selectOption('default')
     await page.locator('[data-nb-modal] [data-nb-sticky-size="m"]').click()
+    await page.locator('[data-nb-modal] [data-nb-paper-size="m"]').click()
     await expect.poll(async () =>
       (await page.evaluate(() => document.getElementById('notebook')?.getAttribute('data-nb-font-latin')))).toBe(null)
     await expect.poll(async () =>
       (await page.evaluate(() => document.getElementById('notebook')?.getAttribute('data-nb-font-fa')))).toBe(null)
     await page.waitForTimeout(600)
+    expect(errors).toEqual([])
+  })
+})
+
+// ── WEB-13 (the owner's unified round) ────────────────────────────────────────
+test.describe("WEB-13: the BOUNDED paper (the owner's #6)", () => {
+  test("SP-T22 the area gate: typing STOPS at the paper's edge (no scroll ever) + the quiet full hint + deletion always works", async ({ page }) => {
+    const errors = trackErrors(page)
+    await login(page)
+    await openDashboard(page)
+    // the belt: the paper NEVER scrolls
+    const overflowY = await page.evaluate(() => getComputedStyle(document.querySelector('[data-sp-paper]')).overflowY)
+    expect(overflowY).toBe('hidden')
+    // fill the paper through the REAL typing path (every keystroke rides the
+    // gated beforeinput — execCommand from a devtools context bypasses the
+    // input pipeline, so the honest path is the keyboard)
+    await page.locator('[data-sp-paper]').click()
+    await page.evaluate(() => {
+      const p = document.querySelector('[data-sp-paper]') as HTMLElement
+      p.innerHTML = ''
+      p.focus()
+    })
+    // type long lines until the paper refuses the next glyph — keyboard.type
+    // fires the full per-char pipeline (keydown → beforeinput → input)
+    const line = 'the quick brown fox jumps over the lazy dog and keeps on running and running '
+    for (let i = 0; i < 20; i++) {
+      const lenBefore = await page.evaluate(() => (document.querySelector('[data-sp-paper]') as HTMLElement).textContent?.length ?? 0)
+      await page.keyboard.type(line, { delay: 0 })
+      const lenAfter = await page.evaluate(() => (document.querySelector('[data-sp-paper]') as HTMLElement).textContent?.length ?? 0)
+      if (lenAfter === lenBefore) break // the caret refused the line's first glyph — full
+    }
+    const filled = await page.evaluate(() => {
+      const p = document.querySelector('[data-sp-paper]') as HTMLElement
+      return { len: (p.textContent || '').length, overflow: p.scrollHeight - p.clientHeight }
+    })
+    // the paper filled SOME text (the gate did not block everything)
+    expect(filled.len).toBeGreaterThan(50)
+    // NO overflow ever: the content never exceeds the fixed window
+    expect(filled.overflow).toBeLessThanOrEqual(1)
+    // the quiet full hint shows
+    await expect(page.locator('[data-sp-full]')).toBeVisible()
+    // one more typed glyph is refused entirely (the caret stops at the edge)
+    const before = await page.evaluate(() => (document.querySelector('[data-sp-paper]') as HTMLElement).textContent?.length ?? 0)
+    await page.keyboard.type('XXXXX', { delay: 0 })
+    const after = await page.evaluate(() => (document.querySelector('[data-sp-paper]') as HTMLElement).textContent?.length ?? 0)
+    expect(after).toBe(before)
+    // deletion ALWAYS works — real backspaces through the editor's own path
+    for (let i = 0; i < 30; i++) await page.keyboard.press('Backspace')
+    const lenNow = await page.evaluate(() => (document.querySelector('[data-sp-paper]') as HTMLElement).textContent?.length ?? 0)
+    expect(lenNow).toBeLessThan(before) // the backspaces landed — deletion is never gated
+    // the hint is GONE once the paper has room again
+    await expect(page.locator('[data-sp-full]')).toBeHidden()
+    expect(errors).toEqual([])
+  })
+
+  test('SP-T23 WEB-13 #6 a paste TRIMS to the room the paper has (never pastes past the edge)', async ({ page }) => {
+    const errors = trackErrors(page)
+    await login(page)
+    await openDashboard(page)
+    await page.locator('[data-sp-paper]').click()
+    await page.evaluate(() => {
+      const p = document.querySelector('[data-sp-paper]') as HTMLElement
+      p.innerHTML = ''
+      p.focus()
+    })
+    // a huge paste through the real paste listener (the handler probes + trims;
+    // its own execCommand then lands exactly what fits)
+    const huge = ('one two three four five six seven eight nine ten — ').repeat(40)
+    await page.evaluate((t) => {
+      const p = document.querySelector('[data-sp-paper]') as HTMLElement
+      p.focus()
+      const dt = new DataTransfer()
+      dt.setData('text/plain', t)
+      p.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }))
+    }, huge)
+    await page.waitForTimeout(400)
+    const state = await page.evaluate(() => {
+      const p = document.querySelector('[data-sp-paper]') as HTMLElement
+      const hint = document.querySelector('[data-sp-full]') as HTMLElement | null
+      return { len: (p.textContent || '').length, overflow: p.scrollHeight - p.clientHeight, hintShown: hint ? !hint.hidden : false }
+    })
+    // the paste landed TRIMMED: some text, never past the edge, never the whole blob
+    expect(state.len).toBeGreaterThan(0)
+    expect(state.len).toBeLessThan(huge.length)
+    expect(state.overflow).toBeLessThanOrEqual(1)
     expect(errors).toEqual([])
   })
 })

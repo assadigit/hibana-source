@@ -162,13 +162,16 @@ export interface UserRow {
   // WEB-8 (migration 0084): the notebook's font prefs — the handwriting face (the
   // scratch paper + the sticky notes) + the sticky text size, both settings-modal
   // members PATCHed through /api/settings (the 0083 family shape).
-  nb_font: string // WEB-10: 'default' | 'kalam' | 'patrick-hand' | 'indie-flower' | 'gloria' | 'shadows' (legacy 'handwriting' → 'kalam'; default 'default')
+  nb_font: string // WEB-10, READ-ONLY since WEB-13: the legacy slug family left the
+  // menus (the 0089 cull rewrote every stored row to 'default'); the column stays as
+  // historical truth but no PATCH wall reads it.
   // WEB-12 (migration 0088 — the owner's font pack): the handwriting pair. ''
-  // (never written) → the effective Latin face falls to the legacy nb_font;
-  // 'default' is the explicit revert. nb_font_fa has no legacy face ('' → 'default').
-  nb_font_latin: string // '' | 'default' | a legacy/pack Latin slug
+  // (never written) composes 'default' DIRECTLY since WEB-13 (the legacy nb_font
+  // fallback died with the cull); 'default' is the explicit revert.
+  nb_font_latin: string // '' | 'default' | a pack Latin slug
   nb_font_fa: string // '' | 'default' | a pack Persian slug
-  sticky_font_size: string // 's' | 'm' | 'l' (default 'm')
+  sticky_font_size: string // WEB-13: 'm' | 'l' | 'xl' | 'xxl' (default 'm'; 's' retired at 0089)
+  sp_font_size: string // WEB-13 (migration 0089): the paper's OWN size rung — 'm' | 'l' | 'xl' | 'xxl' (default 'm')
   // WEB-9 (migration 0085): the scratch paper's toolbar reachability — 'auto'
   // (the floating selection pill) | 'always' (docked full-width, FLAT).
   sp_toolbar: string
@@ -178,6 +181,11 @@ export interface UserRow {
   // WEB-11 (migration 0087): the scratch paper's window height — 's' (4 ruled
   // rows) | 'm' (the 6-row default) | 'l' (10 rows).
   sp_height: string
+  // WEB-13 (migration 0089 — the owner's #12, the Dashboard tab): the vault
+  // banner's own row (default 1 = shown) + the notebook's child-module order
+  // ('' | 'scratch,notes,ld' CSV — '' = the default order).
+  dash_show_vault: 0 | 1
+  nb_order: string
   dash_order: string
   sadhana_quadrant_order: string
   created_at: string

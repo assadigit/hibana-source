@@ -270,6 +270,16 @@
 .dash-activity-panel > .dash-sec-head { padding-inline: 1rem; }
 .dash-pt-panel > .dash-pt-projects,
 .dash-pt-panel > .dash-ov { padding-inline: 1rem; }
+
+/* WEB-13 (the owner's #9, 56565656-projects-tasks-breathing.png — "borders
+   need breathing space"): the Tasks body is the panel's LAST block, and it sat
+   FLUSH against the panel's bottom border. The block-end breathing joins the
+   family's own rhythm (the stat carousel's 0.95rem block-end rung, shaped as
+   the family's clamp() token — not a hard px).
+   THE STANDING RULE (the owner's law, recorded for every bordered row/panel):
+   every bordered surface ships with breathing room INSIDE its border — content
+   never sits flush against a container edge. */
+.dash-pt-panel > .dash-ov { padding-block-end: clamp(0.85rem, 2.5vw, 1.25rem); }
 .dash-pt-panel > .dash-pt-projects > .stat-carousel { padding-block: 0.85rem 0.95rem; }
 /* P&T CORRECTIVE ROUND (spec §2): the PARENT HEAD STRIP — the h2 + its subtext,
    the S183 head-strip grammar (a hairline under it) opening the ONE workspace

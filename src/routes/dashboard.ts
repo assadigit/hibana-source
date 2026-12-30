@@ -788,17 +788,24 @@ export function dashboardRoutes(cfg: Config) {
       }
       const ALL = ['todo', 'projects', 'notebook', 'activity']
       const visible = ALL.filter((id) => user[`dash_show_${id}` as keyof UserRow] !== 0)
-      const ordered = (user.dash_order ?? '')
+      // WEB-13 (the owner's #12): the forced todo-before-projects splice RETIRES —
+      // the Settings → Dashboard drag list is the honest truth now (the owner's
+      // order renders exactly as set). ONE guard keeps the DEFAULT look stable:
+      // the 0022 column DEFAULT ('header,projects,notebook,activity') predates the
+      // To-Do section — it carries no 'todo', so honoring it verbatim would append
+      // To-Do LAST for every fresh account (the shipped default had it FIRST, via
+      // the retired splice). The stale default is treated as UNSET (the canonical
+      // order renders); any OTHER stored order is the owner's own truth. Migration
+      // 0089 self-heals the stale rows; the render guard covers rows the column
+      // default still produces.
+      const STALE_DEFAULT_ORDER = 'header,projects,notebook,activity'
+      const storedOrder = (user.dash_order ?? '').trim()
+      const orderedSource = storedOrder === '' || storedOrder === STALE_DEFAULT_ORDER ? ALL.join(',') : storedOrder
+      const ordered = orderedSource
         .split(',')
         .map((s) => s.trim())
         .filter((s, i, arr) => ALL.includes(s) && arr.indexOf(s) === i) // allowlist + dedupe
       const renderOrder = [...ordered.filter((id) => visible.includes(id)), ...visible.filter((id) => !ordered.includes(id))]
-      const todoIndex = renderOrder.indexOf('todo')
-      const projectsIndex = renderOrder.indexOf('projects')
-      if (todoIndex >= 0 && projectsIndex >= 0 && todoIndex > projectsIndex) {
-        renderOrder.splice(todoIndex, 1)
-        renderOrder.splice(renderOrder.indexOf('projects'), 0, 'todo')
-      }
 
       // S85 (owner redesign instruction #1): the server "Resume work" card is GONE. It
       // and the client "Pick up where you left off" strip used to BOTH surface the same
@@ -819,7 +826,11 @@ export function dashboardRoutes(cfg: Config) {
       // once used. The dismiss key is namespaced and never expires: a user who said
       // not-now gets the banner again only via a new device/browser profile.
       const vaultCount = vaultNoteRows[0]?.n ?? 0
-      const vaultBanner: SafeHtml = vaultCount > 0
+      // WEB-13 (the owner's #12, migration 0089): the banner keys off the
+      // account-level row (dash_show_vault) INSTEAD of vaultCount-only — the
+      // Settings → Dashboard tab owns the truth now; the per-browser localStorage
+      // "not now" dismissal stays browser-local (the inline script below).
+      const vaultBanner: SafeHtml = vaultCount > 0 || user.dash_show_vault === 0
         ? html``
         : html`<section class="dash-vault-banner card" data-vault-banner role="region" aria-label="${t('Notes Vault introduction', 'معرفی گاوصندوق یادداشت‌ها')}">
             <!-- S181 (opening block 3 — the nudges speak ONE quiet register): the
@@ -868,7 +879,11 @@ export function dashboardRoutes(cfg: Config) {
       // It still renders as the first node of every htmx response so the swap can
       // never orphan it; the static pre-swap copy in dashboard.html covers the
       // skeleton state.
-      const pageH1: SafeHtml = html`<h1>${t('Dashboard', 'پیشخوان')}</h1>`
+      // WEB-13 (the drift fix): dash_show_header gates the page h1 again — the
+      // toggle was dead since S181 made the h1 unconditional (nothing consumed
+      // the column; the Settings row PATCHed a no-op). The Dashboard tab's
+      // "Dashboard header" row is honest once more: off = the h1 hidden.
+      const pageH1: SafeHtml = user.dash_show_header === 0 ? html`` : html`<h1>${t('Dashboard', 'پیشخوان')}</h1>`
       return await etag(c, c.html(toString(html`${pageH1}${out}`)))
     }
 

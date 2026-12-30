@@ -48,6 +48,12 @@ export const SP_TOKENS = {
   // WEB-10 re-fit it for the 1.6rem pitch, measured live: the first baseline
   // sits 26px from the paper top (16px into the 25.6px box) and the 1.15rem cal
   // lands the ink ~1.4px under it
+  // WEB-13 (the owner's #1 + #2 — the paper's OWN size ladder): every geometric
+  // token above multiplies by ONE scale factor set per rung (the CSS mirrors
+  // this as --sp-fs-scale; 'm' = 1 needs no arm). The row count (visibleLines ×
+  // the height pref) never changes — a taller font = a taller window = fewer
+  // words fit (the area gate self-adapts, no per-locale tables).
+  fsScale: { m: 1, l: 1.18, xl: 1.38, xxl: 1.6 },
 } as const
 
 export type ScratchStrings = {
@@ -60,6 +66,7 @@ export type ScratchStrings = {
   undo: string
   cleared: string
   tools: string // WEB-7: the head's show-toolbar toggle (the owner's "a button icon so user can see toolbar by clicking too")
+  pageFull: string // WEB-13 (the owner's #6): the bounded paper's quiet "full" hint
 }
 
 /** The Scratch Paper section — rendered as the FIRST child of the dashboard
@@ -95,5 +102,10 @@ export function scratchPaperHtml(s: ScratchStrings, palette: Record<string, stri
     </span>
   </div>
   <div class="scratch-paper" data-sp-paper contenteditable="true" role="textbox" aria-multiline="true" aria-label="${esc(s.title)}" spellcheck="false" dir="auto" data-sp-pattern="lines"></div>
+  <!-- WEB-13 (the owner's #6 — the bounded paper): the quiet "full" line. The
+       paper's area gate (scratchpaper.js) reveals it exactly when the sheet is
+       full — typing STOPS at the paper's edge (no scroll ever appears);
+       deletion always works. -->
+  <p class="sp-full-hint small muted" data-sp-full hidden>${esc(s.pageFull)}</p>
 </section>`
 }

@@ -1114,3 +1114,43 @@ credentials used, not stored.
   written reason; headroom ~2 KB (PASS).
 
 credentials used, not stored.
+
+## Session WEB-14 — typing sounds (the mechanical keyboard, the web half) (2026-12-30)
+
+The owner-approved plan of 2026-12-30, ported from Scribo in three milestones, all
+pushed to main with CI green and CD auto-deploying both workers after each. The
+feature: opt-in mechanical-keyboard feedback while typing — Off / In notes only /
+Everywhere I type, one row in Settings → Preferences (under Focus mode), stored per
+device in `localStorage['hibana-typing-sound']`, default OFF. Off means literally
+nothing: no `js/typing-sound.js`, no `/audio/*` bytes, no listener (pinned live on
+both workers). The engine is Scribo's verbatim: the four hash-pinned MP3s through
+round-robin Audio pools (4/4/2/4, playbackRate ±0.035) with the ported Web Audio
+synth as the fallback; ONE capture-phase document keydown listener that re-reads the
+pref on EVERY keydown (instant cross-tab apply); Enter/Backspace/Delete/Space/other
+keys map to enter/delete/space/click; chords, non-character keys and IME
+composition stay silent; auto-repeat throttled to one sound per 50 ms.
+
+The round's big find (D-W14-2): Chromium's media URL safety check rejects blob:/
+data: URLs on media elements — the first cut shared one fetch per sound through an
+objectURL pool and every element errored to the synth in a real browser. The shipped
+engine keeps the plan's FILE-url pools; the browser's HTTP cache serves every
+element after the first of each file — ONE wire download per sound, proven with a
+logging server (4 elements on one file → exactly one hit). The "exactly four
+requests" contract holds on the wire; the live check asserts the four distinct
+files, each 200 + audio/mpeg + the pinned digest.
+
+The battery: vitest 1768/1768 (the new 52-arm suite evaluates the real module
+against a fake window — the focus-core doctrine), the new e2e web14 spec 5/5, the
+live script 20/20 on the local server AND on DEV AND on PROD (the QA password read
+from env, never hardcoded — the verify-web12 pattern deliberately broken), the
+visual ladder FA/RTL + EN/LTR × light + dark × desktop + 390 px VLM-reviewed. Three
+SW bumps (v508/v509/v510 — one per deployed byte-set) + the 11 ladder-pin suites
+re-keyed each time. The Persian strings are proposals pending the owner's
+confirmation.
+
+The desktop half is the next desktop session (the app.js v240→v242 anchor re-record
++ the row twin + the manifest decisions). Records:
+session-records/WEB-14-TYPING-SOUNDS.md + D-W14-1..4 + docs/specs/web14-typing-sounds.md
++ docs/audits/2026-12-30-web14-typing-sounds-audit.md.
+
+credentials used, not stored

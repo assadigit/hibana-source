@@ -40,3 +40,42 @@ The spec: the thirteen-item table (the owner's 2026-12-30 order, "I want this ch
 3. **The stale-CSV default class** — a column default that predates a vocabulary member becomes a silent reorder bug the moment the compensating splice retires; the unset-guard + the self-heal UPDATE is the honest pair.
 
 credentials used, not stored
+
+## The round's tail (the follow-up commits — the heartattack + the catches)
+
+- **`d89c4293` — the join fix.** The notebook child-order template's
+  leading newline doubled the join separator; the composed fragment
+  bytes now match the pre-round output exactly at the default order (the
+  desktop's m11 differential is byte-exact — its first run caught it).
+- **`cd8bfb00` — THE FONT HEARTATTACK'S ISLAND HALF (item 4).** The
+  modal's font flip never kicked the chosen face's lazy load; the kick
+  now starts the woff2 at the click (the family read from the option's
+  own inline style — never a third dict) with a BOTH-SCRIPTS sample
+  ('Ag' + 'ی' — the default 'BESbswy' sample loads NOTHING for an
+  FA-gated face; the canvas menu's kick had the same silent no-op, fixed
+  in lockstep). Carriers: notebook-settings v8 + canvas v38 + sw v507.
+  The desktop half (the wails asset lane's missing font cache stamp —
+  the burst pressure feeding the documented WebView2 hang) landed
+  desktop-side as the Lane A belt; the full diagnosis + the fix in the
+  desktop's RECON §96.
+- **`791c2f99` — the e2e net catches up.** S08-4 waited on
+  `#settings-views` (the round renamed it `#settings-dashboard`) and the
+  dashboard visual baseline regenerated (the round changed the page's
+  own look). THE DEPLOY LESSON: CD fires only on a GREEN CI
+  (workflow_run) — the e2e drift had silently parked BOTH deploys on the
+  WEB-12 build (sw v505) since the first WEB-13 push; the fixes unblock
+  the chain.
+- **THE D1 STORY.** 0089 applied to DEV through the workflow (the
+  migration itself landed cleanly; the run's integrity gate FAILED on
+  its own blind spot — a `SELECT *`-digest cannot express an additive
+  ALTER: every users-column migration since 0080 would trip it; the
+  workflow's only-ever green run was the table-creating 0057). The
+  offline column-level proof (pre/post SQL dumps): the pre-existing
+  users bytes IDENTICAL, the new columns exactly the migration's
+  defaults ('m', 1, ''), every other table byte-identical, one
+  registration row — PROVEN SAFE both sides. PROD applied with the full
+  ritual (the bookmark `00003cfd-…`, the pre/post dumps + digests, the
+  same proof over its 9 rows) BEFORE the code deploy — the correct
+  order, so prod was never broken.
+
+credentials used, not stored
